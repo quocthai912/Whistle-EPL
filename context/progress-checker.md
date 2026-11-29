@@ -258,7 +258,13 @@ All 8 PHASE 3 Progress Checklist items are supported by the published T001–T02
 
 **Implementation Status:** `IN_PROGRESS`.
 
-**PHASE 4 T001–T002 publication, 2026-11-29:** Verified at [a5bb0910d8221af9a900c43c1c416529850176cd](https://github.com/quocthai912/Whistle-EPL/commit/a5bb0910d8221af9a900c43c1c416529850176cd) on live `refs/heads/chore/phase-4-implementation-setup`; all seven published file blobs match. Two of 40 tasks are published; T003–T040 remain pending. PHASE 4 is `IN_PROGRESS`, without Phase acceptance. Issues [#149](https://github.com/quocthai912/Whistle-EPL/issues/149) and [#150](https://github.com/quocthai912/Whistle-EPL/issues/150) were read back CLOSED/COMPLETED with 3/3 AC checked, `completed` present, `ready-for-agent` absent and one verified completion comment each. See [publication evidence](../docs/verification/phase-4/t001-t002-publication.md). These synchronization edits remain local until separately committed/pushed.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:eca11076427e65dbad76773c23fd02c5e03b8dd9026c2c97c20102aeda45dc66 -->
+
+**PHASE 4 T001–T002 publication, 2026-11-29:** Implementation publication verified at [a5bb0910d8221af9a900c43c1c416529850176cd](https://github.com/quocthai912/Whistle-EPL/commit/a5bb0910d8221af9a900c43c1c416529850176cd) on `refs/heads/chore/phase-4-implementation-setup`; all seven file blobs matched that implementation snapshot. Two of 40 tasks are published; T003–T040 remain pending. PHASE 4 is `IN_PROGRESS`, without Phase acceptance. Issues [#149](https://github.com/quocthai912/Whistle-EPL/issues/149) and [#150](https://github.com/quocthai912/Whistle-EPL/issues/150) were read back CLOSED/COMPLETED with 3/3 AC checked, `completed` present, `ready-for-agent` absent and one verified completion comment each. See [publication evidence](../docs/verification/phase-4/t001-t002-publication.md). The documentation and tracker synchronization was published in [2f1f456f64885b8a44bf23f27dfd943cbebf79a8](https://github.com/quocthai912/Whistle-EPL/commit/2f1f456f64885b8a44bf23f27dfd943cbebf79a8), verified as the tip of the same remote branch.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 **Scope:** UC13-UC14: build/validate/submit/approve/publish schedules and change the date/time or stadium of matches not yet played. UC15 belongs to PHASE 6.
 

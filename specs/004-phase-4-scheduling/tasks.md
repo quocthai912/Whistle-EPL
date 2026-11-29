@@ -6,7 +6,13 @@
 
 **Issue publication, 2026-11-29 (Asia/Bangkok):** Published and read back 40 unique OPEN Issues, [149](https://github.com/quocthai912/Whistle-EPL/issues/149) through [188](https://github.com/quocthai912/Whistle-EPL/issues/188), with `ready-for-agent`, unchecked Acceptance Criteria and 63 explicit blocking links in Issue bodies. [T001 artifact index](https://github.com/quocthai912/Whistle-EPL/issues/149) provides 11 verified frozen document snapshots because owning files are not yet Git-published. No native GitHub blocked-by relationship or Git commit/push is claimed. All tasks were unstarted at that publication milestone.
 
-**PHASE 4 T001–T002 publication, 2026-11-29:** Verified at [a5bb0910d8221af9a900c43c1c416529850176cd](https://github.com/quocthai912/Whistle-EPL/commit/a5bb0910d8221af9a900c43c1c416529850176cd) on live `refs/heads/chore/phase-4-implementation-setup`; all seven published file blobs match. Two of 40 tasks are published; T003–T040 remain pending. PHASE 4 is `IN_PROGRESS`, without Phase acceptance. Issues [#149](https://github.com/quocthai912/Whistle-EPL/issues/149) and [#150](https://github.com/quocthai912/Whistle-EPL/issues/150) were read back CLOSED/COMPLETED with 3/3 AC checked, `completed` present, `ready-for-agent` absent and one verified completion comment each. See [publication evidence](../../docs/verification/phase-4/t001-t002-publication.md). These synchronization edits remain local until separately committed/pushed.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:78ef1ab7136ad5fc706dd86d45a6b46065c27bb7e8f3fa81686742c96def03ef -->
+
+**PHASE 4 T001–T002 publication, 2026-11-29:** Implementation publication verified at [a5bb0910d8221af9a900c43c1c416529850176cd](https://github.com/quocthai912/Whistle-EPL/commit/a5bb0910d8221af9a900c43c1c416529850176cd) on `refs/heads/chore/phase-4-implementation-setup`; all seven file blobs matched that implementation snapshot. Two of 40 tasks are published; T003–T040 remain pending. PHASE 4 is `IN_PROGRESS`, without Phase acceptance. Issues [#149](https://github.com/quocthai912/Whistle-EPL/issues/149) and [#150](https://github.com/quocthai912/Whistle-EPL/issues/150) were read back CLOSED/COMPLETED with 3/3 AC checked, `completed` present, `ready-for-agent` absent and one verified completion comment each. See [publication evidence](../../docs/verification/phase-4/t001-t002-publication.md). The documentation and tracker synchronization was published in [2f1f456f64885b8a44bf23f27dfd943cbebf79a8](https://github.com/quocthai912/Whistle-EPL/commit/2f1f456f64885b8a44bf23f27dfd943cbebf79a8), verified as the tip of the same remote branch.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## Phase 1 - Setup
 
