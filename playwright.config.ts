@@ -18,6 +18,7 @@ export default defineConfig({
     '**/audit.spec.ts',
     '**/phase-2-*.spec.ts',
     '**/phase-3-*.spec.ts',
+    '**/phase-4-*.spec.ts',
   ],
   globalSetup: './tests/e2e/global-setup.ts',
   fullyParallel: false,
