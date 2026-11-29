@@ -1,17 +1,25 @@
 # Tasks: PHASE 4 - Schedule Creation and Adjustment
 
 **Input**: [approved Specification](spec.md), [reviewed Plan](plan.md), [research](research.md), [model](data-model.md), [REST](contracts/rest.md), [execution](contracts/execution.md), [UI](contracts/ui.md), [verification](verification.md).
-**Status**: Tasks approved by the Team Leader on 2026-11-29 (Asia/Bangkok), after C1 remediation and read-only Analyze reconciliation. The Team Leader explicitly approved publication with "Đã phê duyệt, hãy tạo bộ Issues cho PHASE 4 theo quy định của repo" and reaffirmed the request after installing GitHub CLI. All tasks remain unstarted. Issue publication is authorized; it does not establish implementation, layout approval or acceptance. Project PHASE 4 remains NOT_STARTED; internal phases below are task groups.
+**Status**: Tasks approved by the Team Leader on 2026-11-29 (Asia/Bangkok), after C1 remediation and read-only Analyze reconciliation. The Team Leader explicitly approved publication with "Đã phê duyệt, hãy tạo bộ Issues cho PHASE 4 theo quy định của repo" and reaffirmed the request after installing GitHub CLI. All tasks were unstarted at that publication milestone. Issue publication is authorized; it does not establish implementation, layout approval or acceptance. Project PHASE 4 is IN_PROGRESS; internal phases below are task groups.
 **Tests**: Required by the approved Specification/Constitution. Test-first boundaries follow verification.md; no generic optional-test waiver.
 
-**Issue publication, 2026-11-29 (Asia/Bangkok):** Published and read back 40 unique OPEN Issues, [149](https://github.com/quocthai912/Whistle-EPL/issues/149) through [188](https://github.com/quocthai912/Whistle-EPL/issues/188), with `ready-for-agent`, unchecked Acceptance Criteria and 63 explicit blocking links in Issue bodies. [T001 artifact index](https://github.com/quocthai912/Whistle-EPL/issues/149) provides 11 verified frozen document snapshots because owning files are not yet Git-published. No native GitHub blocked-by relationship or Git commit/push is claimed. All tasks remain unstarted.
+**Issue publication, 2026-11-29 (Asia/Bangkok):** Published and read back 40 unique OPEN Issues, [149](https://github.com/quocthai912/Whistle-EPL/issues/149) through [188](https://github.com/quocthai912/Whistle-EPL/issues/188), with `ready-for-agent`, unchecked Acceptance Criteria and 63 explicit blocking links in Issue bodies. [T001 artifact index](https://github.com/quocthai912/Whistle-EPL/issues/149) provides 11 verified frozen document snapshots because owning files are not yet Git-published. No native GitHub blocked-by relationship or Git commit/push is claimed. All tasks were unstarted at that publication milestone.
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:78ef1ab7136ad5fc706dd86d45a6b46065c27bb7e8f3fa81686742c96def03ef -->
+
+**PHASE 4 T001–T002 publication, 2026-11-29:** Implementation publication verified at [a5bb0910d8221af9a900c43c1c416529850176cd](https://github.com/quocthai912/Whistle-EPL/commit/a5bb0910d8221af9a900c43c1c416529850176cd) on `refs/heads/chore/phase-4-implementation-setup`; all seven file blobs matched that implementation snapshot. Two of 40 tasks are published; T003–T040 remain pending. PHASE 4 is `IN_PROGRESS`, without Phase acceptance. Issues [#149](https://github.com/quocthai912/Whistle-EPL/issues/149) and [#150](https://github.com/quocthai912/Whistle-EPL/issues/150) were read back CLOSED/COMPLETED with 3/3 AC checked, `completed` present, `ready-for-agent` absent and one verified completion comment each. See [publication evidence](../../docs/verification/phase-4/t001-t002-publication.md). The documentation and tracker synchronization was published in [2f1f456f64885b8a44bf23f27dfd943cbebf79a8](https://github.com/quocthai912/Whistle-EPL/commit/2f1f456f64885b8a44bf23f27dfd943cbebf79a8), verified as the tip of the same remote branch.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## Phase 1 - Setup
 
 Goal: verify the accepted baseline and reproducible isolated test entry points.
 
-- [ ] T001 Record actual PHASE 1-3 accepted ancestry, manifest/schema/contract compatibility, source ownership and current isolated environment in `docs/verification/phase-4/dependency-baseline.md`; stop on material drift, preserving operational/later-Phase gates. Trace FR-002/003/034/038, SC-008/011. **Issue:** [#149](https://github.com/quocthai912/Whistle-EPL/issues/149) **Blocked by:** None.
-- [ ] T002 Prepare guarded reusable PHASE 4 factories/clock/reset in `backend/tests/fixtures/phase-4-scheduling.ts` and register new suite patterns in `playwright.config.ts`; retain actual Chrome/Edge channels and no credential-bearing captures. Use real upstream workflow setup for acceptance, never production seed. Depends T001. Trace FR-038, SC-009/011. **Issue:** [#150](https://github.com/quocthai912/Whistle-EPL/issues/150) **Blocked by:** [T001](https://github.com/quocthai912/Whistle-EPL/issues/149).
+- [X] T001 Record actual PHASE 1-3 accepted ancestry, manifest/schema/contract compatibility, source ownership and current isolated environment in `docs/verification/phase-4/dependency-baseline.md`; stop on material drift, preserving operational/later-Phase gates. Trace FR-002/003/034/038, SC-008/011. **Issue:** [#149](https://github.com/quocthai912/Whistle-EPL/issues/149) **Blocked by:** None.
+- [X] T002 Prepare guarded reusable PHASE 4 factories/clock/reset in `backend/tests/fixtures/phase-4-scheduling.ts` and register new suite patterns in `playwright.config.ts`; retain actual Chrome/Edge channels and no credential-bearing captures. Use real upstream workflow setup for acceptance, never production seed. Depends T001. Trace FR-038, SC-009/011. **Issue:** [#150](https://github.com/quocthai912/Whistle-EPL/issues/150) **Blocked by:** [T001](https://github.com/quocthai912/Whistle-EPL/issues/149).
 
 ## Phase 2 - Foundation
 

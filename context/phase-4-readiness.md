@@ -1,5 +1,7 @@
 # PHASE 4 readiness review
 
+**Post-readiness implementation update, 2026-11-29:** T001–T002 are published; PHASE 4 is `IN_PROGRESS`. See the [Phase ledger](progress-checker.md#phase-4---schedule-creation-and-adjustment) and [publication evidence](../docs/verification/phase-4/t001-t002-publication.md). Readiness statements below are historical milestones, not a current assertion that implementation has not started.
+
 **Review date:** 2026-11-29 (Asia/Bangkok). **Stage:** COMPLETE for preparation; Q107-Q110 and final shared understanding Q111 confirmed; independent reviews reconciled.
 
 This is a readiness assessment and navigation aid, not a Specification, implementation

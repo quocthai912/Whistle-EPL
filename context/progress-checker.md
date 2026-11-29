@@ -6,7 +6,7 @@ The [Q99-Q103 extension](README.md#phase-1-preparation-approval---q99-q103), app
 
 This is the current Phase ledger for one evolving package, not a Spec/Plan/Task. See [business](business.md), [quality](quality.md), [UC navigation](README.md) and [source matrix](sources.md). PHASE 1-PHASE 10 remain the same organizational units; their current statuses and checklist states follow the dated evidence below.
 
-**Latest implementation and acceptance update** 2026-11-28 (Asia/Bangkok). PHASE 3 is `COMPLETED` for the explicitly accepted scope: all 28 tasks (`T001`–`T028`) are implemented, verified, and published through [`10452f65c481c3300bb94e31ca0b139d924a563a`](https://github.com/quocthai912/Whistle-EPL/commit/10452f65c481c3300bb94e31ca0b139d924a563a) (with post-closure acceptance and tracker synchronization published at [`65c3497d90305824a4ae3badaaae52ed91193013`](https://github.com/quocthai912/Whistle-EPL/commit/65c3497d90305824a4ae3badaaae52ed91193013)) on `refs/heads/test/phase-3-performance-usability-and-acceptance`, Issues `#103`–`#130` are all synchronized and read back Closed Completed (`#129`–`#130` completed on `2026-11-28`), and the Team Leader explicitly approved PHASE 3 acceptance on `2026-11-28` (“tôi cũng chính thức phê duyệt nghiệm thu PHASE 3”) while retaining operational inputs, the Team-Leader-confirmed open live 5-human-participant TD-01 input, PR merge, hosted CI, and later-Phase gates. See the [PHASE 3 implementation and acceptance evidence](#phase-3---profiles-and-player-registration). PHASE 2 is `COMPLETED` for the explicitly accepted scope, with T001–T030 complete and published; Issues #96–#101 are synchronized as completed. See the [PHASE 2 implementation and acceptance evidence](#phase-2---seasons-catalogs-and-regulations). PHASE 1 is `COMPLETED` for the accepted foundation scope, including [T038–T048 verification and review](#phase-1-audit-and-verification-evidence---2026-11-06). PHASE 4–PHASE 10 remain `NOT_STARTED`; operational inputs and later integration gates remain with their owners.
+**Latest implementation and acceptance update** 2026-11-29 (Asia/Bangkok). PHASE 3 is `COMPLETED` for the explicitly accepted scope: all 28 tasks (`T001`–`T028`) are implemented, verified, and published through [`10452f65c481c3300bb94e31ca0b139d924a563a`](https://github.com/quocthai912/Whistle-EPL/commit/10452f65c481c3300bb94e31ca0b139d924a563a) (with post-closure acceptance and tracker synchronization published at [`65c3497d90305824a4ae3badaaae52ed91193013`](https://github.com/quocthai912/Whistle-EPL/commit/65c3497d90305824a4ae3badaaae52ed91193013)) on `refs/heads/test/phase-3-performance-usability-and-acceptance`, Issues `#103`–`#130` are all synchronized and read back Closed Completed (`#129`–`#130` completed on `2026-11-28`), and the Team Leader explicitly approved PHASE 3 acceptance on `2026-11-28` (“tôi cũng chính thức phê duyệt nghiệm thu PHASE 3”) while retaining operational inputs, the Team-Leader-confirmed open live 5-human-participant TD-01 input, PR merge, hosted CI, and later-Phase gates. See the [PHASE 3 implementation and acceptance evidence](#phase-3---profiles-and-player-registration). PHASE 2 is `COMPLETED` for the explicitly accepted scope, with T001–T030 complete and published; Issues #96–#101 are synchronized as completed. See the [PHASE 2 implementation and acceptance evidence](#phase-2---seasons-catalogs-and-regulations). PHASE 1 is `COMPLETED` for the accepted foundation scope, including [T038–T048 verification and review](#phase-1-audit-and-verification-evidence---2026-11-06). PHASE 4 is `IN_PROGRESS` (T001–T002); PHASE 5–PHASE 10 remain `NOT_STARTED`; operational inputs and later integration gates remain with their owners.
 
 **Post-acceptance regression** 2026-11-08 (Asia/Bangkok). Account confirmation and PHASE 1 audit before/after refinements passed 45 unit, 90 PostgreSQL integration, 32 Chrome/Edge E2E and five backup/scheduler tests, plus the baseline/negative authentication load checks. See the [dated refinement evidence](../docs/verification/phase-1/ui-refinement.md#audit-completeness-and-full-regression--2026-11-08) for scope, reproduction targets and limits. The accepted Phase status, checklist and historical approval remain unchanged; future-Phase audit actions are not claimed implemented or verified.
 
@@ -47,7 +47,7 @@ After G0, select a Phase with satisfied dependencies → Specification against a
 | PHASE 1 - Operational foundation and access administration | Web foundation, accounts/sessions/permissions, log recording/search | G0 | `COMPLETED` |
 | PHASE 2 - Seasons, catalogs, and regulations | Seasons, club master records, stadiums, seasonal regulations | PHASE 1 | `COMPLETED` |
 | PHASE 3 - Profiles and player registration | Player profiles, seasonal club applications, registration and validation | PHASE 1, PHASE 2 | `COMPLETED` |
-| PHASE 4 - Schedule creation and adjustment | Double round-robin schedules, conflict checks, approval, adjustment | PHASE 2, PHASE 3 | `NOT_STARTED` |
+| PHASE 4 - Schedule creation and adjustment | Double round-robin schedules, conflict checks, approval, adjustment | PHASE 2, PHASE 3 | `IN_PROGRESS` |
 | PHASE 5 - Official results and statistics | Match reports, results, confirmation/correction, automatic standings/statistics | PHASE 1, PHASE 2, PHASE 3, PHASE 4 | `NOT_STARTED` |
 | PHASE 6 - Competition information lookup | BM4.1-4.4, schedules, matches, clubs/players, public standings/statistics | PHASE 2, PHASE 3, PHASE 4, PHASE 5 | `NOT_STARTED` |
 | PHASE 7 - Reports and season summary | Preview/generate/export BM5.1-5.3 | PHASE 1, PHASE 2, PHASE 5 | `NOT_STARTED` |
@@ -256,7 +256,15 @@ All 8 PHASE 3 Progress Checklist items are supported by the published T001–T02
 
 **Confirmed media/API scope:** Appropriate schedule screens consume managed logos/fallbacks while retaining approved schedule rules. See [media policy](design/media.md) and [INT-01](design/integrations.md). This adds scope/evidence requirements, not progress.
 
-**Implementation Status:** `NOT_STARTED`.
+**Implementation Status:** `IN_PROGRESS`.
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:eca11076427e65dbad76773c23fd02c5e03b8dd9026c2c97c20102aeda45dc66 -->
+
+**PHASE 4 T001–T002 publication, 2026-11-29:** Implementation publication verified at [a5bb0910d8221af9a900c43c1c416529850176cd](https://github.com/quocthai912/Whistle-EPL/commit/a5bb0910d8221af9a900c43c1c416529850176cd) on `refs/heads/chore/phase-4-implementation-setup`; all seven file blobs matched that implementation snapshot. Two of 40 tasks are published; T003–T040 remain pending. PHASE 4 is `IN_PROGRESS`, without Phase acceptance. Issues [#149](https://github.com/quocthai912/Whistle-EPL/issues/149) and [#150](https://github.com/quocthai912/Whistle-EPL/issues/150) were read back CLOSED/COMPLETED with 3/3 AC checked, `completed` present, `ready-for-agent` absent and one verified completion comment each. See [publication evidence](../docs/verification/phase-4/t001-t002-publication.md). The documentation and tracker synchronization was published in [2f1f456f64885b8a44bf23f27dfd943cbebf79a8](https://github.com/quocthai912/Whistle-EPL/commit/2f1f456f64885b8a44bf23f27dfd943cbebf79a8), verified as the tip of the same remote branch.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 **Scope:** UC13-UC14: build/validate/submit/approve/publish schedules and change the date/time or stadium of matches not yet played. UC15 belongs to PHASE 6.
 
@@ -271,7 +279,7 @@ and dependencies are synchronized in tasks.md. The T001 Issue indexes 11 verifie
 frozen artifact snapshots because the owning workspace files are not yet published
 in Git; no commit/push or native GitHub dependency relationship is claimed. Publication
 does not establish implementation, concrete new-layout approval or acceptance.
-All Tasks remain unstarted; the existing Phase status and checkboxes are preserved.
+All Tasks were unstarted at that historical milestone; the current publication update above supersedes that initial state.
 
 **Preparation decisions, 2026-11-29:** Q107-Q110 individually confirm
 [D101-D103](use-cases/scheduling.md#d101---schedule-date-boundaries-and-future-kickoff-validation):
@@ -290,9 +298,9 @@ complete the Specification/implementation/acceptance gates or alter statuses/che
 
 ### Progress Checklist
 
-- [ ] The scheduling, conflicts, and approval/delegation Specification is approved.
-- [ ] The schedule creation/adjustment Implementation Plan is completed.
-- [ ] Tasks and dependencies are approved and linked to Issues under the conventions.
+- [x] The scheduling, conflicts, and approval/delegation Specification is approved.
+- [x] The schedule creation/adjustment Implementation Plan is completed.
+- [x] Tasks and dependencies are approved and linked to Issues under the conventions.
 - [ ] UC13 creates a BM2 schedule with 20 clubs, 38 rounds/380 matches, and home/away legs.
 - [ ] Time/shared-stadium, incomplete/invalid-schedule, and unsupported-configuration checks pass.
 - [ ] Approval/publication and UC14 adjustments follow conditions, with reasons and before/after history.
