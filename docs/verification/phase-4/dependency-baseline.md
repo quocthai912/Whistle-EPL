@@ -2,7 +2,7 @@
 
 ## Current outcome — T001/T002 implementation resumed, 2026-11-29
 
-The earlier setup stop recorded below has been resolved for this increment. Accepted ancestry/source inspection, actual migrated PostgreSQL schema and upstream contract/media regression are verified. The selected T001/T002 increment is implemented locally; publication and Issue closure are not claimed. PHASE 4 acceptance and all later tasks remain separate.
+The earlier setup stop recorded below has been resolved for this increment. Accepted ancestry/source inspection, actual migrated PostgreSQL schema and upstream contract/media regression are verified. The selected increment is verified published at `a5bb0910d8221af9a900c43c1c416529850176cd` on live `refs/heads/chore/phase-4-implementation-setup`; all seven published blobs preserve the tested implementation. Issues #149/#150 are verified CLOSED/COMPLETED, with 3/3 AC checked and labels reconciled; see [publication evidence](t001-t002-publication.md). PHASE 4 acceptance and all later tasks remain separate.
 
 Current environment: Windows, Node `24.14.0`, pnpm `10.33.2`, Prisma `7.10.1`, PostgreSQL `17.11` Debian image pinned to `sha256:839fbb5a4942a7758dd93e18b42ea5649807491a0545b5eeeb8f0b8bb11857a5`. Container `whistle-phase4-tests`, label `whistle.environment=isolated-phase4-test`, volume `whistle-phase4-test-data` on Docker's D-drive storage, bind `127.0.0.1:55444`. Dedicated databases: `whistle_test_phase4_integration`, `whistle_test_browser_phase4`, `whistle_test_phase4_restore`; 16 accepted migrations applied independently to all three. Credentials are omitted, held in ignored local configuration with the password file restricted to the current user. No operational target was used.
 
@@ -23,7 +23,7 @@ pnpm --filter @whistle-epl/backend exec tsc --noEmit
 pnpm exec tsc -p tests/e2e/tsconfig.json
 ```
 
-Schema/upstream contracts: **21/21 PASS** (196.501 s). Media regression: **2/2 PASS** (8.704 s). Final PHASE 4 fixture suite: **2/2 PASS** (18.929 s); reset admission guards: **2/2 PASS** (22.514 s). Backend and E2E TypeScript checks passed. Scoped ESLint and Prettier checks of all five new/changed TypeScript files passed (exit 0). The unchanged pg client emitted its existing concurrent-query deprecation warning; it was not suppressed. Independent Standards and Spec reviewers reported **0 remaining findings** for this increment; the current-outcome documentation reconciliation was also reviewed. T001/T002 are checked in tasks.md as locally implemented; Issues #149/#150 remain open pending publication and tracker completion. No Issue comments or other external messages were sent.
+Schema/upstream contracts: **21/21 PASS** (196.501 s). Media regression: **2/2 PASS** (8.704 s). Final PHASE 4 fixture suite: **2/2 PASS** (18.929 s); reset admission guards: **2/2 PASS** (22.514 s). Backend and E2E TypeScript checks passed. Scoped ESLint and Prettier checks of all five new/changed TypeScript files passed (exit 0). The unchanged pg client emitted its existing concurrent-query deprecation warning; it was not suppressed. Independent Standards and Spec reviewers reported **0 remaining findings** for this increment; the current-outcome documentation reconciliation was also reviewed. T001/T002 are checked in tasks.md and published. Issues #149/#150 are verified CLOSED/COMPLETED, with 3/3 AC checked and labels reconciled; see [publication evidence](t001-t002-publication.md).
 
 Verified implementation SHA-256 identities:
 

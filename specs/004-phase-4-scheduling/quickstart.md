@@ -1,6 +1,6 @@
 # PHASE 4 Validation Guide
 
-**Status**: Future validation guide after approved Tasks are implemented; no implementation or test execution follows from this document. See [Plan](plan.md), [verification](verification.md) and [contracts](contracts/execution.md).
+**Status**: T001–T002 setup is published; see [publication](../../docs/verification/phase-4/t001-t002-publication.md). Remaining walkthroughs below are future T003–T040 verification, not executed results. See [Plan](plan.md), [verification](verification.md) and [contracts](contracts/execution.md).
 
 ## Prerequisites and isolated setup
 
