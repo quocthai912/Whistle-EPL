@@ -17,7 +17,7 @@
 - [x] No unresolved clarification markers remain
 - [x] Requirements are testable and unambiguous
 - [x] Success criteria are measurable
-- [x] Success criteria are technology-agnostic
+- [x] Success criteria are technology-agnostic, except the source-mandated compatibility targets documented below
 - [x] All acceptance scenarios are defined
 - [x] Edge cases are identified
 - [x] Scope is clearly bounded
@@ -32,6 +32,7 @@
 
 ## Validation Notes
 
+- SC-009's actual Chrome/Edge coverage is a required compatibility target from [FR-037](../spec.md#functional-requirements) and [TT-01](../../../context/quality.md#compatibility---tt-table-14-details-pp19-20), not an implementation choice. This explicit exception preserves that coverage and the 16/16 quality result. HQ-01 governs the technology-agnostic performance threshold expressed by SC-010; it is not the source of the browser requirement.
 - Specify quality review: 16/16. Clarify revalidation: 16/16 -> 16/16; no newly checked items, regressions or still-unchecked items.
 - Five stories cover 28 Given/When/Then scenarios. FR-001 through FR-038 and SC-001 through SC-011 are contiguous and linked by the traceability matrix.
 - Approved deterministic generation, exact identity/history, lifecycle, independent/delegated authority, half-open resource conflicts, temporal/continuity policies, atomicity/replay and source availability are required behavior; concrete implementation choices remain in Planning.

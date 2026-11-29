@@ -28,8 +28,12 @@ for writing the Specification. Remaining physical implementation, operational in
 and execution evidence have owners and release conditions at their later gates; none
 leaves the Specification's intended behavior ambiguous.
 
-Implementation is not ready to start: a separately approved Specification, reviewed
-Plan, approved Tasks/linked Issues and new-screen design approval remain future gates.
+As of the preparation review at Q111 on 2026-11-29, implementation was not ready
+to start: a separately approved Specification, reviewed Plan, approved Tasks/linked
+Issues and new-screen design approval were future gates. The
+[Phase ledger](progress-checker.md#phase-4---schedule-creation-and-adjustment) records
+subsequent Specification/Task approvals, Plan review and Issue publication; use it
+for current approval status rather than treating this historical assessment as current.
 Operational and full-system acceptance inputs are separately retained below.
 
 ## Baseline and evidence limits
@@ -328,16 +332,21 @@ for the corresponding implementation, deployment or acceptance work.
 
 ## Separate implementation-readiness assessment and stop boundary
 
-Implementation is not ready to start or authorized by this preparation. A separately
-approved feature Specification, reviewed Plan/Constitution Checks, approved Tasks with
-linked Issues, and applicable new-screen design approval are still required. Actual
+As of the preparation review at Q111 on 2026-11-29, implementation was not ready
+to start or authorized by this preparation. A separately approved feature Specification,
+reviewed Plan/Constitution Checks, approved Tasks with linked Issues and applicable
+new-screen design approval were still required. For subsequent approvals and current
+gates, see the [Phase ledger](progress-checker.md#phase-4---schedule-creation-and-adjustment). Actual
 SQL/Prisma/DTO/provider/lock/receipt/UI work and execution evidence remain unbuilt.
 The known source-catalog incompatibility is documented rather than fixed in code.
 Operational/system acceptance, including retained human-usability and full-system
 measurements, is neither established nor waived.
 
-Q111 confirms shared understanding only. Explicit authorization must now be requested
-before writing the PHASE 4 Specification with Spec Kit; no execution follows automatically.
+Q111 confirmed shared understanding only. At that preparation milestone, separate
+explicit authorization was required before writing the PHASE 4 Specification with
+Spec Kit; Q111 did not trigger execution automatically. Subsequent authorizations
+and approval status are recorded in the Phase ledger linked above.
 
-No `spec.md`, `plan.md`, `tasks.md`, Issues, PRs, application code, commit, push or merge
-is authorized by this review.
+This preparation review itself did not authorize `spec.md`, `plan.md`, `tasks.md`,
+Issues, PRs, application code, commit, push or merge; later explicit instructions
+and approvals govern subsequent work.
