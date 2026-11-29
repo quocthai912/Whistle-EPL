@@ -122,6 +122,14 @@ PHASE 1/PHASE 10 verify [D096](design/architecture.md#d096---api-execution-synch
 
 ## D097 test-season and measurement baseline
 
+For PHASE 4, verify [D101-D103](use-cases/scheduling.md#d101---schedule-date-boundaries-and-future-kickoff-validation)
+using before/equal/after trusted-now cases, explicit out-of-Season review, competing
+same-Match/multi-match approvals and discontinued-stadium continuation versus released
+allocation return. Include real source-provider introduction and failure/race coverage
+under [execution elaboration](use-cases/scheduling.md#phase-4-execution-elaboration).
+These are behavioral checks under the existing thresholds, not new timing targets or
+evidence of execution. Final readiness and implementation remain separate gates.
+
 **Status:** CONFIRMED as part of Q97/D097, with the Team Leader's amended fixture code EPL-TEST-2026. [D097](design/architecture.md#d097---pnpm-toolchain-development-quality-and-reference-operations) owns technology/development/operations; this section owns fixture and measurement configuration. These are controlled test inputs, not actual EPL rules or operational-season approval.
 
 | Fixture parameter | Approved test value |

@@ -260,6 +260,28 @@ All 8 PHASE 3 Progress Checklist items are supported by the published T001–T02
 
 **Scope:** UC13-UC14: build/validate/submit/approve/publish schedules and change the date/time or stadium of matches not yet played. UC15 belongs to PHASE 6.
 
+**Approved artifacts and Issue publication, 2026-11-29:** The Team Leader approved the
+[Specification](../specs/004-phase-4-scheduling/spec.md) and subsequently the
+[40 Tasks](../specs/004-phase-4-scheduling/tasks.md) after Plan review and authorized
+C1 remediation/Analyze reconciliation. Issues [#149](https://github.com/quocthai912/Whistle-EPL/issues/149)
+through [#188](https://github.com/quocthai912/Whistle-EPL/issues/188) were created through
+gh CLI and read back as 40 unique OPEN Task Issues with `ready-for-agent`, unchecked
+Acceptance Criteria and 63 explicit blocking links in their bodies. Task/Issue links
+and dependencies are synchronized in tasks.md. The T001 Issue indexes 11 verified
+frozen artifact snapshots because the owning workspace files are not yet published
+in Git; no commit/push or native GitHub dependency relationship is claimed. Publication
+does not establish implementation, concrete new-layout approval or acceptance.
+All Tasks remain unstarted; the existing Phase status and checkboxes are preserved.
+
+**Preparation decisions, 2026-11-29:** Q107-Q110 individually confirm
+[D101-D103](use-cases/scheduling.md#d101---schedule-date-boundaries-and-future-kickoff-validation):
+advisory Season dates with explicit review, future initial/changed/return kickoffs,
+competing exact-basis pending proposals, and continuous-versus-released stadium
+commitments. [The readiness review](phase-4-readiness.md) tracks final shared understanding,
+source-provider integration and verification obligations. Q111 separately confirms the
+final shared understanding on the same date. These preparation confirmations do not
+complete the Specification/implementation/acceptance gates or alter statuses/checkboxes.
+
 **References:** BM2, QĐ2.1-2.6 pp.7; §1.4.3.2 pp.44-45; §2.4.1.13-14 pp.100-106; TH-02/04/06; BM-02/04/06; TD-02/03; AT-01-04. [UC](use-cases/scheduling.md).
 
 **Dependencies:** PHASE 2/PHASE 3 (and transitively PHASE 1); O03/O07/O08/O10.
