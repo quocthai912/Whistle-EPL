@@ -43,6 +43,7 @@ One evolving, English-only Context Package is maintained in this directory for h
 | Technical/design topics or [D001](design/architecture.md#d001---modular-layered-monolithic-backend)-[D097](design/architecture.md#d097---pnpm-toolchain-development-quality-and-reference-operations) | [Design navigation and index](design/README.md) |
 | Media or future external APIs | [Media](design/media.md), [integration](design/integrations.md) |
 | Quality, acceptance or Phase selection | [Quality](quality.md), [Progress Checker](progress-checker.md) |
+| PHASE 4 preparation review and confirmed interview decisions | [Final readiness report](phase-4-readiness.md) (Q107-Q110 confirmed; final shared understanding confirmed through Q111) |
 | Current administration/authentication UI and search/filter verification | [UI refinement evidence](../docs/verification/phase-1/ui-refinement.md), [REST contract](../specs/001-phase-1-operational-foundation/contracts/rest.md) |
 | Post-acceptance PHASE 1–2 visual review and local UI refinement | [Final targeted polish](../docs/verification/phase-2/ui-final-polish.md), [final review follow-up](../docs/verification/phase-2/ui-final-review.md), [first refinement evidence](../docs/verification/phase-2/ui-review-refinement.md) |
 | Implemented PHASE 1 audit before/after fields and latest regression | [Audit field catalog](../specs/001-phase-1-operational-foundation/contracts/rest.md#phase-1-audit-change-summaries), [2026-11-08 regression](../docs/verification/phase-1/ui-refinement.md#audit-completeness-and-full-regression--2026-11-08) |
@@ -94,6 +95,40 @@ This is an extension of the evolving English v2 package, not retroactive Q98 app
 **Status:** APPROVED. **Approver:** Team Leader. **Date:** 2026-11-11 (Asia/Bangkok). Local PHASE 3 preparation Q1-A, Q2-A and final confirmation approve [D100](use-cases/registration.md#d100---correction-of-approved-club-participation-applications). [ADR 0009](../docs/adr/0009-stable-identities-and-selective-business-snapshots.md#d100---correction-of-approved-club-participation-applications) records the actual confirmations and rationale.
 
 This approval extends the English Context Package after Q98 and authorizes the decision documentation. At the time of the extension approval, PHASE 3 remained `NOT_STARTED` and retained its PHASE 1 and PHASE 2 dependencies. The [Phase ledger](progress-checker.md#phase-3---profiles-and-player-registration) tracks subsequent implementation and acceptance.
+
+## PHASE 4 preparation decisions - Q107-Q110
+
+**Individual decisions:** CONFIRMED. **Approver:** Team Leader. **Date:** 2026-11-29
+(Asia/Bangkok). The Team Leader explicitly answered `Q107 - A`, `Q108 - A`,
+`Q109 - A`, `Q110 - A`, accepting the recommended options presented in Round 1.
+[D101-D103](use-cases/scheduling.md#d101---schedule-date-boundaries-and-future-kickoff-validation)
+own the resulting temporal, pending-proposal and stadium-continuity policies.
+[ADR 0012](../docs/adr/0012-schedule-generation-scope-and-drafts.md#phase-4-preparation-extension---q107-q110)
+records alternatives, rationale, consequences and exact approval evidence.
+
+This extends the evolving English v2 package without retroactive Q98 approval or a
+new Context version. The [readiness review](phase-4-readiness.md) records subsequent
+verification. The four individual answers alone do not establish final shared
+understanding, implementation readiness or acceptance; Q111 separately confirms the
+complete shared understanding below. No Phase status/checklist, Specification, Plan,
+Tasks, Issues, implementation, commit, push or merge is authorized or completed by
+these confirmations.
+
+### Q111 - Final shared understanding
+
+**Status:** CONFIRMED. **Approver:** Team Leader. **Date:** 2026-11-29 (Asia/Bangkok).
+After the three independent Business, Architecture and Documentation reviews passed
+and their minor findings were reconciled, the Team Leader answered `Q111 - Đúng`
+("Correct") to the final shared-understanding question covering the concrete updated
+package, approved decisions, exclusions, integration obligations and remaining
+operational inputs. This completes the preparation interview and human readiness gate.
+
+The [final readiness report](phase-4-readiness.md#specification-readiness-gate)
+owns the specification-readiness assessment. This confirms preparation only, not an
+approved feature Specification, implementation, software/operational acceptance or
+authority to execute Spec Kit. Separate explicit authorization is still required
+before Specification work. PHASE 4 remains `NOT_STARTED`; existing checkboxes and
+the evolving v2 package's historical approval scope are preserved.
 
 ## Constitution v1.0.0 ratification
 

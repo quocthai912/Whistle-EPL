@@ -4,6 +4,23 @@ Current owner documents incorporate approved refinements. The v1 review/migratio
 
 The [Q99-Q103 PHASE 1 preparation extension](README.md#phase-1-preparation-approval---q99-q103) was separately approved on 2026-10-28 (Asia/Bangkok), after Q98. [ADR 0025](../docs/adr/0025-required-ci-and-protected-branches.md#approval-evidence) records the actual confirmations and rationale for D098 and the foundation verification clarifications. Historical Q98 verification counts below describe that milestone, not the later extension or executable software evidence.
 
+## PHASE 4 preparation decisions - 2026-11-29
+
+Q107-A/Q108-A approve [D101](use-cases/scheduling.md#d101---schedule-date-boundaries-and-future-kickoff-validation),
+Q109-A approves [D102](use-cases/scheduling.md#d102---competing-pending-schedule-adjustment-proposals),
+and Q110-A approves [D103](use-cases/scheduling.md#d103---continuity-of-discontinued-stadium-allocations).
+Their source context is BM2/QĐ2.1-2.6 p.7, UC13 pp.100-103, UC14 pp.103-106,
+TH-04/TH-06 pp.13-14 and AT-04 p.32. Advisory Season dates, future new-kickoff gates,
+competing proposals and continuous-versus-released venue commitments are explicit
+Team Leader refinements, not claims that the PDF prescribed those choices.
+[The approval record](README.md#phase-4-preparation-decisions---q107-q110) and
+[ADR 0012](../docs/adr/0012-schedule-generation-scope-and-drafts.md#phase-4-preparation-extension---q107-q110)
+preserve the actual answers. [Q111](README.md#q111---final-shared-understanding),
+answered `Q111 - Đúng` on the same date, separately confirms final shared understanding
+after the three independent reviews and their reconciliation. The final readiness
+assessment is documentation preparation only; implementation/specification statuses
+and source thresholds are unchanged, and Spec Kit execution remains unauthorized.
+
 ## PHASE 3 preparation approval - 2026-11-11
 
 [D100](use-cases/registration.md#d100---correction-of-approved-club-participation-applications) extends BM1/QĐ1.1 and QĐ1.6 (PDF pp.6-7) and UC08 (pp.85-88) with an independently approved correction path for descriptive recording errors after approval. The correction workflow and its intake-window boundary come from [Team Leader approval](README.md#phase-3-preparation-approval---d100), with the interview evidence in [ADR 0009](../docs/adr/0009-stable-identities-and-selective-business-snapshots.md#d100---correction-of-approved-club-participation-applications).

@@ -8,6 +8,12 @@ D099 is a separately approved PHASE 2 preparation extension on 2026-11-10. See [
 
 ## Read by topic
 
+PHASE 4 preparation Q107-Q110 individually confirmed D101-D103 on 2026-11-29;
+[approval provenance](../README.md#phase-4-preparation-decisions---q107-q110) is separate
+from Q98. [Q111](../README.md#q111---final-shared-understanding) separately confirms
+the final shared understanding; the [readiness report](../phase-4-readiness.md) owns
+the final gate assessment, without authorizing Specification or implementation.
+
 | Topic | Owner |
 |---|---|
 | Architecture, stack, time, final authorization | [Architecture](architecture.md) |
@@ -137,6 +143,9 @@ D099 is a separately approved PHASE 2 preparation extension on 2026-11-10. See [
 | D098 | [Required CI and protected integration branches](architecture.md#d098---required-ci-and-protected-integration-branches) | [0025](../../docs/adr/0025-required-ci-and-protected-branches.md) |
 | D099 | [Club/stadium discontinuation and resumption](../business.md#d099---club-and-stadium-discontinuation-with-controlled-resumption) | [0009](../../docs/adr/0009-stable-identities-and-selective-business-snapshots.md#d099---club-and-stadium-discontinuation-and-resumption) |
 | D100 | [Correction of approved club participation applications](../use-cases/registration.md#d100---correction-of-approved-club-participation-applications) | [0009](../../docs/adr/0009-stable-identities-and-selective-business-snapshots.md#d100---correction-of-approved-club-participation-applications) |
+| D101 | [Schedule date boundaries and future kickoff validation](../use-cases/scheduling.md#d101---schedule-date-boundaries-and-future-kickoff-validation) | [0012 / Q107-Q108](../../docs/adr/0012-schedule-generation-scope-and-drafts.md#q107-q108---season-dates-and-new-kickoff-validation) |
+| D102 | [Competing pending schedule-adjustment proposals](../use-cases/scheduling.md#d102---competing-pending-schedule-adjustment-proposals) | [0012 / Q109](../../docs/adr/0012-schedule-generation-scope-and-drafts.md#q109---competing-pending-adjustment-proposals) |
+| D103 | [Continuity of discontinued-stadium allocations](../use-cases/scheduling.md#d103---continuity-of-discontinued-stadium-allocations) | [0012 / Q110](../../docs/adr/0012-schedule-generation-scope-and-drafts.md#q110---discontinued-stadium-allocation-continuity) |
 
 ## Other confirmed instructions
 

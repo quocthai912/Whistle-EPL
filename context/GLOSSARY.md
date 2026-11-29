@@ -78,6 +78,8 @@ One business context with a single English-only glossary in the sole current Con
 
 **Stadium occupancy interval**: The half-open planned match period extended by the season's preparation and release buffers, used to check stadium allocation conflicts ([D061](use-cases/scheduling.md#d061---seasonal-planning-intervals-and-system-wide-schedule-conflict-checks)).
 
+**Approved stadium allocation**: A published Match's approved use of a Stadium and its planned occupancy interval. An allocation released by approved postponement remains historical evidence rather than a continuing venue commitment ([D103](use-cases/scheduling.md#d103---continuity-of-discontinued-stadium-allocations)).
+
 **Actual kickoff**: The recorded instant when a match actually begins, distinct from its scheduled start and the time its report is entered; it determines the applicable goal/card catalog under [D047](use-cases/results.md#d047---bind-match-event-catalogs-to-recorded-actual-kickoff), confirmed 2026-10-25.
 
 ## Aggregation and publication
