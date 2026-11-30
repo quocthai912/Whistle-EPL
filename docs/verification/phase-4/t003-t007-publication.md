@@ -1,5 +1,7 @@
 # PHASE 4 T003–T007 publication and tracker reconciliation
 
+**Later local review remediation, 2026-12-01:** [PR #192 evidence](pr-192-remediation.md) records the eight corrected findings and final 45-suite / 295-test pass. The publication/source identities below retain their original historical meaning; the new correction is uncommitted and has no hosted result.
+
 Verified 2026-11-30 (Asia/Bangkok), using [close-issues](../../../.agents/skills/close-issues/SKILL.md). The initial worktree was clean. The user explicitly authorized completion of the related Issues and confirmed a coordinated body-edit window for #153–#155.
 
 ## Publication and preserved provenance

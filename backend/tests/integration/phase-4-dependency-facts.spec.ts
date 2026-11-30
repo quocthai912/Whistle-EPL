@@ -1,5 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { createSeasonDependenciesService } from '../../src/app.module';
+import { schedulingFreezeProvider } from '../../src/scheduling/scheduling-dependency-facts';
+import { SeasonDependenciesService } from '../../src/season-regulations/season-dependencies.service';
 import { setupPhase4SchedulingFixture } from '../fixtures/phase-4-scheduling';
 
 describe('PHASE 4 retained scheduling dependency facts', () => {
@@ -143,6 +145,12 @@ describe('PHASE 4 retained scheduling dependency facts', () => {
         ]),
       },
     });
+    query.seasonId = f.seasonId.toUpperCase();
+    expect(await read()).toMatchObject({
+      status: 'KNOWN',
+      facts: { initialApprovalVersionId: f.version.id },
+    });
+    query.seasonId = f.seasonId;
     // Controlled later owner state intentionally has different planning values to detect latest-rule reads.
     await database.client.regulationVersion.update({
       where: { id: f.regulationVersionId },
@@ -177,6 +185,54 @@ describe('PHASE 4 retained scheduling dependency facts', () => {
     expect(result.basis).not.toMatchObject({
       references: expect.arrayContaining([next.versionId]),
     });
+  });
+
+  it('uses UUID identity for retained fact references and rejects case-variant duplicates', async () => {
+    const f = await retainedApproval();
+    const query = { seasonId: f.seasonId, candidateVersionId: randomUUID() };
+    const statuses: string[] = [];
+    for (const mode of ['mixed', 'duplicate'] as const) {
+      const dependencies = new SeasonDependenciesService({
+        registeredWriters: ['scheduling'],
+        providers: {
+          scheduleFreeze: {
+            discoverLocks: (db, request) => schedulingFreezeProvider.discoverLocks(db, request),
+            async read(context, request) {
+              const observed = await schedulingFreezeProvider.read(context, request);
+              return {
+                ...observed,
+                facts:
+                  mode === 'mixed'
+                    ? {
+                        ...observed.facts,
+                        initialApprovalVersionId:
+                          observed.facts.initialApprovalVersionId!.toUpperCase(),
+                        affectedScheduleVersionIds: observed.facts.affectedScheduleVersionIds.map(
+                          (id) => id.toUpperCase(),
+                        ),
+                      }
+                    : observed.facts,
+                basis: {
+                  ...observed.basis,
+                  references:
+                    mode === 'duplicate'
+                      ? [...observed.basis.references, observed.basis.references[0].toUpperCase()]
+                      : observed.basis.references,
+                },
+              };
+            },
+          },
+        },
+      });
+      const result = await database.write(
+        [],
+        async () => {},
+        (context) => dependencies.read('scheduleFreeze', context, query),
+        async (db) => [...(await dependencies.discover('scheduleFreeze', db, query)).locks],
+      );
+      statuses.push(result.status);
+    }
+    expect(statuses).toEqual(['KNOWN', 'UNAVAILABLE']);
   });
 
   it('discovers exact Scheduling master impacts including proposed and retained stadium references', async () => {

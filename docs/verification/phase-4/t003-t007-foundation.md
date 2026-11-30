@@ -1,5 +1,7 @@
 # PHASE 4 T003–T007 foundation verification
 
+**Later local review remediation, 2026-12-01:** [PR #192 evidence](pr-192-remediation.md) records the eight corrected findings and final 45-suite / 295-test pass. The publication/source identities below retain their original historical meaning; the new correction is uncommitted and has no hosted result.
+
 Assessment: 2026-11-30 (Asia/Bangkok). Branch `feat/phase-4-scheduling-persistence`, starting HEAD `63d787aee4e3b66e9fa4f75f4f2c0152bc072c1a`; review base `87af518cb6eb186181a302da68d003484e759e30`, including uncommitted/untracked files. The test-time worktree snapshot was uncommitted; it is now published at [dca3752](https://github.com/quocthai912/Whistle-EPL/commit/dca37522cd4e1d59a347df615b6869225cdbde0a) on `feat/phase-4-scheduling-foundation`. See [publication evidence](t003-t007-publication.md); tracker synchronization is verified: #153–#155 CLOSED/COMPLETED with all eight criteria checked; #151–#152 retain verified closure and supplemental evidence. PHASE 4 remains `IN_PROGRESS`; T008–T040 and Phase acceptance remain outstanding.
 
 The user expanded the earlier CI repair from T003–T004 to T003–T007, and confirmed the PostgreSQL execution/receipt and SeasonDependenciesPort/upstream-workflow test seams. The earlier [CI diagnosis](ci-postgres-diagnosis.md) remains historical evidence of the reset-only experiment, not the final status of this expanded increment.

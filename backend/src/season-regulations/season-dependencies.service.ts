@@ -106,6 +106,18 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
+function isDenseArray<T>(value: readonly T[]): value is T[];
+function isDenseArray(value: unknown): value is unknown[];
+function isDenseArray(value: unknown): value is unknown[] {
+  if (!Array.isArray(value)) return false;
+  for (let index = 0; index < value.length; index++) if (!Object.hasOwn(value, index)) return false;
+  return true;
+}
+
+function isStringMember(value: unknown, allowed: readonly string[]): value is string {
+  return typeof value === 'string' && allowed.includes(value);
+}
+
 function isUuid(value: unknown): value is string {
   return typeof value === 'string' && UUID4.test(value);
 }
@@ -136,7 +148,7 @@ function validRequest<K extends DependencyKind>(
     case 'referencedCatalogUsage':
       return (
         isUuid(value.candidateVersionId) &&
-        Array.isArray(value.catalogCodes) &&
+        isDenseArray(value.catalogCodes) &&
         value.catalogCodes.every(
           (code) => typeof code === 'string' && /^[A-Z0-9_-]{1,32}$/.test(code),
         )
@@ -146,10 +158,10 @@ function validRequest<K extends DependencyKind>(
       return (
         (value.candidateVersionId === undefined || isUuid(value.candidateVersionId)) &&
         isUuid(value.resourceId) &&
-        ['CLUB', 'STADIUM'].includes(String(value.resourceKind))
+        isStringMember(value.resourceKind, ['CLUB', 'STADIUM'])
       );
     case 'publicMediaScope':
-      return isUuid(value.ownerId) && ['CLUB', 'PLAYER'].includes(String(value.ownerKind));
+      return isUuid(value.ownerId) && isStringMember(value.ownerKind, ['CLUB', 'PLAYER']);
     case 'seasonSummary':
     case 'schedulingPendingWork':
       return true;
@@ -159,11 +171,13 @@ function validRequest<K extends DependencyKind>(
 }
 
 function validReferences(value: unknown): value is readonly string[] {
-  return Array.isArray(value) && value.every(isUuid);
+  return isDenseArray(value) && value.every(isUuid);
 }
 
 function validUniqueReferences(value: unknown): value is readonly string[] {
-  return validReferences(value) && new Set(value).size === value.length;
+  return (
+    validReferences(value) && new Set(value.map((id) => id.toLowerCase())).size === value.length
+  );
 }
 
 function validInstant(value: unknown): value is string {
@@ -179,7 +193,7 @@ function validSafeInteger(value: unknown): value is number {
 function validImmutableJson(value: unknown): boolean {
   if (value === null || typeof value === 'string' || typeof value === 'boolean') return true;
   if (typeof value === 'number') return Number.isFinite(value);
-  if (Array.isArray(value)) return value.every(validImmutableJson);
+  if (isDenseArray(value)) return value.every(validImmutableJson);
   if (!isRecord(value)) return false;
   return Object.values(value).every(validImmutableJson);
 }
@@ -253,7 +267,7 @@ function validRegistrationComposition(value: unknown): boolean {
     !validInstant(value.startsAt) ||
     (value.endsAt !== null && !validInstant(value.endsAt)) ||
     (value.endsAt !== null && Date.parse(value.endsAt) <= Date.parse(value.startsAt)) ||
-    !Array.isArray(value.registrations) ||
+    !isDenseArray(value.registrations) ||
     value.registrations.length === 0
   )
     return false;
@@ -273,7 +287,7 @@ function validRegistrationComposition(value: unknown): boolean {
       isUuid(registration.versionId) &&
       isUuid(registration.playerId) &&
       isUuid(registration.clubId) &&
-      ['VALIDATED_REGISTRATION', 'CONFIRMED_FUTURE_PLAN'].includes(String(registration.source)) &&
+      isStringMember(registration.source, ['VALIDATED_REGISTRATION', 'CONFIRMED_FUTURE_PLAN']) &&
       (registration.u21 === null || typeof registration.u21 === 'boolean') &&
       (registration.homegrown === null || typeof registration.homegrown === 'boolean'),
   );
@@ -344,7 +358,9 @@ function validOfficialResultFreeze(value: Record<string, unknown>): boolean {
   const rules = value.frozenRules;
   if (
     !isUuid(value.firstOfficialReportVersionId) ||
-    !value.confirmedReportVersionIds.includes(value.firstOfficialReportVersionId) ||
+    !value.confirmedReportVersionIds.some(
+      (id) => id.toLowerCase() === (value.firstOfficialReportVersionId as string).toLowerCase(),
+    ) ||
     !validInstant(value.firstConfirmedAt) ||
     !isUuid(value.basisRegulationVersionId) ||
     !isRecord(rules) ||
@@ -369,10 +385,10 @@ function validOfficialResultFreeze(value: Record<string, unknown>): boolean {
     validSafeInteger(rules.lossPoints) &&
     rules.winPoints > rules.drawPoints &&
     rules.drawPoints > rules.lossPoints &&
-    Array.isArray(rules.rankingPriority) &&
+    isDenseArray(rules.rankingPriority) &&
     rules.rankingPriority.length === 3 &&
     rules.rankingPriority.every((code) =>
-      ['POINTS', 'GOAL_DIFFERENCE', 'GOALS_FOR'].includes(String(code)),
+      isStringMember(code, ['POINTS', 'GOAL_DIFFERENCE', 'GOALS_FOR']),
     ) &&
     new Set(rules.rankingPriority).size === 3 &&
     validSafeInteger(rules.qualificationCount) &&
@@ -393,31 +409,31 @@ function validFacts<K extends DependencyKind>(
     case 'schedulingMasterImpact':
       return (
         exactKeys(value, ['affected']) &&
-        Array.isArray(value.affected) &&
+        isDenseArray(value.affected) &&
         value.affected.every(
           (row) =>
             isRecord(row) &&
             exactKeys(row, ['kind', 'id']) &&
-            ['SCHEDULE_VERSION', 'SCHEDULE_CHANGE_VERSION', 'MATCH'].includes(String(row.kind)) &&
+            isStringMember(row.kind, ['SCHEDULE_VERSION', 'SCHEDULE_CHANGE_VERSION', 'MATCH']) &&
             isUuid(row.id),
         )
       );
     case 'schedulingPendingWork':
       return (
         exactKeys(value, ['pendingRequests']) &&
-        Array.isArray(value.pendingRequests) &&
+        isDenseArray(value.pendingRequests) &&
         value.pendingRequests.every(
           (row) =>
             isRecord(row) &&
             exactKeys(row, ['kind', 'id']) &&
-            ['SCHEDULE_INITIAL', 'SCHEDULE_CHANGE'].includes(String(row.kind)) &&
+            isStringMember(row.kind, ['SCHEDULE_INITIAL', 'SCHEDULE_CHANGE']) &&
             isUuid(row.id),
         )
       );
     case 'registrationCompatibility':
       return (
         exactKeys(value, ['intervalCompositions']) &&
-        Array.isArray(value.intervalCompositions) &&
+        isDenseArray(value.intervalCompositions) &&
         value.intervalCompositions.every(validRegistrationComposition)
       );
     case 'scheduleFreeze':
@@ -427,7 +443,7 @@ function validFacts<K extends DependencyKind>(
     case 'referencedCatalogUsage':
       return (
         exactKeys(value, ['references']) &&
-        Array.isArray(value.references) &&
+        isDenseArray(value.references) &&
         value.references.every(
           (reference) =>
             isRecord(reference) &&
@@ -441,12 +457,12 @@ function validFacts<K extends DependencyKind>(
     case 'masterImpact':
       return (
         exactKeys(value, ['affected']) &&
-        Array.isArray(value.affected) &&
+        isDenseArray(value.affected) &&
         value.affected.every(
           (row) =>
             isRecord(row) &&
             exactKeys(row, ['kind', 'id']) &&
-            ['REGISTRATION', 'SCHEDULE', 'RESULT'].includes(String(row.kind)) &&
+            isStringMember(row.kind, ['REGISTRATION', 'SCHEDULE', 'RESULT']) &&
             isUuid(row.id),
         )
       );
@@ -469,10 +485,10 @@ function validFacts<K extends DependencyKind>(
           'unresolvedFuturePlans',
         ]) ||
         !validSummaryFacts(value.summary) ||
-        !Array.isArray(value.unresolvedRequests) ||
-        !Array.isArray(value.waitingEffects) ||
-        !Array.isArray(value.playingIntervals) ||
-        !Array.isArray(value.unresolvedFuturePlans)
+        !isDenseArray(value.unresolvedRequests) ||
+        !isDenseArray(value.waitingEffects) ||
+        !isDenseArray(value.playingIntervals) ||
+        !isDenseArray(value.unresolvedFuturePlans)
       )
         return false;
       return (
@@ -480,14 +496,14 @@ function validFacts<K extends DependencyKind>(
           (request) =>
             isRecord(request) &&
             exactKeys(request, ['kind', 'id']) &&
-            ['REGULATION_CHANGE', 'LIFECYCLE'].includes(String(request.kind)) &&
+            isStringMember(request.kind, ['REGULATION_CHANGE', 'LIFECYCLE']) &&
             isUuid(request.id),
         ) &&
         value.waitingEffects.every(
           (effect) =>
             isRecord(effect) &&
             exactKeys(effect, ['kind', 'versionId']) &&
-            ['REGULATION', 'REGISTRATION'].includes(String(effect.kind)) &&
+            isStringMember(effect.kind, ['REGULATION', 'REGISTRATION']) &&
             isUuid(effect.versionId),
         ) &&
         value.playingIntervals.every(
@@ -590,8 +606,10 @@ function factBasisCovers<K extends DependencyKind>(
   facts: DependencyFactsMap[K],
   basis: DependencyFactBasis,
 ): boolean {
-  const references = new Set(basis.references);
-  return requiredFactReferences(kind, facts).every((reference) => references.has(reference));
+  const references = new Set(basis.references.map((id) => id.toLowerCase()));
+  return requiredFactReferences(kind, facts).every((reference) =>
+    references.has(reference.toLowerCase()),
+  );
 }
 
 function knownSummaryProvider(): DependencyProvider<'seasonSummary'> {
@@ -734,7 +752,7 @@ export class SeasonDependenciesService implements SeasonDependenciesPort {
   private readonly relationCatalog: RelationCatalog;
 
   constructor(options: SeasonDependenciesOptions) {
-    if (!options || !Array.isArray(options.registeredWriters))
+    if (!options || !isDenseArray(options.registeredWriters))
       throw new Error('A static dependency writer catalog is required.');
     if (
       options.registeredWriters.some((writer) => !writers.includes(writer)) ||
@@ -889,7 +907,7 @@ export class SeasonDependenciesService implements SeasonDependenciesPort {
     }
     const allowed = new Set(source.relations);
     if (
-      !Array.isArray(presentRelations) ||
+      !isDenseArray(presentRelations) ||
       new Set(presentRelations).size !== presentRelations.length ||
       presentRelations.some((relation) => !allowed.has(relation))
     )

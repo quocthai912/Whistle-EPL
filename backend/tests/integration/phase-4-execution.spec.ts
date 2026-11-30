@@ -14,6 +14,7 @@ import {
   resolveEffectiveRegulationWithInstant,
 } from '../../src/season-regulations/season-write-context';
 import { waitForBlockedBy } from '../fixtures/test-clock';
+import { withPostgresClients } from '../fixtures/postgres-clients';
 
 describe('PHASE 4 transaction and exact approval receipt foundation', () => {
   const fixture = setupPhase3HttpFixture();
@@ -120,6 +121,25 @@ describe('PHASE 4 transaction and exact approval receipt foundation', () => {
     ).toThrow(ApplicationError);
   });
 
+  it('rejects sparse receipt evidence arrays while retaining valid empty sets', () => {
+    const receipts = new CommandReceiptService();
+    expect(() =>
+      receipts.schedulingEvidenceDigest({ acknowledgedOutsideSeasonItemIds: new Array<string>(1) }),
+    ).toThrow(ApplicationError);
+    expect(() =>
+      receipts.schedulingEvidenceDigest({
+        acknowledgedOutsideSeasonItemIds: [],
+        noPlayEvidence: new Array<{ matchId: string; summary: string }>(1),
+      }),
+    ).toThrow(ApplicationError);
+    expect(receipts.schedulingEvidenceDigest({ acknowledgedOutsideSeasonItemIds: [] })).toBe(
+      receipts.schedulingEvidenceDigest({
+        acknowledgedOutsideSeasonItemIds: [],
+        noPlayEvidence: [],
+      }),
+    );
+  });
+
   it.each(['SCHEDULE_INITIAL_APPROVED', 'SCHEDULE_CHANGE_APPROVED'] as const)(
     '%s recovers its exact outcome before stale/time/source checks, but rechecks current access',
     async (action) => {
@@ -212,7 +232,8 @@ describe('PHASE 4 transaction and exact approval receipt foundation', () => {
       fixture.database.write(
         [],
         async () => {},
-        (context) => resolveEffectiveRegulationWithInstant(context, seasonId, activation),
+        (context) =>
+          resolveEffectiveRegulationWithInstant(context, seasonId.toUpperCase(), activation),
         (db) => discoverSeasonWithDueRules(db, seasonId, activation),
       );
     const current = await run();
@@ -350,55 +371,61 @@ describe('PHASE 4 transaction and exact approval receipt foundation', () => {
     const rows = await versions();
     const { club } = await fixture.seedClubAndStadium('ORDER');
     const observer = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
-    const clubHolder = await observer.connect();
-    const caseHolder = await observer.connect();
     let pending: Promise<void> | undefined;
+    let failed = false;
+    let originalError: unknown;
+    let pendingFailed = false;
+    let pendingError: unknown;
     try {
-      await clubHolder.query('BEGIN');
-      await caseHolder.query('BEGIN');
-      await clubHolder.query('SELECT id FROM club WHERE id=$1 FOR UPDATE', [club.id]);
-      await caseHolder.query('SELECT id FROM schedule_case WHERE id=$1 FOR UPDATE', [
-        rows.initialCase.id,
-      ]);
-      const clubPid = (await clubHolder.query('SELECT pg_backend_pid() AS pid')).rows[0]
-        .pid as number;
-      const casePid = (await caseHolder.query('SELECT pg_backend_pid() AS pid')).rows[0]
-        .pid as number;
-      pending = fixture.database.write(
-        [
-          { kind: 'scheduleVersion', key: rows.initial.id, mode: 'exclusive' },
-          { kind: 'scheduleCase', key: rows.initialCase.id, mode: 'exclusive' },
-          { kind: 'club', key: club.id, mode: 'exclusive' },
-        ],
-        async () => {},
-        async () => {},
-      );
-      await waitForBlockedBy(observer, clubPid);
-      // NOWAIT proves the waiting transaction did not prematurely acquire the later version.
-      await caseHolder.query('SELECT id FROM schedule_version WHERE id=$1 FOR UPDATE NOWAIT', [
-        rows.initial.id,
-      ]);
-      await caseHolder.query('ROLLBACK');
-      await caseHolder.query('BEGIN');
-      await caseHolder.query('SELECT id FROM schedule_case WHERE id=$1 FOR UPDATE', [
-        rows.initialCase.id,
-      ]);
-      await clubHolder.query('ROLLBACK');
-      await waitForBlockedBy(observer, casePid);
-      await clubHolder.query('BEGIN');
-      await clubHolder.query('SELECT id FROM schedule_version WHERE id=$1 FOR UPDATE NOWAIT', [
-        rows.initial.id,
-      ]);
+      await withPostgresClients(observer, 2, async ([clubHolder, caseHolder]) => {
+        await clubHolder.query('BEGIN');
+        await caseHolder.query('BEGIN');
+        await clubHolder.query('SELECT id FROM club WHERE id=$1 FOR UPDATE', [club.id]);
+        await caseHolder.query('SELECT id FROM schedule_case WHERE id=$1 FOR UPDATE', [
+          rows.initialCase.id,
+        ]);
+        const clubPid = (await clubHolder.query('SELECT pg_backend_pid() AS pid')).rows[0]
+          .pid as number;
+        const casePid = (await caseHolder.query('SELECT pg_backend_pid() AS pid')).rows[0]
+          .pid as number;
+        pending = fixture.database.write(
+          [
+            { kind: 'scheduleVersion', key: rows.initial.id, mode: 'exclusive' },
+            { kind: 'scheduleCase', key: rows.initialCase.id, mode: 'exclusive' },
+            { kind: 'club', key: club.id, mode: 'exclusive' },
+          ],
+          async () => {},
+          async () => {},
+        );
+        await waitForBlockedBy(observer, clubPid);
+        // NOWAIT proves the waiting transaction did not prematurely acquire the later version.
+        await caseHolder.query('SELECT id FROM schedule_version WHERE id=$1 FOR UPDATE NOWAIT', [
+          rows.initial.id,
+        ]);
+        await caseHolder.query('ROLLBACK');
+        await caseHolder.query('BEGIN');
+        await caseHolder.query('SELECT id FROM schedule_case WHERE id=$1 FOR UPDATE', [
+          rows.initialCase.id,
+        ]);
+        await clubHolder.query('ROLLBACK');
+        await waitForBlockedBy(observer, casePid);
+        await clubHolder.query('BEGIN');
+        await clubHolder.query('SELECT id FROM schedule_version WHERE id=$1 FOR UPDATE NOWAIT', [
+          rows.initial.id,
+        ]);
+      });
+    } catch (error) {
+      failed = true;
+      originalError = error;
     } finally {
-      await clubHolder.query('ROLLBACK');
-      await caseHolder.query('ROLLBACK');
-      clubHolder.release();
-      caseHolder.release();
       try {
         await pending;
-      } finally {
-        await observer.end();
+      } catch (error) {
+        pendingFailed = true;
+        pendingError = error;
       }
     }
+    if (failed) throw originalError;
+    if (pendingFailed) throw pendingError;
   });
 });

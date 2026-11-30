@@ -127,7 +127,15 @@
       "path": "backend/prisma/schema.prisma",
       "remoteBlob": "9c5fb65fccee95cbb0b6ff3f4a804e5937c06485",
       "sha256": "cd0e65dd842a032918be739d36a10b9ff84c98b0eaa538201ac2146562d501b4",
-      "testedHashMatched": false
+      "testedHashMatched": true,
+      "comparisonBasis": {
+        "manifest": "t003-t004-publication.json",
+        "path": "backend/prisma/schema.prisma",
+        "sha256": "cd0e65dd842a032918be739d36a10b9ff84c98b0eaa538201ac2146562d501b4",
+        "role": "TESTED_IMPLEMENTATION",
+        "publicationCommit": "dca37522cd4e1d59a347df615b6869225cdbde0a",
+        "meaning": "Published schema bytes match the original tested identity; the original foundation verification explicitly retained this schema unchanged."
+      }
     },
     {
       "path": "backend/src/app.module.ts",
@@ -235,13 +243,15 @@
       "path": "docs/verification/phase-4/t003-t007-foundation.json",
       "remoteBlob": "3e81c6ce3d66c0dcfd06113922517f72ea01a4be",
       "sha256": "98599d0b8a926129a45bbe275e3731d9a6d4bd95cd274893437ca909a0ca614f",
-      "testedHashMatched": false
+      "testedHashMatched": null,
+      "comparisonBasis": "NOT_APPLICABLE: publication evidence document, absent from tested application-source/migration arrays. The recorded SHA256 and remote Git blob describe its immutable publication snapshot."
     },
     {
       "path": "docs/verification/phase-4/t003-t007-foundation.md",
       "remoteBlob": "b9d8180120d60ce1d28d4367a1e5a7772bae559e",
       "sha256": "3f9f37e7c2f8b57391a19a00994d64cc209002a78019f282a3dc2fd620b5e3cc",
-      "testedHashMatched": false
+      "testedHashMatched": null,
+      "comparisonBasis": "NOT_APPLICABLE: publication evidence document, absent from tested application-source/migration arrays. The recorded SHA256 and remote Git blob describe its immutable publication snapshot."
     }
   ],
   "issues": [
@@ -353,5 +363,5 @@
   ],
   "trackerStatus": "VERIFIED",
   "synchronizationEditsPublished": false,
-  "finalReadbackUtc": "2026-11-30T17:00:50.0261310Z"
+  "finalReadbackUtc": "2026-11-30T17:00:50.026131Z"
 }

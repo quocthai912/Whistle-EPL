@@ -28,12 +28,30 @@ describe('PHASE 4 deployed scheduling constraints', () => {
     }
   });
   afterAll(async () => {
+    const failures: unknown[] = [];
     if (db) {
-      await db.query('ROLLBACK');
-      await db.query(`DROP SCHEMA "${schema}" CASCADE`);
-      db.release();
+      let discard = false;
+      try {
+        await db.query('ROLLBACK');
+        await db.query(`DROP SCHEMA IF EXISTS "${schema}" CASCADE`);
+      } catch (error) {
+        discard = true;
+        failures.push(error);
+      } finally {
+        try {
+          db.release(discard);
+        } catch (error) {
+          failures.push(error);
+        }
+      }
     }
-    await pool.end();
+    try {
+      await pool.end();
+    } catch (error) {
+      failures.push(error);
+    }
+    if (failures.length)
+      throw new AggregateError(failures, 'Scheduling schema fixture cleanup failed');
   });
   beforeEach(async () => {
     await db.query('BEGIN');
@@ -153,6 +171,7 @@ describe('PHASE 4 deployed scheduling constraints', () => {
     const secondItemId = randomUUID();
     const secondMatchId = randomUUID();
     const secondRevisionId = randomUUID();
+    const secondRoundId = randomUUID();
     await db.query(
       `INSERT INTO schedule_draft_item(id,season_id,schedule_version_id,round_number,home_club_id,away_club_id)
       VALUES($1,$2,$3,2,$4,$5)`,
@@ -193,6 +212,10 @@ describe('PHASE 4 deployed scheduling constraints', () => {
       ],
     );
     await db.query('INSERT INTO round(id,season_id,number) VALUES($1,$2,1)', [roundId, season]);
+    await db.query('INSERT INTO round(id,season_id,number) VALUES($1,$2,2)', [
+      secondRoundId,
+      season,
+    ]);
     await db.query(
       `INSERT INTO match(id,season_id,round_id,home_club_id,away_club_id,approved_draft_item_id,initial_version_id)
       VALUES($1,$2,$3,$4,$5,$6,$7)`,
@@ -221,7 +244,7 @@ describe('PHASE 4 deployed scheduling constraints', () => {
       [
         secondMatchId,
         season,
-        roundId,
+        secondRoundId,
         f.clubs[1].clubId,
         f.clubs[0].clubId,
         secondItemId,
@@ -269,6 +292,25 @@ describe('PHASE 4 deployed scheduling constraints', () => {
     );
     return { caseId, versionId, itemId };
   }
+
+  it('rejects a Match whose Round disagrees with its approved draft item', async () => {
+    const f = await initialStructure();
+    const wrongRound = randomUUID();
+    await db.query('INSERT INTO round(id,season_id,number) VALUES($1,$2,2)', [wrongRound, season]);
+    await rejected(
+      `INSERT INTO match(id,season_id,round_id,home_club_id,away_club_id,approved_draft_item_id,initial_version_id)
+       VALUES($1,$2,$3,$4,$5,$6,$7)`,
+      [
+        randomUUID(),
+        season,
+        wrongRound,
+        f.clubs[0].clubId,
+        f.clubs[1].clubId,
+        f.itemId,
+        f.versionId,
+      ],
+    );
+  });
 
   it('saves an initial version with a same-case work pointer and positive default revisions', async () => {
     const { caseId, versionId } = await initialVersion();
@@ -850,5 +892,291 @@ describe('PHASE 4 deployed scheduling constraints', () => {
     } finally {
       await client.$disconnect();
     }
+  });
+  it('serializes all Scheduling child writes behind submission and rechecks the committed state', async () => {
+    const f = await publishedMatch();
+    const versionId = randomUUID();
+    const itemId = randomUUID();
+    await db.query(
+      `INSERT INTO schedule_version(id,season_id,case_id,version_number,prepared_by)
+      VALUES($1,$2,$3,2,$4)`,
+      [versionId, season, f.caseId, actor],
+    );
+    await db.query(
+      `INSERT INTO schedule_version_participation_basis(id,season_id,schedule_version_id,
+      club_id,club_application_id,approved_application_version_id,home_stadium_id)
+      SELECT gen_random_uuid(),season_id,$1,club_id,club_application_id,approved_application_version_id,home_stadium_id
+      FROM schedule_version_participation_basis WHERE schedule_version_id=$2`,
+      [versionId, f.versionId],
+    );
+    await db.query(
+      `INSERT INTO schedule_draft_item(id,season_id,schedule_version_id,round_number,home_club_id,away_club_id)
+      VALUES($1,$2,$3,1,$4,$5)`,
+      [itemId, season, versionId, f.clubs[0].clubId, f.clubs[1].clubId],
+    );
+    const clubId = randomUUID(),
+      applicationId = randomUUID(),
+      applicationVersionId = randomUUID();
+    await db.query(
+      `INSERT INTO club(id,code,name,abbreviation) VALUES($1,'RACE_THIRD','Race third club','RTC')`,
+      [clubId],
+    );
+    await db.query('INSERT INTO club_application(id,season_id,club_id) VALUES($1,$2,$3)', [
+      applicationId,
+      season,
+      clubId,
+    ]);
+    await db.query(
+      `INSERT INTO club_application_version(id,season_id,case_id,version_number,prepared_by,home_stadium_id)
+      VALUES($1,$2,$3,1,$4,$5)`,
+      [applicationVersionId, season, applicationId, actor, f.stadiumId],
+    );
+    const change = await changeVersion(f.matchId, f.revisionId);
+    await db.query('COMMIT');
+    const observer = new Pool({
+      connectionString: assertIsolatedTarget(process.env.TEST_DATABASE_URL ?? ''),
+    });
+    const clients: PoolClient[] = [];
+    let outcomes: Promise<{ code: string | null }>[] = [];
+    let failed = false;
+    let blockerIndex = 0;
+    const cleanup: unknown[] = [];
+    try {
+      for (let index = 0; index < 4; index++) {
+        const client = await observer.connect();
+        clients.push(client);
+        await client.query(`SET search_path TO "${schema}", public`);
+        await client.query("SET statement_timeout='5s'");
+        await client.query('BEGIN');
+      }
+      const submitter = clients[0];
+      await submitter.query(
+        `UPDATE schedule_change_version SET state='PENDING',submitted_at=now(),reason='Race submission' WHERE id=$1`,
+        [change.versionId],
+      );
+      await submitter.query(
+        `UPDATE schedule_version SET state='PENDING',submitted_at=now() WHERE id=$1`,
+        [versionId],
+      );
+      const parentPid = (await submitter.query('SELECT pg_backend_pid() AS pid')).rows[0]
+        .pid as number;
+      const childPids: number[] = [];
+      for (const client of clients.slice(1))
+        childPids.push(
+          (await client.query('SELECT pg_backend_pid() AS pid')).rows[0].pid as number,
+        );
+      let finished = 0;
+      const statements = [
+        {
+          text: 'UPDATE schedule_draft_item SET scheduled_at=$1 WHERE id=$2',
+          values: ['2026-08-25T10:00:00Z', itemId],
+        },
+        {
+          text: `INSERT INTO schedule_version_participation_basis(id,season_id,schedule_version_id,club_id,
+          club_application_id,approved_application_version_id,home_stadium_id) VALUES($1,$2,$3,$4,$5,$6,$7)`,
+          values: [
+            randomUUID(),
+            season,
+            versionId,
+            clubId,
+            applicationId,
+            applicationVersionId,
+            f.stadiumId,
+          ],
+        },
+        {
+          text: 'UPDATE schedule_change_item SET proposed_at=$1 WHERE id=$2',
+          values: ['2026-08-25T10:00:00Z', change.itemId],
+        },
+      ];
+      outcomes = statements.map((statement, index) =>
+        clients[index + 1].query(statement).then(
+          () => {
+            finished++;
+            return { code: null };
+          },
+          (error: unknown) => {
+            finished++;
+            return { code: (error as { code: string }).code };
+          },
+        ),
+      );
+      const deadline = Date.now() + 4000;
+      let allBlocked = false;
+      while (Date.now() < deadline) {
+        if (finished)
+          throw new Error('A child write completed before the submitting parent committed.');
+        const observed = await observer.query(
+          `SELECT count(*)::int AS total,
+          bool_and($1=ANY(pg_blocking_pids(pid))) AS blocked FROM pg_stat_activity WHERE pid=ANY($2::int[])`,
+          [parentPid, childPids],
+        );
+        if (observed.rows[0].total === 3 && observed.rows[0].blocked) {
+          allBlocked = true;
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      expect(allBlocked).toBe(true);
+      await submitter.query('COMMIT');
+      expect(await Promise.all(outcomes)).toEqual([
+        { code: '23514' },
+        { code: '23514' },
+        { code: '23514' },
+      ]);
+      // A FK wait must not turn an invisible, newly submitted parent into permission to append.
+      await db.query("UPDATE schedule_version SET state='WITHDRAWN' WHERE id=$1", [versionId]);
+      const hiddenVersionId = randomUUID();
+      await submitter.query('BEGIN');
+      await submitter.query(
+        `INSERT INTO schedule_version(id,season_id,case_id,version_number,prepared_by,state,submitted_at)
+        VALUES($1,$2,$3,3,$4,'PENDING',now())`,
+        [hiddenVersionId, season, f.caseId, actor],
+      );
+      await clients[1].query('ROLLBACK');
+      await clients[1].query('BEGIN');
+      let hiddenCompleted = false;
+      const hiddenOutcome = clients[1]
+        .query(
+          `INSERT INTO schedule_version_participation_basis(id,season_id,schedule_version_id,
+        club_id,club_application_id,approved_application_version_id,home_stadium_id) VALUES($1,$2,$3,$4,$5,$6,$7)`,
+          [
+            randomUUID(),
+            season,
+            hiddenVersionId,
+            f.clubs[0].clubId,
+            f.clubs[0].applicationId,
+            f.clubs[0].applicationVersionId,
+            f.stadiumId,
+          ],
+        )
+        .then(
+          () => {
+            hiddenCompleted = true;
+            return { code: null };
+          },
+          (error: unknown) => {
+            hiddenCompleted = true;
+            return { code: (error as { code: string }).code };
+          },
+        );
+      outcomes.push(hiddenOutcome);
+      const hiddenDeadline = Date.now() + 4000;
+      let observedHidden = false;
+      while (Date.now() < hiddenDeadline) {
+        if (hiddenCompleted) {
+          observedHidden = true;
+          break;
+        }
+        const blocked = await observer.query('SELECT $1=ANY(pg_blocking_pids($2)) AS blocked', [
+          parentPid,
+          childPids[0],
+        ]);
+        if (blocked.rows[0].blocked) {
+          observedHidden = true;
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      expect(observedHidden).toBe(true);
+      await submitter.query('COMMIT');
+      expect(await hiddenOutcome).toEqual({ code: '23503' });
+      // Reverse order: an edit that owns the parent share lock finishes before submission.
+      await db.query("UPDATE schedule_change_version SET state='WITHDRAWN' WHERE id=$1", [
+        change.versionId,
+      ]);
+      const editFirstVersion = randomUUID(),
+        editFirstItem = randomUUID();
+      await db.query(
+        `INSERT INTO schedule_change_version(id,season_id,case_id,version_number,prepared_by,action)
+        VALUES($1,$2,$3,2,$4,'ALLOCATE')`,
+        [editFirstVersion, season, change.caseId, actor],
+      );
+      await db.query(
+        `INSERT INTO schedule_change_item(id,season_id,change_version_id,match_id,expected_schedule_revision_id,expected_match_revision)
+        VALUES($1,$2,$3,$4,$5,1)`,
+        [editFirstItem, season, editFirstVersion, f.matchId, f.revisionId],
+      );
+      await clients[1].query('ROLLBACK');
+      await clients[1].query('BEGIN');
+      await clients[1].query(
+        'UPDATE schedule_change_item SET proposed_at=$1,proposed_stadium_id=$2 WHERE id=$3',
+        ['2026-08-26T10:00:00Z', f.stadiumId, editFirstItem],
+      );
+      blockerIndex = 1;
+      await submitter.query('BEGIN');
+      let parentFinished = false;
+      const parentOutcome = submitter
+        .query(
+          `UPDATE schedule_change_version SET state='PENDING',submitted_at=now(),reason='Edit first' WHERE id=$1`,
+          [editFirstVersion],
+        )
+        .then(
+          () => {
+            parentFinished = true;
+            return { code: null };
+          },
+          (error: unknown) => {
+            parentFinished = true;
+            return { code: (error as { code: string }).code };
+          },
+        );
+      outcomes.push(parentOutcome);
+      const editDeadline = Date.now() + 4000;
+      let submissionBlocked = false;
+      while (Date.now() < editDeadline) {
+        if (parentFinished) throw new Error('Submission overtook an uncommitted child edit.');
+        const blocked = await observer.query('SELECT $1=ANY(pg_blocking_pids($2)) AS blocked', [
+          childPids[0],
+          parentPid,
+        ]);
+        if (blocked.rows[0].blocked) {
+          submissionBlocked = true;
+          break;
+        }
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      }
+      expect(submissionBlocked).toBe(true);
+      await clients[1].query('COMMIT');
+      expect(await parentOutcome).toEqual({ code: null });
+      await submitter.query('COMMIT');
+      expect(
+        (
+          await db.query('SELECT proposed_at FROM schedule_change_item WHERE id=$1', [
+            editFirstItem,
+          ])
+        ).rows[0].proposed_at,
+      ).toEqual(new Date('2026-08-26T10:00:00Z'));
+    } catch (error) {
+      failed = true;
+      throw error;
+    } finally {
+      // Unblock children before awaiting them, even when an assertion/setup step failed.
+      if (clients[blockerIndex])
+        try {
+          await clients[blockerIndex].query('ROLLBACK');
+        } catch (error) {
+          cleanup.push(error);
+        }
+      await Promise.allSettled(outcomes);
+      for (const client of clients) {
+        let discard = false;
+        try {
+          await client.query('ROLLBACK');
+        } catch (error) {
+          discard = true;
+          cleanup.push(error);
+        } finally {
+          client.release(discard);
+        }
+      }
+      try {
+        await observer.end();
+      } catch (error) {
+        cleanup.push(error);
+      }
+    }
+    if (!failed && cleanup.length)
+      throw new AggregateError(cleanup, 'PostgreSQL test cleanup failed');
   });
 });

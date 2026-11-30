@@ -219,12 +219,10 @@ export class CommandReceiptService {
       (input.noPlayEvidence !== undefined && !Array.isArray(input.noPlayEvidence))
     )
       return invalidIntent();
-    const ids = input.acknowledgedOutsideSeasonItemIds
-      .map((id) => {
-        if (typeof id !== 'string' || !UUID4.test(id)) return invalidIntent();
-        return id.toLowerCase();
-      })
-      .sort();
+    const ids = Array.from(input.acknowledgedOutsideSeasonItemIds, (id) => {
+      if (typeof id !== 'string' || !UUID4.test(id)) return invalidIntent();
+      return id.toLowerCase();
+    }).sort();
     if (new Set(ids).size !== ids.length) return invalidIntent();
     const text = (value: string, maximum: number): string => {
       if (
@@ -238,25 +236,23 @@ export class CommandReceiptService {
       return normalized;
     };
     if ((input.noPlayEvidence?.length ?? 0) > 380) return invalidIntent();
-    const evidence = (input.noPlayEvidence ?? [])
-      .map((item) => {
-        if (
-          !item ||
-          typeof item !== 'object' ||
-          Object.keys(item).some((key) => !['matchId', 'summary', 'reference'].includes(key)) ||
-          typeof item.matchId !== 'string' ||
-          !UUID4.test(item.matchId)
-        )
-          return invalidIntent();
-        return {
-          matchId: item.matchId.toLowerCase(),
-          summary: text(item.summary, 2000),
-          ...(item.reference === undefined ? {} : { reference: text(item.reference, 500) }),
-        };
-      })
-      .sort((left, right) =>
-        left.matchId < right.matchId ? -1 : left.matchId > right.matchId ? 1 : 0,
-      );
+    const evidence = Array.from(input.noPlayEvidence ?? [], (item) => {
+      if (
+        !item ||
+        typeof item !== 'object' ||
+        Object.keys(item).some((key) => !['matchId', 'summary', 'reference'].includes(key)) ||
+        typeof item.matchId !== 'string' ||
+        !UUID4.test(item.matchId)
+      )
+        return invalidIntent();
+      return {
+        matchId: item.matchId.toLowerCase(),
+        summary: text(item.summary, 2000),
+        ...(item.reference === undefined ? {} : { reference: text(item.reference, 500) }),
+      };
+    }).sort((left, right) =>
+      left.matchId < right.matchId ? -1 : left.matchId > right.matchId ? 1 : 0,
+    );
     if (new Set(evidence.map((item) => item.matchId)).size !== evidence.length)
       return invalidIntent();
     return createHash('sha256')

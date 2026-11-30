@@ -4,6 +4,8 @@
 
 **Published T003–T007 verification, 2026-11-30:** Full PostgreSQL integration 44/44 suites, 286/286 tests; unit regression 199/199 and lint/typecheck/build/format PASS. See [foundation evidence](../../docs/verification/phase-4/t003-t007-foundation.md). No hosted success is claimed.
 
+**PR #192 remediation, 2026-12-01:** All eight foundation findings have passing local evidence: 45/45 integration suites, 295/295 tests, unit tests 199/199 and all source quality checks PASS. The additive correction preserves all 18 published migrations. See [remediation evidence](../../docs/verification/phase-4/pr-192-remediation.md). These fixes are uncommitted/unpublished, with no review-thread or Issue changes and no Phase acceptance.
+
 ## Prerequisites and isolated setup
 
 1. Verify accepted PHASE 1-3 ancestry/contracts and record the actual execution revision; resolve any material drift before implementation. Use existing locked Node/pnpm/browser/reference stack versions.

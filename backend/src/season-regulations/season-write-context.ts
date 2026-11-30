@@ -60,7 +60,11 @@ export async function resolveEffectiveRegulationForWrite(
     where: { id: refreshed.currentRegulationVersionId },
     include: { registrationWindows: { orderBy: [{ opensAt: 'asc' }, { id: 'asc' }] } },
   });
-  if (!effective || effective.seasonId !== seasonId || effective.state !== 'EFFECTIVE')
+  if (
+    !effective ||
+    effective.seasonId.toLowerCase() !== seasonId.toLowerCase() ||
+    effective.state !== 'EFFECTIVE'
+  )
     throw conflict('BASIS_CHANGED', 'Không xác định được phiên bản quy định đang có hiệu lực.');
   return effective;
 }

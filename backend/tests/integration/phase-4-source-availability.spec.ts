@@ -210,6 +210,46 @@ describe('PHASE 4 actual registered scheduling facts', () => {
     }
   });
 
+  it.each(['masterImpact', 'schedulingMasterImpact'] as const)(
+    '%s rejects non-string resource kinds before source discovery',
+    async (kind) => {
+      const dependencies = await createSeasonDependenciesService(database);
+      for (const resourceKind of [['CLUB'], new String('STADIUM'), { toString: () => 'CLUB' }]) {
+        await expect(
+          database.client.$transaction((db) =>
+            dependencies.discover(kind, db, {
+              seasonId: base.seasons[0].id,
+              resourceId: randomUUID(),
+              resourceKind,
+            } as never),
+          ),
+        ).rejects.toThrow('Dependency request is invalid.');
+      }
+    },
+  );
+
+  it('rejects malformed owner kinds and sparse catalog request lists', async () => {
+    const dependencies = await createSeasonDependenciesService(database);
+    await expect(
+      database.client.$transaction((db) =>
+        dependencies.discover('publicMediaScope', db, {
+          seasonId: base.seasons[0].id,
+          ownerId: randomUUID(),
+          ownerKind: ['CLUB'],
+        } as never),
+      ),
+    ).rejects.toThrow('Dependency request is invalid.');
+    await expect(
+      database.client.$transaction((db) =>
+        dependencies.discover('referencedCatalogUsage', db, {
+          seasonId: base.seasons[0].id,
+          candidateVersionId: randomUUID(),
+          catalogCodes: new Array<string>(1),
+        }),
+      ),
+    ).rejects.toThrow('Dependency request is invalid.');
+  });
+
   it('reports actual Pending initial/change cases without claiming complete closure', async () => {
     const dependencies = await createSeasonDependenciesService(database);
     const seasonId = base.seasons[0].id;

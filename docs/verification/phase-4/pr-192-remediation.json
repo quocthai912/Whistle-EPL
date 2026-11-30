@@ -1,0 +1,1292 @@
+{
+  "assessmentDate": "2026-12-01",
+  "timezone": "Asia/Bangkok",
+  "capturedAtUtc": "2026-11-30T21:00:52.8132809Z",
+  "repository": "quocthai912/Whistle-EPL",
+  "pullRequest": 192,
+  "reviewHead": "77421d5d375087699f1ea83ed5b48a71ff268cc5",
+  "pullRequestBase": "87af518cb6eb186181a302da68d003484e759e30",
+  "scope": [
+    "T003",
+    "T004",
+    "T005",
+    "T006",
+    "T007"
+  ],
+  "findings": [
+    {
+      "id": "4742948127",
+      "severity": "Major",
+      "url": "https://github.com/quocthai912/Whistle-EPL/pull/192#discussion_r4742948127",
+      "reviewedPath": "backend/prisma/migrations/202611300001_phase4_initial_schedule/migration.sql",
+      "reviewedLine": 375,
+      "status": "CONFIRMED_REMEDIATED_VERIFIED",
+      "affectedFiles": [
+        "backend/prisma/migrations/202612010001_phase4_foundation_integrity/migration.sql",
+        "backend/tests/integration/phase-4-schema.spec.ts"
+      ],
+      "redArtifacts": [
+        ".verification/phase4-review-remediation/major-red.log"
+      ],
+      "evidenceReport": "pr-192-remediation.md"
+    },
+    {
+      "id": "4742948137",
+      "severity": "Major",
+      "url": "https://github.com/quocthai912/Whistle-EPL/pull/192#discussion_r4742948137",
+      "reviewedPath": "backend/prisma/migrations/202611300002_phase4_match_changes/migration.sql",
+      "reviewedLine": 209,
+      "status": "CONFIRMED_REMEDIATED_VERIFIED",
+      "affectedFiles": [
+        "backend/prisma/migrations/202612010001_phase4_foundation_integrity/migration.sql",
+        "backend/tests/integration/phase-4-schema.spec.ts"
+      ],
+      "redArtifacts": [
+        ".verification/phase4-review-remediation/major-red.log"
+      ],
+      "evidenceReport": "pr-192-remediation.md"
+    },
+    {
+      "id": "4742948154",
+      "severity": "Minor",
+      "url": "https://github.com/quocthai912/Whistle-EPL/pull/192#discussion_r4742948154",
+      "reviewedPath": "backend/src/platform/command-receipt.service.ts",
+      "reviewedLine": 223,
+      "status": "CONFIRMED_REMEDIATED_VERIFIED",
+      "affectedFiles": [
+        "backend/src/platform/command-receipt.service.ts",
+        "backend/tests/integration/phase-4-execution.spec.ts"
+      ],
+      "redArtifacts": [
+        ".verification/phase4-review-remediation/sparse-red.log"
+      ],
+      "evidenceReport": "pr-192-remediation.md"
+    },
+    {
+      "id": "4742948164",
+      "severity": "Minor",
+      "url": "https://github.com/quocthai912/Whistle-EPL/pull/192#discussion_r4742948164",
+      "reviewedPath": "backend/src/scheduling/scheduling-dependency-facts.ts",
+      "reviewedLine": 90,
+      "status": "CONFIRMED_REMEDIATED_VERIFIED",
+      "affectedFiles": [
+        "backend/src/scheduling/scheduling-dependency-facts.ts",
+        "backend/src/season-regulations/season-dependencies.service.ts",
+        "backend/src/season-regulations/season-write-context.ts",
+        "backend/tests/integration/phase-4-dependency-facts.spec.ts",
+        "backend/tests/integration/phase-4-execution.spec.ts"
+      ],
+      "redArtifacts": [
+        ".verification/phase4-review-remediation/port-red.log",
+        ".verification/phase4-review-remediation/uuid-references-red.log"
+      ],
+      "evidenceReport": "pr-192-remediation.md"
+    },
+    {
+      "id": "4742948170",
+      "severity": "Minor",
+      "url": "https://github.com/quocthai912/Whistle-EPL/pull/192#discussion_r4742948170",
+      "reviewedPath": "backend/src/season-regulations/season-dependencies.service.ts",
+      "reviewedLine": 145,
+      "status": "CONFIRMED_REMEDIATED_VERIFIED",
+      "affectedFiles": [
+        "backend/src/season-regulations/season-dependencies.service.ts",
+        "backend/tests/integration/phase-4-source-availability.spec.ts"
+      ],
+      "redArtifacts": [
+        ".verification/phase4-review-remediation/port-red.log"
+      ],
+      "evidenceReport": "pr-192-remediation.md"
+    },
+    {
+      "id": "4742948182",
+      "severity": "Minor",
+      "url": "https://github.com/quocthai912/Whistle-EPL/pull/192#discussion_r4742948182",
+      "reviewedPath": "backend/tests/integration/phase-4-execution.spec.ts",
+      "reviewedLine": 356,
+      "status": "CONFIRMED_REMEDIATED_VERIFIED",
+      "affectedFiles": [
+        "backend/tests/fixtures/postgres-clients.ts",
+        "backend/tests/integration/phase-4-postgres-cleanup.spec.ts",
+        "backend/tests/integration/phase-4-execution.spec.ts",
+        "backend/tests/integration/phase-4-schema.spec.ts"
+      ],
+      "redArtifacts": [
+        ".verification/phase4-review-remediation/cleanup-red.log"
+      ],
+      "evidenceReport": "pr-192-remediation.md"
+    },
+    {
+      "id": "4742948196",
+      "severity": "Minor",
+      "url": "https://github.com/quocthai912/Whistle-EPL/pull/192#discussion_r4742948196",
+      "reviewedPath": "context/progress-checker.md",
+      "reviewedLine": 9,
+      "status": "CONFIRMED_REMEDIATED_VERIFIED",
+      "affectedFiles": [
+        "context/progress-checker.md"
+      ],
+      "redArtifacts": [],
+      "evidenceReport": "pr-192-remediation.md"
+    },
+    {
+      "id": "4742948209",
+      "severity": "Minor",
+      "url": "https://github.com/quocthai912/Whistle-EPL/pull/192#discussion_r4742948209",
+      "reviewedPath": "docs/verification/phase-4/t003-t007-publication.json",
+      "reviewedLine": 130,
+      "status": "CONFIRMED_REMEDIATED_VERIFIED",
+      "affectedFiles": [
+        "docs/verification/phase-4/t003-t007-publication.json"
+      ],
+      "redArtifacts": [],
+      "evidenceReport": "pr-192-remediation.md"
+    }
+  ],
+  "publication": {
+    "uncommitted": true,
+    "commitPerformed": false,
+    "pushPerformed": false,
+    "mergePerformed": false,
+    "reviewThreadsModified": false,
+    "issueStatusesModified": false,
+    "hostedSuccessClaimed": false,
+    "phaseAcceptanceClaimed": false
+  },
+  "environment": {
+    "node": "24.14.0",
+    "pnpm": "10.33.2",
+    "prisma": "7.10.1",
+    "postgres": "17.11 (Debian 17.11-1.pgdg12+2)",
+    "database": "whistle_test_phase4_review_938a1690",
+    "ci": true,
+    "heapLimitChanged": false,
+    "jestTimeoutChanged": false
+  },
+  "integration": {
+    "command": "pnpm test:integration -- --reporters=default --reporters=../.verification/phase4-ci-diagnosis/memory-reporter.cjs",
+    "suites": 45,
+    "tests": 295,
+    "failed": 0,
+    "skipped": 0,
+    "seconds": 501.355,
+    "exitCode": 0,
+    "focusedSuites": 8,
+    "focusedTests": 62,
+    "focusedSeconds": 64.753
+  },
+  "unit": {
+    "backendTests": 88,
+    "frontendTests": 111,
+    "exitCode": 0
+  },
+  "quality": {
+    "lint": 0,
+    "typecheck": 0,
+    "build": 0,
+    "test:unit": 0,
+    "format:check": 0,
+    "db:validate": 0
+  },
+  "migrationIntegrity": {
+    "published18FilesUnchanged": true,
+    "totalMigrations": 19,
+    "allAppliedChecksumsMatch": true,
+    "correctiveMigration": "202612010001_phase4_foundation_integrity",
+    "finalReplay": {
+      "database": "whistle_test_phase4_review_938a1690",
+      "postgresVersion": "17.11 (Debian 17.11-1.pgdg12+2)",
+      "migrations": [
+        {
+          "migration_name": "202610280001_identity_security",
+          "checksum": "378beb4460e493d87b06f97e0285186010dc9bf3e5c1f01555f06032fce3c152",
+          "finished_at": "2026-11-30T20:38:13.32Z"
+        },
+        {
+          "migration_name": "202610280002_authority",
+          "checksum": "e962c6228838b6a1e3ca1276e0172f9c28c9c1eacee0b9185dade5e90fb95778",
+          "finished_at": "2026-11-30T20:38:13.447Z"
+        },
+        {
+          "migration_name": "202610280003_delegation",
+          "checksum": "cb2f3b1874a189c0ab576245d25dce12dc74f626f997f4d5161ccd696283164e",
+          "finished_at": "2026-11-30T20:38:13.633Z"
+        },
+        {
+          "migration_name": "202610280004_audit_operations",
+          "checksum": "dacf1b10571dd114821f131c2a3fea1466ce74e481d4e171ad92e5ca5425eb28",
+          "finished_at": "2026-11-30T20:38:13.716Z"
+        },
+        {
+          "migration_name": "202610290001_delegation_history",
+          "checksum": "c999561d47d43988b3521bb15b4695edcff4dd22118027d528f8f7f7f088d65c",
+          "finished_at": "2026-11-30T20:38:13.739Z"
+        },
+        {
+          "migration_name": "202610290002_login_failure_sequence",
+          "checksum": "303b589c692f8dd8d10f041ca4c24e64bb757a06795fe8c747aeb08c07ef4ab1",
+          "finished_at": "2026-11-30T20:38:13.756Z"
+        },
+        {
+          "migration_name": "202611050001_delegation_version_recipient",
+          "checksum": "773324686cd9d3bb0173a08f591194122105bedb0ea57b94eca5aab3db764e8e",
+          "finished_at": "2026-11-30T20:38:13.788Z"
+        },
+        {
+          "migration_name": "202611150001_season_foundation_expansion",
+          "checksum": "7a42f5d79c9371b167b7dd5d90d3af815092bcd781fecd174e25c342e17b6ae8",
+          "finished_at": "2026-11-30T20:38:13.817Z"
+        },
+        {
+          "migration_name": "202611150002_phase2_relational_schema",
+          "checksum": "742a96e89c560be23768c2b96dd764652c77f8d7bcd049bb9abe830069b68cf1",
+          "finished_at": "2026-11-30T20:38:14.04Z"
+        },
+        {
+          "migration_name": "202611150003_club_stadium_media_asset",
+          "checksum": "1c8f2eea9ae3debce0900be506d368c566fc91690eb16534c12d37120feea70a",
+          "finished_at": "2026-11-30T20:38:14.114Z"
+        },
+        {
+          "migration_name": "202611170001_regulation_ranking_and_logo_lifecycle",
+          "checksum": "372e13e70850bd4d6071b7ba65444df76b0c52f4c0e8c399eaa00c85f54225f7",
+          "finished_at": "2026-11-30T20:38:14.139Z"
+        },
+        {
+          "migration_name": "202611170002_lifecycle_readiness_basis",
+          "checksum": "5e6c304294611469d8d4d8df2e3639748e24bde2a2cc2f02f429265b36deb31b",
+          "finished_at": "2026-11-30T20:38:14.16Z"
+        },
+        {
+          "migration_name": "202611200001_phase3_registry_registration",
+          "checksum": "494d63b46c10aa5cafdf100e029ee3e855bea094508f4e7e65f32f6c50fa44cd",
+          "finished_at": "2026-11-30T20:38:14.772Z"
+        },
+        {
+          "migration_name": "202611220001_phase3_registration_decision_findings",
+          "checksum": "314e6e038be3c58420208861f9feb11270a0e74b2a997761990159878b07bc36",
+          "finished_at": "2026-11-30T20:38:14.792Z"
+        },
+        {
+          "migration_name": "202611220002_phase3_registration_affiliation_basis",
+          "checksum": "5f4624f8ddc0416343e8d4d3cef3a78f0d4841086c51bf66b18266da31ec46bb",
+          "finished_at": "2026-11-30T20:38:14.816Z"
+        },
+        {
+          "migration_name": "202611240001_phase3_correction_segment_nullable_regulation",
+          "checksum": "d6aeaa12b0e42b2a5ff0abaa5438362d8bfaa0e018919aa71cb0431acb61f4f9",
+          "finished_at": "2026-11-30T20:38:14.832Z"
+        },
+        {
+          "migration_name": "202611300001_phase4_initial_schedule",
+          "checksum": "c11927843ae41dfdffe689915dc9b0f4f77b4d0cb0c263d638b1b6f7a4ca5f1f",
+          "finished_at": "2026-11-30T20:38:15.048Z"
+        },
+        {
+          "migration_name": "202611300002_phase4_match_changes",
+          "checksum": "b29d32f4a5a596e028dc643b22f491206720413587cd284136dfdd95f36d79f8",
+          "finished_at": "2026-11-30T20:38:15.323Z"
+        },
+        {
+          "migration_name": "202612010001_phase4_foundation_integrity",
+          "checksum": "4f26fd2963b08b396957bf4bf34000c0b6d365c62b6f4265a469edb0d4adce39",
+          "finished_at": "2026-11-30T20:38:15.344Z"
+        }
+      ],
+      "allAppliedChecksumsMatch": true
+    }
+  },
+  "memory": {
+    "peakSampledHeapBytes": 1677285440.0,
+    "peakSampledRssBytes": 2201239552.0,
+    "heapLimitBytes": 2348810240,
+    "sampling": "between suites; no forced GC",
+    "samples": [
+      {
+        "event": "start",
+        "at": "2026-11-30T20:42:46.168Z",
+        "rss": 86310912,
+        "heapTotal": 62529536,
+        "heapUsed": 27615240,
+        "external": 2390460,
+        "arrayBuffers": 16795,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:43:36.943Z",
+        "rss": 1222938624,
+        "heapTotal": 1069342720,
+        "heapUsed": 955160016,
+        "external": 35678431,
+        "arrayBuffers": 11966919,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "phase-3-phase-2-contracts.spec.ts",
+        "passed": 12,
+        "failed": 0,
+        "runtimeMs": 50141
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:43:54.203Z",
+        "rss": 1528385536,
+        "heapTotal": 1353871360,
+        "heapUsed": 1243031400,
+        "external": 59450021,
+        "arrayBuffers": 24798246,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "phase-3-bm1-corrections.spec.ts",
+        "passed": 7,
+        "failed": 0,
+        "runtimeMs": 17245
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:44:17.027Z",
+        "rss": 1623785472,
+        "heapTotal": 1379217408,
+        "heapUsed": 1265827104,
+        "external": 56760343,
+        "arrayBuffers": 13641011,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "delegation.spec.ts",
+        "passed": 16,
+        "failed": 0,
+        "runtimeMs": 22813
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:44:49.936Z",
+        "rss": 1642311680,
+        "heapTotal": 1340162048,
+        "heapUsed": 1055022184,
+        "external": 66104032,
+        "arrayBuffers": 14530812,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "phase-3-transfers.spec.ts",
+        "passed": 10,
+        "failed": 0,
+        "runtimeMs": 32891
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:45:09.638Z",
+        "rss": 1661702144,
+        "heapTotal": 1424449536,
+        "heapUsed": 1058896256,
+        "external": 71733920,
+        "arrayBuffers": 13810433,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "phase-2-seasons.spec.ts",
+        "passed": 19,
+        "failed": 0,
+        "runtimeMs": 19682
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:45:33.639Z",
+        "rss": 1660915712,
+        "heapTotal": 1398419456,
+        "heapUsed": 796788840,
+        "external": 65372635,
+        "arrayBuffers": 13808673,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "phase-3-cross-workflow.spec.ts",
+        "passed": 9,
+        "failed": 0,
+        "runtimeMs": 23982
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:46:04.796Z",
+        "rss": 1697570816,
+        "heapTotal": 1413283840,
+        "heapUsed": 1261702784,
+        "external": 89513214,
+        "arrayBuffers": 27008029,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "phase-2-regulations.spec.ts",
+        "passed": 12,
+        "failed": 0,
+        "runtimeMs": 31133
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:46:30.536Z",
+        "rss": 1682472960,
+        "heapTotal": 1456173056,
+        "heapUsed": 932632360,
+        "external": 78242473,
+        "arrayBuffers": 13964303,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "phase-4-dependency-facts.spec.ts",
+        "passed": 3,
+        "failed": 0,
+        "runtimeMs": 25732
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:46:51.223Z",
+        "rss": 1684545536,
+        "heapTotal": 1214164992,
+        "heapUsed": 835261536,
+        "external": 77831193,
+        "arrayBuffers": 13554824,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "auth-session.spec.ts",
+        "passed": 28,
+        "failed": 0,
+        "runtimeMs": 20675
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:46:59.804Z",
+        "rss": 1711661056,
+        "heapTotal": 1222660096,
+        "heapUsed": 948011576,
+        "external": 99836522,
+        "arrayBuffers": 26716690,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "fixture-isolation.spec.ts",
+        "passed": 2,
+        "failed": 0,
+        "runtimeMs": 8571
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:47:21.118Z",
+        "rss": 1708343296,
+        "heapTotal": 1176711168,
+        "heapUsed": 1013854096,
+        "external": 93090761,
+        "arrayBuffers": 18194858,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "phase-2-media.spec.ts",
+        "passed": 3,
+        "failed": 0,
+        "runtimeMs": 21304
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:47:29.007Z",
+        "rss": 1740840960,
+        "heapTotal": 1415966720,
+        "heapUsed": 1291436472,
+        "external": 116073053,
+        "arrayBuffers": 30236761,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "phase-4-source-availability.spec.ts",
+        "passed": 18,
+        "failed": 0,
+        "runtimeMs": 7868
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:47:53.786Z",
+        "rss": 1405476864,
+        "heapTotal": 1200390144,
+        "heapUsed": 1006307568,
+        "external": 103951588,
+        "arrayBuffers": 14247155,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "phase-3-registration-corrections.spec.ts",
+        "passed": 5,
+        "failed": 0,
+        "runtimeMs": 24766
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:48:03.308Z",
+        "rss": 1407479808,
+        "heapTotal": 1201471488,
+        "heapUsed": 1020326448,
+        "external": 105563457,
+        "arrayBuffers": 15858640,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "schema.spec.ts",
+        "passed": 9,
+        "failed": 0,
+        "runtimeMs": 9510
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:48:26.321Z",
+        "rss": 1490665472,
+        "heapTotal": 1241014272,
+        "heapUsed": 1076877440,
+        "external": 109901437,
+        "arrayBuffers": 13839788,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "phase-3-confirmation.spec.ts",
+        "passed": 7,
+        "failed": 0,
+        "runtimeMs": 23002
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:48:38.312Z",
+        "rss": 1671159808,
+        "heapTotal": 1447817216,
+        "heapUsed": 1346761656,
+        "external": 117206520,
+        "arrayBuffers": 14786791,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "phase-2-regulations-draft.spec.ts",
+        "passed": 10,
+        "failed": 0,
+        "runtimeMs": 11975
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:48:47.683Z",
+        "rss": 1852436480,
+        "heapTotal": 1488613376,
+        "heapUsed": 1228911968,
+        "external": 97700479,
+        "arrayBuffers": 14350702,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "phase-2-security.spec.ts",
+        "passed": 23,
+        "failed": 0,
+        "runtimeMs": 9334
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:49:00.172Z",
+        "rss": 1879134208,
+        "heapTotal": 1520812032,
+        "heapUsed": 1399526224,
+        "external": 121226881,
+        "arrayBuffers": 26938153,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "phase-3-club-intake.spec.ts",
+        "passed": 4,
+        "failed": 0,
+        "runtimeMs": 12475
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:49:10.332Z",
+        "rss": 1870823424,
+        "heapTotal": 1561092096,
+        "heapUsed": 1204046088,
+        "external": 112125485,
+        "arrayBuffers": 13966236,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "atomic-admin.spec.ts",
+        "passed": 5,
+        "failed": 0,
+        "runtimeMs": 10144
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:49:18.77Z",
+        "rss": 1898524672,
+        "heapTotal": 1570070528,
+        "heapUsed": 1317000408,
+        "external": 135787382,
+        "arrayBuffers": 26688030,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "phase-4-fixtures.spec.ts",
+        "passed": 2,
+        "failed": 0,
+        "runtimeMs": 8427
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:49:27.226Z",
+        "rss": 1884753920,
+        "heapTotal": 1578504192,
+        "heapUsed": 1325305536,
+        "external": 125494591,
+        "arrayBuffers": 14620590,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "phase-4-execution.spec.ts",
+        "passed": 11,
+        "failed": 0,
+        "runtimeMs": 8447
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:49:34.173Z",
+        "rss": 1911787520,
+        "heapTotal": 1586720768,
+        "heapUsed": 1443816456,
+        "external": 148715420,
+        "arrayBuffers": 26901796,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "phase-3-intake-exceptions.spec.ts",
+        "passed": 2,
+        "failed": 0,
+        "runtimeMs": 6934
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:49:42.167Z",
+        "rss": 1899286528,
+        "heapTotal": 1626271744,
+        "heapUsed": 1237331880,
+        "external": 137454215,
+        "arrayBuffers": 13867414,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "phase-3-players.spec.ts",
+        "passed": 4,
+        "failed": 0,
+        "runtimeMs": 7981
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:49:48.447Z",
+        "rss": 1930481664,
+        "heapTotal": 1638707200,
+        "heapUsed": 1483128232,
+        "external": 161114880,
+        "arrayBuffers": 26587496,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "phase-3-execution.spec.ts",
+        "passed": 6,
+        "failed": 0,
+        "runtimeMs": 6266
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:49:56.396Z",
+        "rss": 1944264704,
+        "heapTotal": 1689305088,
+        "heapUsed": 1293313960,
+        "external": 152477159,
+        "arrayBuffers": 14079286,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "delegation-boundaries.spec.ts",
+        "passed": 2,
+        "failed": 0,
+        "runtimeMs": 7940
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:50:04.978Z",
+        "rss": 1978372096,
+        "heapTotal": 1699069952,
+        "heapUsed": 1528283344,
+        "external": 176529320,
+        "arrayBuffers": 27190736,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "phase-2-masters.spec.ts",
+        "passed": 6,
+        "failed": 0,
+        "runtimeMs": 8563
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:50:11.514Z",
+        "rss": 1999888384,
+        "heapTotal": 1722560512,
+        "heapUsed": 1377462056,
+        "external": 167078804,
+        "arrayBuffers": 13869763,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "audit-changes.spec.ts",
+        "passed": 2,
+        "failed": 0,
+        "runtimeMs": 6529
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:50:16.703Z",
+        "rss": 2032259072,
+        "heapTotal": 1732255744,
+        "heapUsed": 1542965824,
+        "external": 193327023,
+        "arrayBuffers": 27080471,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "audit-access.spec.ts",
+        "passed": 3,
+        "failed": 0,
+        "runtimeMs": 5176
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:50:22.489Z",
+        "rss": 2047635456,
+        "heapTotal": 1748381696,
+        "heapUsed": 1504529304,
+        "external": 185523076,
+        "arrayBuffers": 15405395,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "account-administration.spec.ts",
+        "passed": 3,
+        "failed": 0,
+        "runtimeMs": 5775
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:50:27.001Z",
+        "rss": 2071285760,
+        "heapTotal": 1756860416,
+        "heapUsed": 1621078160,
+        "external": 210924901,
+        "arrayBuffers": 29865881,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "phase-3-portraits.spec.ts",
+        "passed": 2,
+        "failed": 0,
+        "runtimeMs": 4500
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:50:31.587Z",
+        "rss": 2091819008,
+        "heapTotal": 1793265664,
+        "heapUsed": 1545705192,
+        "external": 197138422,
+        "arrayBuffers": 14305912,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "phase-3-portrait-recovery.spec.ts",
+        "passed": 3,
+        "failed": 0,
+        "runtimeMs": 4577
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:50:35.578Z",
+        "rss": 2127806464,
+        "heapTotal": 1802149888,
+        "heapUsed": 1677285440,
+        "external": 224040547,
+        "arrayBuffers": 28171595,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "permission-races.spec.ts",
+        "passed": 2,
+        "failed": 0,
+        "runtimeMs": 3980
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:50:39.306Z",
+        "rss": 2094485504,
+        "heapTotal": 1760616448,
+        "heapUsed": 1217221312,
+        "external": 144867278,
+        "arrayBuffers": 8631741,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "login-throttle.spec.ts",
+        "passed": 4,
+        "failed": 0,
+        "runtimeMs": 3714
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:50:42.997Z",
+        "rss": 2128220160,
+        "heapTotal": 1770192896,
+        "heapUsed": 1284442040,
+        "external": 165117302,
+        "arrayBuffers": 20037790,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "phase-4-schema.spec.ts",
+        "passed": 16,
+        "failed": 0,
+        "runtimeMs": 3676
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:50:47.621Z",
+        "rss": 2148372480,
+        "heapTotal": 1776947200,
+        "heapUsed": 1406103272,
+        "external": 187283502,
+        "arrayBuffers": 29166959,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "security-regression.spec.ts",
+        "passed": 2,
+        "failed": 0,
+        "runtimeMs": 4610
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:50:50.752Z",
+        "rss": 2133422080,
+        "heapTotal": 1648336896,
+        "heapUsed": 1333263032,
+        "external": 169346717,
+        "arrayBuffers": 14038975,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "phase-3-portrait-races.spec.ts",
+        "passed": 1,
+        "failed": 0,
+        "runtimeMs": 3118
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:50:53.998Z",
+        "rss": 2155036672,
+        "heapTotal": 1656504320,
+        "heapUsed": 1429841432,
+        "external": 194056097,
+        "arrayBuffers": 27807932,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "phase-2-club-availability.spec.ts",
+        "passed": 1,
+        "failed": 0,
+        "runtimeMs": 3236
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:50:55.557Z",
+        "rss": 2175451136,
+        "heapTotal": 1662111744,
+        "heapUsed": 1459787208,
+        "external": 214728008,
+        "arrayBuffers": 39636828,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "technical-cleanup.spec.ts",
+        "passed": 3,
+        "failed": 0,
+        "runtimeMs": 1546
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:50:58.373Z",
+        "rss": 2154233856,
+        "heapTotal": 1659904000,
+        "heapUsed": 1411825824,
+        "external": 186379957,
+        "arrayBuffers": 14099620,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "phase-2-stadium-availability.spec.ts",
+        "passed": 1,
+        "failed": 0,
+        "runtimeMs": 2805
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:51:00.459Z",
+        "rss": 2174423040,
+        "heapTotal": 1676374016,
+        "heapUsed": 1512668912,
+        "external": 206344485,
+        "arrayBuffers": 21747789,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "phase-4-fixture-reset.spec.ts",
+        "passed": 1,
+        "failed": 0,
+        "runtimeMs": 2073
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:51:02.484Z",
+        "rss": 2196496384,
+        "heapTotal": 1745715200,
+        "heapUsed": 1588846360,
+        "external": 223249131,
+        "arrayBuffers": 29809516,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "operator-access.spec.ts",
+        "passed": 2,
+        "failed": 0,
+        "runtimeMs": 2016
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:51:05.18Z",
+        "rss": 2144366592,
+        "heapTotal": 1754333184,
+        "heapUsed": 1469750664,
+        "external": 199955038,
+        "arrayBuffers": 9320495,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "maintenance.spec.ts",
+        "passed": 1,
+        "failed": 0,
+        "runtimeMs": 2685
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:51:06.402Z",
+        "rss": 2174431232,
+        "heapTotal": 1762426880,
+        "heapUsed": 1541060160,
+        "external": 217561206,
+        "arrayBuffers": 15986176,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "transaction-foundation.spec.ts",
+        "passed": 8,
+        "failed": 0,
+        "runtimeMs": 1213
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:51:07.368Z",
+        "rss": 2201239552,
+        "heapTotal": 1769750528,
+        "heapUsed": 1619905552,
+        "external": 240117823,
+        "arrayBuffers": 27602658,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "command-receipt.spec.ts",
+        "passed": 3,
+        "failed": 0,
+        "runtimeMs": 954
+      },
+      {
+        "event": "suite",
+        "at": "2026-11-30T20:51:07.513Z",
+        "rss": 2197127168,
+        "heapTotal": 1769095168,
+        "heapUsed": 1601448504,
+        "external": 236579868,
+        "arrayBuffers": 24064543,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "file": "phase-4-postgres-cleanup.spec.ts",
+        "passed": 2,
+        "failed": 0,
+        "runtimeMs": 134
+      },
+      {
+        "event": "complete",
+        "at": "2026-11-30T20:51:07.519Z",
+        "rss": 2197135360,
+        "heapTotal": 1769095168,
+        "heapUsed": 1601665712,
+        "external": 236579868,
+        "arrayBuffers": 24064543,
+        "heapLimit": 2348810240,
+        "totalPhysicalMemory": 12742979584,
+        "suites": 45,
+        "failedSuites": 0,
+        "tests": 295,
+        "failedTests": 0
+      }
+    ]
+  },
+  "postRunProbe": {
+    "database": "whistle_test_phase4_review_938a1690",
+    "connections": [
+      {
+        "state": "active",
+        "count": 1
+      }
+    ],
+    "roundMismatches": 0
+  },
+  "review": {
+    "standardsMandatoryFindings": 0,
+    "standardsOptionalSuggestions": 1,
+    "specificationFindings": 0,
+    "independentReviewAgents": [
+      "standards_remediation_review",
+      "spec_remediation_review"
+    ],
+    "migrationPreflightRaceFoundAndFixed": true
+  },
+  "testedSources": [
+    {
+      "path": "backend/prisma/migrations/202610280001_identity_security/migration.sql",
+      "sha256": "378beb4460e493d87b06f97e0285186010dc9bf3e5c1f01555f06032fce3c152"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280002_authority/migration.sql",
+      "sha256": "e962c6228838b6a1e3ca1276e0172f9c28c9c1eacee0b9185dade5e90fb95778"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280003_delegation/migration.sql",
+      "sha256": "cb2f3b1874a189c0ab576245d25dce12dc74f626f997f4d5161ccd696283164e"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280004_audit_operations/migration.sql",
+      "sha256": "dacf1b10571dd114821f131c2a3fea1466ce74e481d4e171ad92e5ca5425eb28"
+    },
+    {
+      "path": "backend/prisma/migrations/202610290001_delegation_history/migration.sql",
+      "sha256": "c999561d47d43988b3521bb15b4695edcff4dd22118027d528f8f7f7f088d65c"
+    },
+    {
+      "path": "backend/prisma/migrations/202610290002_login_failure_sequence/migration.sql",
+      "sha256": "303b589c692f8dd8d10f041ca4c24e64bb757a06795fe8c747aeb08c07ef4ab1"
+    },
+    {
+      "path": "backend/prisma/migrations/202611050001_delegation_version_recipient/migration.sql",
+      "sha256": "773324686cd9d3bb0173a08f591194122105bedb0ea57b94eca5aab3db764e8e"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150001_season_foundation_expansion/migration.sql",
+      "sha256": "7a42f5d79c9371b167b7dd5d90d3af815092bcd781fecd174e25c342e17b6ae8"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150002_phase2_relational_schema/migration.sql",
+      "sha256": "742a96e89c560be23768c2b96dd764652c77f8d7bcd049bb9abe830069b68cf1"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150003_club_stadium_media_asset/migration.sql",
+      "sha256": "1c8f2eea9ae3debce0900be506d368c566fc91690eb16534c12d37120feea70a"
+    },
+    {
+      "path": "backend/prisma/migrations/202611170001_regulation_ranking_and_logo_lifecycle/migration.sql",
+      "sha256": "372e13e70850bd4d6071b7ba65444df76b0c52f4c0e8c399eaa00c85f54225f7"
+    },
+    {
+      "path": "backend/prisma/migrations/202611170002_lifecycle_readiness_basis/migration.sql",
+      "sha256": "5e6c304294611469d8d4d8df2e3639748e24bde2a2cc2f02f429265b36deb31b"
+    },
+    {
+      "path": "backend/prisma/migrations/202611200001_phase3_registry_registration/migration.sql",
+      "sha256": "494d63b46c10aa5cafdf100e029ee3e855bea094508f4e7e65f32f6c50fa44cd"
+    },
+    {
+      "path": "backend/prisma/migrations/202611220001_phase3_registration_decision_findings/migration.sql",
+      "sha256": "314e6e038be3c58420208861f9feb11270a0e74b2a997761990159878b07bc36"
+    },
+    {
+      "path": "backend/prisma/migrations/202611220002_phase3_registration_affiliation_basis/migration.sql",
+      "sha256": "5f4624f8ddc0416343e8d4d3cef3a78f0d4841086c51bf66b18266da31ec46bb"
+    },
+    {
+      "path": "backend/prisma/migrations/202611240001_phase3_correction_segment_nullable_regulation/migration.sql",
+      "sha256": "d6aeaa12b0e42b2a5ff0abaa5438362d8bfaa0e018919aa71cb0431acb61f4f9"
+    },
+    {
+      "path": "backend/prisma/migrations/202611300001_phase4_initial_schedule/migration.sql",
+      "sha256": "c11927843ae41dfdffe689915dc9b0f4f77b4d0cb0c263d638b1b6f7a4ca5f1f"
+    },
+    {
+      "path": "backend/prisma/migrations/202611300002_phase4_match_changes/migration.sql",
+      "sha256": "b29d32f4a5a596e028dc643b22f491206720413587cd284136dfdd95f36d79f8"
+    },
+    {
+      "path": "backend/prisma/migrations/202612010001_phase4_foundation_integrity/migration.sql",
+      "sha256": "4f26fd2963b08b396957bf4bf34000c0b6d365c62b6f4265a469edb0d4adce39"
+    },
+    {
+      "path": "backend/prisma/schema.prisma",
+      "sha256": "cd0e65dd842a032918be739d36a10b9ff84c98b0eaa538201ac2146562d501b4"
+    },
+    {
+      "path": "backend/src/app.module.ts",
+      "sha256": "04523759148831a82c41abd0e34e659f22b3d3cf85e6830ffc62dc745059a48e"
+    },
+    {
+      "path": "backend/src/platform/command-receipt.service.ts",
+      "sha256": "78880abd085512f9256464958277ae3965e1546f4538fc9764bae64a6aef84b2"
+    },
+    {
+      "path": "backend/src/platform/transaction-context.ts",
+      "sha256": "480823847d0beac5711c1f11839b39a15e28288fdc78922dd413107920a3274c"
+    },
+    {
+      "path": "backend/src/registry-registration/registration-execution.ts",
+      "sha256": "e2724f40134016d677a96d3669ad74a654cedd053338ea541f403ad98a53ef36"
+    },
+    {
+      "path": "backend/src/scheduling/scheduling-dependency-facts.ts",
+      "sha256": "8af337f5cd00f232ffaa7756f8ec234075e4a2f082f99dd901bc2b16442a09ee"
+    },
+    {
+      "path": "backend/src/season-regulations/season-dependencies.port.ts",
+      "sha256": "a7d093a4150132ec28caeb947dc33609c546eff1fc4c9d0514243c2d5378bbc6"
+    },
+    {
+      "path": "backend/src/season-regulations/season-dependencies.service.ts",
+      "sha256": "93e4a2e0afa3c1e284a88415e389fdebe34a7c3a5b5346afa420f359fda767bf"
+    },
+    {
+      "path": "backend/src/season-regulations/season-write-context.ts",
+      "sha256": "b4fd53d881ca0a239bda160ce3d711426e583864d44188b16d30695c35e6d828"
+    },
+    {
+      "path": "backend/tests/fixtures/phase-1-fixtures.ts",
+      "sha256": "aa911d667141805927f7dd509f5c06aad85cf86413b21a514941d25c410bec50"
+    },
+    {
+      "path": "backend/tests/fixtures/postgres-clients.ts",
+      "sha256": "a621e14f9af5efbf769cedca317d2c59a94c53392e1abe6083aa4a96ee38d783"
+    },
+    {
+      "path": "backend/tests/integration/fixture-isolation.spec.ts",
+      "sha256": "6411caa267dd31c50b269861eec38dc4490bfbf7549458f907319836adb5cb6e"
+    },
+    {
+      "path": "backend/tests/integration/phase-2-regulations.spec.ts",
+      "sha256": "5d582c904cbec9166ad16979b013937d579eaecbc252bf17bc8b5018b4830e3a"
+    },
+    {
+      "path": "backend/tests/integration/phase-2-security.spec.ts",
+      "sha256": "032f4916e48ee83f0eeb1f9c182a9b881687755bdc8c133d1d6de768508ef131"
+    },
+    {
+      "path": "backend/tests/integration/phase-3-execution.spec.ts",
+      "sha256": "015ba674651d38339c1b3fd394a64b12de2d9d69eb8ef7d045e7e7f1f2efc865"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-dependency-facts.spec.ts",
+      "sha256": "87ed46960cdd529d8d9f9bd0ca55f7daad865e272e667bd5aefb0efb6b3f0f1a"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-execution.spec.ts",
+      "sha256": "a18b249e3333511adfffacd7e59e243c89cbdf5752717a1826f38b9e48add6fe"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-fixture-reset.spec.ts",
+      "sha256": "22f0699ba4de3695feff32590973915b7a0636099fc71256fa29e67686954f93"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-postgres-cleanup.spec.ts",
+      "sha256": "a97a7d0f852b05697cf00868fa0bb0a0cb45d860a925258bd095014212250699"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-schema.spec.ts",
+      "sha256": "7e674e6053528de2e09c0d427e86a5a33cb30788281f9fed5ba4cc9791e68137"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-source-availability.spec.ts",
+      "sha256": "10c42c4c6cc2d15161ff1208bacda3593504cf2da5ec52b84b4e4937609e7974"
+    }
+  ],
+  "artifacts": [
+    {
+      "path": ".verification/phase4-review-remediation/major-red.log",
+      "bytes": 3607,
+      "sha256": "9a210314568513faf559da35bc1616ff0b903c0c9d8684e68056e96ed639d240"
+    },
+    {
+      "path": ".verification/phase4-review-remediation/major-green.log",
+      "bytes": 156,
+      "sha256": "52535df85a72e98be24d0e7741643d9e000107b7e301fb6ff8f5655f1f9be432"
+    },
+    {
+      "path": ".verification/phase4-review-remediation/sparse-red.log",
+      "bytes": 1692,
+      "sha256": "f178f4c4124c8c76fd3374bca3ad448a2a05793886f5a7d152c6cb3d5895e716"
+    },
+    {
+      "path": ".verification/phase4-review-remediation/sparse-green-serial.log",
+      "bytes": 223,
+      "sha256": "703c638ce10f9b5779968ee4df20a45f18382ead7701fe93cbf284f48592ddc3"
+    },
+    {
+      "path": ".verification/phase4-review-remediation/port-red.log",
+      "bytes": 5916,
+      "sha256": "d5c103fab071b6afc76a23e6d4c45593c58af6078e9125198396cd3fdbc44544"
+    },
+    {
+      "path": ".verification/phase4-review-remediation/uuid-references-red.log",
+      "bytes": 1579,
+      "sha256": "275de53472c2d0fb8e9739e79e9df3bcee250dd1d6355f69470ad6e9703a406b"
+    },
+    {
+      "path": ".verification/phase4-review-remediation/cleanup-red.log",
+      "bytes": 2014,
+      "sha256": "7034400f9b3cad23a03ce36b4ee64a2a4274b3b31ce0737e6ccb77069be5d52f"
+    },
+    {
+      "path": ".verification/phase4-review-remediation/cleanup-green.log",
+      "bytes": 180,
+      "sha256": "aeef22f358e1fe003d9284fcd068d3d20b0d0e93ebf755f74f7a73e8373c1d2b"
+    },
+    {
+      "path": ".verification/phase4-review-remediation/final-focused.log",
+      "bytes": 767,
+      "sha256": "ba1dd3d0a06453f268a1da8f5a83f09e250353a2571a1fae0dfc61b072db7306"
+    },
+    {
+      "path": ".verification/phase4-review-remediation/full-integration.log",
+      "bytes": 11592,
+      "sha256": "2ded0e0f8b0e53e72872fdb85c2fd7ff1e4bc94cfb8195c8038aa186d53722c7"
+    },
+    {
+      "path": ".verification/phase4-review-remediation/full-memory.jsonl",
+      "bytes": 13509,
+      "sha256": "25ffdd480ee12dc9e1758e62f926f2023176f2829dff5f6f50e9e700d304b028"
+    },
+    {
+      "path": ".verification/phase4-review-remediation/test-unit.log",
+      "bytes": 8357,
+      "sha256": "3f7dcafce71116398f5e4ca4aa2e18fc0b17db275fe527157f379320e3c1efe2"
+    },
+    {
+      "path": ".verification/phase4-review-remediation/lint.log",
+      "bytes": 393,
+      "sha256": "6dbd4dc07d69c56775d1c1d92f4730a5662aa8b535227c22b0754a9e845d82d8"
+    },
+    {
+      "path": ".verification/phase4-review-remediation/typecheck.log",
+      "bytes": 700,
+      "sha256": "3a82d69d373b92221dbb008a41401089b3b3dda04dc10234889d886dfa9ba659"
+    },
+    {
+      "path": ".verification/phase4-review-remediation/build.log",
+      "bytes": 4236,
+      "sha256": "abf2e0579d68c824ac97fde19c7e5d1dddb96771a57d0ca94678440a18a5ce1c"
+    },
+    {
+      "path": ".verification/phase4-review-remediation/format-check.log",
+      "bytes": 314,
+      "sha256": "82beca0823ba8b94188abab54312bd731c739f3d1494784da6aa9b8e5031fd1d"
+    },
+    {
+      "path": ".verification/phase4-review-remediation/db-validate.log",
+      "bytes": 368,
+      "sha256": "ad291b29727999f592705fbd579afa4b41974163e9900d3fb7e1dbc85ab13612"
+    },
+    {
+      "path": ".verification/phase4-review-remediation/final-migration-replay.log",
+      "bytes": 3196,
+      "sha256": "e4cc9e1d519c32f03397e4b355ec290b2a2a065a51ebc24d52ad05afb841c39c"
+    },
+    {
+      "path": ".verification/phase4-review-remediation/migration-checksums.json",
+      "bytes": 4216,
+      "sha256": "f9cb67df464d26c1af3d69b1d495f1ae1f3c21fbb9c28e4bd79574abed882918"
+    },
+    {
+      "path": ".verification/phase4-review-remediation/post-run-probe.json",
+      "bytes": 158,
+      "sha256": "52911c91644dc02550bcda43f44e4bdb3174ce794b20cf23d8c5a81287bbd4ac"
+    }
+  ]
+}

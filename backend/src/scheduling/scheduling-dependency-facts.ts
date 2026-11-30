@@ -87,7 +87,7 @@ export const schedulingFreezeProvider: DependencyProvider<'scheduleFreeze'> = {
       version.state !== 'APPROVED' ||
       !version.decidedAt ||
       !rule ||
-      rule.seasonId !== request.seasonId ||
+      rule.seasonId.toLowerCase() !== request.seasonId.toLowerCase() ||
       rule.clubCount === null ||
       rule.formatCode !== 'DOUBLE_ROUND_ROBIN' ||
       rule.legs !== 2 ||

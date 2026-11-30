@@ -35,6 +35,8 @@ Goal: typed schema, exact resource synchronization and honest dependency facts b
 
 **T003–T007 publication, 2026-11-30:** Verified published at [dca3752](https://github.com/quocthai912/Whistle-EPL/commit/dca37522cd4e1d59a347df615b6869225cdbde0a) on `feat/phase-4-scheduling-foundation`; seven of 40 tasks are published. Full integration 44/44 suites, 286/286 tests; root unit tests 199/199; lint/typecheck/build/format PASS. Issues #153–#155 are verified CLOSED/COMPLETED, with 8/8 criteria checked, `completed` and no `ready-for-agent`; #151–#152 retain verified closure and supplemental evidence. See [publication evidence](../../docs/verification/phase-4/t003-t007-publication.md). PHASE 4 remains `IN_PROGRESS`; T008–T040 remain unchecked. New synchronization edits are local until separately committed/pushed.
 
+**PR #192 remediation, 2026-12-01:** All eight foundation findings have passing local evidence: 45/45 integration suites, 295/295 tests, unit tests 199/199 and all source quality checks PASS. The additive correction preserves all 18 published migrations. See [remediation evidence](../../docs/verification/phase-4/pr-192-remediation.md). These fixes are uncommitted/unpublished, with no review-thread or Issue changes and no Phase acceptance.
+
 ## Phase 3 - US1 Prepare Valid Drafts (P1)
 
 Goal: reproducible generation, saved incomplete allocation and complete actionable validation.
