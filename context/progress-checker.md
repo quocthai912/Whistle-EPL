@@ -258,6 +258,8 @@ All 8 PHASE 3 Progress Checklist items are supported by the published T001–T02
 
 **Implementation Status:** `IN_PROGRESS`.
 
+**Local persistence implementation, 2026-11-30:** T003–T004 are implemented and verified against the approved Prisma/PostgreSQL seam, with independent Standards/Spec reviews reconciled. See [scoped evidence](../docs/verification/phase-4/t003-t004-persistence.md). This is uncommitted working-tree evidence based on `87af518`; two tasks remain published (T001–T002), Issues #151/#152 remain open pending publication/closure, and T005–T040 plus all PHASE 4 acceptance gates remain pending. Phase checklist markers and historical approvals are unchanged.
+
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:eca11076427e65dbad76773c23fd02c5e03b8dd9026c2c97c20102aeda45dc66 -->
