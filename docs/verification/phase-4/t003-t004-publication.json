@@ -101,5 +101,12 @@
       ],
       "completionComment": "https://github.com/quocthai912/Whistle-EPL/issues/152#issuecomment-7281072691"
     }
-  ]
+  ],
+  "subsequentPublication": {
+    "commit": "dca37522cd4e1d59a347df615b6869225cdbde0a",
+    "ref": "refs/heads/feat/phase-4-scheduling-foundation",
+    "evidence": "t003-t007-publication.json",
+    "status": "VERIFIED",
+    "historicalAssessmentPreserved": true
+  }
 }

@@ -1,8 +1,8 @@
 # PHASE 4 Validation Guide
 
-**Status**: T001–T004 are published. See [setup publication](../../docs/verification/phase-4/t001-t002-publication.md) and [T003–T004 persistence publication](../../docs/verification/phase-4/t003-t004-publication.md). The latter verifies schema/migrations only, using temporary isolated schemas; the original publication did not include live source registration/writers; current local T005–T007 evidence is below and T008–T040 remain future work. Issues #151/#152 are verified CLOSED/COMPLETED with all seven criteria checked; the latest publication/tracker synchronization documents remain local until separately committed/pushed. See [Plan](plan.md), [verification](verification.md) and [contracts](contracts/execution.md).
+**Status**: T001–T007 are published. T003–T007 publication is verified at [dca3752](https://github.com/quocthai912/Whistle-EPL/commit/dca37522cd4e1d59a347df615b6869225cdbde0a) on `feat/phase-4-scheduling-foundation`; see [publication evidence](../../docs/verification/phase-4/t003-t007-publication.md). T008–T040 and Phase acceptance remain outstanding. The earlier persistence-only publication is historical. Issues #153–#155 are verified CLOSED/COMPLETED with all eight criteria checked; new synchronization edits remain local.
 
-**Local T003–T007 verification, 2026-11-30:** All five foundation tasks are locally complete: full PostgreSQL integration 44/44 suites and 286/286 tests; root unit tests 199/199; lint, typecheck, build and format PASS. See [foundation evidence](../../docs/verification/phase-4/t003-t007-foundation.md). Only T001–T004 are published; T005–T007 await review/publication, and T008–T040 remain unimplemented. No hosted CI success or Phase acceptance is claimed.
+**Published T003–T007 verification, 2026-11-30:** Full PostgreSQL integration 44/44 suites, 286/286 tests; unit regression 199/199 and lint/typecheck/build/format PASS. See [foundation evidence](../../docs/verification/phase-4/t003-t007-foundation.md). No hosted success is claimed.
 
 ## Prerequisites and isolated setup
 

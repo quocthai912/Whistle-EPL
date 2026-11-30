@@ -1,5 +1,7 @@
 # PHASE 4 T003–T004 publication and tracker reconciliation
 
+**Current publication follow-up, 2026-11-30:** The repair and T005–T007 are published at [dca3752](https://github.com/quocthai912/Whistle-EPL/commit/dca37522cd4e1d59a347df615b6869225cdbde0a) on "feat/phase-4-scheduling-foundation". All original T003–T004 tested identities remain unchanged; existing closure remains valid. See [current publication evidence](t003-t007-publication.md). This report retains its original assessment/history; current tracker synchronization is verified: #153–#155 CLOSED/COMPLETED with all eight criteria checked; #151–#152 retain verified closure and supplemental evidence.
+
 Verified on 2026-11-30 (Asia/Bangkok), using the explicitly invoked [close-issues skill](../../../.agents/skills/close-issues/SKILL.md). Scope is T003/T004 only, mapped by canonical Task/specification identity to Issues [#151](https://github.com/quocthai912/Whistle-EPL/issues/151) and [#152](https://github.com/quocthai912/Whistle-EPL/issues/152). The worktree was clean at the start of this synchronization.
 
 ## Published revisions and source preservation
@@ -11,7 +13,7 @@ Verified on 2026-11-30 (Asia/Bangkok), using the explicitly invoked [close-issue
 
 Implementation is an ancestor of the published documentation commit. GitHub's live recursive Git tree was compared with all seven pinned file blobs: schema, both new migrations, persistence tests, original evidence, task ledger and Phase ledger. All four implementation files also match the original tested SHA-256 values. The [publication manifest](t003-t004-publication.json) retains file identities and all seven complete Acceptance Criteria texts. Accepted migration preservation was checked separately: the migration diff from the review base contains only the two new files, with no changes/removals to the 16 accepted migrations.
 
-The current documentation synchronization is local and uncommitted. It is separate from the two published commits above. No commit/push, merge, hosted-CI pass or deployment is claimed by this workflow.
+The original synchronization was subsequently published at `63d787a`. This report retains its original source pins; the current T003–T007 tracker/documentation synchronization is local until separately committed/pushed. No commit/push, merge, hosted-CI pass or deployment is claimed by this workflow.
 
 ## Acceptance criteria mapping
 
@@ -27,7 +29,7 @@ The full live criteria, including continuations, were captured before edits. The
 | #152 / AC3: actions/envelopes/nullability, exact origins, evidence and descriptor snapshots | Immutable ALLOCATE/POSTPONE action, explicit state/decision/submission checks, POSTPONE replacement-field prohibition, exact typed origin/current pointer FKs, separate immutable decision evidence, selective schema-v1 initial/Match snapshots with identity binding and private-key rejection. Both independent P2 findings were reproduced and corrected; Standards and Spec re-reviews each report 0 remaining. Supported. |
 | #152 / AC4: defer report FK without stubs | No report/result stub tables, official-report FK or score fields were introduced. The real FK remains a PHASE 5 obligation. Supported. |
 
-Reused verification: **23/23 PostgreSQL tests** (14 scheduling persistence + 9 schema replay/parity/drift/upstream migration cases), **88/88 backend unit tests**, repository lint/typecheck/build/format and Prisma validation/generation passed. The live tree preserves those tested files, so no application regression rerun was needed for this documentation/tracker-only operation. The Windows/temporary-schema seam does not establish operational migration, HTTP/browser workflow acceptance, load, later providers/writers or hosted CI. PHASE 4 remains `IN_PROGRESS`, with T001–T004 published and T005–T040 pending; no Phase checklist or human-acceptance gate is advanced.
+Reused verification: **23/23 PostgreSQL tests** (14 scheduling persistence + 9 schema replay/parity/drift/upstream migration cases), **88/88 backend unit tests**, repository lint/typecheck/build/format and Prisma validation/generation passed. The live tree preserves those tested files, so no application regression rerun was needed for this documentation/tracker-only operation. The Windows/temporary-schema seam does not establish operational migration, HTTP/browser workflow acceptance, load, later providers/writers or hosted CI. At that original milestone PHASE 4 remained `IN_PROGRESS`, with T001–T004 published and T005–T040 pending; no Phase checklist or human-acceptance gate is advanced.
 
 ## Coordinated edits and tracker outcome
 

@@ -1,5 +1,7 @@
 # PHASE 4 PostgreSQL CI diagnosis — T003–T004
 
+**Current publication follow-up, 2026-11-30:** The repair and T005–T007 are published at [dca3752](https://github.com/quocthai912/Whistle-EPL/commit/dca37522cd4e1d59a347df615b6869225cdbde0a) on "feat/phase-4-scheduling-foundation". All original T003–T004 tested identities remain unchanged; existing closure remains valid. See [current publication evidence](t003-t007-publication.md). This report retains its original assessment/history; current tracker synchronization is verified: #153–#155 CLOSED/COMPLETED with all eight criteria checked; #151–#152 retain verified closure and supplemental evidence.
+
 **Later scope expansion:** The user subsequently authorized T003–T007. See [foundation verification](t003-t007-foundation.md) for the live Scheduling adapters, source-introduction correction and final expanded regression. This document preserves the preceding reset-only diagnosis and its actual failed-suite results.
 
 Assessment: 2026-11-30 (Asia/Bangkok). Starting revision: `63d787aee4e3b66e9fa4f75f4f2c0152bc072c1a`, branch `feat/phase-4-scheduling-persistence`; initial worktree clean. Scope is the user-authorized diagnosis/fix of the T003–T004 CI regression, without implementing T005–T040. This report does not revoke historical PHASE 1–3 acceptance or grant PHASE 4 acceptance. No commit, push, merge, workflow dispatch or Issue mutation was performed.
@@ -91,7 +93,7 @@ After the full run, the read-only `pg_stat_activity` probe observed only one act
 
 The two local runs differ in default timing-cache order, transformed-code cache state and concurrent host activity. Per-suite heap/RSS is sampled rather than continuously profiled. The before/after results demonstrate the original failure path and show that removing the reset-error cascade allowed the complete run to finish under the same lower heap limit. They do not isolate the precise retained objects, establish equal peak allocation under an identical suite order, or prove a general Jest leak absent. There is no evidence warranting a heap increase or runner/Jest reconfiguration in this scoped repair.
 
-Raw redacted logs, suite-order records and diagnostic scripts remain under ignored `.verification/phase4-ci-diagnosis/`. No successful hosted run of the unpushed fix exists. The confirmed reset bug is fixed; a green full integration/Required CI result is **not achieved** within T003–T004 because the real source/provider obligations belong to the explicitly excluded T006–T007 work. Review this diff before committing, and address that scope dependency separately without disabling the fail-closed tests.
+Raw redacted logs, suite-order records and diagnostic scripts remain under ignored `.verification/phase4-ci-diagnosis/`. At this original assessment the fix was unpushed and had no successful hosted run. The confirmed reset bug is fixed; a green full integration/Required CI result is **not achieved** within T003–T004 because the real source/provider obligations belong to the explicitly excluded T006–T007 work. That scope dependency was subsequently addressed by the published T003–T007 increment linked above, without disabling the fail-closed tests.
 
 Recommended commit: `fix(test): include phase 4 tables in isolated fixture reset`.
 
@@ -126,4 +128,4 @@ git diff --exit-code 63d787a -- backend/prisma .github/workflows/ci.yml
 git diff --check
 ```
 
-Migration/schema/client verification and all full-run suite identities are preserved in the companion JSON. Relative documentation links, final code SHA-256 identities and diff whitespace were checked. The source patch is uncommitted and unpushed; there is no hosted-success claim.
+Migration/schema/client verification and all full-run suite identities are preserved in the companion JSON. Relative documentation links, final code SHA-256 identities and diff whitespace were checked. At the original assessment the patch was uncommitted and unpushed; it is now published at `dca3752`, as recorded in the current publication follow-up. There is no hosted-success claim.

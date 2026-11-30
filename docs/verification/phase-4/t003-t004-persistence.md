@@ -1,5 +1,7 @@
 # PHASE 4 T003–T004 persistence verification
 
+**Current publication follow-up, 2026-11-30:** The repair and T005–T007 are published at [dca3752](https://github.com/quocthai912/Whistle-EPL/commit/dca37522cd4e1d59a347df615b6869225cdbde0a) on "feat/phase-4-scheduling-foundation". All original T003–T004 tested identities remain unchanged; existing closure remains valid. See [current publication evidence](t003-t007-publication.md). This report retains its original assessment/history; current tracker synchronization is verified: #153–#155 CLOSED/COMPLETED with all eight criteria checked; #151–#152 retain verified closure and supplemental evidence.
+
 **Later T003–T007 verification:** [Foundation evidence](t003-t007-foundation.md) records the final 44-suite / 286-test local pass. The scoped publication and reset-only history below remain unchanged as historical evidence.
 
 Assessment: 2026-11-30 (Asia/Bangkok). Scope: [T003 and T004](../../../specs/004-phase-4-scheduling/tasks.md), Issues [#151](https://github.com/quocthai912/Whistle-EPL/issues/151) and [#152](https://github.com/quocthai912/Whistle-EPL/issues/152). Governing sources: approved [Specification](../../../specs/004-phase-4-scheduling/spec.md), [Plan](../../../specs/004-phase-4-scheduling/plan.md), [data model](../../../specs/004-phase-4-scheduling/data-model.md), [verification matrix](../../../specs/004-phase-4-scheduling/verification.md), Constitution and D082/D092/D095.
@@ -12,7 +14,7 @@ Implementation was originally reviewed in the clean worktree on `feat/phase-4-sc
 
 Added 13 typed scheduling models and two additive migrations, `202611300001_phase4_initial_schedule` and `202611300002_phase4_match_changes`. All 16 accepted migrations are unchanged. Prisma relations use scoped compound keys for season, case, application, participation, item, Match, origin and current pointers. Supporting unique keys on existing ClubApplication/ClubApplicationVersion bind the exact Club/application/version/home-ground context. Match.initialVersionId is a relational supporting key: it binds the approved item to its originating version and initial revision, rather than relying on an untyped snapshot reference.
 
-T003–T004 are implemented, verified and published. PHASE 4 remains `IN_PROGRESS`; its acceptance checklist and all later-task gates remain unchanged. There are no Scheduling writers/controllers, result/report stubs, score columns, new dependencies or UI changes in this increment. T005–T007 still gate actual source registration and writer exposure. Temporary-schema replay does not claim successful migration/startup of an operational application with those future providers.
+T003–T004 are implemented, verified and published. PHASE 4 remains `IN_PROGRESS`; its acceptance checklist and all later-task gates remain unchanged. There are no Scheduling writers/controllers, result/report stubs, score columns, new dependencies or UI changes in this increment. At this original increment, T005–T007 gated actual source registration and writer exposure. Their foundation adapters are now published; workflow writers/controllers remain with later Tasks. Temporary-schema replay does not claim successful migration/startup of an operational application with those future providers.
 
 ## Isolated environment and seam
 

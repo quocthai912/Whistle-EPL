@@ -13,10 +13,24 @@
     "T007"
   ],
   "publication": {
-    "uncommitted": true,
+    "uncommitted": false,
+    "implementationCommit": "dca37522cd4e1d59a347df615b6869225cdbde0a",
+    "liveRef": "refs/heads/feat/phase-4-scheduling-foundation",
+    "verifiedLiveSha": "dca37522cd4e1d59a347df615b6869225cdbde0a",
+    "verifiedDate": "2026-11-30",
+    "trackerSynchronization": "VERIFIED",
     "hostedSuccessClaimed": false,
-    "issuesModified": false,
-    "phaseAcceptanceClaimed": false
+    "phaseAcceptanceClaimed": false,
+    "synchronizationEditsPublished": false,
+    "completedIssues": [
+      153,
+      154,
+      155
+    ],
+    "reaffirmedIssues": [
+      151,
+      152
+    ]
   },
   "toolchain": {
     "node": "24.14.0",
@@ -980,5 +994,11 @@
       "sha256": "6617fe0f23f42237d03e8f2f077750612ed0689fc03e5584585068f6255619ce"
     }
   ],
-  "historicalDiagnosis": "ci-postgres-diagnosis.json"
+  "historicalDiagnosis": "ci-postgres-diagnosis.json",
+  "originalPublicationSnapshot": {
+    "uncommitted": true,
+    "hostedSuccessClaimed": false,
+    "issuesModified": false,
+    "phaseAcceptanceClaimed": false
+  }
 }

@@ -1,0 +1,357 @@
+{
+  "verifiedDate": "2026-11-30",
+  "timezone": "Asia/Bangkok",
+  "repository": "quocthai912/Whistle-EPL",
+  "implementationCommit": "dca37522cd4e1d59a347df615b6869225cdbde0a",
+  "liveRef": "refs/heads/feat/phase-4-scheduling-foundation",
+  "liveSha": "dca37522cd4e1d59a347df615b6869225cdbde0a",
+  "reviewBase": "87af518cb6eb186181a302da68d003484e759e30",
+  "originalTestStartingHead": "63d787aee4e3b66e9fa4f75f4f2c0152bc072c1a",
+  "coordinatedBodyEditIssues": [
+    153,
+    154,
+    155
+  ],
+  "hostedRunsObserved": [],
+  "hostedSuccessClaimed": false,
+  "files": [
+    {
+      "path": "backend/prisma/migrations/202610280001_identity_security/migration.sql",
+      "remoteBlob": "5e83e531e5fa9c7cec6fa83cc82bc9643fe66883",
+      "sha256": "378beb4460e493d87b06f97e0285186010dc9bf3e5c1f01555f06032fce3c152",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/prisma/migrations/202610280002_authority/migration.sql",
+      "remoteBlob": "0eeb6a8c171ae4723ff431cf846c35221f635210",
+      "sha256": "e962c6228838b6a1e3ca1276e0172f9c28c9c1eacee0b9185dade5e90fb95778",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/prisma/migrations/202610280003_delegation/migration.sql",
+      "remoteBlob": "64c9a8747fda7a2f38ce799fe60e8a71aefe52e2",
+      "sha256": "cb2f3b1874a189c0ab576245d25dce12dc74f626f997f4d5161ccd696283164e",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/prisma/migrations/202610280004_audit_operations/migration.sql",
+      "remoteBlob": "06fc4a73707f2eab54b0e0800a0393e7e8a87a1d",
+      "sha256": "dacf1b10571dd114821f131c2a3fea1466ce74e481d4e171ad92e5ca5425eb28",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/prisma/migrations/202610290001_delegation_history/migration.sql",
+      "remoteBlob": "8f4a34856ea955847765d03c03c78d515a87cfbe",
+      "sha256": "c999561d47d43988b3521bb15b4695edcff4dd22118027d528f8f7f7f088d65c",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/prisma/migrations/202610290002_login_failure_sequence/migration.sql",
+      "remoteBlob": "47517e8186fa87615b438f8b8aa9c86d1182dd50",
+      "sha256": "303b589c692f8dd8d10f041ca4c24e64bb757a06795fe8c747aeb08c07ef4ab1",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/prisma/migrations/202611050001_delegation_version_recipient/migration.sql",
+      "remoteBlob": "4157d2dfe6d1e88b7722ac4d369dc3f109dbfc6f",
+      "sha256": "773324686cd9d3bb0173a08f591194122105bedb0ea57b94eca5aab3db764e8e",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/prisma/migrations/202611150001_season_foundation_expansion/migration.sql",
+      "remoteBlob": "2afb7483f3d66ede20d0d42f9a5a73864462c2c0",
+      "sha256": "7a42f5d79c9371b167b7dd5d90d3af815092bcd781fecd174e25c342e17b6ae8",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/prisma/migrations/202611150002_phase2_relational_schema/migration.sql",
+      "remoteBlob": "70c058aec59c588881b0f51a619c28eec52ea71b",
+      "sha256": "742a96e89c560be23768c2b96dd764652c77f8d7bcd049bb9abe830069b68cf1",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/prisma/migrations/202611150003_club_stadium_media_asset/migration.sql",
+      "remoteBlob": "f294d86c2181b894bba648458d823b28e59ef5ac",
+      "sha256": "1c8f2eea9ae3debce0900be506d368c566fc91690eb16534c12d37120feea70a",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/prisma/migrations/202611170001_regulation_ranking_and_logo_lifecycle/migration.sql",
+      "remoteBlob": "a29e3d710e23eea0b911d1589923d1f66dcf769c",
+      "sha256": "372e13e70850bd4d6071b7ba65444df76b0c52f4c0e8c399eaa00c85f54225f7",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/prisma/migrations/202611170002_lifecycle_readiness_basis/migration.sql",
+      "remoteBlob": "7fda3e17576bb81c128349f2708a2643d2f5b72b",
+      "sha256": "5e6c304294611469d8d4d8df2e3639748e24bde2a2cc2f02f429265b36deb31b",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/prisma/migrations/202611200001_phase3_registry_registration/migration.sql",
+      "remoteBlob": "f919ef70ab76bcc17b7a932ca9d6ce556b452284",
+      "sha256": "494d63b46c10aa5cafdf100e029ee3e855bea094508f4e7e65f32f6c50fa44cd",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/prisma/migrations/202611220001_phase3_registration_decision_findings/migration.sql",
+      "remoteBlob": "047aadde9a4d679daf59b9976a1fb88471b38bb7",
+      "sha256": "314e6e038be3c58420208861f9feb11270a0e74b2a997761990159878b07bc36",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/prisma/migrations/202611220002_phase3_registration_affiliation_basis/migration.sql",
+      "remoteBlob": "c775b5729619257331ced2df49740c1f0360dc73",
+      "sha256": "5f4624f8ddc0416343e8d4d3cef3a78f0d4841086c51bf66b18266da31ec46bb",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/prisma/migrations/202611240001_phase3_correction_segment_nullable_regulation/migration.sql",
+      "remoteBlob": "977f40afa1f4c44cea51ff3dadc68bcd3c777959",
+      "sha256": "d6aeaa12b0e42b2a5ff0abaa5438362d8bfaa0e018919aa71cb0431acb61f4f9",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/prisma/migrations/202611300001_phase4_initial_schedule/migration.sql",
+      "remoteBlob": "5edf38f061badafaea9385216644ae418bd31afc",
+      "sha256": "c11927843ae41dfdffe689915dc9b0f4f77b4d0cb0c263d638b1b6f7a4ca5f1f",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/prisma/migrations/202611300002_phase4_match_changes/migration.sql",
+      "remoteBlob": "a459e8a88ff2419adb6619cefd52ce7e5a9cbd6b",
+      "sha256": "b29d32f4a5a596e028dc643b22f491206720413587cd284136dfdd95f36d79f8",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/prisma/schema.prisma",
+      "remoteBlob": "9c5fb65fccee95cbb0b6ff3f4a804e5937c06485",
+      "sha256": "cd0e65dd842a032918be739d36a10b9ff84c98b0eaa538201ac2146562d501b4",
+      "testedHashMatched": false
+    },
+    {
+      "path": "backend/src/app.module.ts",
+      "remoteBlob": "344950b0efb3568343133e862b9da97d3c894d2c",
+      "sha256": "04523759148831a82c41abd0e34e659f22b3d3cf85e6830ffc62dc745059a48e",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/src/platform/command-receipt.service.ts",
+      "remoteBlob": "ec815d714ed64d0696250d95204aecf79c9b0bcc",
+      "sha256": "db98b1707c646c55d1b3bcc002c1026e1078cf35139f0e259001faa91e3c6718",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/src/platform/transaction-context.ts",
+      "remoteBlob": "2b5f465513348191f95d04f0e6a23ec840f44047",
+      "sha256": "480823847d0beac5711c1f11839b39a15e28288fdc78922dd413107920a3274c",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/src/registry-registration/registration-execution.ts",
+      "remoteBlob": "cdf6666c50aee373e047caea7e40333a7a890310",
+      "sha256": "e2724f40134016d677a96d3669ad74a654cedd053338ea541f403ad98a53ef36",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/src/scheduling/scheduling-dependency-facts.ts",
+      "remoteBlob": "7eafabbd4a427dfea133f2dd579365ac0d7ebdd4",
+      "sha256": "7de38b522ee27b2c42b0e6d4de2c1d2e26d1d589b85a7cd02cf20998b75f75fc",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/src/season-regulations/season-dependencies.port.ts",
+      "remoteBlob": "52b834eb02a0010fed7a265023dd79f96b67491e",
+      "sha256": "a7d093a4150132ec28caeb947dc33609c546eff1fc4c9d0514243c2d5378bbc6",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/src/season-regulations/season-dependencies.service.ts",
+      "remoteBlob": "4e3e3af8f44cceaeca87b3ef8c5a4c1613f7a41b",
+      "sha256": "d9cd274683f12467995abdb2e228588e7be39d6d339543b67bfb96487e00a663",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/src/season-regulations/season-write-context.ts",
+      "remoteBlob": "1db99b9a6ad553687d546334a4baf0b201102e85",
+      "sha256": "9b04b380e52e0fba573169961a8519c30606f7353f5f66234186f22b0f91dbe0",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/tests/fixtures/phase-1-fixtures.ts",
+      "remoteBlob": "815fd2574f7f7be763a6f81f40545724de61668e",
+      "sha256": "aa911d667141805927f7dd509f5c06aad85cf86413b21a514941d25c410bec50",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/tests/integration/fixture-isolation.spec.ts",
+      "remoteBlob": "3303260b53dff89294a2db8b724995dc046fc42b",
+      "sha256": "6411caa267dd31c50b269861eec38dc4490bfbf7549458f907319836adb5cb6e",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/tests/integration/phase-2-regulations.spec.ts",
+      "remoteBlob": "3d7a0a7f832171dc375aa16d8e902d0939bc5f97",
+      "sha256": "5d582c904cbec9166ad16979b013937d579eaecbc252bf17bc8b5018b4830e3a",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/tests/integration/phase-2-security.spec.ts",
+      "remoteBlob": "f6be86c1fbb7af76e03b14be6acce4652a7477d8",
+      "sha256": "032f4916e48ee83f0eeb1f9c182a9b881687755bdc8c133d1d6de768508ef131",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/tests/integration/phase-3-execution.spec.ts",
+      "remoteBlob": "27431fd2f621894de399a3f1deb5dc47edec5d3b",
+      "sha256": "015ba674651d38339c1b3fd394a64b12de2d9d69eb8ef7d045e7e7f1f2efc865",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/tests/integration/phase-4-dependency-facts.spec.ts",
+      "remoteBlob": "7518556f144f69ea2fc881d58350fe70789b7991",
+      "sha256": "45f13fa0ee13bf13e3448177746ab67c416303835c743459063ff3dec67b6626",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/tests/integration/phase-4-execution.spec.ts",
+      "remoteBlob": "32047fc69bac5b9ba17372125012960e658f40dd",
+      "sha256": "84e78f8327ddb2087bc3453b2654f3f8519fc37cf146bf77709164d7090a6535",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/tests/integration/phase-4-fixture-reset.spec.ts",
+      "remoteBlob": "41c089c5034145a2149c08ecdecd888b3ec1e82e",
+      "sha256": "22f0699ba4de3695feff32590973915b7a0636099fc71256fa29e67686954f93",
+      "testedHashMatched": true
+    },
+    {
+      "path": "backend/tests/integration/phase-4-source-availability.spec.ts",
+      "remoteBlob": "4d550b2203b4faed5c8d14fa5709aa8022ca98ba",
+      "sha256": "d6cd81aa342df7298902b92a90b29b9d7ca7c061188e1fa22935d9d3cb2860a6",
+      "testedHashMatched": true
+    },
+    {
+      "path": "docs/verification/phase-4/t003-t007-foundation.json",
+      "remoteBlob": "3e81c6ce3d66c0dcfd06113922517f72ea01a4be",
+      "sha256": "98599d0b8a926129a45bbe275e3731d9a6d4bd95cd274893437ca909a0ca614f",
+      "testedHashMatched": false
+    },
+    {
+      "path": "docs/verification/phase-4/t003-t007-foundation.md",
+      "remoteBlob": "b9d8180120d60ce1d28d4367a1e5a7772bae559e",
+      "sha256": "3f9f37e7c2f8b57391a19a00994d64cc209002a78019f282a3dc2fd620b5e3cc",
+      "testedHashMatched": false
+    }
+  ],
+  "issues": [
+    {
+      "number": 151,
+      "task": "T003",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/151",
+      "acceptanceSnapshot": "- [x] Add initial ScheduleCase/Version/ParticipationBasis/DraftItem/Editor/Round structures to `backend/prisma/schema.prisma` and a new migration under `backend/prisma/migrations/`, preserving accepted migrations.\r\n- [x] Quote model constraints: \"UUID v4 identity\", \"positive bigint, start 1\", \"Version numbers are positive integers unique within their case\", \"Unique seasonId\", \"Unique(version,club)\", \"Unique(version,home,away), home != away\", \"round within 1..2(N-1)\"; allocation alone is nullable in Draft.\r\n- [x] Implement exact same-case/season references, predecessor/current work pointers, NFC text and protected FK deletion.\r\n\r\n",
+      "criteriaCount": 3,
+      "initialState": "CLOSED",
+      "initialStateReason": "COMPLETED",
+      "initialLabels": [
+        "completed"
+      ],
+      "trackerStatus": "VERIFIED",
+      "finalState": "CLOSED",
+      "finalStateReason": "COMPLETED",
+      "finalLabels": [
+        "completed"
+      ],
+      "checkedCriteria": 3,
+      "finalAcceptance": "- [x] Add initial ScheduleCase/Version/ParticipationBasis/DraftItem/Editor/Round structures to `backend/prisma/schema.prisma` and a new migration under `backend/prisma/migrations/`, preserving accepted migrations.\r\n- [x] Quote model constraints: \"UUID v4 identity\", \"positive bigint, start 1\", \"Version numbers are positive integers unique within their case\", \"Unique seasonId\", \"Unique(version,club)\", \"Unique(version,home,away), home != away\", \"round within 1..2(N-1)\"; allocation alone is nullable in Draft.\r\n- [x] Implement exact same-case/season references, predecessor/current work pointers, NFC text and protected FK deletion.\r\n\r\n",
+      "evidenceCommentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/151#issuecomment-7285417400"
+    },
+    {
+      "number": 152,
+      "task": "T004",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/152",
+      "acceptanceSnapshot": "- [x] Add Match/MatchScheduleRevision/ChangeCase/Version/Item/Editor/DecisionEvidence in `backend/prisma/schema.prisma` and the same new migration family; retain \"Unique(seasonId,home,away)\", \"unique approvedDraftItemId\", \"Unique(matchId,number)\", \"exactly one typed origin\", \"ALLOCATED requires complete time/Stadium\", \"Unique(version,match)\" and \"At most one active version per case, whether DRAFT or PENDING\".\r\n- [x] Quote common text limits: \"at most 2000 Unicode characters\" and references \"at most 500 characters\".\r\n- [x] Enforce action ALLOCATE/POSTPONE, states/envelope/nullability from data-model.md, exact revision origin/current pointers, private decision evidence and per-revision schema-versioned descriptor snapshots.\r\n- [x] Defer report FK with real PHASE 5 target; no stub result tables.\r\n\r\n",
+      "criteriaCount": 4,
+      "initialState": "CLOSED",
+      "initialStateReason": "COMPLETED",
+      "initialLabels": [
+        "completed"
+      ],
+      "trackerStatus": "VERIFIED",
+      "finalState": "CLOSED",
+      "finalStateReason": "COMPLETED",
+      "finalLabels": [
+        "completed"
+      ],
+      "checkedCriteria": 4,
+      "finalAcceptance": "- [x] Add Match/MatchScheduleRevision/ChangeCase/Version/Item/Editor/DecisionEvidence in `backend/prisma/schema.prisma` and the same new migration family; retain \"Unique(seasonId,home,away)\", \"unique approvedDraftItemId\", \"Unique(matchId,number)\", \"exactly one typed origin\", \"ALLOCATED requires complete time/Stadium\", \"Unique(version,match)\" and \"At most one active version per case, whether DRAFT or PENDING\".\r\n- [x] Quote common text limits: \"at most 2000 Unicode characters\" and references \"at most 500 characters\".\r\n- [x] Enforce action ALLOCATE/POSTPONE, states/envelope/nullability from data-model.md, exact revision origin/current pointers, private decision evidence and per-revision schema-versioned descriptor snapshots.\r\n- [x] Defer report FK with real PHASE 5 target; no stub result tables.\r\n\r\n",
+      "evidenceCommentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/152#issuecomment-7285419446"
+    },
+    {
+      "number": 153,
+      "task": "T005",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/153",
+      "acceptanceSnapshot": "- [ ] Extend `backend/src/platform/transaction-context.ts` with typed group-8 scheduling/Match row guards and `backend/src/platform/command-receipt.service.ts` with SCHEDULE_INITIAL_APPROVED/SCHEDULE_CHANGE_APPROVED.\r\n- [ ] Add test-first coverage in `backend/tests/integration/phase-4-execution.spec.ts` for total lock ordering/coverage restart, exact normalized evidence/basis intent, current-access replay before first-execution due/time/state checks, 24-hour receipts, changed-key content rejection and maximum three total known-rollback attempts.\r\n- [ ] Reuse/extract Season-owned due-rule semantics into the existing owner area, avoiding a Scheduling-to-registration workflow dependency.\r\n\r\n",
+      "criteriaCount": 3,
+      "initialState": "OPEN",
+      "initialStateReason": "",
+      "initialLabels": [
+        "ready-for-agent"
+      ],
+      "trackerStatus": "VERIFIED",
+      "finalState": "CLOSED",
+      "finalStateReason": "COMPLETED",
+      "finalLabels": [
+        "completed"
+      ],
+      "checkedCriteria": 3,
+      "finalAcceptance": "- [x] Extend `backend/src/platform/transaction-context.ts` with typed group-8 scheduling/Match row guards and `backend/src/platform/command-receipt.service.ts` with SCHEDULE_INITIAL_APPROVED/SCHEDULE_CHANGE_APPROVED.\r\n- [x] Add test-first coverage in `backend/tests/integration/phase-4-execution.spec.ts` for total lock ordering/coverage restart, exact normalized evidence/basis intent, current-access replay before first-execution due/time/state checks, 24-hour receipts, changed-key content rejection and maximum three total known-rollback attempts.\r\n- [x] Reuse/extract Season-owned due-rule semantics into the existing owner area, avoiding a Scheduling-to-registration workflow dependency.\r\n\r\n",
+      "evidenceCommentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/153#issuecomment-7285397878"
+    },
+    {
+      "number": 154,
+      "task": "T006",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/154",
+      "acceptanceSnapshot": "- [ ] Write source-introduction regression cases in `backend/tests/integration/phase-4-source-availability.spec.ts` before changing `backend/src/season-regulations/season-dependencies.port.ts` and `season-dependencies.service.ts`: Match-only results absence, any owned signal requiring full source/prerequisites/provider, catalog/provider/malformed/partial failures, startup/runtime consistency and no regression of registration/regulation work.\r\n\r\n",
+      "criteriaCount": 1,
+      "initialState": "OPEN",
+      "initialStateReason": "",
+      "initialLabels": [
+        "ready-for-agent"
+      ],
+      "trackerStatus": "VERIFIED",
+      "finalState": "CLOSED",
+      "finalStateReason": "COMPLETED",
+      "finalLabels": [
+        "completed"
+      ],
+      "checkedCriteria": 1,
+      "finalAcceptance": "- [x] Write source-introduction regression cases in `backend/tests/integration/phase-4-source-availability.spec.ts` before changing `backend/src/season-regulations/season-dependencies.port.ts` and `season-dependencies.service.ts`: Match-only results absence, any owned signal requiring full source/prerequisites/provider, catalog/provider/malformed/partial failures, startup/runtime consistency and no regression of registration/regulation work.\r\n\r\n",
+      "evidenceCommentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/154#issuecomment-7285404802"
+    },
+    {
+      "number": 155,
+      "task": "T007",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/155",
+      "acceptanceSnapshot": "- [ ] Implement/register live scheduling facts in `backend/src/scheduling/scheduling-dependency-facts.ts` and `backend/src/app.module.ts`, plus typed scheduling master-impact/pending contributions in existing owner ports.\r\n- [ ] Before approval return KNOWN/null milestone fields/empty affected list; afterward exact actual frozen basis.\r\n- [ ] Do not fake complete closure/summary/public facts.\r\n- [ ] Verify with T006 cases before exposing controllers.\r\n\r\n",
+      "criteriaCount": 4,
+      "initialState": "OPEN",
+      "initialStateReason": "",
+      "initialLabels": [
+        "ready-for-agent"
+      ],
+      "trackerStatus": "VERIFIED",
+      "finalState": "CLOSED",
+      "finalStateReason": "COMPLETED",
+      "finalLabels": [
+        "completed"
+      ],
+      "checkedCriteria": 4,
+      "finalAcceptance": "- [x] Implement/register live scheduling facts in `backend/src/scheduling/scheduling-dependency-facts.ts` and `backend/src/app.module.ts`, plus typed scheduling master-impact/pending contributions in existing owner ports.\r\n- [x] Before approval return KNOWN/null milestone fields/empty affected list; afterward exact actual frozen basis.\r\n- [x] Do not fake complete closure/summary/public facts.\r\n- [x] Verify with T006 cases before exposing controllers.\r\n\r\n",
+      "evidenceCommentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/155#issuecomment-7285411747"
+    }
+  ],
+  "trackerStatus": "VERIFIED",
+  "synchronizationEditsPublished": false,
+  "finalReadbackUtc": "2026-11-30T17:00:50.0261310Z"
+}
