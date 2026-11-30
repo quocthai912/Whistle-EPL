@@ -1,6 +1,6 @@
 # PHASE 4 Validation Guide
 
-**Status**: T001–T002 setup is published; see [publication](../../docs/verification/phase-4/t001-t002-publication.md). Remaining walkthroughs below are future T003–T040 verification, not executed results. See [Plan](plan.md), [verification](verification.md) and [contracts](contracts/execution.md).
+**Status**: T001–T004 are published. See [setup publication](../../docs/verification/phase-4/t001-t002-publication.md) and [T003–T004 persistence publication](../../docs/verification/phase-4/t003-t004-publication.md). The latter verifies schema/migrations only, using temporary isolated schemas; live source registration/writers and the remaining T005–T040 walkthroughs are future work. Issues #151/#152 are verified CLOSED/COMPLETED with all seven criteria checked; the latest publication/tracker synchronization documents remain local until separately committed/pushed. See [Plan](plan.md), [verification](verification.md) and [contracts](contracts/execution.md).
 
 ## Prerequisites and isolated setup
 
