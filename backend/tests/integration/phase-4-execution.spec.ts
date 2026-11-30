@@ -371,11 +371,9 @@ describe('PHASE 4 transaction and exact approval receipt foundation', () => {
     const rows = await versions();
     const { club } = await fixture.seedClubAndStadium('ORDER');
     const observer = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
-    let pending: Promise<void> | undefined;
+    let pending: Promise<void | { error: unknown }> | undefined;
     let failed = false;
     let originalError: unknown;
-    let pendingFailed = false;
-    let pendingError: unknown;
     try {
       await withPostgresClients(observer, 2, async ([clubHolder, caseHolder]) => {
         await clubHolder.query('BEGIN');
@@ -388,15 +386,17 @@ describe('PHASE 4 transaction and exact approval receipt foundation', () => {
           .pid as number;
         const casePid = (await caseHolder.query('SELECT pg_backend_pid() AS pid')).rows[0]
           .pid as number;
-        pending = fixture.database.write(
-          [
-            { kind: 'scheduleVersion', key: rows.initial.id, mode: 'exclusive' },
-            { kind: 'scheduleCase', key: rows.initialCase.id, mode: 'exclusive' },
-            { kind: 'club', key: club.id, mode: 'exclusive' },
-          ],
-          async () => {},
-          async () => {},
-        );
+        pending = fixture.database
+          .write(
+            [
+              { kind: 'scheduleVersion', key: rows.initial.id, mode: 'exclusive' },
+              { kind: 'scheduleCase', key: rows.initialCase.id, mode: 'exclusive' },
+              { kind: 'club', key: club.id, mode: 'exclusive' },
+            ],
+            async () => {},
+            async () => {},
+          )
+          .catch((error: unknown) => ({ error }));
         await waitForBlockedBy(observer, clubPid);
         // NOWAIT proves the waiting transaction did not prematurely acquire the later version.
         await caseHolder.query('SELECT id FROM schedule_version WHERE id=$1 FOR UPDATE NOWAIT', [
@@ -417,15 +417,9 @@ describe('PHASE 4 transaction and exact approval receipt foundation', () => {
     } catch (error) {
       failed = true;
       originalError = error;
-    } finally {
-      try {
-        await pending;
-      } catch (error) {
-        pendingFailed = true;
-        pendingError = error;
-      }
     }
+    const outcome = await pending;
     if (failed) throw originalError;
-    if (pendingFailed) throw pendingError;
+    if (outcome) throw outcome.error;
   });
 });
