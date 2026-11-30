@@ -1,6 +1,8 @@
 # PHASE 4 Validation Guide
 
-**Status**: T001–T004 are published. See [setup publication](../../docs/verification/phase-4/t001-t002-publication.md) and [T003–T004 persistence publication](../../docs/verification/phase-4/t003-t004-publication.md). The latter verifies schema/migrations only, using temporary isolated schemas; live source registration/writers and the remaining T005–T040 walkthroughs are future work. Issues #151/#152 are verified CLOSED/COMPLETED with all seven criteria checked; the latest publication/tracker synchronization documents remain local until separately committed/pushed. See [Plan](plan.md), [verification](verification.md) and [contracts](contracts/execution.md).
+**Status**: T001–T004 are published. See [setup publication](../../docs/verification/phase-4/t001-t002-publication.md) and [T003–T004 persistence publication](../../docs/verification/phase-4/t003-t004-publication.md). The latter verifies schema/migrations only, using temporary isolated schemas; the original publication did not include live source registration/writers; current local T005–T007 evidence is below and T008–T040 remain future work. Issues #151/#152 are verified CLOSED/COMPLETED with all seven criteria checked; the latest publication/tracker synchronization documents remain local until separately committed/pushed. See [Plan](plan.md), [verification](verification.md) and [contracts](contracts/execution.md).
+
+**Local T003–T007 verification, 2026-11-30:** All five foundation tasks are locally complete: full PostgreSQL integration 44/44 suites and 286/286 tests; root unit tests 199/199; lint, typecheck, build and format PASS. See [foundation evidence](../../docs/verification/phase-4/t003-t007-foundation.md). Only T001–T004 are published; T005–T007 await review/publication, and T008–T040 remain unimplemented. No hosted CI success or Phase acceptance is claimed.
 
 ## Prerequisites and isolated setup
 

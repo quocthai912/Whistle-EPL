@@ -4,6 +4,8 @@ import type { LockResource, TransactionContext } from '../platform/transaction-c
 export const dependencyKinds = [
   'registrationCompatibility',
   'scheduleFreeze',
+  'schedulingPendingWork',
+  'schedulingMasterImpact',
   'officialResultFreeze',
   'referencedCatalogUsage',
   'masterImpact',
@@ -23,6 +25,12 @@ export type DependencyWriter =
 export type DependencyRequestMap = {
   registrationCompatibility: { seasonId: string; candidateVersionId: string };
   scheduleFreeze: { seasonId: string; candidateVersionId: string };
+  schedulingPendingWork: { seasonId: string };
+  schedulingMasterImpact: {
+    seasonId: string;
+    resourceKind: 'CLUB' | 'STADIUM';
+    resourceId: string;
+  };
   officialResultFreeze: { seasonId: string; candidateVersionId: string };
   referencedCatalogUsage: {
     seasonId: string;
@@ -88,6 +96,15 @@ export type SeasonSummaryFacts = {
 };
 
 export type DependencyFactsMap = {
+  schedulingMasterImpact: {
+    affected: readonly {
+      kind: 'SCHEDULE_VERSION' | 'SCHEDULE_CHANGE_VERSION' | 'MATCH';
+      id: string;
+    }[];
+  };
+  schedulingPendingWork: {
+    pendingRequests: readonly { kind: 'SCHEDULE_INITIAL' | 'SCHEDULE_CHANGE'; id: string }[];
+  };
   registrationCompatibility: {
     intervalCompositions: readonly RegistrationIntervalComposition[];
   };
@@ -255,9 +272,30 @@ export type DependencyResult<K extends DependencyKind> =
     };
 
 /** Typed source contracts and static owner registrations; relation names are never request data. */
+export const schedulingRelations = [
+  'schedule_case',
+  'schedule_version',
+  'schedule_version_participation_basis',
+  'schedule_draft_item',
+  'schedule_version_editor',
+  'round',
+  'match',
+  'match_schedule_revision',
+  'schedule_change_case',
+  'schedule_change_version',
+  'schedule_change_item',
+  'schedule_change_version_editor',
+  'schedule_change_decision_evidence',
+] as const;
+
 export const dependencySources: Record<
   DependencyKind,
-  { owner: DependencyWriter; relations: readonly string[]; writers: readonly DependencyWriter[] }
+  {
+    owner: DependencyWriter;
+    relations: readonly string[];
+    ownedRelations?: readonly string[];
+    writers: readonly DependencyWriter[];
+  }
 > = {
   registrationCompatibility: {
     owner: 'registry-registration',
@@ -266,12 +304,26 @@ export const dependencySources: Record<
   },
   scheduleFreeze: {
     owner: 'scheduling',
-    relations: ['schedule_case', 'schedule_version', 'match'],
+    relations: [...schedulingRelations, 'season', 'regulation_version'],
+    ownedRelations: schedulingRelations,
+    writers: ['scheduling'],
+  },
+  schedulingPendingWork: {
+    owner: 'scheduling',
+    relations: schedulingRelations,
+    ownedRelations: schedulingRelations,
+    writers: ['scheduling'],
+  },
+  schedulingMasterImpact: {
+    owner: 'scheduling',
+    relations: [...schedulingRelations, 'club', 'stadium'],
+    ownedRelations: schedulingRelations,
     writers: ['scheduling'],
   },
   officialResultFreeze: {
     owner: 'match-results',
     relations: ['match', 'match_report_case', 'match_report_version'],
+    ownedRelations: ['match_report_case', 'match_report_version'],
     writers: ['match-results'],
   },
   referencedCatalogUsage: {

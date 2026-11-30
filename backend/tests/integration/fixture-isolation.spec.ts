@@ -4,10 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
 import { ClockService } from '../../src/platform/clock.service';
 import { DatabaseService } from '../../src/platform/database.service';
-import {
-  SeasonDependenciesService,
-  hasUsableSummaryBasisForClosure,
-} from '../../src/season-regulations/season-dependencies.service';
+import { createSeasonDependenciesService } from '../../src/app.module';
+import { hasUsableSummaryBasisForClosure } from '../../src/season-regulations/season-dependencies.service';
 import { TransactionContext } from '../../src/platform/transaction-context';
 import { composePhase2Evidence, simulateLaterFact } from '../fixtures/phase-2-evidence';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -150,7 +148,7 @@ describe('isolated fixture target interface', () => {
       );
       const summaryDatabase = new DatabaseService(url.toString());
       try {
-        const dependencyService = new SeasonDependenciesService({ registeredWriters: [] });
+        const dependencyService = await createSeasonDependenciesService(summaryDatabase);
         const summaryObservation = await summaryDatabase.client.$transaction(async (tx) => {
           await dependencyService.assertStartupCatalog(tx);
           const context = new TransactionContext(tx, new ClockService(), async () => {});

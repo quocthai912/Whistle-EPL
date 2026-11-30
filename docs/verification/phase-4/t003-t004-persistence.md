@@ -1,6 +1,10 @@
 # PHASE 4 T003–T004 persistence verification
 
+**Later T003–T007 verification:** [Foundation evidence](t003-t007-foundation.md) records the final 44-suite / 286-test local pass. The scoped publication and reset-only history below remain unchanged as historical evidence.
+
 Assessment: 2026-11-30 (Asia/Bangkok). Scope: [T003 and T004](../../../specs/004-phase-4-scheduling/tasks.md), Issues [#151](https://github.com/quocthai912/Whistle-EPL/issues/151) and [#152](https://github.com/quocthai912/Whistle-EPL/issues/152). Governing sources: approved [Specification](../../../specs/004-phase-4-scheduling/spec.md), [Plan](../../../specs/004-phase-4-scheduling/plan.md), [data model](../../../specs/004-phase-4-scheduling/data-model.md), [verification matrix](../../../specs/004-phase-4-scheduling/verification.md), Constitution and D082/D092/D095.
+
+**Subsequent full-CI correction, 2026-11-30:** The scoped 23-case database results below did not exercise the shared fixture reset against public with all 18 migrations. Hosted run `46438194601` exposed that omission. The reset repair, before/after memory measurements and complete 259-case integration result are recorded in [CI diagnosis](ci-postgres-diagnosis.md). Persistence/schema tests remain green, but the full suite is not green: source/provider integration remains with T006–T007. Historical test results and publication identities below are preserved; they must not be read as full CI acceptance.
 
 ## Execution identity and outcome
 
