@@ -102,6 +102,26 @@ const rules = {
     ],
     optional: ['disposition'],
   },
+  SCHEDULE_INITIAL_APPROVED: {
+    target: 'uuid',
+    required: [
+      'expectedRevision',
+      'submittedVersionId',
+      'reviewedContentDigest',
+      'reviewedBasisDigest',
+      'decisionEvidenceDigest',
+    ],
+  },
+  SCHEDULE_CHANGE_APPROVED: {
+    target: 'uuid',
+    required: [
+      'expectedRevision',
+      'submittedVersionId',
+      'reviewedContentDigest',
+      'reviewedBasisDigest',
+      'decisionEvidenceDigest',
+    ],
+  },
 } as const;
 export type ReceiptAction = keyof typeof rules;
 export type ReceiptCommand = {
@@ -114,6 +134,10 @@ export type ReceiptCommand = {
 export type ReceiptOutcome = {
   status: 200 | 201;
   data: { id: string; revision: string; relatedId?: string };
+};
+export type SchedulingApprovalEvidence = {
+  acknowledgedOutsideSeasonItemIds: readonly string[];
+  noPlayEvidence?: readonly { matchId: string; summary: string; reference?: string }[];
 };
 
 function canonical(value: unknown): string {
@@ -182,6 +206,60 @@ function normalizeSingleLine(value: string, maximum: number): string {
 }
 
 export class CommandReceiptService {
+  /** Hashes request evidence only; actor/time/current publication state never enter intent. */
+  schedulingEvidenceDigest(input: SchedulingApprovalEvidence): string {
+    if (
+      !input ||
+      typeof input !== 'object' ||
+      Object.keys(input).some(
+        (key) => !['acknowledgedOutsideSeasonItemIds', 'noPlayEvidence'].includes(key),
+      ) ||
+      !Array.isArray(input.acknowledgedOutsideSeasonItemIds) ||
+      input.acknowledgedOutsideSeasonItemIds.length > 380 ||
+      (input.noPlayEvidence !== undefined && !Array.isArray(input.noPlayEvidence))
+    )
+      return invalidIntent();
+    const ids = Array.from(input.acknowledgedOutsideSeasonItemIds, (id) => {
+      if (typeof id !== 'string' || !UUID4.test(id)) return invalidIntent();
+      return id.toLowerCase();
+    }).sort();
+    if (new Set(ids).size !== ids.length) return invalidIntent();
+    const text = (value: string, maximum: number): string => {
+      if (
+        typeof value !== 'string' ||
+        value.includes('\0') ||
+        Buffer.from(value).toString() !== value
+      )
+        return invalidIntent();
+      const normalized = normalizeMultilineText(value);
+      if (!normalized || [...normalized].length > maximum) return invalidIntent();
+      return normalized;
+    };
+    if ((input.noPlayEvidence?.length ?? 0) > 380) return invalidIntent();
+    const evidence = Array.from(input.noPlayEvidence ?? [], (item) => {
+      if (
+        !item ||
+        typeof item !== 'object' ||
+        Object.keys(item).some((key) => !['matchId', 'summary', 'reference'].includes(key)) ||
+        typeof item.matchId !== 'string' ||
+        !UUID4.test(item.matchId)
+      )
+        return invalidIntent();
+      return {
+        matchId: item.matchId.toLowerCase(),
+        summary: text(item.summary, 2000),
+        ...(item.reference === undefined ? {} : { reference: text(item.reference, 500) }),
+      };
+    }).sort((left, right) =>
+      left.matchId < right.matchId ? -1 : left.matchId > right.matchId ? 1 : 0,
+    );
+    if (new Set(evidence.map((item) => item.matchId)).size !== evidence.length)
+      return invalidIntent();
+    return createHash('sha256')
+      .update(canonical({ acknowledgedOutsideSeasonItemIds: ids, noPlayEvidence: evidence }))
+      .digest('hex');
+  }
+
   /** Validates the receipt fields and canonicalizes values exactly as needed for an intent digest. */
   private normalize(command: ReceiptCommand): ReceiptCommand {
     if (
@@ -247,7 +325,14 @@ export class CommandReceiptService {
       } else if (key === 'readinessBasisReference') {
         if (!UUID4.test(value) && !/^[0-9a-f]{64}$/i.test(value)) return invalidIntent();
         payload[key] = value.toLowerCase();
-      } else if (key === 'contentBasisDigest') {
+      } else if (
+        [
+          'contentBasisDigest',
+          'reviewedContentDigest',
+          'reviewedBasisDigest',
+          'decisionEvidenceDigest',
+        ].includes(key)
+      ) {
         if (!/^[0-9a-f]{64}$/i.test(value)) return invalidIntent();
         payload[key] = value.toLowerCase();
       } else if (key.endsWith('Id')) {
@@ -262,6 +347,12 @@ export class CommandReceiptService {
       return invalidIntent();
     if (command.action === 'SEASON_CREATED' && payload.startDate > payload.endDate)
       return invalidIntent();
+    if (
+      command.action === 'SCHEDULE_INITIAL_APPROVED' ||
+      command.action === 'SCHEDULE_CHANGE_APPROVED'
+    ) {
+      if (payload.submittedVersionId !== command.targetId.toLowerCase()) return invalidIntent();
+    }
     if (command.action === 'REGULATION_APPROVED') {
       if (payload.submittedVersionId !== command.targetId.toLowerCase()) return invalidIntent();
       if (payload.effectiveMode === 'SCHEDULED' && !payload.proposedEffectiveAt)

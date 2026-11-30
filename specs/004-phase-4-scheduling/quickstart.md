@@ -1,6 +1,10 @@
 # PHASE 4 Validation Guide
 
-**Status**: T001–T002 setup is published; see [publication](../../docs/verification/phase-4/t001-t002-publication.md). Remaining walkthroughs below are future T003–T040 verification, not executed results. See [Plan](plan.md), [verification](verification.md) and [contracts](contracts/execution.md).
+**Status**: T001–T007 are published. T003–T007 publication is verified at [dca3752](https://github.com/quocthai912/Whistle-EPL/commit/dca37522cd4e1d59a347df615b6869225cdbde0a) on `feat/phase-4-scheduling-foundation`; see [publication evidence](../../docs/verification/phase-4/t003-t007-publication.md). T008–T040 and Phase acceptance remain outstanding. The earlier persistence-only publication is historical. Issues #153–#155 are verified CLOSED/COMPLETED with all eight criteria checked; new synchronization edits remain local.
+
+**Published T003–T007 verification, 2026-11-30:** Full PostgreSQL integration 44/44 suites, 286/286 tests; unit regression 199/199 and lint/typecheck/build/format PASS. See [foundation evidence](../../docs/verification/phase-4/t003-t007-foundation.md). No hosted success is claimed.
+
+**PR #192 remediation, 2026-12-01:** All eight foundation findings have passing local evidence: 45/45 integration suites, 295/295 tests, unit tests 199/199 and all source quality checks PASS. The additive correction preserves all 18 published migrations. See [remediation evidence](../../docs/verification/phase-4/pr-192-remediation.md). These fixes are uncommitted/unpublished, with no review-thread or Issue changes and no Phase acceptance.
 
 ## Prerequisites and isolated setup
 

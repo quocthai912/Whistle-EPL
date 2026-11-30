@@ -6,12 +6,11 @@ import { CommandReceiptService } from '../../src/platform/command-receipt.servic
 import { LockSetChanged } from '../../src/platform/transaction-context';
 import { assertAvailableForNewUse } from '../../src/platform/master-availability';
 import { RegulationActivationService } from '../../src/season-regulations/regulation-activation.service';
-import { SeasonDependenciesService } from '../../src/season-regulations/season-dependencies.service';
+import { createSeasonDependenciesService } from '../../src/app.module';
 import {
   registrationClosingFactsProvider,
   registrationMasterImpactProvider,
   registrationPublicMediaBasisProvider,
-  registryRegistrationDependencyModule,
 } from '../../src/registry-registration/registration-dependency-facts';
 import {
   assertIndependentApprover,
@@ -229,10 +228,7 @@ describe('PHASE 3 execution, authority, D099 races and live dependency fact prov
       data: { currentValidatedVersionId: regV1 },
     });
 
-    const dependencies = new SeasonDependenciesService({
-      registeredWriters: [registryRegistrationDependencyModule.writer],
-      providers: registryRegistrationDependencyModule.providers,
-    });
+    const dependencies = await createSeasonDependenciesService(fixture.database);
 
     // Startup catalog passes with live registry-registration registrationCompatibility provider
     await fixture.database.client.$transaction((tx) => dependencies.assertStartupCatalog(tx));
@@ -443,10 +439,7 @@ describe('PHASE 3 execution, authority, D099 races and live dependency fact prov
     });
 
     const execution = new BusinessExecutionService(fixture.database);
-    const dependencies = new SeasonDependenciesService({
-      registeredWriters: [registryRegistrationDependencyModule.writer],
-      providers: registryRegistrationDependencyModule.providers,
-    });
+    const dependencies = await createSeasonDependenciesService(fixture.database);
     const activation = new RegulationActivationService(dependencies, new AuditWriterService());
     fixture.clock.set(new Date('2026-08-15T00:00:01.000Z'));
 

@@ -1,0 +1,112 @@
+{
+  "verifiedDate": "2026-11-30",
+  "timezone": "Asia/Bangkok",
+  "repository": "quocthai912/Whistle-EPL",
+  "reviewBase": "87af518cb6eb186181a302da68d003484e759e30",
+  "implementationCommit": "76c35e6eae89bc3f069ae2e07990083f43f7839b",
+  "publishedEvidenceCommit": "c7f3f535f39b012f5a1435ec8cef3b0f19d92990",
+  "liveRef": "refs/heads/feat/phase-4-scheduling-persistence",
+  "liveSha": "c7f3f535f39b012f5a1435ec8cef3b0f19d92990",
+  "files": [
+    {
+      "path": "backend/prisma/migrations/202611300001_phase4_initial_schedule/migration.sql",
+      "gitBlob": "5edf38f061badafaea9385216644ae418bd31afc",
+      "sha256": "c11927843ae41dfdffe689915dc9b0f4f77b4d0cb0c263d638b1b6f7a4ca5f1f",
+      "role": "TESTED_IMPLEMENTATION"
+    },
+    {
+      "path": "backend/prisma/migrations/202611300002_phase4_match_changes/migration.sql",
+      "gitBlob": "a459e8a88ff2419adb6619cefd52ce7e5a9cbd6b",
+      "sha256": "b29d32f4a5a596e028dc643b22f491206720413587cd284136dfdd95f36d79f8",
+      "role": "TESTED_IMPLEMENTATION"
+    },
+    {
+      "path": "backend/prisma/schema.prisma",
+      "gitBlob": "9c5fb65fccee95cbb0b6ff3f4a804e5937c06485",
+      "sha256": "cd0e65dd842a032918be739d36a10b9ff84c98b0eaa538201ac2146562d501b4",
+      "role": "TESTED_IMPLEMENTATION"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-schema.spec.ts",
+      "gitBlob": "4fd4ff1b3e589aac266bbbf061e7ee904c6bd41d",
+      "sha256": "fb8ae33ab40699de15b3e8fcdf10170051d83582230c6e606a95f186a9b92574",
+      "role": "TESTED_IMPLEMENTATION"
+    },
+    {
+      "path": "context/progress-checker.md",
+      "gitBlob": "1dfbdeac1c26890e4b1e35ac0dfdd8895a7fd077",
+      "sha256": null,
+      "role": "PUBLISHED_DOCUMENT_SNAPSHOT"
+    },
+    {
+      "path": "specs/004-phase-4-scheduling/tasks.md",
+      "gitBlob": "a5d885907fb52ee0308ac6d2cd88863cfed759cb",
+      "sha256": null,
+      "role": "PUBLISHED_DOCUMENT_SNAPSHOT"
+    },
+    {
+      "path": "docs/verification/phase-4/t003-t004-persistence.md",
+      "gitBlob": "4b30cc9167ef6f9d522949b07c9bdfbc5fac7388",
+      "sha256": null,
+      "role": "PUBLISHED_DOCUMENT_SNAPSHOT"
+    }
+  ],
+  "acceptanceSnapshots": [
+    {
+      "issue": 151,
+      "task": "T003",
+      "criteria": [
+        "Add initial ScheduleCase/Version/ParticipationBasis/DraftItem/Editor/Round structures to `backend/prisma/schema.prisma` and a new migration under `backend/prisma/migrations/`, preserving accepted migrations.",
+        "Quote model constraints: \"UUID v4 identity\", \"positive bigint, start 1\", \"Version numbers are positive integers unique within their case\", \"Unique seasonId\", \"Unique(version,club)\", \"Unique(version,home,away), home != away\", \"round within 1..2(N-1)\"; allocation alone is nullable in Draft.",
+        "Implement exact same-case/season references, predecessor/current work pointers, NFC text and protected FK deletion."
+      ],
+      "outcome": "SUPPORTED",
+      "evidence": "t003-t004-publication.md#acceptance-criteria-mapping"
+    },
+    {
+      "issue": 152,
+      "task": "T004",
+      "criteria": [
+        "Add Match/MatchScheduleRevision/ChangeCase/Version/Item/Editor/DecisionEvidence in `backend/prisma/schema.prisma` and the same new migration family; retain \"Unique(seasonId,home,away)\", \"unique approvedDraftItemId\", \"Unique(matchId,number)\", \"exactly one typed origin\", \"ALLOCATED requires complete time/Stadium\", \"Unique(version,match)\" and \"At most one active version per case, whether DRAFT or PENDING\".",
+        "Quote common text limits: \"at most 2000 Unicode characters\" and references \"at most 500 characters\".",
+        "Enforce action ALLOCATE/POSTPONE, states/envelope/nullability from data-model.md, exact revision origin/current pointers, private decision evidence and per-revision schema-versioned descriptor snapshots.",
+        "Defer report FK with real PHASE 5 target; no stub result tables."
+      ],
+      "outcome": "SUPPORTED",
+      "evidence": "t003-t004-publication.md#acceptance-criteria-mapping"
+    }
+  ],
+  "trackerSynchronization": "VERIFIED_COMPLETE",
+  "coordinatedEditWindow": "User explicitly confirmed exclusive editing for Issues #151/#152 during this closure run.",
+  "trackerReadback": [
+    {
+      "issue": 151,
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checked": 3,
+      "unchecked": 0,
+      "labels": [
+        "completed"
+      ],
+      "completionComment": "https://github.com/quocthai912/Whistle-EPL/issues/151#issuecomment-7281063683"
+    },
+    {
+      "issue": 152,
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checked": 4,
+      "unchecked": 0,
+      "labels": [
+        "completed"
+      ],
+      "completionComment": "https://github.com/quocthai912/Whistle-EPL/issues/152#issuecomment-7281072691"
+    }
+  ],
+  "subsequentPublication": {
+    "commit": "dca37522cd4e1d59a347df615b6869225cdbde0a",
+    "ref": "refs/heads/feat/phase-4-scheduling-foundation",
+    "evidence": "t003-t007-publication.json",
+    "status": "VERIFIED",
+    "historicalAssessmentPreserved": true
+  }
+}

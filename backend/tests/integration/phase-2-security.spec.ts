@@ -282,8 +282,18 @@ describe('PHASE 2 shared business execution security', () => {
         registeredWriters: ['registry-registration'],
       },
     });
-    const laterOwnerDiscovery = await database.client.$transaction((context) =>
+    const schedulingDiscovery = await database.client.$transaction((context) =>
       dependencies.discover('scheduleFreeze', context, {
+        seasonId: randomUUID(),
+        candidateVersionId: randomUUID(),
+      }),
+    );
+    expect(schedulingDiscovery).toMatchObject({
+      status: 'KNOWN',
+      basis: { registeredWriters: ['scheduling'] },
+    });
+    const laterOwnerDiscovery = await database.client.$transaction((context) =>
+      dependencies.discover('officialResultFreeze', context, {
         seasonId: randomUUID(),
         candidateVersionId: randomUUID(),
       }),
@@ -291,7 +301,7 @@ describe('PHASE 2 shared business execution security', () => {
     expect(laterOwnerDiscovery).toMatchObject({
       status: 'VERIFIED_NOT_INTRODUCED',
       basis: {
-        absentRelations: ['schedule_case', 'schedule_version', 'match'],
+        absentRelations: ['match_report_case', 'match_report_version'],
         registeredWriters: [],
       },
     });

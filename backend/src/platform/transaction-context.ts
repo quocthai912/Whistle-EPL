@@ -31,7 +31,12 @@ type LockKind =
   | 'receiptExceptionVersion'
   | 'registrationCorrectionCase'
   | 'registrationCorrectionVersion'
-  | 'transferOperation';
+  | 'transferOperation'
+  | 'scheduleCase'
+  | 'scheduleVersion'
+  | 'scheduleChangeCase'
+  | 'scheduleChangeVersion'
+  | 'match';
 export type LockResource = {
   kind: LockKind;
   key: string;
@@ -155,6 +160,16 @@ const resources = {
     keyType: 'uuid',
   },
   transferOperation: { order: 8, table: 'transfer_operation', column: 'id', keyType: 'uuid' },
+  scheduleCase: { order: 8, table: 'schedule_case', column: 'id', keyType: 'uuid' },
+  scheduleVersion: { order: 8, table: 'schedule_version', column: 'id', keyType: 'uuid' },
+  scheduleChangeCase: { order: 8, table: 'schedule_change_case', column: 'id', keyType: 'uuid' },
+  scheduleChangeVersion: {
+    order: 8,
+    table: 'schedule_change_version',
+    column: 'id',
+    keyType: 'uuid',
+  },
+  match: { order: 8, table: 'match', column: 'id', keyType: 'uuid' },
 } as const;
 
 const UUID4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

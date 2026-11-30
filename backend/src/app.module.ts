@@ -62,9 +62,12 @@ import { RegistrationCorrectionsService } from './registry-registration/registra
 import { RegistrationPlansController } from './registry-registration/registration-plans.controller';
 import { RegistrationPlansService } from './registry-registration/registration-plans.service';
 
-// Register live PHASE 3 dependency facts before exposing owning writers; later phases remain absent.
+import { schedulingDependencyModule } from './scheduling/scheduling-dependency-facts';
+
+// Register actual owned facts before exposing their writers; Results and later owners remain absent.
 const installedDependencyModules: readonly DependencyModuleRegistration[] = [
   registryRegistrationDependencyModule,
+  schedulingDependencyModule,
 ];
 
 /** Builds the current static source catalog and checks it when a database is configured. */
