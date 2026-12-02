@@ -1,8 +1,8 @@
 # PHASE 4 T008–T012 Draft preparation
 
-Assessment date: 2026-12-02 (Asia/Bangkok). Review base: `0d34515a5326f50d40069712cf39a3925864976e`; candidate is the local working tree on `feat/phase-4-scheduling-drafts`, including new untracked source/test files. No commit, push, merge, hosted CI, Issue closure or PHASE acceptance is claimed.
+Original assessment: 2026-12-02 (Asia/Bangkok), review base `0d34515a5326f50d40069712cf39a3925864976e` and the then-uncommitted/untracked candidate. That exact tested implementation is now verified published at [556e5b28bb87c7a208b55daffdc6d9f648c30f69](https://github.com/quocthai912/Whistle-EPL/commit/556e5b28bb87c7a208b55daffdc6d9f648c30f69) on `refs/heads/feat/phase-4-scheduling-drafts`. [Publication evidence](t008-t012-publication.md) distinguishes the original test snapshot, live publication and new local synchronization edits; no merge, deployment, hosted CI or PHASE acceptance is claimed.
 
-**Status: implemented and locally verified.** T008–T012 are complete in the working tree. PHASE 4 remains `IN_PROGRESS`; T013–T040 remain pending. Existing Issues #156–#160 retain their remote state until separately authorized publication/closure work. The [source and result manifest](t008-t012-drafts.json) identifies the exact tested candidate.
+**Status: implemented, locally verified and published.** T001–T012 (12/40) are published; PHASE 4 remains `IN_PROGRESS`, with T013–T040 pending. Issues #156–#160 were read back CLOSED/COMPLETED with all 6/6 criteria checked, `completed` present, `ready-for-agent` absent and one verified evidence comment per Issue. The [source and result manifest](t008-t012-drafts.json) preserves the original tested identities. New documentation synchronization edits remain local until separately committed/pushed.
 
 ## Scope and confirmed test interfaces
 
