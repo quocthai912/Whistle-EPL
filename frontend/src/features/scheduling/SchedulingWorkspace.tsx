@@ -1,0 +1,328 @@
+import { GenerationDialog } from './GenerationDialog';
+import { useEffect, useState } from 'react';
+import { Link, useBlocker, useNavigate, useParams } from 'react-router';
+import { useSession } from '../../shared/http/use-session';
+
+import { AdminSelect } from '../accounts/AdminSelect';
+import { ListFeedback, Pagination } from '../accounts/AdminLists';
+import { WorkspaceDialog } from '../accounts/WorkspaceDialog';
+import { useAdminList } from '../accounts/use-admin-list';
+
+import shared from '../accounts/Administration.module.css';
+import css from './Scheduling.module.css';
+import { ScheduleDraftEditor } from './ScheduleDraftEditor';
+import {
+  schedulingChoices,
+  scheduleStateLabels,
+  formatScheduleInstant,
+  type SchedulingSeason,
+  type ScheduleDetail,
+  type ScheduleVersion,
+  type PageMeta,
+  type SchedulingGuard,
+} from './scheduling-model';
+
+const seasonPath = (id: string) => `/workspace/seasons/${encodeURIComponent(id)}/schedules`;
+export function SchedulingWorkspace() {
+  const { seasonId } = useParams();
+  return <Workspace key={seasonId ?? 'chooser'} seasonId={seasonId} />;
+}
+function Workspace({ seasonId }: { seasonId?: string }) {
+  const { client, epoch } = useSession();
+  const [seasons, setSeasons] = useState<SchedulingSeason[]>();
+  const [error, setError] = useState<string>();
+  const [attempt, setAttempt] = useState(0);
+  const [guard, setGuard] = useState<SchedulingGuard>({ dirty: false, locked: false });
+  const [pending, setPending] = useState<{ run: () => void }>();
+  const [guardNotice, setGuardNotice] = useState<string>();
+  const blocker = useBlocker(
+    ({ currentLocation, nextLocation }) =>
+      (guard.dirty || guard.locked) &&
+      currentLocation.pathname + currentLocation.search !==
+        nextLocation.pathname + nextLocation.search,
+  );
+  const navigate = useNavigate();
+  function requestNavigation(run: () => void) {
+    if (guard.locked) {
+      setGuardNotice('Đang xử lý hoặc chờ xác minh kết quả. Vui lòng giữ nguyên nội dung.');
+      return;
+    }
+    if (guard.dirty) setPending({ run });
+    else run();
+  }
+  useEffect(() => {
+    function beforeUnload(event: BeforeUnloadEvent) {
+      if (guard.dirty || guard.locked) {
+        event.preventDefault();
+        event.returnValue = '';
+      }
+    }
+    window.addEventListener('beforeunload', beforeUnload);
+    return () => {
+      window.removeEventListener('beforeunload', beforeUnload);
+    };
+  }, [guard]);
+  useEffect(() => {
+    let active = true;
+    void schedulingChoices<SchedulingSeason>(
+      client,
+      '/schedule-seasons',
+      (data) => data as SchedulingSeason[],
+    )
+      .then((items) => {
+        if (active) setSeasons(items);
+      })
+      .catch((e: unknown) => {
+        if (active) setError(e instanceof Error ? e.message : 'Không thể tải mùa giải.');
+      });
+    return () => {
+      active = false;
+    };
+  }, [client, epoch, attempt]);
+  const selected = seasons?.find((s) => s.id === seasonId);
+  return (
+    <section className={css.page} aria-label="Lập lịch thi đấu">
+      <header className={css.heading}>
+        <div>
+          <h1 className={shared.pageTitle}>Lập lịch thi đấu</h1>
+          <p>Chuẩn bị và kiểm tra lịch thi đấu của mùa giải.</p>
+        </div>
+        <div className={css.seasonPicker}>
+          <strong>Mùa giải</strong>
+          <AdminSelect
+            label="Mùa giải"
+            value={selected?.id ?? ''}
+            disabled={guard.locked}
+            options={[
+              { value: '', label: 'Chọn mùa giải' },
+              ...(seasons ?? []).map((s) => ({ value: s.id, label: s.name })),
+            ]}
+            onChange={(id) => void navigate(id ? seasonPath(id) : '/workspace/seasons/schedules')}
+          />
+          {selected && (
+            <span className={css.badge}>{selected.state === 'OPEN' ? 'Đang mở' : 'Đã đóng'}</span>
+          )}
+        </div>
+      </header>
+      <ListFeedback
+        loading={!seasons && !error}
+        error={error}
+        onRetry={() => {
+          setError(undefined);
+          setAttempt((n) => n + 1);
+        }}
+      />
+      {seasons && !seasonId && (
+        <ul className={css.seasonChoices}>
+          {seasons.map((s) => (
+            <li key={s.id}>
+              <Link to={seasonPath(s.id)}>{s.name}</Link>
+              <span>{s.code}</span>
+            </li>
+          ))}
+        </ul>
+      )}
+      {guardNotice && <p role="alert">{guardNotice}</p>}
+      {seasons &&
+        seasonId &&
+        (selected ? (
+          <Versions
+            season={selected}
+            guard={guard}
+            onGuardChange={setGuard}
+            requestNavigation={requestNavigation}
+          />
+        ) : (
+          <p role="alert">Bạn chưa có quyền lập lịch cho mùa giải này.</p>
+        ))}
+      <WorkspaceDialog
+        open={!!pending || blocker.state === 'blocked'}
+        title={guard.locked ? 'Đang chờ xác minh kết quả' : 'Bỏ thay đổi chưa lưu?'}
+        okText="Bỏ thay đổi và tiếp tục"
+        cancelText={guard.locked ? 'Tiếp tục xác minh' : 'Tiếp tục chỉnh sửa'}
+        okButtonProps={{ disabled: guard.locked }}
+        onCancel={() => {
+          setPending(undefined);
+          if (blocker.state === 'blocked') blocker.reset();
+        }}
+        onOk={() => {
+          const action = pending;
+          if (guard.locked) return;
+          setPending(undefined);
+          setGuard({ dirty: false, locked: false });
+          if (blocker.state === 'blocked') blocker.proceed();
+          else action?.run();
+        }}
+      >
+        <p>
+          {guard.locked
+            ? 'Yêu cầu đang xử lý hoặc chưa rõ kết quả. Giữ nguyên nội dung và tiếp tục xác minh trước khi rời màn hình.'
+            : 'Các chỉnh sửa trên mọi trang của bản nháp sẽ bị bỏ. Dữ liệu đã lưu được giữ nguyên.'}
+        </p>
+      </WorkspaceDialog>
+    </section>
+  );
+}
+function Versions({
+  season,
+  guard,
+  onGuardChange,
+  requestNavigation,
+}: {
+  season: SchedulingSeason;
+  guard: SchedulingGuard;
+  onGuardChange: (guard: SchedulingGuard) => void;
+  requestNavigation: (run: () => void) => void;
+}) {
+  const { client } = useSession();
+  const [versionsPage, setVersionsPage] = useState(1);
+  const list = useAdminList<ScheduleVersion[], PageMeta>(
+    `/seasons/${season.id}/schedule-versions?page=${versionsPage}&pageSize=20`,
+  );
+  const [selectedId, setSelectedId] = useState<string>();
+  const id = selectedId ?? list.data?.[0]?.currentDraftVersionId ?? list.data?.at(-1)?.id;
+  const [detail, setDetail] = useState<ScheduleDetail>();
+  const [detailFailure, setDetailFailure] = useState<{ id: string; message: string }>();
+  const detailError = detailFailure?.id === id ? detailFailure?.message : undefined;
+  const [detailAttempt, setDetailAttempt] = useState(0);
+  const [generation, setGeneration] = useState(false);
+  const [copying, setCopying] = useState(false);
+  const [editorEpoch, setEditorEpoch] = useState(0);
+  useEffect(() => {
+    if (!id) return;
+    let active = true;
+    void client
+      .request<ScheduleDetail>(`/schedule-versions/${id}`)
+      .then((r) => {
+        if (active) {
+          setDetail(r.data);
+          setDetailFailure(undefined);
+        }
+      })
+      .catch((e: unknown) => {
+        if (active)
+          setDetailFailure({
+            id,
+            message: e instanceof Error ? e.message : 'Không thể tải phiên bản.',
+          });
+      });
+    return () => {
+      active = false;
+    };
+  }, [client, id, detailAttempt]);
+  return (
+    <>
+      <ListFeedback loading={list.loading} error={list.error} onRetry={list.reload} />
+      {!!list.data?.length && (
+        <nav className={css.versions} aria-label="Phiên bản lịch">
+          {list.data.map((v) => (
+            <button
+              disabled={guard.locked}
+              aria-current={v.id === id ? 'true' : undefined}
+              key={v.id}
+              onClick={() => {
+                if (v.id !== id) requestNavigation(() => setSelectedId(v.id));
+              }}
+            >
+              Phiên bản {v.versionNumber}
+              <span>{scheduleStateLabels[v.state]}</span>
+            </button>
+          ))}
+        </nav>
+      )}
+      {!!list.data?.length && list.meta && list.meta.total > list.meta.pageSize && (
+        <div role="group" aria-label="Phân trang phiên bản lịch">
+          <Pagination
+            data={{ items: list.data, ...list.meta }}
+            change={(page) => {
+              if (id) setSelectedId(id);
+              setVersionsPage(page);
+            }}
+          />
+        </div>
+      )}
+      {!list.loading && !list.error && list.data?.length === 0 && (
+        <div className={css.empty}>
+          <p>Chưa có bản nháp lịch thi đấu.</p>
+          {season.capabilities.canPrepare && (
+            <button className={shared.primary} onClick={() => setGeneration(true)}>
+              Sinh lịch nháp
+            </button>
+          )}
+        </div>
+      )}
+      {id && (
+        <ListFeedback
+          loading={detail?.id !== id && !detailError}
+          error={detailError}
+          onRetry={() => {
+            setDetailFailure(undefined);
+            setDetailAttempt((n) => n + 1);
+          }}
+        />
+      )}
+      {detail && detail.id === id && (
+        <article className={css.canvas}>
+          <header className={css.canvasHeading}>
+            <div>
+              <h2>
+                {scheduleStateLabels[detail.state]} · Phiên bản {detail.versionNumber}
+              </h2>
+              <p>
+                {detail.participationBasis.length} câu lạc bộ ·{' '}
+                {2 * (detail.participationBasis.length - 1)} vòng · {detail.totalFixtures} trận đấu
+              </p>
+              <p>Tạo ngày {formatScheduleInstant(detail.createdAt)}</p>
+              {detail.replacementReason && <p>Lý do tạo phiên bản: {detail.replacementReason}</p>}
+            </div>
+            {season.capabilities.canPrepare &&
+              !detail.currentDraftVersionId &&
+              !detail.currentApprovedVersionId &&
+              ['RETURNED', 'WITHDRAWN', 'REJECTED'].includes(detail.state) && (
+                <button disabled={guard.locked} onClick={() => setCopying(true)}>
+                  Tạo bản nháp kế tiếp
+                </button>
+              )}
+          </header>
+          <ScheduleDraftEditor
+            key={`${detail.id}:${editorEpoch}`}
+            detail={detail}
+            onRegenerate={() => setGeneration(true)}
+            onReload={setDetail}
+            onGuardChange={onGuardChange}
+            onSaved={(revision) => setDetail({ ...detail, revision })}
+          />
+        </article>
+      )}
+      {(generation || copying) && (
+        <GenerationDialog
+          seasonId={season.id}
+          copy={copying}
+          version={copying ? detail : detail?.capabilities.canRegenerate ? detail : undefined}
+          onBusyChange={(locked) => onGuardChange({ ...guard, locked })}
+          onCancel={() => {
+            setGeneration(false);
+            setCopying(false);
+          }}
+          onCreated={(created) => {
+            setGeneration(false);
+            setCopying(false);
+            setSelectedId(created);
+            list.reload();
+            setDetailAttempt((n) => n + 1);
+          }}
+          onReviewCurrent={(current) => {
+            setGeneration(false);
+            setCopying(false);
+            requestNavigation(() => {
+              setSelectedId(current.id);
+              setDetail(current);
+              setEditorEpoch((n) => n + 1);
+              list.reload();
+            });
+          }}
+        />
+      )}
+    </>
+  );
+}

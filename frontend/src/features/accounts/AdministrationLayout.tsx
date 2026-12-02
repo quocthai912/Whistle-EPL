@@ -14,6 +14,8 @@ import { StadiumsPage } from '../stadiums/StadiumsPage';
 import { PlayersPage } from '../players/PlayersPage';
 import { ClubApplicationsPage } from '../registrations/ClubApplicationsPage';
 import { PlayerRegistrationsPage } from '../registrations/PlayerRegistrationsPage';
+import { SchedulingWorkspace } from '../scheduling/SchedulingWorkspace';
+import { schedulingSeasonScope } from '../scheduling/scheduling-model';
 
 /** Shows the selected administration page only to sessions with the corresponding role. */
 export default function AdministrationLayout({
@@ -30,7 +32,8 @@ export default function AdministrationLayout({
     | 'stadiums'
     | 'players'
     | 'club-applications'
-    | 'player-registrations';
+    | 'player-registrations'
+    | 'schedules';
 }) {
   const { session } = useSession();
   const { seasonId } = useParams();
@@ -53,6 +56,7 @@ export default function AdministrationLayout({
   const hasSeasonRole = !!session?.seasonRoles?.length || manager;
   const canCreateSeason = !!session?.canCreateSeason;
   const regulationSeasonIds = regulationSeasonScope(session);
+  const schedulingSeasonIds = schedulingSeasonScope(session);
   const hasWorkspaceAccess = !!(
     admin ||
     hasSeasonRole ||
@@ -76,17 +80,30 @@ export default function AdministrationLayout({
               ? seasonId
                 ? registrationSeasonIds.has(seasonId)
                 : registrationSeasonIds.size > 0
-              : page === 'regulations'
+              : page === 'schedules'
                 ? seasonId
-                  ? regulationSeasonIds.has(seasonId)
-                  : regulationSeasonIds.size > 0
-                : page === 'seasons'
-                  ? canCreateSeason || hasSeasonRole
-                  : page === 'delegations'
-                    ? admin || manager
-                    : admin;
+                  ? schedulingSeasonIds.has(seasonId)
+                  : schedulingSeasonIds.size > 0
+                : page === 'regulations'
+                  ? seasonId
+                    ? regulationSeasonIds.has(seasonId)
+                    : regulationSeasonIds.size > 0
+                  : page === 'seasons'
+                    ? canCreateSeason || hasSeasonRole
+                    : page === 'delegations'
+                      ? admin || manager
+                      : admin;
   const navigation = (
     <nav className={css.nav} aria-label="Quản trị">
+      {schedulingSeasonIds.size > 0 && (
+        <Link
+          to="/workspace/seasons/schedules"
+          aria-current={page === 'schedules' ? 'page' : undefined}
+        >
+          <AdminIcon name="season" />
+          Lập lịch thi đấu
+        </Link>
+      )}
       {admin && (
         <NavLink to="/admin/accounts" aria-label="Tài khoản và phân quyền">
           <AdminIcon name="accounts" />
@@ -220,6 +237,8 @@ export default function AdministrationLayout({
             <AccountsPage />
           ) : page === 'delegations' ? (
             <DelegationsPage />
+          ) : page === 'schedules' ? (
+            <SchedulingWorkspace />
           ) : page === 'regulations' ? (
             <RegulationWorkspace />
           ) : page === 'clubs' ? (

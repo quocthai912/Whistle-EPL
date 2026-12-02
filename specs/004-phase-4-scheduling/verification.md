@@ -1,6 +1,6 @@
 # PHASE 4 Verification Matrix
 
-**Status**: Required future verification, no executed results. [Approved spec](spec.md), [model](data-model.md), [execution](contracts/execution.md), [REST](contracts/rest.md), [UI](contracts/ui.md) and [quality owner](../../context/quality.md) govern.
+**Status**: Verification obligations with scoped executed evidence through published T013–T015 (15/40). See [Draft UI results](../../docs/verification/phase-4/t013-t015-ui.md) and [publication/criterion evidence](../../docs/verification/phase-4/t013-t015-publication.md); Issues #161–#163 are verified CLOSED/COMPLETED with 6/6 criteria checked. T016–T040 and full-Phase acceptance remain outstanding. [Approved spec](spec.md), [model](data-model.md), [execution](contracts/execution.md), [REST](contracts/rest.md), [UI](contracts/ui.md) and [quality owner](../../context/quality.md) govern.
 
 ## Test discipline
 

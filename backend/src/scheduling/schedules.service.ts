@@ -245,6 +245,43 @@ export class SchedulesService {
     }
   }
 
+  /** Safe BM1 selection facts for scheduling; private registration content stays with its owner. */
+  async references(request: Request, seasonId: string, query: Record<string, unknown>) {
+    const page = schedulePage(query, [], ['code:asc']);
+    return this.guarded(() =>
+      this.execution.read(request, this.operation(seasonId, false), async (context) => {
+        const where: Prisma.ClubApplicationWhereInput = {
+          seasonId,
+          club: { discontinuedAt: null },
+          currentAcceptedVersion: { state: 'APPROVED', homeStadium: { discontinuedAt: null } },
+        };
+        const applications = await context.db.clubApplication.findMany({
+          where,
+          select: {
+            club: { select: { id: true, code: true, name: true } },
+            currentAcceptedVersion: {
+              select: { homeStadium: { select: { id: true, code: true, name: true } } },
+            },
+          },
+          orderBy: [{ club: { code: 'asc' } }, { id: 'asc' }],
+          skip: page.skip,
+          take: page.take,
+        });
+        return withPaginationMeta(
+          applications.map((a) => ({
+            ...a.club,
+            homeStadium: a.currentAcceptedVersion!.homeStadium,
+          })),
+          {
+            page: page.page,
+            pageSize: page.pageSize,
+            total: await context.db.clubApplication.count({ where }),
+          },
+        );
+      }),
+    );
+  }
+
   private async sources(db: Prisma.TransactionClient, seasonId: string, clubIds: string[]) {
     return db.clubApplication.findMany({
       where: { seasonId, clubId: { in: clubIds } },

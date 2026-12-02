@@ -40,6 +40,11 @@ export function FoundationRouter() {
       <Route path="/workspace/clubs" element={<AuthRoute page="clubs" />} />
       <Route path="/workspace/stadiums" element={<AuthRoute page="stadiums" />} />
       <Route path="/workspace/players" element={<AuthRoute page="players" />} />
+      <Route path="/workspace/seasons/schedules" element={<AuthRoute page="schedules" />} />
+      <Route
+        path="/workspace/seasons/:seasonId/schedules"
+        element={<AuthRoute page="schedules" />}
+      />
       <Route
         path="/workspace/seasons/club-applications"
         element={<AuthRoute page="club-applications" />}
