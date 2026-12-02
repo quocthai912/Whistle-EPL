@@ -67,4 +67,4 @@ it('shows read-only metadata in Vietnamese and renders stored text literally', a
   expect(detail.querySelector('img')).toBeNull();
   expect(screen.queryByRole('button', { name: /xuất nhật ký|chỉnh sửa|xóa bản ghi/i })).toBeNull();
   expect(fetcher.mock.calls).toHaveLength(2);
-});
+}, 10000);

@@ -254,6 +254,8 @@ All 8 PHASE 3 Progress Checklist items are supported by the published T001–T02
 
 ## PHASE 4 - Schedule creation and adjustment
 
+**T013–T015 local completion, 2026-12-03:** The approved initial Draft UI is implemented and locally verified: 259/259 root unit tests, 9/9 focused Draft HTTP/PostgreSQL cases, 8/8 actual Chrome/Edge viewport configurations and lint/typecheck/build/format PASS. Browser HTTP responses are simulated; full-workflow backend E2E remains a later gate. Independent Standards/Spec review and scoped convergence have zero remaining findings. See [implementation and verification evidence](../docs/verification/phase-4/t013-t015-ui.md). T001–T015 are checked locally (15/40); published scope remains T001–T012 (12/40). T016–T040 remain open. Issues #161–#163 are unchanged pending publication. PHASE 4 stays `IN_PROGRESS`; all Phase acceptance checkboxes and historical publication records are preserved. No commit/push is claimed.
+
 **Confirmed media/API scope:** Appropriate schedule screens consume managed logos/fallbacks while retaining approved schedule rules. See [media policy](design/media.md) and [INT-01](design/integrations.md). This adds scope/evidence requirements, not progress.
 
 **Implementation Status:** `IN_PROGRESS`.

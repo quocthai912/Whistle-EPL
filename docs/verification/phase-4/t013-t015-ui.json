@@ -1,0 +1,284 @@
+{
+  "scope": "PHASE 4 T013-T015",
+  "status": "implemented-locally-verified-unpublished",
+  "verificationDate": "2026-12-02",
+  "finalizedDate": "2026-12-03",
+  "timezone": "Asia/Bangkok",
+  "reviewBaseline": "164d09abd234f03eab134f3e5182b21c26765d39",
+  "environment": {
+    "node": "v24.14.0",
+    "postgres": "PostgreSQL 17.11 (Debian 17.11-1.pgdg12+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+    "host": "127.0.0.1",
+    "database": "whistle_test_phase4_review_938a1690",
+    "timezone": "America/Los_Angeles for frontend verification"
+  },
+  "sources": [
+    {
+      "path": "backend/src/scheduling/schedules.controller.ts",
+      "sha256": "b7b49e2674011ce98a885e95369133a8750518f6f37fdf6ef2121ed7ce9512d3"
+    },
+    {
+      "path": "backend/src/scheduling/schedules.service.ts",
+      "sha256": "7485172c8959443224fc704f7675516f1e3f08b22afe5475474a02ea7d426fd9"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-drafts.spec.ts",
+      "sha256": "66500dea701c19657fbf63702e255de27da267643fc0b07786ee2bf0dcdb8061"
+    },
+    {
+      "path": "frontend/src/main.tsx",
+      "sha256": "676f9b5a4f4d100847507b8e96c546666ead24304ba3f8e7df2bc661a836b65a"
+    },
+    {
+      "path": "frontend/src/app/router.tsx",
+      "sha256": "702b2858349da736ace77462e49ed2771a4514f20414a1ac15e548e6a648fc6c"
+    },
+    {
+      "path": "frontend/src/features/accounts/AdministrationLayout.tsx",
+      "sha256": "87ff5e3bda8b1f16b32634b3b5f33c061c0ba9e7ce088c1ac56d33d63974ba54"
+    },
+    {
+      "path": "frontend/src/features/auth/auth-routes.tsx",
+      "sha256": "b627a2c6a878fc1d499152c34b73b709ab8d52b477d55a8982829bd075fe8627"
+    },
+    {
+      "path": "frontend/src/features/regulations/regulation-model.ts",
+      "sha256": "b40047d5f399a0f7c36b13153794fa5aecc16ee19999cedc6cf237469ffe9b94"
+    },
+    {
+      "path": "frontend/src/shared/hcm-time.ts",
+      "sha256": "6968baa6bc3e5dbbcd1eeda1ee2161d10662bf9392181b945a175374ad6268aa"
+    },
+    {
+      "path": "frontend/src/features/scheduling/SchedulingWorkspace.tsx",
+      "sha256": "603158b6056fac484aafdc69fd085e9494996d9714316077abbc4fe3c660dd91"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleDraftEditor.tsx",
+      "sha256": "a570d4448a7a5c9edfbbf308466a1a318022f6e02aaa2ae58af725d2e874410c"
+    },
+    {
+      "path": "frontend/src/features/scheduling/GenerationDialog.tsx",
+      "sha256": "e68937e003d455fdd8274aff1ccac5f6f900eef91a495576f816a41c2c248afc"
+    },
+    {
+      "path": "frontend/src/features/scheduling/scheduling-model.ts",
+      "sha256": "a9332eaf9fc81cf9289f12ca3e36d7d5bdbce889a524c7dee08e00520c9a08a8"
+    },
+    {
+      "path": "frontend/src/features/scheduling/Scheduling.module.css",
+      "sha256": "e711a43d7ffac9593270af13601c1adef626ed6cede4c9f87305d41a16dc6f4e"
+    },
+    {
+      "path": "frontend/tests/phase-4-schedule-drafts.spec.tsx",
+      "sha256": "1c7bdec1409c41b03d375db74b099bf32b2322ef59d0a13ad916285e234a6cc0"
+    },
+    {
+      "path": "frontend/tests/audit-page.spec.tsx",
+      "sha256": "b55aae5215598145dc3ddc2002df11b7dea5e448cf53c0bd7c5dfc2b5796a6cc"
+    }
+  ],
+  "quality": [
+    {
+      "check": "lint",
+      "seconds": 33.0,
+      "exitCode": 0
+    },
+    {
+      "check": "typecheck",
+      "seconds": 46.0,
+      "exitCode": 0
+    },
+    {
+      "check": "build",
+      "seconds": 43.43,
+      "exitCode": 0
+    },
+    {
+      "check": "format-check",
+      "seconds": 16.71,
+      "exitCode": 0
+    },
+    {
+      "check": "unit",
+      "seconds": 466.83,
+      "exitCode": 0
+    },
+    {
+      "check": "draft-integration",
+      "exitCode": 0,
+      "seconds": 97.43
+    }
+  ],
+  "tests": {
+    "backendUnit": 127,
+    "frontendUnit": 132,
+    "schedulingFrontend": 21,
+    "draftPostgres": 9,
+    "browserConfigurations": 8
+  },
+  "browsers": [
+    {
+      "channel": "chrome",
+      "browser": "158.0.8127.88",
+      "viewport": {
+        "width": 1600,
+        "height": 1000
+      },
+      "timezone": "America/Los_Angeles",
+      "geometry": {
+        "viewport": 1600,
+        "documentWidth": 1600,
+        "table": 1182
+      },
+      "status": "PASS",
+      "evidence": "real React UI, simulated HTTP adapter; not real-backend E2E"
+    },
+    {
+      "channel": "chrome",
+      "browser": "158.0.8127.88",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "timezone": "America/Los_Angeles",
+      "geometry": {
+        "viewport": 1366,
+        "documentWidth": 1366,
+        "table": 948
+      },
+      "status": "PASS",
+      "evidence": "real React UI, simulated HTTP adapter; not real-backend E2E"
+    },
+    {
+      "channel": "chrome",
+      "browser": "158.0.8127.88",
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "timezone": "America/Los_Angeles",
+      "geometry": {
+        "viewport": 768,
+        "documentWidth": 768,
+        "table": 411
+      },
+      "status": "PASS",
+      "evidence": "real React UI, simulated HTTP adapter; not real-backend E2E"
+    },
+    {
+      "channel": "chrome",
+      "browser": "158.0.8127.88",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "timezone": "America/Los_Angeles",
+      "geometry": {
+        "viewport": 360,
+        "documentWidth": 360,
+        "table": 266
+      },
+      "status": "PASS",
+      "evidence": "real React UI, simulated HTTP adapter; not real-backend E2E"
+    },
+    {
+      "channel": "msedge",
+      "browser": "158.0.4370.45",
+      "viewport": {
+        "width": 1600,
+        "height": 1000
+      },
+      "timezone": "America/Los_Angeles",
+      "geometry": {
+        "viewport": 1600,
+        "documentWidth": 1600,
+        "table": 1182
+      },
+      "status": "PASS",
+      "evidence": "real React UI, simulated HTTP adapter; not real-backend E2E"
+    },
+    {
+      "channel": "msedge",
+      "browser": "158.0.4370.45",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "timezone": "America/Los_Angeles",
+      "geometry": {
+        "viewport": 1366,
+        "documentWidth": 1366,
+        "table": 948
+      },
+      "status": "PASS",
+      "evidence": "real React UI, simulated HTTP adapter; not real-backend E2E"
+    },
+    {
+      "channel": "msedge",
+      "browser": "158.0.4370.45",
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "timezone": "America/Los_Angeles",
+      "geometry": {
+        "viewport": 768,
+        "documentWidth": 768,
+        "table": 411
+      },
+      "status": "PASS",
+      "evidence": "real React UI, simulated HTTP adapter; not real-backend E2E"
+    },
+    {
+      "channel": "msedge",
+      "browser": "158.0.4370.45",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "timezone": "America/Los_Angeles",
+      "geometry": {
+        "viewport": 360,
+        "documentWidth": 360,
+        "table": 266
+      },
+      "status": "PASS",
+      "evidence": "real React UI, simulated HTTP adapter; not real-backend E2E"
+    }
+  ],
+  "review": {
+    "standardsRemaining": 0,
+    "specRemaining": 0
+  },
+  "convergence": {
+    "scope": "T013-T015 only",
+    "tasks": 3,
+    "functionalRequirements": 6,
+    "scopedSuccessCriteria": 1,
+    "scopedAcceptanceScenarios": 3,
+    "planObligations": 5,
+    "constitutionPrinciples": 5,
+    "missing": 0,
+    "partial": 0,
+    "contradicts": 0,
+    "unrequested": 0,
+    "tasksAppended": 0,
+    "tasksSha256": "be3676e0adff333fd30c479ebb0d9d75925d5ad6d3bc0699873c39f6aff20f99"
+  },
+  "limits": [
+    "Browser HTTP responses are simulated, not real-backend E2E.",
+    "Focused PostgreSQL suite only; no complete PostgreSQL regression claimed for this increment.",
+    "T016-T040 remain open; PHASE 4 remains IN_PROGRESS.",
+    "No commit/push, Issue mutation or Phase acceptance."
+  ],
+  "auditTestBudget": {
+    "file": "frontend/tests/audit-page.spec.tsx",
+    "case": "existing metadata/literal-text case",
+    "beforeMilliseconds": 5000,
+    "afterMilliseconds": 10000,
+    "observedTimeoutSeconds": 6.547,
+    "isolatedOriginalBudgetPassed": 2,
+    "assertionsChanged": false
+  }
+}

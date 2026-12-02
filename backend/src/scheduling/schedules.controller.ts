@@ -22,6 +22,14 @@ export class SchedulesController {
   seasons(@Req() request: Request, @Query() query: Record<string, unknown>) {
     return this.schedules.seasons(request, query);
   }
+  @Get('seasons/:seasonId/schedule-references')
+  references(
+    @Req() request: Request,
+    @Param('seasonId') seasonId: string,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.schedules.references(request, uuid(seasonId), query);
+  }
   @Post('schedule-versions/:versionId/regenerate')
   regenerate(
     @Req() request: Request,

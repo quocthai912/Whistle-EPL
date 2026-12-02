@@ -8,6 +8,29 @@ describe('PHASE 4 initial schedule Draft HTTP interface', () => {
     const officer = await fixture.authenticate(fixture.staff.stadiumMasterGrantee);
     return { ...prepared, officer, selectedClubIds: prepared.participations.map((p) => p.clubId) };
   }
+  it('provides safe paged scheduling choices to responsible readers without exposing private BM1 data', async () => {
+    const f = await prepare();
+    const path = `/seasons/${f.seasonId}/schedule-references`;
+    const result = await fixture.apiRequest(f.officer, 'get', `${path}?pageSize=20`);
+    expect(result.status).toBe(200);
+    expect(result.body.data).toHaveLength(4);
+    expect(result.body.meta).toMatchObject({ page: 1, pageSize: 20, total: 4 });
+    expect(result.body.data.map((item: { id: string }) => item.id).sort()).toEqual(
+      f.selectedClubIds.sort(),
+    );
+    for (const item of result.body.data) {
+      expect(Object.keys(item).sort()).toEqual(['code', 'homeStadium', 'id', 'name']);
+      expect(Object.keys(item.homeStadium).sort()).toEqual(['code', 'id', 'name']);
+    }
+    const admin = await fixture.authenticate(fixture.staff.admin);
+    expect((await fixture.apiRequest(admin, 'get', path)).status).toBe(404);
+    expect((await fixture.apiRequest(f.officer, 'get', `${path}?pageSize=500`)).status).toBe(400);
+    await fixture.database.client.club.update({
+      where: { id: f.selectedClubIds[0] },
+      data: { discontinuedAt: new Date() },
+    });
+    expect((await fixture.apiRequest(f.officer, 'get', path)).body.data).toHaveLength(3);
+  });
   it('serializes competing initial generations and exposes only one saved Draft', async () => {
     const f = await prepare();
     const path = `/seasons/${f.seasonId}/schedule-versions`;
