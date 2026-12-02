@@ -3,8 +3,11 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { App } from '../src/app/App';
 import { ConfigProvider } from 'antd';
+import { HttpClient } from '../src/shared/http/client';
+import { SessionStore } from '../src/shared/http/session-store';
 import {
   hcmInputToUtcInstant,
+  schedulingChoices,
   utcInstantToHcmInput,
 } from '../src/features/scheduling/scheduling-model';
 
@@ -124,6 +127,8 @@ function harness(
     unknownGenerate?: boolean;
     failGenerate?: boolean;
     failRead?: boolean;
+    failDetail?: boolean;
+    failAllocationRefresh?: boolean;
     returned?: boolean;
     incompleteValidation?: boolean;
     versionCount?: number;
@@ -236,7 +241,12 @@ function harness(
         total: exists ? (regenerated ? 2 : 1) : 0,
       });
     }
-    if (path === `/schedule-versions/${versionId}` || path === `/schedule-versions/${id(6)}`) {
+    const historical = options.versionCount === 2 && path === `/schedule-versions/${id(600)}`;
+    if (
+      historical ||
+      path === `/schedule-versions/${versionId}` ||
+      path === `/schedule-versions/${id(6)}`
+    ) {
       if (init?.method === 'PATCH') {
         if (options.unknownUncommitted) throw new TypeError('Response lost before observed commit');
         if (body.expectedRevision !== revision) return failure(409, 'REVISION_CONFLICT');
@@ -254,11 +264,16 @@ function harness(
         if (options.unknown) throw new TypeError('Network response lost');
         return envelope({ id: versionId, revision });
       }
+      if (!historical && options.failDetail) return failure(503, 'DEPENDENCY_UNAVAILABLE');
       const successor = path.endsWith(id(6)),
         editable = !options.readOnly && (successor || (!options.returned && !regenerated));
       return envelope({
         ...summary(successor),
-        ...(options.versionCount ? { versionNumber: options.versionCount } : {}),
+        ...(historical
+          ? { id: id(600), versionNumber: 1, state: 'REPLACED' }
+          : options.versionCount
+            ? { versionNumber: options.versionCount }
+            : {}),
         participationBasis: clubs.map((c) => ({
           clubId: c.id,
           club: c,
@@ -293,6 +308,8 @@ function harness(
         })),
       });
     if (path.endsWith('/items')) {
+      if (revision !== '1' && options.failAllocationRefresh)
+        return failure(503, 'DEPENDENCY_UNAVAILABLE');
       const round = url.searchParams.get('round'),
         club = url.searchParams.get('clubId');
       const selected = (path.includes(id(6)) ? successorItems : items).filter(
@@ -455,6 +472,59 @@ test('assigned scheduling officer can generate a draft from approved club choice
     ),
   ).toBe(true);
 }, 20000);
+
+test('a saved draft hides pre-save allocations when the refresh fails and shows fresh values on retry', async () => {
+  const h = harness({ failAllocationRefresh: true });
+  const label = `Giờ thi đấu · ${h.items[0].label}`;
+  const savedTime = '14/08/2027 18:30';
+  fireEvent.change(await screen.findByRole('textbox', { name: label }, { timeout: 10000 }), {
+    target: { value: savedTime },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Lưu bản nháp' }));
+  await screen.findByText('Đã lưu bản nháp.');
+  const retry = within(await screen.findByRole('alert')).getByRole('button', { name: 'Thử lại' });
+  expect(screen.queryByRole('textbox', { name: label })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Lưu bản nháp' })).toBeDisabled();
+
+  h.options.failAllocationRefresh = false;
+  fireEvent.click(retry);
+  expect(await screen.findByRole('textbox', { name: label })).toHaveValue(savedTime);
+}, 15000);
+
+test('scheduling choices reject a page collection whose reported total changed', async () => {
+  const fetcher = vi
+    .fn()
+    .mockResolvedValueOnce(
+      Response.json({
+        requestId: 'choices-test',
+        data: Array.from({ length: 100 }, (_, i) => i),
+        meta: { page: 1, pageSize: 100, total: 102 },
+      }),
+    )
+    .mockResolvedValueOnce(
+      Response.json({
+        requestId: 'choices-test',
+        data: [100],
+        meta: { page: 2, pageSize: 100, total: 101 },
+      }),
+    );
+  const client = new HttpClient(new SessionStore(), fetcher);
+  await expect(
+    schedulingChoices(client, '/schedule-seasons', (data) => data as number[]),
+  ).rejects.toThrow('Danh sách lựa chọn chưa đầy đủ. Vui lòng tải lại.');
+});
+
+test('returning to a version after a successful detail read clears its old error', async () => {
+  const h = harness({ versionCount: 2, failDetail: true });
+  await screen.findByRole('button', { name: 'Thử lại' });
+
+  fireEvent.click(screen.getByRole('button', { name: /Phiên bản 1/ }));
+  await screen.findByRole('heading', { name: 'Đã thay thế · Phiên bản 1' });
+  h.options.failDetail = false;
+  fireEvent.click(screen.getByRole('button', { name: /Phiên bản 2/ }));
+  await screen.findByRole('heading', { name: 'Bản nháp · Phiên bản 2' });
+  expect(screen.queryByRole('button', { name: 'Thử lại' })).not.toBeInTheDocument();
+});
 
 test('corrections survive fixture pagination and save together as sparse HCM allocations', async () => {
   const h = harness();

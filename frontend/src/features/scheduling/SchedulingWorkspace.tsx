@@ -194,7 +194,10 @@ function Versions({
     void client
       .request<ScheduleDetail>(`/schedule-versions/${id}`)
       .then((r) => {
-        if (active) setDetail(r.data);
+        if (active) {
+          setDetail(r.data);
+          setDetailFailure(undefined);
+        }
       })
       .catch((e: unknown) => {
         if (active)

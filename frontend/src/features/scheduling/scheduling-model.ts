@@ -94,6 +94,7 @@ export async function schedulingChoices<T>(
   items: (data: unknown) => T[],
 ): Promise<T[]> {
   const all: T[] = [];
+  let total: number | undefined;
   for (let page = 1; ; page++) {
     const response = await client.request<unknown>(
       `${path}${path.includes('?') ? '&' : '?'}page=${page}&pageSize=100`,
@@ -105,12 +106,14 @@ export async function schedulingChoices<T>(
       meta.page !== page ||
       meta.pageSize !== 100 ||
       !Number.isSafeInteger(meta.total) ||
+      (total !== undefined && meta.total !== total) ||
       meta.total < all.length + data.length ||
       (data.length === 0 && meta.total > all.length)
     )
       throw new Error('Danh sách lựa chọn chưa đầy đủ. Vui lòng tải lại.');
+    total ??= meta.total;
     all.push(...data);
-    if (all.length === meta.total) return all;
+    if (all.length === total) return all;
   }
 }
 export function schedulingSeasonScope(session: SessionView | null | undefined): Set<string> {

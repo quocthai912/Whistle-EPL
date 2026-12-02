@@ -71,14 +71,16 @@ export function ScheduleDraftEditor({
   const list = useAdminList<ScheduleItem[], PageMeta>(
     `/schedule-versions/${detail.id}/items?${query.toString()}`,
   );
+  // The list may retain a pre-save page after a failed refresh.
+  const allocationRows = list.loading || list.error ? undefined : list.data;
   useEffect(() => {
-    if (!focusId || tab !== 'allocation' || list.loading) return;
+    if (!focusId || tab !== 'allocation' || !allocationRows) return;
     const target = document.getElementById(`schedule-item-${focusId}`);
     if (target) {
       target.focus();
       target.scrollIntoView?.({ block: 'center' });
     }
-  }, [focusId, tab, list.data, list.loading]);
+  }, [focusId, tab, allocationRows]);
   useEffect(() => {
     if (!detail.capabilities.canEdit) return;
     let active = true;
@@ -439,10 +441,10 @@ export function ScheduleDraftEditor({
             <ListFeedback
               loading={list.loading}
               error={list.error}
-              empty={list.data?.length === 0}
+              empty={allocationRows?.length === 0}
               onRetry={list.reload}
             />
-            {list.data && !list.loading && (
+            {allocationRows && (
               <>
                 <div className={css.tableScroll}>
                   <table className={css.table}>
@@ -456,7 +458,7 @@ export function ScheduleDraftEditor({
                       </tr>
                     </thead>
                     <tbody>
-                      {list.data.map((item) => {
+                      {allocationRows.map((item) => {
                         const changed = edits[item.id],
                           time = changed?.time ?? utcInstantToHcmInput(item.scheduledAt),
                           stadiumId = changed?.stadiumId ?? item.stadiumId ?? '';
@@ -540,11 +542,11 @@ export function ScheduleDraftEditor({
                 <div role="group" aria-label="Phân trang trận đấu">
                   <Pagination
                     data={{
-                      items: list.data,
+                      items: allocationRows,
                       ...(list.meta ?? {
                         page,
                         pageSize: Number(pageSize),
-                        total: list.data.length,
+                        total: allocationRows.length,
                       }),
                     }}
                     change={setPage}
