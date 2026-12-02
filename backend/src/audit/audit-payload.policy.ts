@@ -63,6 +63,10 @@ const existingPolicies = {
   DELEGATION_EXPIRED: ['grantId', 'state', 'sessionsInvalidated', 'effectiveAt'],
 } as const;
 const businessPolicies = {
+  SCHEDULE_DRAFT_CREATED: ['versionId', 'versionNumber', 'state', 'revision', 'totalFixtures'],
+  SCHEDULE_DRAFT_REPLACED: ['versionId', 'state', 'revision', 'successorVersionId'],
+  SCHEDULE_DRAFT_COPIED: ['versionId', 'state', 'revision', 'successorVersionId'],
+  SCHEDULE_DRAFT_ITEM_UPDATED: ['versionId', 'itemId', 'scheduledAt', 'stadiumId'],
   SEASON_CREATED: ['code', 'name', 'competitionName', 'startDate', 'endDate'],
   SEASON_UPDATED: ['name', 'competitionName', 'startDate', 'endDate'],
   REGULATION_DRAFT_CREATED: ['versionId', 'versionNumber', 'state', 'revision'],
@@ -495,6 +499,7 @@ const policies = { ...existingPolicies, ...businessPolicies } as const;
 export type AuditAction = keyof typeof policies;
 
 export const businessHistoryKinds = [
+  'ScheduleVersion',
   'Season',
   'RegulationVersion',
   'RegulationChangeRequest',
@@ -510,6 +515,10 @@ export const businessHistoryKinds = [
 export type BusinessHistoryKind = (typeof businessHistoryKinds)[number];
 
 const objectKindByAction: Partial<Record<AuditAction, BusinessHistoryKind>> = {
+  SCHEDULE_DRAFT_CREATED: 'ScheduleVersion',
+  SCHEDULE_DRAFT_REPLACED: 'ScheduleVersion',
+  SCHEDULE_DRAFT_COPIED: 'ScheduleVersion',
+  SCHEDULE_DRAFT_ITEM_UPDATED: 'ScheduleVersion',
   SEASON_CREATED: 'Season',
   SEASON_UPDATED: 'Season',
   REGULATION_DRAFT_CREATED: 'RegulationVersion',
