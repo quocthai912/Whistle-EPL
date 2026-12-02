@@ -1,6 +1,6 @@
 {
   "scope": "PHASE 4 T013-T015",
-  "status": "implemented-locally-verified-unpublished",
+  "status": "implemented-verified-published",
   "verificationDate": "2026-12-02",
   "finalizedDate": "2026-12-03",
   "timezone": "Asia/Bangkok",
@@ -81,12 +81,12 @@
   "quality": [
     {
       "check": "lint",
-      "seconds": 33.0,
+      "seconds": 33,
       "exitCode": 0
     },
     {
       "check": "typecheck",
-      "seconds": 46.0,
+      "seconds": 46,
       "exitCode": 0
     },
     {
@@ -270,7 +270,7 @@
     "Browser HTTP responses are simulated, not real-backend E2E.",
     "Focused PostgreSQL suite only; no complete PostgreSQL regression claimed for this increment.",
     "T016-T040 remain open; PHASE 4 remains IN_PROGRESS.",
-    "No commit/push, Issue mutation or Phase acceptance."
+    "User-pushed implementation and Issue completion are verified; synchronization edits remain local. This workflow does not commit/push or grant Phase acceptance."
   ],
   "auditTestBudget": {
     "file": "frontend/tests/audit-page.spec.tsx",
@@ -280,5 +280,24 @@
     "observedTimeoutSeconds": 6.547,
     "isolatedOriginalBudgetPassed": 2,
     "assertionsChanged": false
+  },
+  "publication": {
+    "implementationCommit": "d003cdcb3f48cb95c2b81b46be996df6a61eacfb",
+    "liveRemoteRef": "refs/heads/feat/phase-4-scheduling-draft-ui",
+    "resolvedLiveSha": "d003cdcb3f48cb95c2b81b46be996df6a61eacfb",
+    "verifiedDate": "2026-12-03",
+    "publishedBlobCount": 23,
+    "testedSourceIdentityCount": 16,
+    "trackerStatus": "verified-completed",
+    "evidence": "t013-t015-publication.json",
+    "synchronizationEdits": "local-uncommitted",
+    "trackerSummary": {
+      "issues": 3,
+      "checkedAcceptanceCriteria": 6,
+      "uncheckedAcceptanceCriteria": 0,
+      "completedLabelPresent": 3,
+      "readyForAgentAbsent": 3,
+      "verifiedCompletionComments": 3
+    }
   }
 }

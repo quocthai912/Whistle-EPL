@@ -136,3 +136,10 @@ Review required history-aware blocking. The existing React Router entry now uses
 and Back/Forward transitions unmount a dirty or frozen workspace. No library change
 or new workflow is introduced. Exact verified scope, source identities, results and
 limitations belong to the linked implementation record.
+
+## Publication synchronization — 2026-12-03
+
+The approved design and implementation are published at [d003cdc](https://github.com/quocthai912/Whistle-EPL/commit/d003cdcb3f48cb95c2b81b46be996df6a61eacfb).
+[Publication and criterion evidence](t013-t015-publication.md) owns current tracker
+synchronization. The proposal-stage observations and explicit layout approval above
+retain their historical scope; no new design or Phase acceptance is inferred.
