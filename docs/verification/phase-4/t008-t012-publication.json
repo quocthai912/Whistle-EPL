@@ -1,0 +1,491 @@
+{
+  "date": "2026-12-02",
+  "timezone": "Asia/Bangkok",
+  "repository": "quocthai912/Whistle-EPL",
+  "implementationCommit": "556e5b28bb87c7a208b55daffdc6d9f648c30f69",
+  "originalReviewBase": "0d34515a5326f50d40069712cf39a3925864976e",
+  "originalTestManifest": "556e5b28bb87c7a208b55daffdc6d9f648c30f69:docs/verification/phase-4/t008-t012-drafts.json",
+  "liveRef": "refs/heads/feat/phase-4-scheduling-drafts",
+  "resolvedLiveSha": "556e5b28bb87c7a208b55daffdc6d9f648c30f69",
+  "files": [
+    {
+      "path": "backend/src/app.module.ts",
+      "blob": "47b7e541127f3eced372a8e06e1d9b74aacdf23b",
+      "sha256": "c585e9cbb44049a9fd1d116aa052ff7914519c4e1dee4ef47fc75f0a190e6c5f",
+      "testedSource": true,
+      "matchesLiveTree": true
+    },
+    {
+      "path": "backend/src/audit/audit-payload.policy.ts",
+      "blob": "eae874bab79c91b33837b28e12630f12da1599e6",
+      "sha256": "03dd63f7d14b00fcd064c7a9d796e0c3760c3f92e005dec44e735a3d110170de",
+      "testedSource": true,
+      "matchesLiveTree": true
+    },
+    {
+      "path": "backend/src/audit/business-history.service.ts",
+      "blob": "955cd3d1f96a63efdc4880fe6be5c121a47ec5ec",
+      "sha256": "edf370ff5aaf5410bb3df07978f3596bd53f7ffcf76441f8e7dea4f4d4584500",
+      "testedSource": true,
+      "matchesLiveTree": true
+    },
+    {
+      "path": "backend/src/scheduling/fixture-generator.ts",
+      "blob": "c44ade5513d36ccdc112e8fae67b9f83327772bc",
+      "sha256": "a760cecee8d9dd53be0a61f98dece5a25bcfa1e5ecbf8330c354ac24517c7d8b",
+      "testedSource": true,
+      "matchesLiveTree": true
+    },
+    {
+      "path": "backend/src/scheduling/schedule-validation.ts",
+      "blob": "f6c850354a718aef4a3371c9304711d95c86b324",
+      "sha256": "e706bed2ddff8c8dbd7092b0e5d7170122ed2e0dcfe12ef68d0ee16d058fc564",
+      "testedSource": true,
+      "matchesLiveTree": true
+    },
+    {
+      "path": "backend/src/scheduling/schedules.controller.ts",
+      "blob": "6b3d9fcba9dc3ccddfda5e82d05f2e581480aafd",
+      "sha256": "1d759d55df6cb36da87c4f497bb1c72a33d2eb0922d8c331aa825f72da2e6be3",
+      "testedSource": true,
+      "matchesLiveTree": true
+    },
+    {
+      "path": "backend/src/scheduling/schedules.dto.ts",
+      "blob": "d240d606efd6c9967b556c8c5f31a73b2e55b848",
+      "sha256": "854659d77a0d4dfec144d36cf90b28827dfacf0476062a1890e66ffc3e13a617",
+      "testedSource": true,
+      "matchesLiveTree": true
+    },
+    {
+      "path": "backend/src/scheduling/schedules.service.ts",
+      "blob": "8cdb9426f9abeb50d6e125c4a90b6ada6716f5ec",
+      "sha256": "09910b566862d64720de3328cec4b6c94e65c140efa22ec9e605c5f188f23d4d",
+      "testedSource": true,
+      "matchesLiveTree": true
+    },
+    {
+      "path": "backend/tests/integration/phase-4-drafts.spec.ts",
+      "blob": "a8ca69b8992025b83fa9f184ee3f50c87a1f4950",
+      "sha256": "c1d81e59dce63d750757b93df5ae53a0ad29af6fb1f41e007b2c4ffa21adf158",
+      "testedSource": true,
+      "matchesLiveTree": true
+    },
+    {
+      "path": "backend/tests/unit/phase-4-fixture-generator.spec.ts",
+      "blob": "4dbe39eb6eb4d1da6866401ee3b7f068c0de1481",
+      "sha256": "5c971afa636a702dd6b54df4b492a155660ee36259b4d06393e136aa3e7854b4",
+      "testedSource": true,
+      "matchesLiveTree": true
+    },
+    {
+      "path": "backend/tests/unit/phase-4-schedule-validation.spec.ts",
+      "blob": "7f1ec0a4dc27b2802d99301d062a374af0200fbf",
+      "sha256": "d0e3544bec112ce14e5dacaa8993e46baa3e05aadad5a6f1876857a9acd8fe5e",
+      "testedSource": true,
+      "matchesLiveTree": true
+    },
+    {
+      "path": "context/README.md",
+      "blob": "421a5677c77e1b2422bd8f9e5f4c72617230f6fc",
+      "sha256": "ace7bcb3d7817bca52d4f9febaf8515a1a1148031d18ac4052db066e22eb1b1d",
+      "testedSource": false,
+      "matchesLiveTree": true
+    },
+    {
+      "path": "context/progress-checker.md",
+      "blob": "d8b4c139ea9c484059b7e4202eae59224464a275",
+      "sha256": "e3dcfd3ad9fe8b3b541025856f8dc54c88539860adb1ab04dc1fae6fbd9c5e88",
+      "testedSource": false,
+      "matchesLiveTree": true
+    },
+    {
+      "path": "docs/verification/phase-4/t008-t012-drafts.json",
+      "blob": "66c42a89cec124666d92304e820508f272f4b5fa",
+      "sha256": "c2ba07cf1726f7a3e9da8458ec96764e3b02e06fc91fd4eee9e783c57e1357fa",
+      "testedSource": false,
+      "matchesLiveTree": true
+    },
+    {
+      "path": "docs/verification/phase-4/t008-t012-drafts.md",
+      "blob": "3191f36caa951f845d0c406612c254c2e11a7b53",
+      "sha256": "c90dce50480ab79a072e49ce6b31da545ccae471f749f587a2b179e2aefbb489",
+      "testedSource": false,
+      "matchesLiveTree": true
+    },
+    {
+      "path": "specs/004-phase-4-scheduling/tasks.md",
+      "blob": "ba85d7309c637265d8c4dccb6099497740b14a89",
+      "sha256": "c809e65ed4104033e809f55f6ba83284bbb9a7194c583cb7a42f4153fbd25a5f",
+      "testedSource": false,
+      "matchesLiveTree": true
+    }
+  ],
+  "matchingTestedSources": 11,
+  "matchingRetainedLogs": 11,
+  "acceptanceMapping": [
+    {
+      "issue": 156,
+      "task": "T008",
+      "identity": "specs/004-phase-4-scheduling/tasks.md#T008",
+      "title": "[PHASE 4][T008] Test deterministic fixture generation",
+      "acceptanceSnapshot": "- [ ] Write generator-first tests in `backend/tests/unit/phase-4-fixture-generator.spec.ts` for every supported N, normalized-code order, exact circle/index parity/rotation/reversed legs, all counts/unique pairs and invalid inputs; exclude fairness/optimization rules.\r\n\r\n",
+      "criteria": [
+        {
+          "ordinal": 1,
+          "snapshot": "- [ ] Write generator-first tests in `backend/tests/unit/phase-4-fixture-generator.spec.ts` for every supported N, normalized-code order, exact circle/index parity/rotation/reversed legs, all counts/unique pairs and invalid inputs; exclude fairness/optimization rules.",
+          "support": "Generator-first regression covers every even N=4..20, normalized-code repeatability, exact circle/parity/rotation, corresponding reversed legs, counts/appearances/home-away/unique pairs and unsupported/duplicate/invalid/sparse input rejection; no fairness/optimization rule is introduced.",
+          "evidenceUrls": [
+            "https://github.com/quocthai912/Whistle-EPL/blob/556e5b28bb87c7a208b55daffdc6d9f648c30f69/docs/verification/phase-4/t008-t012-drafts.md",
+            "https://github.com/quocthai912/Whistle-EPL/blob/556e5b28bb87c7a208b55daffdc6d9f648c30f69/backend/tests/unit/phase-4-fixture-generator.spec.ts"
+          ],
+          "outcome": "SATISFIED"
+        }
+      ],
+      "initialState": "OPEN",
+      "trackerSynchronization": "VERIFIED_CLOSED_COMPLETED",
+      "observedAcceptanceSection": "- [x] Write generator-first tests in `backend/tests/unit/phase-4-fixture-generator.spec.ts` for every supported N, normalized-code order, exact circle/index parity/rotation/reversed legs, all counts/unique pairs and invalid inputs; exclude fairness/optimization rules.\r\n\r\n"
+    },
+    {
+      "issue": 157,
+      "task": "T009",
+      "identity": "specs/004-phase-4-scheduling/tasks.md#T009",
+      "title": "[PHASE 4][T009] Implement approved deterministic fixture generator",
+      "acceptanceSnapshot": "- [ ] Implement pure approved generator in `backend/src/scheduling/fixture-generator.ts`, retaining method CIRCLE_V1/input order and atomic generation output; pass T008.\r\n\r\n",
+      "criteria": [
+        {
+          "ordinal": 1,
+          "snapshot": "- [ ] Implement pure approved generator in `backend/src/scheduling/fixture-generator.ts`, retaining method CIRCLE_V1/input order and atomic generation output; pass T008.",
+          "support": "The pure generateFixtures module retains CIRCLE_V1 and ordered Club UUIDs, returns complete atomic output and passes the generator-first cases from T008.",
+          "evidenceUrls": [
+            "https://github.com/quocthai912/Whistle-EPL/blob/556e5b28bb87c7a208b55daffdc6d9f648c30f69/docs/verification/phase-4/t008-t012-drafts.md",
+            "https://github.com/quocthai912/Whistle-EPL/blob/556e5b28bb87c7a208b55daffdc6d9f648c30f69/backend/src/scheduling/fixture-generator.ts",
+            "https://github.com/quocthai912/Whistle-EPL/blob/556e5b28bb87c7a208b55daffdc6d9f648c30f69/backend/tests/unit/phase-4-fixture-generator.spec.ts"
+          ],
+          "outcome": "SATISFIED"
+        }
+      ],
+      "initialState": "OPEN",
+      "trackerSynchronization": "VERIFIED_CLOSED_COMPLETED",
+      "observedAcceptanceSection": "- [x] Implement pure approved generator in `backend/src/scheduling/fixture-generator.ts`, retaining method CIRCLE_V1/input order and atomic generation output; pass T008.\r\n\r\n"
+    },
+    {
+      "issue": 158,
+      "task": "T010",
+      "identity": "specs/004-phase-4-scheduling/tasks.md#T010",
+      "title": "[PHASE 4][T010] Test allocation and whole-set validation boundaries",
+      "acceptanceSnapshot": "- [ ] Write interval/whole-set validator tests in `backend/tests/unit/phase-4-schedule-validation.spec.ts`: half-open adjacency/zero buffers/buffer-only overlaps, candidate-versus-other-season frozen minutes, complete swaps, date warnings/future-now equality and stable full fixture findings.\r\n\r\n",
+      "criteria": [
+        {
+          "ordinal": 1,
+          "snapshot": "- [ ] Write interval/whole-set validator tests in `backend/tests/unit/phase-4-schedule-validation.spec.ts`: half-open adjacency/zero buffers/buffer-only overlaps, candidate-versus-other-season frozen minutes, complete swaps, date warnings/future-now equality and stable full fixture findings.",
+          "support": "Validator tests cover half-open/zero-buffer adjacency, buffer-only overlap and adjacency, each other season's frozen duration/release buffer, complete affected-set swaps, Vietnam date warnings, equality with trusted now, all 380 findings, stable ordering and case-insensitive UUID identity.",
+          "evidenceUrls": [
+            "https://github.com/quocthai912/Whistle-EPL/blob/556e5b28bb87c7a208b55daffdc6d9f648c30f69/docs/verification/phase-4/t008-t012-drafts.md",
+            "https://github.com/quocthai912/Whistle-EPL/blob/556e5b28bb87c7a208b55daffdc6d9f648c30f69/backend/tests/unit/phase-4-schedule-validation.spec.ts"
+          ],
+          "outcome": "SATISFIED"
+        }
+      ],
+      "initialState": "OPEN",
+      "trackerSynchronization": "VERIFIED_CLOSED_COMPLETED",
+      "observedAcceptanceSection": "- [x] Write interval/whole-set validator tests in `backend/tests/unit/phase-4-schedule-validation.spec.ts`: half-open adjacency/zero buffers/buffer-only overlaps, candidate-versus-other-season frozen minutes, complete swaps, date warnings/future-now equality and stable full fixture findings.\r\n\r\n"
+    },
+    {
+      "issue": 159,
+      "task": "T011",
+      "identity": "specs/004-phase-4-scheduling/tasks.md#T011",
+      "title": "[PHASE 4][T011] Implement complete structure and allocation validation",
+      "acceptanceSnapshot": "- [ ] Implement structure/allocation validation in `backend/src/scheduling/schedule-validation.ts` with whole-set findings and safe conflict projections; invalid field types/IDs reject while incomplete/conflicting Draft allocations remain saveable; pass T010.\r\n\r\n",
+      "criteria": [
+        {
+          "ordinal": 1,
+          "snapshot": "- [ ] Implement structure/allocation validation in `backend/src/scheduling/schedule-validation.ts` with whole-set findings and safe conflict projections; invalid field types/IDs reject while incomplete/conflicting Draft allocations remain saveable; pass T010.",
+          "support": "Pure whole-set structure/allocation validation and strict UTC/ID validation are implemented. Authorized conflicts have safe labels/intervals; inaccessible seasons have generic findings. HTTP tests prove incomplete/conflicting Draft allocations remain saveable while malformed/forbidden inputs reject. T010 passes.",
+          "evidenceUrls": [
+            "https://github.com/quocthai912/Whistle-EPL/blob/556e5b28bb87c7a208b55daffdc6d9f648c30f69/docs/verification/phase-4/t008-t012-drafts.md",
+            "https://github.com/quocthai912/Whistle-EPL/blob/556e5b28bb87c7a208b55daffdc6d9f648c30f69/backend/src/scheduling/schedule-validation.ts",
+            "https://github.com/quocthai912/Whistle-EPL/blob/556e5b28bb87c7a208b55daffdc6d9f648c30f69/backend/tests/unit/phase-4-schedule-validation.spec.ts",
+            "https://github.com/quocthai912/Whistle-EPL/blob/556e5b28bb87c7a208b55daffdc6d9f648c30f69/backend/tests/integration/phase-4-drafts.spec.ts"
+          ],
+          "outcome": "SATISFIED"
+        }
+      ],
+      "initialState": "OPEN",
+      "trackerSynchronization": "VERIFIED_CLOSED_COMPLETED",
+      "observedAcceptanceSection": "- [x] Implement structure/allocation validation in `backend/src/scheduling/schedule-validation.ts` with whole-set findings and safe conflict projections; invalid field types/IDs reject while incomplete/conflicting Draft allocations remain saveable; pass T010.\r\n\r\n"
+    },
+    {
+      "issue": 160,
+      "task": "T012",
+      "identity": "specs/004-phase-4-scheduling/tasks.md#T012",
+      "title": "[PHASE 4][T012] Implement draft generation and editing workflows",
+      "acceptanceSnapshot": "- [ ] Implement draft/generation/patch/regenerate/successor/validate endpoints and orchestration in `backend/src/scheduling/schedules.service.ts`, `schedules.controller.ts`, `schedules.dto.ts`, with tests in `backend/tests/integration/phase-4-drafts.spec.ts`.\r\n- [ ] Enforce role/Open/current BM1, sparse allocation-only edits, explicit replacementReason, complete clearing on regenerate and copied allocations on returned successor, no Pending successor, inherited editors and rollback.\r\n\r\n",
+      "criteria": [
+        {
+          "ordinal": 1,
+          "snapshot": "- [ ] Implement draft/generation/patch/regenerate/successor/validate endpoints and orchestration in `backend/src/scheduling/schedules.service.ts`, `schedules.controller.ts`, `schedules.dto.ts`, with tests in `backend/tests/integration/phase-4-drafts.spec.ts`.",
+          "support": "All scoped generation/read/patch/regenerate/copied-successor/validate HTTP endpoints and orchestration are implemented, with the eight-case actual PostgreSQL Draft suite, including real 20-Club/380-fixture save/reload/replace/validate.",
+          "evidenceUrls": [
+            "https://github.com/quocthai912/Whistle-EPL/blob/556e5b28bb87c7a208b55daffdc6d9f648c30f69/docs/verification/phase-4/t008-t012-drafts.md",
+            "https://github.com/quocthai912/Whistle-EPL/blob/556e5b28bb87c7a208b55daffdc6d9f648c30f69/backend/src/scheduling/schedules.service.ts",
+            "https://github.com/quocthai912/Whistle-EPL/blob/556e5b28bb87c7a208b55daffdc6d9f648c30f69/backend/src/scheduling/schedules.controller.ts",
+            "https://github.com/quocthai912/Whistle-EPL/blob/556e5b28bb87c7a208b55daffdc6d9f648c30f69/backend/src/scheduling/schedules.dto.ts",
+            "https://github.com/quocthai912/Whistle-EPL/blob/556e5b28bb87c7a208b55daffdc6d9f648c30f69/backend/tests/integration/phase-4-drafts.spec.ts"
+          ],
+          "outcome": "SATISFIED"
+        },
+        {
+          "ordinal": 2,
+          "snapshot": "- [ ] Enforce role/Open/current BM1, sparse allocation-only edits, explicit replacementReason, complete clearing on regenerate and copied allocations on returned successor, no Pending successor, inherited editors and rollback.",
+          "support": "Tests verify assigned-season role/Open/current BM1 gates, sparse allocation-only edits, mandatory normalized replacement reason/confirmation, cleared allocations on regeneration, copied allocations after controlled Returned state, no Pending successor, inherited contributors, competing creation and complete rollback after injected audit failure. Controlled terminal fixtures do not claim the deferred T017 decision flow.",
+          "evidenceUrls": [
+            "https://github.com/quocthai912/Whistle-EPL/blob/556e5b28bb87c7a208b55daffdc6d9f648c30f69/docs/verification/phase-4/t008-t012-drafts.md",
+            "https://github.com/quocthai912/Whistle-EPL/blob/556e5b28bb87c7a208b55daffdc6d9f648c30f69/backend/src/scheduling/schedules.service.ts",
+            "https://github.com/quocthai912/Whistle-EPL/blob/556e5b28bb87c7a208b55daffdc6d9f648c30f69/backend/src/scheduling/schedules.controller.ts",
+            "https://github.com/quocthai912/Whistle-EPL/blob/556e5b28bb87c7a208b55daffdc6d9f648c30f69/backend/src/scheduling/schedules.dto.ts",
+            "https://github.com/quocthai912/Whistle-EPL/blob/556e5b28bb87c7a208b55daffdc6d9f648c30f69/backend/tests/integration/phase-4-drafts.spec.ts"
+          ],
+          "outcome": "SATISFIED"
+        }
+      ],
+      "initialState": "OPEN",
+      "trackerSynchronization": "VERIFIED_CLOSED_COMPLETED",
+      "observedAcceptanceSection": "- [x] Implement draft/generation/patch/regenerate/successor/validate endpoints and orchestration in `backend/src/scheduling/schedules.service.ts`, `schedules.controller.ts`, `schedules.dto.ts`, with tests in `backend/tests/integration/phase-4-drafts.spec.ts`.\r\n- [x] Enforce role/Open/current BM1, sparse allocation-only edits, explicit replacementReason, complete clearing on regenerate and copied allocations on returned successor, no Pending successor, inherited editors and rollback.\r\n\r\n"
+    }
+  ],
+  "trackerSynchronization": "VERIFIED_CLOSED_COMPLETED",
+  "coordinatedBodyEditWindow": {
+    "status": "COMPLETED",
+    "scope": "Exclusive body editing for Issues #156–#160 until completion",
+    "confirmation": "Xác nhận, chỉ bạn sửa body #156–#160",
+    "confirmedAtUtc": "2026-12-02T07:42:38.1917481Z",
+    "completedAtUtc": "2026-12-02T07:45:47.9111126Z",
+    "providerDocumentation": "https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api#use-conditional-requests-if-appropriate"
+  },
+  "phaseStatus": "IN_PROGRESS",
+  "publishedTasks": 12,
+  "pendingTasks": 28,
+  "documentationSynchronization": "LOCAL_UNCOMMITTED",
+  "issueOutcomes": [
+    {
+      "issue": 156,
+      "task": "T008",
+      "identity": "specs/004-phase-4-scheduling/tasks.md#T008",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checkedCriteria": 1,
+      "uncheckedCriteria": 0,
+      "labels": [
+        "completed"
+      ],
+      "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/156#issuecomment-7338557273",
+      "completionCommentCount": 1,
+      "acceptanceTextPreserved": true,
+      "outsideAcceptanceBodyPreserved": true,
+      "assignees": [],
+      "verifiedAtUtc": "2026-12-02T07:44:58.4840309Z"
+    },
+    {
+      "issue": 157,
+      "task": "T009",
+      "identity": "specs/004-phase-4-scheduling/tasks.md#T009",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checkedCriteria": 1,
+      "uncheckedCriteria": 0,
+      "labels": [
+        "completed"
+      ],
+      "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/157#issuecomment-7338563093",
+      "completionCommentCount": 1,
+      "acceptanceTextPreserved": true,
+      "outsideAcceptanceBodyPreserved": true,
+      "assignees": [],
+      "verifiedAtUtc": "2026-12-02T07:44:59.3601616Z"
+    },
+    {
+      "issue": 158,
+      "task": "T010",
+      "identity": "specs/004-phase-4-scheduling/tasks.md#T010",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checkedCriteria": 1,
+      "uncheckedCriteria": 0,
+      "labels": [
+        "completed"
+      ],
+      "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/158#issuecomment-7338568316",
+      "completionCommentCount": 1,
+      "acceptanceTextPreserved": true,
+      "outsideAcceptanceBodyPreserved": true,
+      "assignees": [],
+      "verifiedAtUtc": "2026-12-02T07:45:00.2995859Z"
+    },
+    {
+      "issue": 159,
+      "task": "T011",
+      "identity": "specs/004-phase-4-scheduling/tasks.md#T011",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checkedCriteria": 1,
+      "uncheckedCriteria": 0,
+      "labels": [
+        "completed"
+      ],
+      "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/159#issuecomment-7338574019",
+      "completionCommentCount": 1,
+      "acceptanceTextPreserved": true,
+      "outsideAcceptanceBodyPreserved": true,
+      "assignees": [],
+      "verifiedAtUtc": "2026-12-02T07:45:01.0913369Z"
+    },
+    {
+      "issue": 160,
+      "task": "T012",
+      "identity": "specs/004-phase-4-scheduling/tasks.md#T012",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checkedCriteria": 2,
+      "uncheckedCriteria": 0,
+      "labels": [
+        "completed"
+      ],
+      "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/160#issuecomment-7338579845",
+      "completionCommentCount": 1,
+      "acceptanceTextPreserved": true,
+      "outsideAcceptanceBodyPreserved": true,
+      "assignees": [],
+      "verifiedAtUtc": "2026-12-02T07:45:01.9440441Z"
+    }
+  ],
+  "liveRefObservations": [
+    {
+      "stage": "#156 before body",
+      "sha": "556e5b28bb87c7a208b55daffdc6d9f648c30f69",
+      "verifiedAtUtc": "2026-12-02T07:42:38.9560319Z",
+      "testedSourcePreserved": true
+    },
+    {
+      "stage": "#156 before labels",
+      "sha": "556e5b28bb87c7a208b55daffdc6d9f648c30f69",
+      "verifiedAtUtc": "2026-12-02T07:42:43.1375066Z",
+      "testedSourcePreserved": true
+    },
+    {
+      "stage": "#156 before evidence comment",
+      "sha": "556e5b28bb87c7a208b55daffdc6d9f648c30f69",
+      "verifiedAtUtc": "2026-12-02T07:42:47.045313Z",
+      "testedSourcePreserved": true
+    },
+    {
+      "stage": "#156 before closure",
+      "sha": "556e5b28bb87c7a208b55daffdc6d9f648c30f69",
+      "verifiedAtUtc": "2026-12-02T07:42:50.3504048Z",
+      "testedSourcePreserved": true
+    },
+    {
+      "stage": "#157 before body",
+      "sha": "556e5b28bb87c7a208b55daffdc6d9f648c30f69",
+      "verifiedAtUtc": "2026-12-02T07:42:55.5002819Z",
+      "testedSourcePreserved": true
+    },
+    {
+      "stage": "#157 before labels",
+      "sha": "556e5b28bb87c7a208b55daffdc6d9f648c30f69",
+      "verifiedAtUtc": "2026-12-02T07:42:59.727703Z",
+      "testedSourcePreserved": true
+    },
+    {
+      "stage": "#157 before evidence comment",
+      "sha": "556e5b28bb87c7a208b55daffdc6d9f648c30f69",
+      "verifiedAtUtc": "2026-12-02T07:43:04.1219908Z",
+      "testedSourcePreserved": true
+    },
+    {
+      "stage": "#157 before closure",
+      "sha": "556e5b28bb87c7a208b55daffdc6d9f648c30f69",
+      "verifiedAtUtc": "2026-12-02T07:43:07.2991437Z",
+      "testedSourcePreserved": true
+    },
+    {
+      "stage": "#158 before body",
+      "sha": "556e5b28bb87c7a208b55daffdc6d9f648c30f69",
+      "verifiedAtUtc": "2026-12-02T07:43:11.5390246Z",
+      "testedSourcePreserved": true
+    },
+    {
+      "stage": "#158 before labels",
+      "sha": "556e5b28bb87c7a208b55daffdc6d9f648c30f69",
+      "verifiedAtUtc": "2026-12-02T07:43:15.7547884Z",
+      "testedSourcePreserved": true
+    },
+    {
+      "stage": "#158 before evidence comment",
+      "sha": "556e5b28bb87c7a208b55daffdc6d9f648c30f69",
+      "verifiedAtUtc": "2026-12-02T07:43:19.6488383Z",
+      "testedSourcePreserved": true
+    },
+    {
+      "stage": "#158 before closure",
+      "sha": "556e5b28bb87c7a208b55daffdc6d9f648c30f69",
+      "verifiedAtUtc": "2026-12-02T07:43:22.7397065Z",
+      "testedSourcePreserved": true
+    },
+    {
+      "stage": "#159 before body",
+      "sha": "556e5b28bb87c7a208b55daffdc6d9f648c30f69",
+      "verifiedAtUtc": "2026-12-02T07:43:27.7285644Z",
+      "testedSourcePreserved": true
+    },
+    {
+      "stage": "#159 before labels",
+      "sha": "556e5b28bb87c7a208b55daffdc6d9f648c30f69",
+      "verifiedAtUtc": "2026-12-02T07:43:31.8119509Z",
+      "testedSourcePreserved": true
+    },
+    {
+      "stage": "#159 before evidence comment",
+      "sha": "556e5b28bb87c7a208b55daffdc6d9f648c30f69",
+      "verifiedAtUtc": "2026-12-02T07:43:35.7082188Z",
+      "testedSourcePreserved": true
+    },
+    {
+      "stage": "#159 before closure",
+      "sha": "556e5b28bb87c7a208b55daffdc6d9f648c30f69",
+      "verifiedAtUtc": "2026-12-02T07:43:39.0504304Z",
+      "testedSourcePreserved": true
+    },
+    {
+      "stage": "#160 before body",
+      "sha": "556e5b28bb87c7a208b55daffdc6d9f648c30f69",
+      "verifiedAtUtc": "2026-12-02T07:43:45.0511037Z",
+      "testedSourcePreserved": true
+    },
+    {
+      "stage": "#160 before labels",
+      "sha": "556e5b28bb87c7a208b55daffdc6d9f648c30f69",
+      "verifiedAtUtc": "2026-12-02T07:43:49.1613087Z",
+      "testedSourcePreserved": true
+    },
+    {
+      "stage": "#160 before evidence comment",
+      "sha": "556e5b28bb87c7a208b55daffdc6d9f648c30f69",
+      "verifiedAtUtc": "2026-12-02T07:43:53.2740431Z",
+      "testedSourcePreserved": true
+    },
+    {
+      "stage": "#160 before closure",
+      "sha": "556e5b28bb87c7a208b55daffdc6d9f648c30f69",
+      "verifiedAtUtc": "2026-12-02T07:43:56.4780356Z",
+      "testedSourcePreserved": true
+    },
+    {
+      "stage": "final batch publication check",
+      "sha": "556e5b28bb87c7a208b55daffdc6d9f648c30f69",
+      "verifiedAtUtc": "2026-12-02T07:44:01.5106962Z",
+      "testedSourcePreserved": true
+    }
+  ],
+  "finalReadBackAtUtc": "2026-12-02T07:45:47.9348472Z"
+}

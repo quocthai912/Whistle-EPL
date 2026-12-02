@@ -3,7 +3,7 @@
   "timezone": "Asia/Bangkok",
   "reviewBase": "0d34515a5326f50d40069712cf39a3925864976e",
   "branch": "feat/phase-4-scheduling-drafts",
-  "publication": "LOCAL_WORKING_TREE",
+  "publication": "VERIFIED_REMOTE_FEATURE_BRANCH",
   "tasks": [
     "T008",
     "T009",
@@ -164,10 +164,38 @@
     }
   ],
   "limits": [
+    "Feature-branch publication does not establish merge/deployment/hosted CI",
+    "PHASE 4 remains IN_PROGRESS without human acceptance",
+    "Controlled terminal fixtures do not prove deferred T017 decisions",
+    "T013–T040 remain pending",
+    "New publication/tracker documentation edits are local until separately committed/pushed"
+  ],
+  "recordedAtUtc": "2026-12-02T07:30:06.0501885Z",
+  "testSnapshotPublication": "LOCAL_WORKING_TREE",
+  "testTimeLimits": [
     "No commit/push/merge or hosted CI claim",
     "No Issue mutation or PHASE acceptance",
     "Controlled terminal fixtures do not prove deferred T017 decisions",
     "T013–T040 remain pending"
   ],
-  "recordedAtUtc": "2026-12-02T07:30:06.0501885Z"
+  "publicationRecord": {
+    "implementationCommit": "556e5b28bb87c7a208b55daffdc6d9f648c30f69",
+    "liveRef": "refs/heads/feat/phase-4-scheduling-drafts",
+    "resolvedLiveSha": "556e5b28bb87c7a208b55daffdc6d9f648c30f69",
+    "verifiedDate": "2026-12-02",
+    "publishedBlobs": 16,
+    "matchingTestedSources": 11,
+    "trackerSynchronization": "VERIFIED_CLOSED_COMPLETED",
+    "publicationEvidence": "t008-t012-publication.json",
+    "documentationSynchronization": "LOCAL_UNCOMMITTED",
+    "issues": [
+      156,
+      157,
+      158,
+      159,
+      160
+    ],
+    "checkedCriteria": 6,
+    "verifiedEvidenceComments": 5
+  }
 }
