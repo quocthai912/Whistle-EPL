@@ -63,6 +63,28 @@ const existingPolicies = {
   DELEGATION_EXPIRED: ['grantId', 'state', 'sessionsInvalidated', 'effectiveAt'],
 } as const;
 const businessPolicies = {
+  SCHEDULE_OUTSIDE_SEASON_ACKNOWLEDGED: [
+    'versionId',
+    'itemId',
+    'seasonRevision',
+    'startDate',
+    'endDate',
+    'reviewedContentDigest',
+    'reviewedBasisDigest',
+  ],
+  SCHEDULE_INITIAL_APPROVED: [
+    'versionId',
+    'state',
+    'revision',
+    'totalFixtures',
+    'reviewedContentDigest',
+    'reviewedBasisDigest',
+    'decisionEvidenceDigest',
+  ],
+  SCHEDULE_SUBMITTED: ['versionId', 'state', 'revision'],
+  SCHEDULE_WITHDRAWN: ['versionId', 'state', 'revision'],
+  SCHEDULE_RETURNED: ['versionId', 'state', 'revision'],
+  SCHEDULE_REJECTED: ['versionId', 'state', 'revision'],
   SCHEDULE_DRAFT_CREATED: ['versionId', 'versionNumber', 'state', 'revision', 'totalFixtures'],
   SCHEDULE_DRAFT_REPLACED: ['versionId', 'state', 'revision', 'successorVersionId'],
   SCHEDULE_DRAFT_COPIED: ['versionId', 'state', 'revision', 'successorVersionId'],
@@ -515,6 +537,12 @@ export const businessHistoryKinds = [
 export type BusinessHistoryKind = (typeof businessHistoryKinds)[number];
 
 const objectKindByAction: Partial<Record<AuditAction, BusinessHistoryKind>> = {
+  SCHEDULE_OUTSIDE_SEASON_ACKNOWLEDGED: 'ScheduleVersion',
+  SCHEDULE_INITIAL_APPROVED: 'ScheduleVersion',
+  SCHEDULE_SUBMITTED: 'ScheduleVersion',
+  SCHEDULE_WITHDRAWN: 'ScheduleVersion',
+  SCHEDULE_RETURNED: 'ScheduleVersion',
+  SCHEDULE_REJECTED: 'ScheduleVersion',
   SCHEDULE_DRAFT_CREATED: 'ScheduleVersion',
   SCHEDULE_DRAFT_REPLACED: 'ScheduleVersion',
   SCHEDULE_DRAFT_COPIED: 'ScheduleVersion',

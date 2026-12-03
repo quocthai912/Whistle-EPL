@@ -7,6 +7,7 @@ import {
   IsObject,
   IsString,
   IsUUID,
+  Matches,
   ValidateIf,
   ValidateNested,
 } from 'class-validator';
@@ -53,4 +54,19 @@ export class RegenerateScheduleDto extends RevisionDto {
   selectedClubIds!: string[];
   @IsIn([true]) replacementConfirmed!: true;
   @IsString() reason!: string;
+}
+
+export class ScheduleDecisionDto extends RevisionDto {
+  @IsUUID('4') submittedVersionId!: string;
+}
+export class ScheduleReturnDto extends ScheduleDecisionDto {
+  @IsString() reason!: string;
+}
+export class ApproveScheduleDto extends ScheduleDecisionDto {
+  @IsString() @Matches(/^[a-f0-9]{64}$/) reviewedContentDigest!: string;
+  @IsString() @Matches(/^[a-f0-9]{64}$/) reviewedBasisDigest!: string;
+  @IsArray()
+  @ArrayMaxSize(380)
+  @IsUUID('4', { each: true })
+  acknowledgedOutsideSeasonItemIds!: string[];
 }

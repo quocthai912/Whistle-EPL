@@ -12,12 +12,72 @@ import {
 } from '@nestjs/common';
 import type { Request } from 'express';
 import { RevisionDto, uuid } from '../identity-access/accounts.dto';
-import { CreateScheduleDto, PatchScheduleDto, RegenerateScheduleDto } from './schedules.dto';
+import {
+  ApproveScheduleDto,
+  CreateScheduleDto,
+  PatchScheduleDto,
+  RegenerateScheduleDto,
+  ScheduleDecisionDto,
+  ScheduleReturnDto,
+} from './schedules.dto';
 import { SchedulesService } from './schedules.service';
 
 @Controller('api/v1')
 export class SchedulesController {
   constructor(@Inject(SchedulesService) private readonly schedules: SchedulesService) {}
+  @Post('schedule-versions/:versionId/submit')
+  @HttpCode(200)
+  submit(
+    @Req() request: Request,
+    @Param('versionId') versionId: string,
+    @Body() input: RevisionDto,
+  ) {
+    return this.schedules.submit(request, uuid(versionId), input.expectedRevision);
+  }
+  @Post('schedule-versions/:versionId/withdraw')
+  @HttpCode(200)
+  withdraw(
+    @Req() request: Request,
+    @Param('versionId') versionId: string,
+    @Body() input: ScheduleDecisionDto,
+  ) {
+    return this.schedules.decide(request, uuid(versionId), 'WITHDRAWN', input);
+  }
+  @Post('schedule-versions/:versionId/return')
+  @HttpCode(200)
+  returnSchedule(
+    @Req() request: Request,
+    @Param('versionId') versionId: string,
+    @Body() input: ScheduleReturnDto,
+  ) {
+    return this.schedules.decide(request, uuid(versionId), 'RETURNED', input);
+  }
+  @Post('schedule-versions/:versionId/reject')
+  @HttpCode(200)
+  reject(
+    @Req() request: Request,
+    @Param('versionId') versionId: string,
+    @Body() input: ScheduleReturnDto,
+  ) {
+    return this.schedules.decide(request, uuid(versionId), 'REJECTED', input);
+  }
+  @Post('schedule-versions/:versionId/approve')
+  @HttpCode(200)
+  approve(
+    @Req() request: Request,
+    @Param('versionId') versionId: string,
+    @Body() input: ApproveScheduleDto,
+  ) {
+    return this.schedules.approve(request, uuid(versionId), input);
+  }
+  @Get('seasons/:seasonId/schedule')
+  published(
+    @Req() request: Request,
+    @Param('seasonId') seasonId: string,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.schedules.published(request, uuid(seasonId), query);
+  }
   @Get('schedule-seasons')
   seasons(@Req() request: Request, @Query() query: Record<string, unknown>) {
     return this.schedules.seasons(request, query);

@@ -1,0 +1,246 @@
+{
+  "date": "2026-12-03",
+  "timezone": "Asia/Bangkok",
+  "status": "IMPLEMENTED_LOCALLY_VERIFIED_UNPUBLISHED",
+  "reviewBase": "78dacf3bbae5ef8aedcea0944194da81619a01ab",
+  "branch": "feat/phase-4-initial-approval",
+  "tasks": [
+    "T016",
+    "T017",
+    "T018",
+    "T021"
+  ],
+  "environment": {
+    "os": "Windows",
+    "node": "24.14.0",
+    "pnpm": "10.33.2",
+    "prisma": "7.10.1",
+    "postgres": "17.11",
+    "container": "whistle-phase4-tests",
+    "target": "127.0.0.1:55444/whistle_test_phase4_review_938a1690"
+  },
+  "sourceIdentities": [
+    {
+      "path": "backend/src/audit/audit-payload.policy.ts",
+      "sha256": "f7fd2478b50b2003496cd12557290607cc1b6ba390e33d521b28f5a830b87b09"
+    },
+    {
+      "path": "backend/src/scheduling/schedules.controller.ts",
+      "sha256": "dcd34268ec6dfdc2b62163d2ac81382c61d1d7a6316ec1a112f4e74b7dfc38b9"
+    },
+    {
+      "path": "backend/src/scheduling/schedules.dto.ts",
+      "sha256": "cf271a5baa598d7f6cfd1df046d47c7e96bcfe84d502ef214de2d7e02484305d"
+    },
+    {
+      "path": "backend/src/scheduling/schedules.service.ts",
+      "sha256": "53c98fbdf50e6004a7ee06a2fa702a7fba5449e083e280ba6f5f1d515afd259d"
+    },
+    {
+      "path": "backend/tests/fixtures/phase-4-initial-schedule.ts",
+      "sha256": "7391d1acfda40919a3708cded8e69b677d1389539077227f99d8d378116ece48"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-initial-approval.spec.ts",
+      "sha256": "395b67e0aa6675c629d818baf7394b1ecd746f3a960d9beaeefff0456e5387d6"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-season-integration.spec.ts",
+      "sha256": "6a324293133da3d6743ea74259b4c4bfd372364aa5d6ba9f4132ef376eecf7f1"
+    }
+  ],
+  "reviews": {
+    "standards": {
+      "hardViolations": 0,
+      "initialJudgementFindings": 2,
+      "remaining": 0
+    },
+    "spec": {
+      "initialFindings": 3,
+      "remaining": 0
+    }
+  },
+  "scopeInventory": {
+    "functionalRequirements": [
+      "FR-001",
+      "FR-002",
+      "FR-009",
+      "FR-010",
+      "FR-011",
+      "FR-012",
+      "FR-016",
+      "FR-017",
+      "FR-018",
+      "FR-019",
+      "FR-028",
+      "FR-029",
+      "FR-030",
+      "FR-031",
+      "FR-032",
+      "FR-033",
+      "FR-034",
+      "FR-035",
+      "FR-038"
+    ],
+    "us2AcceptanceScenarios": 6,
+    "scopedSuccessCriteria": [
+      "SC-002",
+      "SC-004",
+      "SC-006",
+      "SC-007",
+      "SC-008",
+      "SC-011"
+    ],
+    "planDecisions": 7,
+    "constitutionPrinciples": 5
+  },
+  "qualityGates": [
+    {
+      "command": "pnpm typecheck",
+      "exitCode": 0
+    },
+    {
+      "command": "pnpm build",
+      "exitCode": 0
+    },
+    {
+      "command": "pnpm db:validate",
+      "exitCode": 0
+    },
+    {
+      "command": "pnpm verify:native",
+      "exitCode": 0
+    },
+    {
+      "command": "pnpm lint",
+      "exitCode": 0
+    },
+    {
+      "command": "pnpm format:check",
+      "exitCode": 0
+    }
+  ],
+  "tracker": {
+    "readOnly": true,
+    "issueNumbers": [
+      164,
+      165,
+      166,
+      169
+    ],
+    "states": [
+      "OPEN",
+      "OPEN",
+      "OPEN",
+      "OPEN"
+    ]
+  },
+  "publication": {
+    "committed": false,
+    "pushed": false,
+    "issuesClosed": false,
+    "phaseAccepted": false
+  },
+  "postgresRegression": {
+    "suitesPassed": 48,
+    "suitesTotal": 48,
+    "testsPassed": 323,
+    "testsTotal": 323,
+    "durationSeconds": 743.165,
+    "exitCode": 0,
+    "oom": false,
+    "log": ".verification/phase4-initial-approval/full-integration.log"
+  },
+  "convergence": {
+    "outcome": "converged_scoped",
+    "selectedTasks": [
+      "T016",
+      "T017",
+      "T018",
+      "T021"
+    ],
+    "functionalRequirements": 19,
+    "us2AcceptanceScenarios": 6,
+    "scopedSuccessCriteria": 6,
+    "planDecisions": 7,
+    "constitutionPrinciples": 5,
+    "findingsByType": {
+      "contradicts": 0,
+      "partial": 0,
+      "unrequested": 0,
+      "missing": 0
+    },
+    "findingsBySeverity": {
+      "critical": 0,
+      "medium": 0,
+      "high": 0,
+      "low": 0
+    },
+    "tasksAppended": 0,
+    "remainingExistingTasks": 21,
+    "tasksSha256Before": "304b128d4b82b0bc3a5fcd53cb0723cd1a09248061d0eafb4aad043653a37e62",
+    "tasksSha256After": "304b128d4b82b0bc3a5fcd53cb0723cd1a09248061d0eafb4aad043653a37e62"
+  },
+  "unitRegression": {
+    "command": "pnpm test:unit",
+    "exitCode": 0,
+    "testsPassed": 262,
+    "testsTotal": 262,
+    "backend": {
+      "testsPassed": 127,
+      "testsTotal": 127,
+      "suites": 15
+    },
+    "frontend": {
+      "testsPassed": 135,
+      "testsTotal": 135,
+      "files": 20,
+      "durationSeconds": 397.74
+    },
+    "sourceOrTimeoutChanged": false,
+    "finalLog": ".verification/phase4-initial-approval/unit-final.log",
+    "initialAttempt": {
+      "result": "STOPPED_AFTER_TWO_REPORTED_FRONTEND_TIMEOUT_FAILURES",
+      "log": ".verification/phase4-initial-approval/unit.log",
+      "countedAsPass": false
+    }
+  },
+  "rawLogIdentities": [
+    {
+      "path": ".verification/phase4-initial-approval/full-integration.log",
+      "sha256": "d79f887dd3636c1247cd0aa77d3de79473d8512cc2a7a82bd1f355300f8851c1"
+    },
+    {
+      "path": ".verification/phase4-initial-approval/unit-final.log",
+      "sha256": "7732586b1623e69667cceedf548c4e93179e3392877c541a3b475c5d9a639e88"
+    },
+    {
+      "path": ".verification/phase4-initial-approval/lint.log",
+      "sha256": "6dbd4dc07d69c56775d1c1d92f4730a5662aa8b535227c22b0754a9e845d82d8"
+    },
+    {
+      "path": ".verification/phase4-initial-approval/typecheck.log",
+      "sha256": "c24ed8a373c322f1ce92765d5716ebabb5e695154b1df876dc0554e64c601048"
+    },
+    {
+      "path": ".verification/phase4-initial-approval/build.log",
+      "sha256": "379d856e6d495fa9572afb22c593044460c8e49b35ba2d0df3fdab6306b50627"
+    },
+    {
+      "path": ".verification/phase4-initial-approval/db-validate.log",
+      "sha256": "ad291b29727999f592705fbd579afa4b41974163e9900d3fb7e1dbc85ab13612"
+    },
+    {
+      "path": ".verification/phase4-initial-approval/verify-native.log",
+      "sha256": "0bce4d03e7a345eee73a969817b473376095696f02203266d9919e07b6ebf087"
+    },
+    {
+      "path": ".verification/phase4-initial-approval/format.log",
+      "sha256": "82beca0823ba8b94188abab54312bd731c739f3d1494784da6aa9b8e5031fd1d"
+    }
+  ],
+  "sourceIdentityComparison": {
+    "count": 7,
+    "allUnchanged": true
+  }
+}

@@ -1,5 +1,5 @@
 import type { Request } from 'express';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import type { Prisma } from '../generated/prisma/client';
 import type { AuditWriterService } from '../audit/audit-writer.service';
 import type { BusinessHistoryService } from '../audit/business-history.service';
@@ -26,12 +26,20 @@ import {
   type TransactionContext,
 } from '../platform/transaction-context';
 import type { RegulationActivationService } from '../season-regulations/regulation-activation.service';
+import { CommandReceiptService } from '../platform/command-receipt.service';
 import {
   discoverSeasonWithDueRules,
   resolveEffectiveRegulationWithInstant,
 } from '../season-regulations/season-write-context';
 import { generateFixtures } from './fixture-generator';
-import type { CreateScheduleDto, PatchScheduleDto, RegenerateScheduleDto } from './schedules.dto';
+import type {
+  ApproveScheduleDto,
+  CreateScheduleDto,
+  PatchScheduleDto,
+  RegenerateScheduleDto,
+  ScheduleDecisionDto,
+  ScheduleReturnDto,
+} from './schedules.dto';
 import {
   parseScheduleInstant,
   validateSchedule,
@@ -121,6 +129,21 @@ async function requireOfficer(context: TransactionContext, accountId: string, se
   if (!(await hasSeasonRole(context.db, accountId, ['SCHEDULING_OFFICER'], seasonId)))
     throw denied();
 }
+async function isIndependentInitialApprover(
+  db: Prisma.TransactionClient,
+  actor: string,
+  version: {
+    seasonId: string;
+    preparedBy: string;
+    editors: { accountId: string }[];
+  },
+) {
+  return (
+    version.preparedBy !== actor &&
+    !version.editors.some((e) => e.accountId === actor) &&
+    (await hasSeasonRole(db, actor, ['SEASON_MANAGER'], version.seasonId))
+  );
+}
 function summary(v: SavedVersion) {
   return {
     id: v.id,
@@ -167,6 +190,43 @@ function allocation(v: SavedVersion, item: SavedVersion['draftItems'][number]) {
   };
 }
 
+function contentDigest(v: SavedVersion) {
+  return createHash('sha256')
+    .update(
+      JSON.stringify({
+        id: v.id,
+        regulationVersionId: v.regulationVersionId,
+        algorithmVersion: v.algorithmVersion,
+        inputOrder: v.inputOrderSnapshot,
+        basis: v.participationBasis
+          .map((b) => [
+            b.clubId,
+            b.clubApplicationId,
+            b.approvedApplicationVersionId,
+            b.homeStadiumId,
+          ])
+          .sort((a, b) => a[0].localeCompare(b[0])),
+        items: v.draftItems
+          .map((i) => [
+            i.id,
+            i.roundNumber,
+            i.homeClubId,
+            i.awayClubId,
+            i.scheduledAt?.toISOString() ?? null,
+            i.stadiumId,
+          ])
+          .sort((a, b) => String(a[0]).localeCompare(String(b[0]))),
+      }),
+    )
+    .digest('hex');
+}
+function clubDescriptor(club: SavedVersion['participationBasis'][number]['club']) {
+  return { id: club.id, name: club.name, abbreviation: club.abbreviation };
+}
+function stadiumDescriptor(stadium: NonNullable<SavedVersion['draftItems'][number]['stadium']>) {
+  return { id: stadium.id, code: stadium.code, name: stadium.name };
+}
+
 /** Initial Draft orchestration owns persistence; pure generation/validation carry sporting rules. */
 export class SchedulesService {
   constructor(
@@ -174,7 +234,311 @@ export class SchedulesService {
     private readonly activation: RegulationActivationService,
     private readonly audit: AuditWriterService,
     private readonly businessHistory: BusinessHistoryService,
+    private readonly receipts = new CommandReceiptService(),
   ) {}
+
+  async approve(request: Request, versionId: string, input: ApproveScheduleDto) {
+    if (uuid(input.submittedVersionId) !== versionId) throw invalid();
+    const acknowledged = input.acknowledgedOutsideSeasonItemIds.map(uuid).sort();
+    const decisionEvidenceDigest = this.receipts.schedulingEvidenceDigest({
+      acknowledgedOutsideSeasonItemIds: acknowledged,
+    });
+    return this.guarded(async () => {
+      const result = await this.execution.executeCritical(
+        request,
+        this.decisionOperation(versionId),
+        {
+          action: 'SCHEDULE_INITIAL_APPROVED',
+          targetId: versionId,
+          payload: {
+            expectedRevision: input.expectedRevision,
+            submittedVersionId: versionId,
+            reviewedContentDigest: input.reviewedContentDigest,
+            reviewedBasisDigest: input.reviewedBasisDigest,
+            decisionEvidenceDigest,
+          },
+        },
+        async (context, command) => {
+          const v = await context.db.scheduleVersion.findUniqueOrThrow({
+            where: { id: versionId },
+            include: versionRelations,
+          });
+          assertRevision(v.revision, input.expectedRevision);
+          if (
+            v.state !== 'PENDING' ||
+            v.scheduleCase.currentDraftVersionId !== versionId ||
+            v.scheduleCase.currentApprovedVersionId
+          )
+            throw conflict();
+          await resolveEffectiveRegulationWithInstant(context, v.seasonId, this.activation);
+          const validation = await this.validation(context, v, command.accountId);
+          if (
+            contentDigest(v) !== input.reviewedContentDigest ||
+            validation.currentBasisDigest !== input.reviewedBasisDigest ||
+            !validation.isValid
+          )
+            throw conflict(
+              'BASIS_CHANGED',
+              'Nội dung hoặc cơ sở lịch đã thay đổi; cần xem xét lại.',
+            );
+          const outside = validation.fixtures
+            .filter((f) => f.findings.some((x) => x.code === 'OUTSIDE_SEASON'))
+            .map((f) => f.id)
+            .sort();
+          if (JSON.stringify(outside) !== JSON.stringify(acknowledged))
+            throw conflict('BASIS_CHANGED', 'Cần xác nhận các trận ngoài khoảng ngày mùa giải.');
+          const now = await this.commitmentInstant(context, v);
+          const rounds = [...new Set(v.draftItems.map((i) => i.roundNumber))].map((number) => ({
+            id: randomUUID(),
+            seasonId: v.seasonId,
+            number,
+          }));
+          await context.db.round.createMany({ data: rounds });
+          const matches = v.draftItems.map((i) => ({
+            id: randomUUID(),
+            seasonId: v.seasonId,
+            roundId: rounds.find((r) => r.number === i.roundNumber)!.id,
+            homeClubId: i.homeClubId,
+            awayClubId: i.awayClubId,
+            approvedDraftItemId: i.id,
+            initialVersionId: v.id,
+            updatedAt: now,
+          }));
+          await context.db.match.createMany({ data: matches });
+          const revisions = matches.map((m) => {
+            const item = v.draftItems.find((i) => i.id === m.approvedDraftItemId)!;
+            return {
+              id: randomUUID(),
+              seasonId: v.seasonId,
+              matchId: m.id,
+              number: 1,
+              scheduledAt: item.scheduledAt!,
+              stadiumId: item.stadiumId!,
+              allocationState: 'ALLOCATED',
+              initialVersionId: v.id,
+              officialSnapshot: {
+                schemaVersion: 1,
+                source: { initialVersionId: v.id, approvedDraftItemId: item.id },
+                homeClub: clubDescriptor(
+                  v.participationBasis.find((b) => b.clubId === item.homeClubId)!.club,
+                ),
+                awayClub: clubDescriptor(
+                  v.participationBasis.find((b) => b.clubId === item.awayClubId)!.club,
+                ),
+                stadium: stadiumDescriptor(item.stadium!),
+              },
+            };
+          });
+          await context.db.matchScheduleRevision.createMany({ data: revisions });
+          for (const revision of revisions)
+            await context.db.match.update({
+              where: { id: revision.matchId },
+              data: { currentScheduleRevisionId: revision.id },
+            });
+          const saved = await context.db.scheduleVersion.update({
+            where: { id: versionId },
+            data: {
+              state: 'APPROVED',
+              revision: { increment: 1 },
+              decidedAt: now,
+              decidedBy: command.accountId,
+              officialSnapshot: {
+                schemaVersion: 1,
+                source: { scheduleVersionId: v.id, regulationVersionId: v.regulationVersionId! },
+                participationBasis: v.participationBasis.map((b) => ({
+                  club: clubDescriptor(b.club),
+                  clubApplicationId: b.clubApplicationId,
+                  approvedApplicationVersionId: b.approvedApplicationVersionId,
+                  homeStadiumId: b.homeStadiumId,
+                })),
+                stadiums: [
+                  ...new Map(
+                    v.draftItems.map((i) => [i.stadiumId!, stadiumDescriptor(i.stadium!)]),
+                  ).values(),
+                ],
+              },
+            },
+          });
+          await context.db.scheduleCase.update({
+            where: { id: v.caseId },
+            data: {
+              currentDraftVersionId: null,
+              currentApprovedVersionId: v.id,
+              revision: { increment: 1 },
+              updatedAt: now,
+            },
+          });
+          if (acknowledged.length) {
+            const season = await context.db.season.findUniqueOrThrow({
+              where: { id: v.seasonId },
+              select: { revision: true, startDate: true, endDate: true },
+            });
+            for (const itemId of acknowledged)
+              await this.audit.append(context, {
+                actor: { kind: 'ACCOUNT', accountId: command.accountId },
+                action: 'SCHEDULE_OUTSIDE_SEASON_ACKNOWLEDGED',
+                objectKind: 'ScheduleVersion',
+                objectId: v.id,
+                seasonId: v.seasonId,
+                outcome: 'SUCCESS',
+                after: {
+                  versionId: v.id,
+                  itemId,
+                  seasonRevision: season.revision.toString(),
+                  startDate: season.startDate.toISOString().slice(0, 10),
+                  endDate: season.endDate.toISOString().slice(0, 10),
+                  reviewedContentDigest: input.reviewedContentDigest,
+                  reviewedBasisDigest: input.reviewedBasisDigest,
+                },
+              });
+          }
+          await this.audit.append(context, {
+            actor: { kind: 'ACCOUNT', accountId: command.accountId },
+            action: 'SCHEDULE_INITIAL_APPROVED',
+            objectKind: 'ScheduleVersion',
+            objectId: v.id,
+            seasonId: v.seasonId,
+            outcome: 'SUCCESS',
+            before: { versionId: v.id, state: v.state, revision: v.revision.toString() },
+            after: {
+              versionId: v.id,
+              state: saved.state,
+              revision: saved.revision.toString(),
+              totalFixtures: matches.length,
+              reviewedContentDigest: input.reviewedContentDigest,
+              reviewedBasisDigest: input.reviewedBasisDigest,
+              decisionEvidenceDigest,
+            },
+          });
+          return { status: 200, data: { id: v.id, revision: saved.revision.toString() } };
+        },
+        async (_context, outcome) => outcome,
+      );
+      return result.data;
+    });
+  }
+
+  async published(request: Request, seasonId: string, query: Record<string, unknown>) {
+    const page = schedulePage(query, [], ['roundNumber:asc']);
+    return this.guarded(() =>
+      this.execution.read(request, this.operation(seasonId, false), async (context) => {
+        const rows = await context.db.match.findMany({
+          where: { seasonId },
+          include: { round: true, currentScheduleRevision: true },
+          orderBy: [
+            { round: { number: 'asc' } },
+            { approvedDraftItem: { homeBasis: { club: { code: 'asc' } } } },
+            { id: 'asc' },
+          ],
+          skip: page.skip,
+          take: page.take,
+        });
+        return withPaginationMeta(
+          rows.map((m) => {
+            const r = m.currentScheduleRevision;
+            if (!r) throw conflict('BASIS_CHANGED');
+            const snapshot = r.officialSnapshot as Prisma.JsonObject;
+            return {
+              id: m.id,
+              revision: m.revision.toString(),
+              roundNumber: m.round.number,
+              state: m.state,
+              homeClub: snapshot.homeClub,
+              awayClub: snapshot.awayClub,
+              stadium: snapshot.stadium,
+              scheduledAt: r.scheduledAt?.toISOString() ?? null,
+              scheduleRevisionId: r.id,
+              scheduleRevisionNumber: r.number,
+              allocationState: r.allocationState,
+            };
+          }),
+          {
+            page: page.page,
+            pageSize: page.pageSize,
+            total: await context.db.match.count({ where: { seasonId } }),
+          },
+        );
+      }),
+    );
+  }
+
+  private decisionOperation(versionId: string, withdraw = false): HttpBusinessOperation {
+    const operation = this.versionOperation(versionId, true);
+    return {
+      ...operation,
+      authorize: async (context, actor) => {
+        const v = await context.db.scheduleVersion.findUnique({
+          where: { id: versionId },
+          include: { editors: true },
+        });
+        if (!v) throw missing();
+        if (withdraw) {
+          await requireOfficer(context, actor, v.seasonId);
+          if (v.preparedBy !== actor) throw denied();
+        } else if (!(await isIndependentInitialApprover(context.db, actor, v))) throw denied();
+      },
+    };
+  }
+
+  async decide(
+    request: Request,
+    versionId: string,
+    state: 'WITHDRAWN' | 'RETURNED' | 'REJECTED',
+    input: ScheduleDecisionDto | ScheduleReturnDto,
+  ) {
+    if (uuid(input.submittedVersionId) !== versionId) throw invalid();
+    const reason =
+      state === 'WITHDRAWN'
+        ? undefined
+        : businessText((input as ScheduleReturnDto).reason, 'reason');
+    return this.guarded(() =>
+      this.execution.execute(
+        request,
+        this.decisionOperation(versionId, state === 'WITHDRAWN'),
+        async (context, actor) => {
+          const v = await context.db.scheduleVersion.findUniqueOrThrow({
+            where: { id: versionId },
+            include: versionRelations,
+          });
+          assertRevision(v.revision, input.expectedRevision);
+          if (
+            v.state !== 'PENDING' ||
+            v.scheduleCase.currentDraftVersionId !== v.id ||
+            v.scheduleCase.currentApprovedVersionId
+          )
+            throw conflict();
+          await resolveEffectiveRegulationWithInstant(context, v.seasonId, this.activation);
+          const now = await context.recheckAuthority();
+          const saved = await context.db.scheduleVersion.update({
+            where: { id: versionId },
+            data: {
+              state,
+              revision: { increment: 1 },
+              ...(state === 'WITHDRAWN'
+                ? {}
+                : { decidedAt: now, decidedBy: actor, decisionReason: reason }),
+            },
+          });
+          await context.db.scheduleCase.update({
+            where: { id: v.caseId },
+            data: { currentDraftVersionId: null, revision: { increment: 1 }, updatedAt: now },
+          });
+          await this.audit.append(context, {
+            actor: { kind: 'ACCOUNT', accountId: actor },
+            action: `SCHEDULE_${state}`,
+            objectKind: 'ScheduleVersion',
+            objectId: versionId,
+            seasonId: v.seasonId,
+            outcome: 'SUCCESS',
+            reason,
+            before: { versionId, state: v.state, revision: v.revision.toString() },
+            after: { versionId, state, revision: saved.revision.toString() },
+          });
+          return { id: versionId, revision: saved.revision.toString() };
+        },
+      ),
+    );
+  }
 
   async seasons(request: Request, query: Record<string, unknown>) {
     const page = schedulePage(query, [], ['code:asc']);
@@ -467,6 +831,7 @@ export class SchedulesService {
     if (!rule) throw conflict('BASIS_CHANGED', 'Chưa có quy định đang có hiệu lực.');
     const matches = await context.db.match.findMany({
       where: {
+        initialVersionId: { not: v.id },
         currentScheduleRevision: { allocationState: 'ALLOCATED' },
         OR: [
           { homeClubId: { in: v.participationBasis.map((b) => b.clubId) } },
@@ -578,6 +943,63 @@ export class SchedulesService {
       )
       .digest('hex');
     return { versionId: v.id, revision: v.revision.toString(), currentBasisDigest, ...result };
+  }
+
+  /** Validation may itself wait; resolve the Season-owned due basis again at commitment. */
+  private async commitmentInstant(context: TransactionContext, version: SavedVersion) {
+    const { regulation } = await resolveEffectiveRegulationWithInstant(
+      context,
+      version.seasonId,
+      this.activation,
+    );
+    if (regulation.id !== version.regulationVersionId) throw conflict('BASIS_CHANGED');
+    const now = await context.recheckAuthority();
+    await this.activation.requireResolvedBasis(context, version.seasonId);
+    if (version.draftItems.some((item) => !item.scheduledAt || item.scheduledAt <= now))
+      throw conflict('BASIS_CHANGED');
+    return now;
+  }
+
+  async submit(request: Request, versionId: string, expectedRevision: string) {
+    return this.guarded(() =>
+      this.execution.execute(
+        request,
+        this.versionOperation(versionId, true),
+        async (context, actor) => {
+          const v = await context.db.scheduleVersion.findUniqueOrThrow({
+            where: { id: versionId },
+            include: versionRelations,
+          });
+          assertRevision(v.revision, expectedRevision);
+          if (
+            v.state !== 'DRAFT' ||
+            v.scheduleCase.currentDraftVersionId !== v.id ||
+            v.scheduleCase.currentApprovedVersionId
+          )
+            throw conflict();
+          await resolveEffectiveRegulationWithInstant(context, v.seasonId, this.activation);
+          const validation = await this.validation(context, v, actor);
+          if (!validation.isValid)
+            throw conflict('BASIS_CHANGED', 'Lịch chưa hợp lệ; hãy kiểm tra toàn bộ lịch.');
+          const now = await this.commitmentInstant(context, v);
+          const saved = await context.db.scheduleVersion.update({
+            where: { id: versionId },
+            data: { state: 'PENDING', submittedAt: now, revision: { increment: 1 } },
+          });
+          await this.audit.append(context, {
+            actor: { kind: 'ACCOUNT', accountId: actor },
+            action: 'SCHEDULE_SUBMITTED',
+            objectKind: 'ScheduleVersion',
+            objectId: versionId,
+            seasonId: v.seasonId,
+            outcome: 'SUCCESS',
+            before: { versionId, state: v.state, revision: v.revision.toString() },
+            after: { versionId, state: saved.state, revision: saved.revision.toString() },
+          });
+          return { id: versionId, revision: saved.revision.toString() };
+        },
+      ),
+    );
   }
 
   async validate(request: Request, versionId: string, expectedRevision: string) {
@@ -888,8 +1310,16 @@ export class SchedulesService {
             !v.scheduleCase.currentApprovedVersionId &&
             season.state === 'OPEN' &&
             (await hasSeasonRole(context.db, actor, ['SCHEDULING_OFFICER'], v.seasonId));
+          const pending =
+            v.state === 'PENDING' &&
+            v.scheduleCase.currentDraftVersionId === v.id &&
+            !v.scheduleCase.currentApprovedVersionId &&
+            season.state === 'OPEN';
+          const canDecide = pending && (await isIndependentInitialApprover(context.db, actor, v));
           return {
             ...summary(v),
+            reviewedContentDigest: contentDigest(v),
+            officialSnapshot: v.officialSnapshot,
             currentBasisDigest: validation.currentBasisDigest,
             sourceDriftFindings: validation.generalFindings.filter(
               (f) => f.code === 'BASIS_CHANGED',
@@ -907,7 +1337,19 @@ export class SchedulesService {
                 abbreviation: b.club.abbreviation,
               },
             })),
-            capabilities: { canEdit: editable, canRegenerate: editable, canValidate: true },
+            capabilities: {
+              canEdit: editable,
+              canRegenerate: editable,
+              canValidate: true,
+              canSubmit: editable,
+              canApprove: canDecide,
+              canReturn: canDecide,
+              canReject: canDecide,
+              canWithdraw:
+                pending &&
+                v.preparedBy === actor &&
+                (await hasSeasonRole(context.db, actor, ['SCHEDULING_OFFICER'], v.seasonId)),
+            },
           };
         },
       ),
