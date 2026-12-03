@@ -954,8 +954,8 @@ export class SchedulesService {
     );
     if (regulation.id !== version.regulationVersionId) throw conflict('BASIS_CHANGED');
     await context.recheckAuthority();
-    await this.activation.requireResolvedBasis(context, version.seasonId);
     const now = await context.now();
+    await this.activation.requireResolvedBasis(context, version.seasonId, now);
     if (version.draftItems.some((item) => !item.scheduledAt || item.scheduledAt <= now))
       throw conflict('BASIS_CHANGED');
     return now;
