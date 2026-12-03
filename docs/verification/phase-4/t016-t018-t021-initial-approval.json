@@ -1,7 +1,7 @@
 {
   "date": "2026-12-03",
   "timezone": "Asia/Bangkok",
-  "status": "IMPLEMENTED_LOCALLY_VERIFIED_UNPUBLISHED",
+  "status": "IMPLEMENTED_VERIFIED_PUBLISHED_ISSUES_COMPLETED",
   "reviewBase": "78dacf3bbae5ef8aedcea0944194da81619a01ab",
   "branch": "feat/phase-4-initial-approval",
   "tasks": [
@@ -121,7 +121,7 @@
     }
   ],
   "tracker": {
-    "readOnly": true,
+    "synchronization": "COMPLETED",
     "issueNumbers": [
       164,
       165,
@@ -129,17 +129,183 @@
       169
     ],
     "states": [
-      "OPEN",
-      "OPEN",
-      "OPEN",
-      "OPEN"
-    ]
+      "CLOSED",
+      "CLOSED",
+      "CLOSED",
+      "CLOSED"
+    ],
+    "reasons": [
+      "COMPLETED",
+      "COMPLETED",
+      "COMPLETED",
+      "COMPLETED"
+    ],
+    "checkedCriteria": 5,
+    "uncheckedCriteria": 0,
+    "outcomes": [
+      {
+        "number": 164,
+        "task": "T016",
+        "url": "https://github.com/quocthai912/Whistle-EPL/issues/164",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checked": 1,
+        "unchecked": 0,
+        "labels": [
+          "completed"
+        ],
+        "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/164#issuecomment-7376369680",
+        "completionCommentCount": 1,
+        "criteriaTextPreserved": true,
+        "outOfSectionTextPreserved": true,
+        "titlePreserved": true,
+        "assigneesPreserved": true,
+        "nativeDependencies": "No dependency mutation performed",
+        "liveSha": "bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3",
+        "verifiedAtUtc": "2026-12-03T11:12:19.657017+00:00",
+        "coordination": {
+          "status": "ACTIVE",
+          "issues": [
+            164,
+            165,
+            166,
+            169
+          ],
+          "confirmation": "Xác nhận, không ai khác sửa bốn Issues",
+          "date": "2026-12-03",
+          "scope": "Exclusive body-edit window until this workflow reports completion"
+        },
+        "finalReadBackAtUtc": "2026-12-03T11:16:06.243907+00:00",
+        "finalReadBackLiveSha": "bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3",
+        "outsideBeforeSha256": "2d21afaedf0c740a9110ded5c8264f98e284de256987e47721200e62c31132e5",
+        "outsideAfterSha256": "2d21afaedf0c740a9110ded5c8264f98e284de256987e47721200e62c31132e5"
+      },
+      {
+        "number": 165,
+        "task": "T017",
+        "url": "https://github.com/quocthai912/Whistle-EPL/issues/165",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checked": 2,
+        "unchecked": 0,
+        "labels": [
+          "completed"
+        ],
+        "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/165#issuecomment-7376428934",
+        "completionCommentCount": 1,
+        "criteriaTextPreserved": true,
+        "outOfSectionTextPreserved": true,
+        "titlePreserved": true,
+        "assigneesPreserved": true,
+        "nativeDependencies": "No dependency mutation performed",
+        "liveSha": "bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3",
+        "verifiedAtUtc": "2026-12-03T11:13:19.880926+00:00",
+        "coordination": {
+          "status": "ACTIVE",
+          "issues": [
+            164,
+            165,
+            166,
+            169
+          ],
+          "confirmation": "Xác nhận, không ai khác sửa bốn Issues",
+          "date": "2026-12-03",
+          "scope": "Exclusive body-edit window until this workflow reports completion"
+        },
+        "finalReadBackAtUtc": "2026-12-03T11:16:07.256411+00:00",
+        "finalReadBackLiveSha": "bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3",
+        "outsideBeforeSha256": "99760559152757ada1646cb6dd7b45f44cfc9444cfbcf847e31124b9c1262ad1",
+        "outsideAfterSha256": "99760559152757ada1646cb6dd7b45f44cfc9444cfbcf847e31124b9c1262ad1"
+      },
+      {
+        "number": 166,
+        "task": "T018",
+        "url": "https://github.com/quocthai912/Whistle-EPL/issues/166",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checked": 1,
+        "unchecked": 0,
+        "labels": [
+          "completed"
+        ],
+        "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/166#issuecomment-7376451258",
+        "completionCommentCount": 1,
+        "criteriaTextPreserved": true,
+        "outOfSectionTextPreserved": true,
+        "titlePreserved": true,
+        "assigneesPreserved": true,
+        "nativeDependencies": "No dependency mutation performed",
+        "liveSha": "bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3",
+        "verifiedAtUtc": "2026-12-03T11:14:17.340403+00:00",
+        "coordination": {
+          "status": "ACTIVE",
+          "issues": [
+            164,
+            165,
+            166,
+            169
+          ],
+          "confirmation": "Xác nhận, không ai khác sửa bốn Issues",
+          "date": "2026-12-03",
+          "scope": "Exclusive body-edit window until this workflow reports completion"
+        },
+        "finalReadBackAtUtc": "2026-12-03T11:16:08.301988+00:00",
+        "finalReadBackLiveSha": "bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3",
+        "outsideBeforeSha256": "246e0638868316ef46b3b9035dcf9e2937566dd628499133123f43ae98c8a76b",
+        "outsideAfterSha256": "246e0638868316ef46b3b9035dcf9e2937566dd628499133123f43ae98c8a76b"
+      },
+      {
+        "number": 169,
+        "task": "T021",
+        "url": "https://github.com/quocthai912/Whistle-EPL/issues/169",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checked": 1,
+        "unchecked": 0,
+        "labels": [
+          "completed"
+        ],
+        "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/169#issuecomment-7376479185",
+        "completionCommentCount": 1,
+        "criteriaTextPreserved": true,
+        "outOfSectionTextPreserved": true,
+        "titlePreserved": true,
+        "assigneesPreserved": true,
+        "nativeDependencies": "No dependency mutation performed",
+        "liveSha": "bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3",
+        "verifiedAtUtc": "2026-12-03T11:15:25.906485+00:00",
+        "coordination": {
+          "status": "ACTIVE",
+          "issues": [
+            164,
+            165,
+            166,
+            169
+          ],
+          "confirmation": "Xác nhận, không ai khác sửa bốn Issues",
+          "date": "2026-12-03",
+          "scope": "Exclusive body-edit window until this workflow reports completion"
+        },
+        "finalReadBackAtUtc": "2026-12-03T11:16:09.249334+00:00",
+        "finalReadBackLiveSha": "bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3",
+        "outsideBeforeSha256": "07f162e8beca9204c55e4e1729ecf3cddbbe209be5c8e1ea684ae8d359adee8b",
+        "outsideAfterSha256": "07f162e8beca9204c55e4e1729ecf3cddbbe209be5c8e1ea684ae8d359adee8b"
+      }
+    ],
+    "publicationEvidence": "docs/verification/phase-4/t016-t018-t021-publication.json"
   },
   "publication": {
-    "committed": false,
-    "pushed": false,
-    "issuesClosed": false,
-    "phaseAccepted": false
+    "committed": true,
+    "pushed": true,
+    "implementationCommit": "bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3",
+    "liveRef": "refs/heads/feat/phase-4-initial-approval",
+    "resolvedLiveSha": "bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3",
+    "verifiedDate": "2026-12-03",
+    "publishedBlobCount": 13,
+    "testedSourceIdentityCount": 7,
+    "issuesClosed": true,
+    "phaseAccepted": false,
+    "synchronizationEdits": "LOCAL_UNCOMMITTED"
   },
   "postgresRegression": {
     "suitesPassed": 48,
@@ -242,5 +408,20 @@
   "sourceIdentityComparison": {
     "count": 7,
     "allUnchanged": true
+  },
+  "originalVerificationTracker": {
+    "readOnly": true,
+    "issueNumbers": [
+      164,
+      165,
+      166,
+      169
+    ],
+    "states": [
+      "OPEN",
+      "OPEN",
+      "OPEN",
+      "OPEN"
+    ]
   }
 }

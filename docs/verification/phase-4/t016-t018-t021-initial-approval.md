@@ -1,15 +1,15 @@
 # PHASE 4 T016–T018 and T021 initial approval
 
-Assessment date: 2026-12-03 (Asia/Bangkok). Review base: `78dacf3bbae5ef8aedcea0944194da81619a01ab`; branch: `feat/phase-4-initial-approval`. The Team Leader requested exactly T016, T017, T018 and T021 and explicitly confirmed both test seams and working-tree review against that base. Changes remain local. PHASE 4 remains `IN_PROGRESS`.
+Assessment date: 2026-12-03 (Asia/Bangkok). Review base: `78dacf3bbae5ef8aedcea0944194da81619a01ab`; branch: `feat/phase-4-initial-approval`. The Team Leader requested exactly T016, T017, T018 and T021 and explicitly confirmed both test seams and working-tree review against that base. The tested implementation is now verified published at [bcb5bc6](https://github.com/quocthai912/Whistle-EPL/commit/bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3) on `refs/heads/feat/phase-4-initial-approval`; [publication and criterion evidence](t016-t018-t021-publication.md) owns current tracker synchronization. New synchronization edits remain local. PHASE 4 remains `IN_PROGRESS`.
 
-**Status: implemented and locally verified; uncommitted/unpublished.** T016–T018 and T021 are checked in the Task ledger. Nineteen of 40 tasks are implemented locally; 15 are published and 21 remain unimplemented. The four linked Issues were read back OPEN and remain unchanged pending publication/closure verification.
+**Status: implemented, verified and published.** T016–T018 and T021 are checked in the Task ledger; 19/40 tasks are published and 21 remain unimplemented. Issues #164–#166 and #169 were read back CLOSED/COMPLETED with all 5/5 criteria checked, `completed` present, `ready-for-agent` absent and one verified evidence comment per Issue; the linked publication record retains criterion and closure evidence.
 
 ## Scope and interfaces
 
 - HTTP lifecycle through the real NestJS application and isolated PostgreSQL: strict DTOs, current direct authority, exact revisions/content/basis, transitions, read-only validation, publication, audit and receipt recovery. This does not establish UI behavior.
 - Real `scheduleFreeze` dependency interface and Season-owned regulation/reopening workflows, with controlled clock, PostgreSQL fault injection and an independent HTTP reader. This does not establish full PHASE 4 acceptance.
 
-The existing requirements checklist passed 16/16 without marker changes. Issues [#164](https://github.com/quocthai912/Whistle-EPL/issues/164), [#165](https://github.com/quocthai912/Whistle-EPL/issues/165), [#166](https://github.com/quocthai912/Whistle-EPL/issues/166) and [#169](https://github.com/quocthai912/Whistle-EPL/issues/169) were fetched read-only and matched their approved Task definitions. No `.specify/extensions.yml` exists, so implementation/convergence hooks are not registered. Existing Git/Docker/ESLint/Prettier ignore rules cover this setup; private packages do not require publishing ignores.
+The existing requirements checklist passed 16/16 without marker changes. Issues [#164](https://github.com/quocthai912/Whistle-EPL/issues/164), [#165](https://github.com/quocthai912/Whistle-EPL/issues/165), [#166](https://github.com/quocthai912/Whistle-EPL/issues/166) and [#169](https://github.com/quocthai912/Whistle-EPL/issues/169) were initially fetched read-only and matched their approved Task definitions; their subsequently verified completion is recorded in the publication report. No `.specify/extensions.yml` exists, so implementation/convergence hooks are not registered. Existing Git/Docker/ESLint/Prettier ignore rules cover this setup; private packages do not require publishing ignores.
 
 ## Implemented behavior
 
@@ -73,4 +73,4 @@ Checked the four selected tasks, applicable portions of 19 FRs (FR-001/002/009�
 
 ## Delivery boundary
 
-No Git commit/push, Issue mutation/closure, hosted CI, deployment or PHASE acceptance is claimed. T019–T020 initial-review UI, UC14 and later cross-cutting/browser/load/recovery/acceptance tasks retain their existing owners and gates. Historical publication and approval records remain unchanged.
+Implementation publication was performed separately by the user and verified by this workflow. Issue synchronization is recorded in the linked publication report. No commit/push of these new synchronization edits, hosted CI, deployment or PHASE acceptance is claimed. T019–T020 initial-review UI, UC14 and later cross-cutting/browser/load/recovery/acceptance tasks retain their existing owners and gates. Historical publication and approval records remain unchanged.
