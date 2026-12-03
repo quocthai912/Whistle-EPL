@@ -305,7 +305,8 @@
     "testedSourceIdentityCount": 7,
     "issuesClosed": true,
     "phaseAccepted": false,
-    "synchronizationEdits": "LOCAL_UNCOMMITTED"
+    "synchronizationEdits": "COMMITTED",
+    "documentationSynchronizationCommit": "af3e97f764079095b4cee9e2b32da24dcfb73f6a"
   },
   "postgresRegression": {
     "suitesPassed": 48,

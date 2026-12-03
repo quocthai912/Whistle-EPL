@@ -953,8 +953,9 @@ export class SchedulesService {
       this.activation,
     );
     if (regulation.id !== version.regulationVersionId) throw conflict('BASIS_CHANGED');
-    const now = await context.recheckAuthority();
+    await context.recheckAuthority();
     await this.activation.requireResolvedBasis(context, version.seasonId);
+    const now = await context.now();
     if (version.draftItems.some((item) => !item.scheduledAt || item.scheduledAt <= now))
       throw conflict('BASIS_CHANGED');
     return now;
@@ -1199,11 +1200,18 @@ export class SchedulesService {
     });
     if (replacement)
       await context.db.scheduleVersionEditor.createMany({
-        data: replacement.old.editors.map((e) => ({
-          versionId: v.id,
-          accountId: e.accountId,
-          firstEditedAt: e.firstEditedAt,
-        })),
+        data: [
+          {
+            versionId: v.id,
+            accountId: replacement.old.preparedBy,
+            firstEditedAt: replacement.old.createdAt,
+          },
+          ...replacement.old.editors.map((e) => ({
+            versionId: v.id,
+            accountId: e.accountId,
+            firstEditedAt: e.firstEditedAt,
+          })),
+        ],
         skipDuplicates: true,
       });
     await context.db.scheduleCase.update({

@@ -406,7 +406,8 @@
   "publishedTasks": 19,
   "remainingTasks": 21,
   "phaseStatus": "IN_PROGRESS",
-  "documentationSynchronization": "LOCAL_UNCOMMITTED",
+  "documentationSynchronization": "COMMITTED",
+  "documentationSynchronizationCommit": "af3e97f764079095b4cee9e2b32da24dcfb73f6a",
   "finalVerifiedAtUtc": "2026-12-03T11:16:09.958416+00:00",
   "validation": {
     "relativeLinksChecked": 246,

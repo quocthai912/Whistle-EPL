@@ -1,5 +1,7 @@
 # PHASE 4 T016–T018 and T021 publication and Issue completion
 
+Follow-up: [local review remediation and scoped verification](initial-approval-review-remediation.md) records five later findings and their corrections separately from this original milestone.
+
 Verified 2026-12-03 (Asia/Bangkok), using [close-issues](../../../.agents/skills/close-issues/SKILL.md). The initial working tree was clean. Implementation [bcb5bc6](https://github.com/quocthai912/Whistle-EPL/commit/bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3) is published on `refs/heads/feat/phase-4-initial-approval`. The live ref resolves to `bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3`; all 13 changed/added blobs and all seven exact tested-source SHA-256 identities match its tree. Original review base: `78dacf3bbae5ef8aedcea0944194da81619a01ab`.
 
 [Machine-readable publication and criterion snapshots](t016-t018-t021-publication.json) retain publication separately from the [original tested-source record](t016-t018-t021-initial-approval.json). No material mismatch requires another application regression run. Existing verification is reused: 48/48 PostgreSQL suites / 323 tests, 262/262 root units and all recorded quality gates PASS.
@@ -49,4 +51,4 @@ The user confirmed “Xác nhận, không ai khác sửa bốn Issues” for the
 
 ## Remaining gates and documentation
 
-Nineteen of 40 tasks are implemented and published; T019–T020/T022–T040 remain outstanding. PHASE 4 stays `IN_PROGRESS`, with no acceptance checkbox advanced. Reopening uses a real independent workflow from an explicitly prepared isolated Closed state, not proof of full closing readiness. The 20-Club/380-Match dataset does not claim the full 600-profile acceptance baseline or complete public UC15/browser E2E. Feature-branch publication establishes neither merge, hosted CI nor deployment. This workflow does not commit/push; its synchronization edits remain local until separately committed/pushed.
+Nineteen of 40 tasks are implemented and published; T019–T020/T022–T040 remain outstanding. PHASE 4 stays `IN_PROGRESS`, with no acceptance checkbox advanced. Reopening uses a real independent workflow from an explicitly prepared isolated Closed state, not proof of full closing readiness. The 20-Club/380-Match dataset does not claim the full 600-profile acceptance baseline or complete public UC15/browser E2E. Feature-branch publication establishes neither merge, hosted CI nor deployment. This workflow did not commit/push; its synchronization edits were local when the evidence was collected. The documentation synchronization was subsequently committed in [af3e97f](https://github.com/quocthai912/Whistle-EPL/commit/af3e97f764079095b4cee9e2b32da24dcfb73f6a).

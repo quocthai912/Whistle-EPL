@@ -1,11 +1,115 @@
 import { setupPhase4SchedulingFixture } from '../fixtures/phase-4-scheduling';
 import { randomUUID } from 'node:crypto';
 import { prepareInitialSchedule } from '../fixtures/phase-4-initial-schedule';
+import { ClockService } from '../../src/platform/clock.service';
 
 describe('PHASE 4 initial schedule decisions through HTTP', () => {
   const fixture = setupPhase4SchedulingFixture();
 
   const prepare = () => prepareInitialSchedule(fixture);
+  it('excludes an inherited preparer even when predecessor editor history omits that preparer', async () => {
+    const season = await fixture.prepareSeason(4);
+    const author = await fixture.authenticate(fixture.staff.stadiumMasterGrantee);
+    const editorId = fixture.staff.registrationOfficerA;
+    await fixture.database.client.seasonRoleAssignment.createMany({
+      data: [
+        {
+          accountId: editorId,
+          seasonId: season.seasonId,
+          roleCode: 'SCHEDULING_OFFICER',
+          grantedBy: fixture.staff.admin,
+          grantedAt: await fixture.database.now(),
+        },
+        {
+          accountId: author.accountId,
+          seasonId: season.seasonId,
+          roleCode: 'SEASON_MANAGER',
+          grantedBy: fixture.staff.admin,
+          grantedAt: await fixture.database.now(),
+        },
+      ],
+    });
+    const editor = await fixture.authenticate(editorId);
+    const manager = await fixture.authenticate(fixture.staff.seasonManagerB);
+    // Isolated legacy-history fixture: normal inserts already seed the preparer editor row.
+    await fixture.database.client.$executeRawUnsafe(
+      'ALTER TABLE schedule_version DISABLE TRIGGER schedule_version_seed_editor',
+    );
+    let id: string;
+    try {
+      id = (
+        await fixture
+          .apiRequest(author, 'post', `/seasons/${season.seasonId}/schedule-versions`, {
+            selectedClubIds: season.participations.map((p) => p.clubId),
+          })
+          .expect(201)
+      ).body.data.id;
+    } finally {
+      await fixture.database.client.$executeRawUnsafe(
+        'ALTER TABLE schedule_version ENABLE TRIGGER schedule_version_seed_editor',
+      );
+    }
+    const path = `/schedule-versions/${id}`;
+    const items = (await fixture.apiRequest(editor, 'get', `${path}/items`)).body.data as {
+      id: string;
+      roundNumber: number;
+    }[];
+    const allocated = (
+      await fixture
+        .apiRequest(editor, 'patch', path, {
+          expectedRevision: '1',
+          items: items.map((i) => ({
+            itemId: i.id,
+            scheduledAt: new Date(Date.UTC(2026, 7, 15 + i.roundNumber, 10)).toISOString(),
+          })),
+        })
+        .expect(200)
+    ).body.data;
+    const predecessor = (await fixture.apiRequest(manager, 'get', path)).body.data;
+    expect(predecessor.editorIds).not.toContain(author.accountId);
+    const pending = (
+      await fixture
+        .apiRequest(editor, 'post', `${path}/submit`, { expectedRevision: allocated.revision })
+        .expect(200)
+    ).body.data;
+    await fixture
+      .apiRequest(manager, 'post', `${path}/return`, {
+        expectedRevision: pending.revision,
+        submittedVersionId: id,
+        reason: 'Bổ sung lịch đã soạn',
+      })
+      .expect(200);
+    const copied = (
+      await fixture
+        .apiRequest(editor, 'post', `/seasons/${season.seasonId}/schedule-versions`, {
+          predecessorVersionId: id,
+          replacementReason: 'Giữ toàn bộ lịch đã soạn',
+        })
+        .expect(201)
+    ).body.data;
+    const nextPath = `/schedule-versions/${copied.id}`;
+    await fixture
+      .apiRequest(editor, 'post', `${nextPath}/submit`, { expectedRevision: copied.revision })
+      .expect(200);
+    const reviewed = (await fixture.apiRequest(author, 'get', nextPath)).body.data;
+    expect(reviewed.editorIds).toContain(author.accountId);
+    expect(reviewed.capabilities.canApprove).toBe(false);
+    const input = {
+      expectedRevision: reviewed.revision,
+      submittedVersionId: copied.id,
+      reviewedContentDigest: reviewed.reviewedContentDigest,
+      reviewedBasisDigest: reviewed.currentBasisDigest,
+      acknowledgedOutsideSeasonItemIds: [],
+    };
+    await fixture
+      .apiRequest(author, 'post', `${nextPath}/approve`, input, randomUUID())
+      .expect(403);
+    const independent = (await fixture.apiRequest(manager, 'get', nextPath)).body.data;
+    expect(independent.capabilities.canApprove).toBe(true);
+    await fixture
+      .apiRequest(manager, 'post', `${nextPath}/approve`, input, randomUUID())
+      .expect(200);
+  }, 90000);
   async function pending() {
     const f = await prepare();
     await fixture
@@ -23,6 +127,81 @@ describe('PHASE 4 initial schedule decisions through HTTP', () => {
       },
     };
   }
+
+  it.each(['submit', 'approve'] as const)(
+    'uses the post-wait kickoff instant for %s, rejecting equality while allowing a strictly future decision',
+    async (action) => {
+      const f = await prepare();
+      if (action === 'approve')
+        await fixture
+          .apiRequest(f.officer, 'post', `${f.path}/submit`, { expectedRevision: f.revision })
+          .expect(200);
+      const reviewed = (await fixture.apiRequest(f.manager, 'get', f.path)).body.data;
+      const kickoff = new Date('2026-08-16T10:00:00.000Z');
+      const beforeKickoff = new Date('2026-08-16T09:59:59.999Z');
+      fixture.clock.set(beforeKickoff);
+      const actor = await fixture.authenticate(
+        action === 'submit' ? f.officer.accountId : f.manager.accountId,
+      );
+      const originalState = action === 'submit' ? 'DRAFT' : 'PENDING';
+      const input =
+        action === 'submit'
+          ? { expectedRevision: reviewed.revision }
+          : {
+              expectedRevision: reviewed.revision,
+              submittedVersionId: f.id,
+              reviewedContentDigest: reviewed.reviewedContentDigest,
+              reviewedBasisDigest: reviewed.currentBasisDigest,
+              acknowledgedOutsideSeasonItemIds: [],
+            };
+      let accepted = false;
+      // Sweep time transitions at the external clock seam, without assuming a private call count.
+      // The same transaction observes whether a deadline sample preceded the persisted decision.
+      for (let transitionAfter = 0; transitionAfter < 64 && !accepted; transitionAfter++) {
+        let samples = 0,
+          expiredBeforeDecision = false;
+        const sampling = jest
+          .spyOn(fixture.clock as ClockService, 'now')
+          .mockImplementation(async (db) => {
+            const instant = ++samples > transitionAfter ? kickoff : beforeKickoff;
+            if (instant === kickoff) {
+              const version = await db.scheduleVersion.findUnique({
+                where: { id: f.id },
+                select: { state: true },
+              });
+              if (version?.state === originalState) expiredBeforeDecision = true;
+            }
+            return new Date(instant);
+          });
+        let status: number;
+        try {
+          status = (
+            await fixture.apiRequest(
+              actor,
+              'post',
+              `${f.path}/${action}`,
+              input,
+              action === 'approve' ? randomUUID() : undefined,
+            )
+          ).status;
+        } finally {
+          sampling.mockRestore();
+        }
+        expect({ status, expiredBeforeDecision }).not.toEqual({
+          status: 200,
+          expiredBeforeDecision: true,
+        });
+        expect(status).toBe(expiredBeforeDecision ? 409 : 200);
+        accepted = status === 200;
+      }
+      expect(accepted).toBe(true);
+      const decided = (await fixture.apiRequest(actor, 'get', f.path).expect(200)).body.data;
+      expect(action === 'submit' ? decided.submittedAt : decided.decidedAt).toBe(
+        beforeKickoff.toISOString(),
+      );
+    },
+    180000,
+  );
 
   it('submits the complete saved schedule as immutable Pending without publishing Matches', async () => {
     const f = await prepare();

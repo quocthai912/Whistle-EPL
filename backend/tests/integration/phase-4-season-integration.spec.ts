@@ -4,9 +4,28 @@ import { prepareInitialSchedule } from '../fixtures/phase-4-initial-schedule';
 import { SeasonDependenciesService } from '../../src/season-regulations/season-dependencies.service';
 import { phase3Workflows } from '../fixtures/phase-3-workflows';
 import { RegulationJobsService } from '../../src/season-regulations/regulation-jobs.service';
+import type { INestApplication } from '@nestjs/common';
+import { Test } from '@nestjs/testing';
+import request from 'supertest';
+import { AppModule } from '../../src/app.module';
+import { DatabaseService } from '../../src/platform/database.service';
+import { LocalMediaStore } from '../../src/media/local-media.store';
+import { SafeValidationPipe } from '../../src/platform/validation.pipe';
+import { SafeErrorFilter } from '../../src/platform/error.filter';
+import { ResponseEnvelopeInterceptor } from '../../src/platform/response-envelope.interceptor';
+import { SESSION_COOKIE } from '../../src/identity-access/csrf.service';
+import { assertIsolatedTarget } from '../fixtures/isolated-target.guard';
 
 describe('PHASE 4 real ScheduleFreeze and Season integration', () => {
   const fixture = setupPhase4SchedulingFixture();
+  let readerApp: INestApplication | undefined;
+  let readerDatabase: DatabaseService | undefined;
+  afterEach(async () => {
+    await readerApp?.close();
+    await readerDatabase?.close();
+    readerApp = undefined;
+    readerDatabase = undefined;
+  });
   async function freeze(seasonId: string, candidateVersionId: string) {
     const dependencies = fixture.app.get(SeasonDependenciesService);
     const input = { seasonId, candidateVersionId };
@@ -219,9 +238,6 @@ describe('PHASE 4 real ScheduleFreeze and Season integration', () => {
       where: { id: f.seasonId },
       data: { state: 'CLOSED', revision: { increment: 1 } },
     });
-    await fixture
-      .apiRequest(f.manager, 'post', `${f.path}/approve`, input, randomUUID())
-      .expect(409);
     const preparer = await fixture.authenticate(fixture.staff.seasonManagerA);
     const reopening = (
       await fixture
@@ -270,6 +286,61 @@ describe('PHASE 4 real ScheduleFreeze and Season integration', () => {
       .expect(409);
   }, 90000);
 
+  it('rejects an otherwise approvable Pending schedule specifically because the Season is Closed', async () => {
+    const f = await prepareInitialSchedule(fixture);
+    await fixture
+      .apiRequest(f.officer, 'post', `${f.path}/submit`, { expectedRevision: f.revision })
+      .expect(200);
+    const reviewed = (await fixture.apiRequest(f.manager, 'get', f.path).expect(200)).body.data;
+    expect(reviewed.capabilities.canApprove).toBe(true);
+    expect(
+      (
+        await fixture
+          .apiRequest(f.manager, 'post', `${f.path}/validate`, {
+            expectedRevision: reviewed.revision,
+          })
+          .expect(200)
+      ).body.data.isValid,
+    ).toBe(true);
+    await fixture.database.client.season.update({
+      where: { id: f.seasonId },
+      data: { state: 'CLOSED', revision: { increment: 1 } },
+    });
+    const rejected = await fixture
+      .apiRequest(
+        f.manager,
+        'post',
+        `${f.path}/approve`,
+        {
+          expectedRevision: reviewed.revision,
+          submittedVersionId: f.id,
+          reviewedContentDigest: reviewed.reviewedContentDigest,
+          reviewedBasisDigest: reviewed.currentBasisDigest,
+          acknowledgedOutsideSeasonItemIds: [],
+        },
+        randomUUID(),
+      )
+      .expect(409);
+    expect(rejected.body.error).toMatchObject({
+      code: 'STATE_CONFLICT',
+      message: 'Mùa giải đã đóng và không thể thực hiện thao tác này.',
+    });
+    expect(
+      (await fixture.apiRequest(f.manager, 'get', f.path).expect(200)).body.data,
+    ).toMatchObject({
+      state: 'PENDING',
+      revision: reviewed.revision,
+      currentApprovedVersionId: null,
+    });
+    expect(
+      (await fixture.apiRequest(f.manager, 'get', `/seasons/${f.seasonId}/schedule`).expect(200))
+        .body.data,
+    ).toEqual([]);
+    expect(
+      (await freeze(f.seasonId, f.regulationVersionId)).facts?.initialApprovalVersionId,
+    ).toBeNull();
+  }, 90000);
+
   it('publishes all 380 Matches atomically to an independent HTTP reader waiting during the final approval transaction', async () => {
     const f = await prepareInitialSchedule(fixture, 20);
     await fixture
@@ -280,6 +351,22 @@ describe('PHASE 4 real ScheduleFreeze and Season integration', () => {
     expect(
       (await fixture.apiRequest(observer, 'get', `/seasons/${f.seasonId}/schedule`)).body.data,
     ).toEqual([]);
+    // A separate real pool tags every reader backend with a key owned by this test.
+    const readerKey = `phase4-reader-${randomUUID()}`;
+    const readerUrl = new URL(assertIsolatedTarget(process.env.TEST_DATABASE_URL!));
+    readerUrl.searchParams.set('application_name', readerKey);
+    readerDatabase = new DatabaseService(readerUrl.href, fixture.clock);
+    const readerModule = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(DatabaseService)
+      .useValue(readerDatabase)
+      .overrideProvider(LocalMediaStore)
+      .useValue(fixture.storage)
+      .compile();
+    readerApp = readerModule.createNestApplication();
+    readerApp.useGlobalPipes(new SafeValidationPipe());
+    readerApp.useGlobalFilters(new SafeErrorFilter());
+    readerApp.useGlobalInterceptors(new ResponseEnvelopeInterceptor());
+    await readerApp.init();
     await fixture.database.client.$executeRawUnsafe(
       `CREATE FUNCTION phase4_publication_pause() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.action_code='SCHEDULE_INITIAL_APPROVED' THEN PERFORM pg_advisory_xact_lock(417021); END IF; RETURN NEW; END $$`,
     );
@@ -317,32 +404,46 @@ describe('PHASE 4 real ScheduleFreeze and Season integration', () => {
         randomUUID(),
       )
       .then((r) => r);
-    async function waitFor(predicate: 'approval' | 'reader') {
+    async function waitForApproval() {
       const deadline = Date.now() + 10000;
       while (Date.now() < deadline) {
-        const rows =
-          predicate === 'approval'
-            ? await fixture.database.client.$queryRaw<
-                { waiting: boolean }[]
-              >`SELECT EXISTS(SELECT 1 FROM pg_locks WHERE locktype='advisory' AND objid=417021 AND NOT granted) AS waiting`
-            : await fixture.database.client.$queryRaw<
-                { waiting: boolean }[]
-              >`SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE '%season%') AS waiting`;
-        if (rows[0].waiting) return;
+        const rows = await fixture.database.client.$queryRaw<
+          { pid: number }[]
+        >`SELECT pid FROM pg_locks WHERE locktype='advisory' AND objid=417021 AND NOT granted`;
+        if (rows.length === 1) return rows[0].pid;
         await new Promise((resolve) => setTimeout(resolve, 20));
       }
-      throw new Error(`Expected ${predicate} to wait on the isolated publication lock.`);
+      throw new Error('Expected approval to wait on the isolated publication lock.');
+    }
+    async function readerWaiters(approvalPid: number) {
+      return fixture.database.client.$queryRaw<
+        { pid: number; blockers: number[] }[]
+      >`SELECT pid, pg_blocking_pids(pid) AS blockers FROM pg_stat_activity WHERE datname=current_database() AND application_name=${readerKey} AND wait_event_type='Lock' AND ${approvalPid}::int = ANY(pg_blocking_pids(pid))`;
+    }
+    async function waitForReader(approvalPid: number) {
+      const deadline = Date.now() + 10000;
+      while (Date.now() < deadline) {
+        const rows = await readerWaiters(approvalPid);
+        if (rows.length === 1) return rows[0];
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+      throw new Error('Expected the tagged reader backend to be blocked by the approval backend.');
     }
     try {
-      await waitFor('approval');
+      const approvalPid = await waitForApproval();
+      // The paused approval alone must never satisfy the reader condition.
+      expect(await readerWaiters(approvalPid)).toEqual([]);
       let completed = false;
-      const reading = fixture
-        .apiRequest(observer, 'get', `/seasons/${f.seasonId}/schedule?pageSize=100`)
+      const reading = request(readerApp.getHttpServer())
+        .get(`/api/v1/seasons/${f.seasonId}/schedule?pageSize=100`)
+        .set('Cookie', `${SESSION_COOKIE}=${observer.token}`)
         .then((r) => {
           completed = true;
           return r;
         });
-      await waitFor('reader');
+      const readerWait = await waitForReader(approvalPid);
+      expect(readerWait.pid).not.toBe(approvalPid);
+      expect(readerWait.blockers).toContain(approvalPid);
       expect(completed).toBe(false);
       unlock();
       await blocker;
