@@ -36,6 +36,7 @@ export type BusinessHistoryPageRequest = {
 };
 
 const targetLocks: Record<BusinessHistoryKind, LockResource['kind']> = {
+  ScheduleChangeCase: 'scheduleChangeCase',
   ScheduleVersion: 'scheduleVersion',
   Season: 'season',
   RegulationVersion: 'regulationVersion',
@@ -50,6 +51,7 @@ const targetLocks: Record<BusinessHistoryKind, LockResource['kind']> = {
   PlayerRegistration: 'playerRegistration',
 };
 const seasonScoped = new Set<BusinessHistoryKind>([
+  'ScheduleChangeCase',
   'ScheduleVersion',
   'RegulationVersion',
   'RegulationChangeRequest',

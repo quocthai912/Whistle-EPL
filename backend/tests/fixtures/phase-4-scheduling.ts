@@ -9,10 +9,9 @@ export function setupPhase4SchedulingFixture() {
   const workflows = phase3Workflows(fixture);
 
   /** Real UC06/UC08 HTTP decisions; small fixtures do not claim D090 full-season scale. */
-  async function prepareSeason(clubCount = 20) {
+  async function prepareSeason(clubCount = 20, seasonId = fixture.seasons[0].id) {
     if (!Number.isInteger(clubCount) || clubCount < 4 || clubCount > 20 || clubCount % 2 !== 0)
       throw new Error('Select an even test club count from 4 through 20.');
-    const seasonId = fixture.seasons[0].id;
     const rule = await workflows.rule(seasonId, {
       clubCount,
       qualificationCount: 1,
@@ -21,7 +20,7 @@ export function setupPhase4SchedulingFixture() {
     if (rule.approved.status !== 200) throw new Error('Upstream test regulation approval failed.');
     const participations = [];
     for (let index = 1; index <= clubCount; index++) {
-      const suffix = `P4_${String(index).padStart(2, '0')}`;
+      const suffix = `${seasonId === fixture.seasons[0].id ? 'P4' : `P4_${seasonId.slice(0, 8)}`}_${String(index).padStart(2, '0')}`;
       const player = await workflows.player(suffix);
       participations.push(await workflows.participation(seasonId, player.id, suffix));
     }

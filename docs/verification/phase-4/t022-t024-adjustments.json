@@ -1,0 +1,93 @@
+{
+  "baseline": "5ef557e991e29c4ef1b6d40b801593afa457439e",
+  "date": "2026-12-04",
+  "status": "LOCAL_SCOPED_VERIFIED_WITH_BASELINE_TIMING_FAILURE",
+  "sources": [
+    {
+      "path": "backend/src/app.module.ts",
+      "sha256": "4feeff94ba240bceee8c2590e641ccca9421514ace9fbdef4ce9d9718718d9b5"
+    },
+    {
+      "path": "backend/src/audit/audit-payload.policy.ts",
+      "sha256": "c4f3d53a00fe9aa9e2bf54d5ecd945d7ffbe8e1fc5b1c2427f9b41c4420b42e0"
+    },
+    {
+      "path": "backend/src/audit/business-history.service.ts",
+      "sha256": "d16c6a313552189411502b2a8990995f8dce5758bb3f891ff7cea648a014f269"
+    },
+    {
+      "path": "backend/src/scheduling/schedules.service.ts",
+      "sha256": "97eb86904c836d0272bdc74c62981c90e681c2b771a3bf3234c511e866d2f304"
+    },
+    {
+      "path": "backend/src/scheduling/schedule-changes.controller.ts",
+      "sha256": "2e37cfe69d56c546f0ce009ac6026c452db976c13c8149daab1734aee7fe0346"
+    },
+    {
+      "path": "backend/src/scheduling/schedule-changes.dto.ts",
+      "sha256": "6ded920a573ab3a3168ae6321b690fe98f78beb1c4e43047f8e2d7a49d022313"
+    },
+    {
+      "path": "backend/src/scheduling/schedule-changes.service.ts",
+      "sha256": "ff039ca7f01ff5353a27f466b10287a9ab82e8755c1d03ad30a41f7f5b55baec"
+    },
+    {
+      "path": "backend/src/scheduling/schedule-descriptors.ts",
+      "sha256": "d0b7ee25eebbe1c053d7a49f7ed549f2cdafd7060ddf5a562f9fcf9dbda3ce59"
+    },
+    {
+      "path": "backend/tests/fixtures/phase-4-initial-schedule.ts",
+      "sha256": "7e73c8854642f68058cdfe242b528ce7584d4da55fa1531264038cac4ac57aa8"
+    },
+    {
+      "path": "backend/tests/fixtures/phase-4-scheduling.ts",
+      "sha256": "8afcb12ea51db341117b831205b5cc204122523f95cef024803ae171060859d1"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-adjustments.spec.ts",
+      "sha256": "c85e1cedaa470200640d478546be731bd9e426409db61a71aa44cc1a0b0d8c8a",
+      "testedSha256": "d2166220b939d40080ddd86cde6ef70a8df83ae8898fb346e8dcd44d640d76a1",
+      "postVerificationChange": "Prettier formatting only; implementation, assertions and timeout unchanged."
+    }
+  ],
+  "checks": {
+    "uc14Postgres": {
+      "total": 25,
+      "passed": 25
+    },
+    "fullPostgres": {
+      "status": "FAILED_BASELINE_FIXTURE_TIMEOUT",
+      "suitesPassed": 48,
+      "seconds": 1115.868,
+      "passed": 352,
+      "total": 353,
+      "suitesTotal": 49
+    },
+    "fixtureRechecks": [
+      {
+        "passed": 2,
+        "total": 2,
+        "seconds": 16.979
+      },
+      {
+        "passed": 2,
+        "total": 2,
+        "seconds": 9.895
+      }
+    ],
+    "rootUnit": {
+      "backend": 127,
+      "total": 299,
+      "status": "PASS",
+      "frontend": 172
+    },
+    "lint": "PASS",
+    "typecheck": "PASS",
+    "build": "PASS",
+    "format": "PASS_AFTER_PRETTIER",
+    "standardsFindings": 0,
+    "specFindings": 0,
+    "scopedConvergenceFindings": 0,
+    "taskFileSha256AfterImplementationTracking": "59cbdded3c0ea5a6f08c92da081bd3ef2cbbf1d696a776c1501d00845068908b"
+  }
+}

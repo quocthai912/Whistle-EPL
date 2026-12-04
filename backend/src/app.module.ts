@@ -36,6 +36,8 @@ import { StadiumsController } from './scheduling/stadiums.controller';
 import { StadiumsService } from './scheduling/stadiums.service';
 import { SchedulesController } from './scheduling/schedules.controller';
 import { SchedulesService } from './scheduling/schedules.service';
+import { ScheduleChangesService } from './scheduling/schedule-changes.service';
+import { ScheduleChangesController } from './scheduling/schedule-changes.controller';
 import { SeasonLifecycleController } from './season-regulations/season-lifecycle.controller';
 import { SeasonLifecycleService } from './season-regulations/season-lifecycle.service';
 import { SeasonsService } from './season-regulations/seasons.service';
@@ -129,6 +131,7 @@ class ReadinessController {
     ClubsController,
     StadiumsController,
     SchedulesController,
+    ScheduleChangesController,
     MediaController,
     RegulationsController,
     RegulationChangesController,
@@ -142,6 +145,23 @@ class ReadinessController {
     PlayerRegistrationsController,
   ],
   providers: [
+    {
+      provide: ScheduleChangesService,
+      inject: [
+        HttpBusinessExecutionAdapter,
+        RegulationActivationService,
+        AuditWriterService,
+        BusinessHistoryService,
+        SeasonDependenciesService,
+      ],
+      useFactory: (
+        execution: HttpBusinessExecutionAdapter,
+        activation: RegulationActivationService,
+        audit: AuditWriterService,
+        history: BusinessHistoryService,
+        dependencies: SeasonDependenciesService,
+      ) => new ScheduleChangesService(execution, activation, audit, history, dependencies),
+    },
     {
       provide: SchedulesService,
       inject: [

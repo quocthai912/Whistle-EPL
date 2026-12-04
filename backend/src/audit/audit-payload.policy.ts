@@ -62,7 +62,41 @@ const existingPolicies = {
   DELEGATION_STARTED: ['grantId', 'state', 'sessionsInvalidated', 'effectiveAt'],
   DELEGATION_EXPIRED: ['grantId', 'state', 'sessionsInvalidated', 'effectiveAt'],
 } as const;
+const scheduleChangeFields = ['versionId', 'state', 'revision', 'reason', 'supportingBasis'];
 const businessPolicies = {
+  SCHEDULE_CHANGE_CREATED: scheduleChangeFields,
+  SCHEDULE_CHANGE_COPIED: scheduleChangeFields,
+  SCHEDULE_CHANGE_EDITED: scheduleChangeFields,
+  SCHEDULE_CHANGE_SUBMITTED: scheduleChangeFields,
+  SCHEDULE_CHANGE_WITHDRAWN: scheduleChangeFields,
+  SCHEDULE_CHANGE_RETURNED: scheduleChangeFields,
+  SCHEDULE_CHANGE_REJECTED: scheduleChangeFields,
+  SCHEDULE_CHANGE_ITEM_UPDATED: [
+    'versionId',
+    'matchId',
+    'present',
+    'expectedScheduleRevisionId',
+    'expectedMatchRevision',
+    'proposedAt',
+    'proposedStadiumId',
+  ],
+  SCHEDULE_CHANGE_OUTSIDE_SEASON_ACKNOWLEDGED: [
+    'versionId',
+    'itemId',
+    'seasonRevision',
+    'startDate',
+    'endDate',
+    'reviewedContentDigest',
+    'reviewedBasisDigest',
+  ],
+  SCHEDULE_CHANGE_APPROVED: [
+    'versionId',
+    'state',
+    'revision',
+    'reviewedContentDigest',
+    'reviewedBasisDigest',
+    'decisionEvidenceDigest',
+  ],
   SCHEDULE_OUTSIDE_SEASON_ACKNOWLEDGED: [
     'versionId',
     'itemId',
@@ -521,6 +555,7 @@ const policies = { ...existingPolicies, ...businessPolicies } as const;
 export type AuditAction = keyof typeof policies;
 
 export const businessHistoryKinds = [
+  'ScheduleChangeCase',
   'ScheduleVersion',
   'Season',
   'RegulationVersion',
@@ -537,6 +572,16 @@ export const businessHistoryKinds = [
 export type BusinessHistoryKind = (typeof businessHistoryKinds)[number];
 
 const objectKindByAction: Partial<Record<AuditAction, BusinessHistoryKind>> = {
+  SCHEDULE_CHANGE_ITEM_UPDATED: 'ScheduleChangeCase',
+  SCHEDULE_CHANGE_OUTSIDE_SEASON_ACKNOWLEDGED: 'ScheduleChangeCase',
+  SCHEDULE_CHANGE_CREATED: 'ScheduleChangeCase',
+  SCHEDULE_CHANGE_COPIED: 'ScheduleChangeCase',
+  SCHEDULE_CHANGE_EDITED: 'ScheduleChangeCase',
+  SCHEDULE_CHANGE_SUBMITTED: 'ScheduleChangeCase',
+  SCHEDULE_CHANGE_WITHDRAWN: 'ScheduleChangeCase',
+  SCHEDULE_CHANGE_RETURNED: 'ScheduleChangeCase',
+  SCHEDULE_CHANGE_REJECTED: 'ScheduleChangeCase',
+  SCHEDULE_CHANGE_APPROVED: 'ScheduleChangeCase',
   SCHEDULE_OUTSIDE_SEASON_ACKNOWLEDGED: 'ScheduleVersion',
   SCHEDULE_INITIAL_APPROVED: 'ScheduleVersion',
   SCHEDULE_SUBMITTED: 'ScheduleVersion',

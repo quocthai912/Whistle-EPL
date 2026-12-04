@@ -32,6 +32,7 @@ import {
   resolveEffectiveRegulationWithInstant,
 } from '../season-regulations/season-write-context';
 import { generateFixtures } from './fixture-generator';
+import { approvedFixtureLabel } from './schedule-descriptors';
 import type {
   ApproveScheduleDto,
   CreateScheduleDto,
@@ -83,18 +84,6 @@ function schedulePage(
   const page = listQuery(query, filters, sorts);
   if (![20, 50, 100].includes(page.pageSize)) throw invalid();
   return page;
-}
-function approvedFixtureLabel(snapshot: Prisma.JsonValue, round: number) {
-  const name = (key: string) => {
-    if (!snapshot || typeof snapshot !== 'object' || Array.isArray(snapshot)) return null;
-    const club = snapshot[key];
-    return club && typeof club === 'object' && !Array.isArray(club) && typeof club.name === 'string'
-      ? club.name
-      : null;
-  };
-  const home = name('homeClub'),
-    away = name('awayClub');
-  return home && away ? `Vòng ${round}: ${home} – ${away}` : `Vòng ${round}: Trận đã duyệt`;
 }
 function planning(rule: {
   plannedMinutes: number | null;
