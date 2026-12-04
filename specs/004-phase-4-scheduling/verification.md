@@ -1,6 +1,12 @@
 # PHASE 4 Verification Matrix
 
-**T022–T024 publication verification, 2026-12-04:** [Publication and per-criterion evidence](../../docs/verification/phase-4/t022-t024-publication.md) verify commit `533e49d6d1364d19be42ae0d7bd208460beea756` and all 18 live-tree blobs/11 recorded source identities. Existing 25/25 UC14 and 299/299 unit results, quality gates, independent review and scoped convergence are reused without rerunning unchanged application code. The full-run baseline timeout remains explicit. Issues #170–#172 were read back CLOSED/COMPLETED with 3/3 criteria checked, correct labels and one evidence comment each; no PHASE acceptance is claimed. These synchronization edits are local.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:9248a2ee9fa757ba48c1267c7241b51ea3e7d19388c0d008c7b82b57b20d53e2 -->
+
+**T022–T024 publication verification, 2026-12-04:** [Publication and per-criterion evidence](../../docs/verification/phase-4/t022-t024-publication.md) verify commit `533e49d6d1364d19be42ae0d7bd208460beea756` and all 18 live-tree blobs/11 recorded source identities. Existing 25/25 UC14 and 299/299 unit results, quality gates, independent review and scoped convergence are reused without rerunning unchanged application code. The full-run baseline timeout remains explicit. Issues #170–#172 were read back CLOSED/COMPLETED with 3/3 criteria checked, correct labels and one evidence comment each; no PHASE acceptance is claimed. The documentation synchronization was committed in `ffcca51`.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 **T019–T020 publication, 2026-12-04:** Implementation verified at [e26ed89](https://github.com/quocthai912/Whistle-EPL/commit/e26ed89b2bd2cc152ac7974b8f3c6bc629c24556) on `refs/heads/feat/phase-4-initial-approval-ui`. All 18 published blobs and 12 tested-source identities match the live tree. T001–T021 are implemented and published (21/40); T022–T040 remain open. See [publication and criteria evidence](../../docs/verification/phase-4/t019-t020-publication.md). Issues #167/#168 were read back CLOSED/COMPLETED, with 2/2 criteria checked, `completed` present, `ready-for-agent` absent and one verified evidence comment per Issue. PHASE 4 remains `IN_PROGRESS`; no acceptance checkbox is advanced. These documentation synchronization edits are local until separately committed/pushed.
 

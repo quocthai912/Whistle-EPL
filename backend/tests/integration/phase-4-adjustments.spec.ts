@@ -1,7 +1,11 @@
 import { randomUUID } from 'node:crypto';
 import { prepareInitialSchedule } from '../fixtures/phase-4-initial-schedule';
 import { setupPhase4SchedulingFixture } from '../fixtures/phase-4-scheduling';
-import { PostgresRelationCatalog } from '../../src/season-regulations/season-dependencies.service';
+import {
+  PostgresRelationCatalog,
+  SeasonDependenciesService,
+} from '../../src/season-regulations/season-dependencies.service';
+import { phase3Workflows } from '../fixtures/phase-3-workflows';
 import { ClockService } from '../../src/platform/clock.service';
 
 describe('PHASE 4 exact-basis adjustments through HTTP', () => {
@@ -101,7 +105,9 @@ describe('PHASE 4 exact-basis adjustments through HTTP', () => {
     homeClub: { id: string; name: string };
     awayClub: { id: string; name: string };
   };
-  async function published(options: { seasonId?: string; allocationStartDay?: number } = {}) {
+  async function published(
+    options: { seasonId?: string; allocationStartDay?: number; preparationMinutes?: number } = {},
+  ) {
     const f = await prepareInitialSchedule(fixture, 4, options);
     await fixture
       .apiRequest(f.officer, 'post', `${f.path}/submit`, { expectedRevision: f.revision })
@@ -209,7 +215,7 @@ describe('PHASE 4 exact-basis adjustments through HTTP', () => {
       .apiRequest(f.manager, 'post', `${b.path}/approve`, b.input, randomUUID())
       .expect(200);
   });
-  it('serializes competing cross-season Stadium allocations and hides the inaccessible season conflict', async () => {
+  it('serializes competing cross-season allocations with a buffer-only Stadium conflict and hides the inaccessible season conflict', async () => {
     const first = await published();
     const seasonId2 = fixture.seasons[1].id;
     await fixture.database.client.seasonRoleAssignment.createMany({
@@ -245,10 +251,15 @@ describe('PHASE 4 exact-basis adjustments through HTTP', () => {
         endDate: new Date('2027-05-31T00:00:00.000Z'),
       },
     });
-    const second = await published({ seasonId: seasonId2, allocationStartDay: 22 });
+    const second = await published({
+      seasonId: seasonId2,
+      allocationStartDay: 22,
+      preparationMinutes: 90,
+    });
     const venue = first.matches[0].stadium.id;
     const a = await proposal(first, [first.matches[0]], '2026-09-10T10:00:00.000Z', venue);
-    const b = await proposal(second, [second.matches[0]], '2026-09-10T10:00:00.000Z', venue);
+    // With the first season's 30-minute preparation buffer, these would not overlap.
+    const b = await proposal(second, [second.matches[0]], '2026-09-10T13:00:00.000Z', venue);
     const results = await Promise.all(
       [a, b].map((p, index) =>
         fixture
@@ -335,6 +346,74 @@ describe('PHASE 4 exact-basis adjustments through HTTP', () => {
       .expect(201);
     return fixture.authenticate(recipientId);
   }
+  it('keeps submission Draft if a waiting regulation becomes due during validation', async () => {
+    const f = await published();
+    const match = f.matches[0];
+    const due = new Date('2026-08-11T10:00:00.000Z');
+    const waiting = await phase3Workflows(fixture).rule(
+      f.seasonId,
+      {
+        clubCount: 4,
+        qualificationCount: 1,
+        relegationCount: 1,
+        effectiveMode: 'SCHEDULED',
+        proposedEffectiveAt: due.toISOString(),
+      },
+      f.regulationVersionId,
+    );
+    expect(waiting.approved.status).toBe(200);
+    const created = (
+      await fixture
+        .apiRequest(f.officer, 'post', `/seasons/${f.seasonId}/schedule-adjustment-requests`, {
+          action: 'ALLOCATE',
+          reason: 'Điều chỉnh lịch thi đấu đã công bố',
+          items: [
+            {
+              matchId: match.id,
+              expectedScheduleRevisionId: match.scheduleRevisionId,
+              expectedMatchRevision: match.revision,
+              proposedAt: '2026-09-10T10:00:00.000Z',
+              proposedStadiumId: match.stadium.id,
+            },
+          ],
+        })
+        .expect(201)
+    ).body.data;
+    const path = `/schedule-adjustment-requests/${created.id}`;
+    const input = { versionId: created.relatedId, expectedRevision: '1' };
+    fixture.clock.set(new Date(due.getTime() - 1000));
+    const officer = await fixture.authenticate(f.officer.accountId);
+    const read = SeasonDependenciesService.prototype.read;
+    const duringValidation = jest.spyOn(SeasonDependenciesService.prototype, 'read');
+    duringValidation.mockImplementation(function (
+      this: SeasonDependenciesService,
+      kind,
+      context,
+      request,
+    ) {
+      if (kind === 'officialResultFreeze') fixture.clock.set(due);
+      return read.call(this, kind, context, request);
+    });
+    try {
+      const response = await fixture
+        .apiRequest(officer, 'post', `${path}/submit`, input)
+        .expect(503);
+      expect(response.body.error.code).toBe('REGULATION_BASIS_UNRESOLVED');
+    } finally {
+      duringValidation.mockRestore();
+    }
+    expect(
+      await fixture.database.client.scheduleChangeVersion.findUnique({
+        where: { id: input.versionId },
+      }),
+    ).toMatchObject({ state: 'DRAFT', submittedAt: null, reviewedBasisSnapshot: null });
+    expect(
+      await fixture.database.client.regulationVersion.findUnique({
+        where: { id: waiting.versionId },
+      }),
+    ).toMatchObject({ state: 'APPROVED_WAITING' });
+    await fixture.apiRequest(officer, 'post', `${path}/submit`, input).expect(200);
+  }, 90000);
   it.each(['submit', 'approve'] as const)(
     'uses a fresh final decision instant for %s after validation work',
     async (action) => {

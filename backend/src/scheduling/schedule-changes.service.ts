@@ -724,6 +724,82 @@ export class ScheduleChangesService {
       ]),
     };
   }
+  private async approvedOccupancy(
+    context: TransactionContext,
+    actor: string,
+    kickoffs: number[],
+    proposed: PlanningMinutes,
+    clubs: string[],
+    stadiums: string[],
+    replacedMatchIds: string[],
+  ): Promise<ApprovedAllocation[]> {
+    const { _max: frozen } = await context.db.regulationVersion.aggregate({
+      where: { scheduleVersions: { some: { currentApprovedFor: { some: {} } } } },
+      _max: { plannedMinutes: true, preparationMinutes: true, releaseMinutes: true },
+    });
+    // The widest Stadium window also covers Club use. The validator checks each exact interval.
+    const earliest = new Date(
+      Math.min(...kickoffs) -
+        (proposed.preparationMinutes +
+          (frozen.plannedMinutes ?? 0) +
+          (frozen.releaseMinutes ?? 0)) *
+          60000,
+    );
+    const latest = new Date(
+      Math.max(...kickoffs) +
+        (proposed.plannedMinutes + proposed.releaseMinutes + (frozen.preparationMinutes ?? 0)) *
+          60000,
+    );
+    const matches = await context.db.match.findMany({
+      where: {
+        id: { notIn: replacedMatchIds },
+        currentScheduleRevision: {
+          allocationState: 'ALLOCATED',
+          scheduledAt: { gte: earliest, lte: latest },
+        },
+        OR: [
+          { homeClubId: { in: clubs } },
+          { awayClubId: { in: clubs } },
+          { currentScheduleRevision: { stadiumId: { in: stadiums } } },
+        ],
+      },
+      include: {
+        round: true,
+        currentScheduleRevision: true,
+        approvedDraftItem: { include: { version: { include: { regulationVersion: true } } } },
+      },
+    });
+    const approved: ApprovedAllocation[] = [];
+    const readableBySeason = new Map<string, boolean>();
+    for (const m of matches) {
+      const r = m.currentScheduleRevision!,
+        rule = m.approvedDraftItem.version.regulationVersion;
+      if (!rule || !r.scheduledAt || !r.stadiumId) throw conflict('BASIS_CHANGED');
+      let readable = readableBySeason.get(m.seasonId);
+      if (readable === undefined) {
+        readable = await hasSeasonRole(
+          context.db,
+          actor,
+          ['SCHEDULING_OFFICER', 'SEASON_MANAGER'],
+          m.seasonId,
+        );
+        readableBySeason.set(m.seasonId, readable);
+      }
+      approved.push({
+        id: m.id,
+        matchId: m.id,
+        homeClubId: m.homeClubId,
+        awayClubId: m.awayClubId,
+        roundNumber: m.round.number,
+        scheduledAt: r.scheduledAt.toISOString(),
+        stadiumId: r.stadiumId,
+        planning: planning(rule),
+        label: approvedFixtureLabel(r.officialSnapshot, m.round.number),
+        readable,
+      });
+    }
+    return approved;
+  }
   private async validation(context: TransactionContext, v: Version, actor: string) {
     const season = await context.db.season.findUniqueOrThrow({ where: { id: v.seasonId } });
     if (!season.currentRegulationVersionId) throw conflict('BASIS_CHANGED');
@@ -742,54 +818,35 @@ export class ScheduleChangesService {
       );
     const initial = await context.db.scheduleCase.findUniqueOrThrow({
       where: { seasonId: v.seasonId },
-      include: { currentApprovedVersion: { include: { regulationVersion: true } } },
-    });
-    const rule = initial.currentApprovedVersion?.regulationVersion;
-    if (!rule) throw conflict('BASIS_CHANGED');
-    const matches = await context.db.match.findMany({
-      where: {
-        currentScheduleRevision: { allocationState: 'ALLOCATED' },
-        OR: [
-          { homeClubId: { in: v.items.flatMap((i) => [i.match.homeClubId, i.match.awayClubId]) } },
-          { awayClubId: { in: v.items.flatMap((i) => [i.match.homeClubId, i.match.awayClubId]) } },
-          {
-            currentScheduleRevision: {
-              stadiumId: {
-                in: v.items.flatMap((i) => (i.proposedStadiumId ? [i.proposedStadiumId] : [])),
-              },
-            },
-          },
-        ],
-      },
       include: {
-        round: true,
-        currentScheduleRevision: true,
-        approvedDraftItem: { include: { version: { include: { regulationVersion: true } } } },
+        currentApprovedVersion: {
+          include: {
+            regulationVersion: true,
+            participationBasis: { select: { club: { select: { id: true, code: true } } } },
+          },
+        },
       },
     });
-    const approved: ApprovedAllocation[] = [];
-    for (const m of matches) {
-      const r = m.currentScheduleRevision!,
-        mrule = m.approvedDraftItem.version.regulationVersion;
-      if (!mrule || !r.scheduledAt || !r.stadiumId) throw conflict('BASIS_CHANGED');
-      approved.push({
-        id: m.id,
-        matchId: m.id,
-        homeClubId: m.homeClubId,
-        awayClubId: m.awayClubId,
-        roundNumber: m.round.number,
-        scheduledAt: r.scheduledAt.toISOString(),
-        stadiumId: r.stadiumId,
-        planning: planning(mrule),
-        label: approvedFixtureLabel(r.officialSnapshot, m.round.number),
-        readable: await hasSeasonRole(
-          context.db,
+    const initialVersion = initial.currentApprovedVersion;
+    if (!initialVersion?.regulationVersion) throw conflict('BASIS_CHANGED');
+    const proposedPlanning = planning(initialVersion.regulationVersion);
+    const kickoffs = v.items.flatMap((i) => (i.proposedAt ? [i.proposedAt.getTime()] : []));
+    const clubs = [...new Set(v.items.flatMap((i) => [i.match.homeClubId, i.match.awayClubId]))];
+    const stadiums = [
+      ...new Set(v.items.flatMap((i) => (i.proposedStadiumId ? [i.proposedStadiumId] : []))),
+    ];
+    const replacedMatchIds = v.items.map((i) => i.matchId);
+    const approved = kickoffs.length
+      ? await this.approvedOccupancy(
+          context,
           actor,
-          ['SCHEDULING_OFFICER', 'SEASON_MANAGER'],
-          m.seasonId,
-        ),
-      });
-    }
+          kickoffs,
+          proposedPlanning,
+          clubs,
+          stadiums,
+          replacedMatchIds,
+        )
+      : [];
     const now = await context.now();
     const result = validateSchedule({
       items: v.items.map((i) => ({
@@ -805,12 +862,13 @@ export class ScheduleChangesService {
         scheduledAt: i.proposedAt?.toISOString() ?? null,
         stadiumId: i.proposedStadiumId,
       })),
-      planning: planning(rule),
+      planning: proposedPlanning,
+      homeClubCodes: initialVersion.participationBasis.map((basis) => basis.club),
       now,
       seasonStart: season.startDate.toISOString().slice(0, 10),
       seasonEnd: season.endDate.toISOString().slice(0, 10),
       approved,
-      replacedMatchIds: v.items.map((i) => i.matchId),
+      replacedMatchIds,
     });
     for (const i of v.items) {
       const findings = result.fixtures.find((f) => f.id === i.id)!.findings;
@@ -890,8 +948,7 @@ export class ScheduleChangesService {
           await resolveEffectiveRegulationWithInstant(context, v.seasonId, this.activation);
           const validation = await this.validation(context, v, actor);
           if (!validation.isValid) throw conflict('BASIS_CHANGED');
-          await resolveEffectiveRegulationWithInstant(context, v.seasonId, this.activation);
-          const now = await context.now();
+          const now = await context.recheckAuthority();
           await this.activation.requireResolvedBasis(context, v.seasonId, now);
           for (const item of v.items)
             if (
@@ -964,8 +1021,7 @@ export class ScheduleChangesService {
             .sort();
           if (JSON.stringify(outside) !== JSON.stringify(acknowledged))
             throw conflict('BASIS_CHANGED');
-          await context.recheckAuthority();
-          const now = await context.now();
+          const now = await context.recheckAuthority();
           await this.activation.requireResolvedBasis(context, v.seasonId, now);
           if (evidence.some((e) => !v.items.some((i) => i.matchId === e.matchId))) throw invalid();
           for (const i of v.items)

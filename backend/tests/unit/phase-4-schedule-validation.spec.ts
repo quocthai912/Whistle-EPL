@@ -71,6 +71,23 @@ describe('D061 whole-set schedule validation', () => {
       validateSchedule({ ...base, items: [...items].reverse(), approved: [...approved].reverse() }),
     );
   });
+  it('orders a partial round by normalized home Club code, then by item ID', () => {
+    const sameRound = { roundNumber: 1 };
+    const result = validateSchedule({
+      ...base,
+      items: [
+        { ...item(30, '2026-08-20T10:00:00Z', 1, 2), ...sameRound },
+        { ...item(32, '2026-08-22T10:00:00Z', 3, 4), ...sameRound },
+        { ...item(31, '2026-08-21T10:00:00Z', 3, 4), ...sameRound },
+      ],
+      homeClubCodes: [
+        { id: id(1), code: 'B' },
+        { id: id(3), code: ' a ' },
+      ],
+    });
+    expect(result.fixtures.map((fixture) => fixture.id)).toEqual([id(31), id(32), id(30)]);
+    expect(result.isValid).toBe(true);
+  });
   it.each([
     { items: [{ ...base.items[0], scheduledAt: '2026-02-30T10:00:00Z' }] },
     { items: [{ ...base.items[0], scheduledAt: '2026-08-20T10:00:00+07:00' }] },

@@ -4,9 +4,13 @@ import type { setupPhase4SchedulingFixture } from './phase-4-scheduling';
 export async function prepareInitialSchedule(
   fixture: ReturnType<typeof setupPhase4SchedulingFixture>,
   clubCount = 4,
-  options: { seasonId?: string; allocationStartDay?: number } = {},
+  options: { seasonId?: string; allocationStartDay?: number; preparationMinutes?: number } = {},
 ) {
-  const season = await fixture.prepareSeason(clubCount, options.seasonId);
+  const season = await fixture.prepareSeason(
+    clubCount,
+    options.seasonId,
+    options.preparationMinutes,
+  );
   const officer = await fixture.authenticate(fixture.staff.stadiumMasterGrantee);
   const manager = await fixture.authenticate(fixture.staff.seasonManagerB);
   const created = await fixture

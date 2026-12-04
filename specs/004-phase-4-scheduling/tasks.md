@@ -1,6 +1,12 @@
 # Tasks: PHASE 4 - Schedule Creation and Adjustment
 
-**T022–T024 publication, 2026-12-04:** Verified at [533e49d](https://github.com/quocthai912/Whistle-EPL/commit/533e49d6d1364d19be42ae0d7bd208460beea756) on `refs/heads/feat/phase-4-schedule-adjustments`; all 18 blobs and 11 source identities match the live tree. T001–T024 are implemented and published (24/40); T025–T040 remain open. See [per-criterion evidence](../../docs/verification/phase-4/t022-t024-publication.md). The 25 scoped PostgreSQL cases, 299 root units and quality gates pass; the full-run baseline timeout and passing rechecks are preserved. Issues #170–#172 were freshly verified CLOSED/COMPLETED with 3/3 criteria checked, `completed`, no `ready-for-agent` and one evidence comment each. PHASE 4 stays `IN_PROGRESS`, without acceptance changes. These synchronization edits remain local until separately committed/pushed.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:489c7e17bbec45691cdeb6485a7a3eed706439f97383c45cd23b9f90ef1d9e78 -->
+
+**T022–T024 publication, 2026-12-04:** Verified at [533e49d](https://github.com/quocthai912/Whistle-EPL/commit/533e49d6d1364d19be42ae0d7bd208460beea756) on `refs/heads/feat/phase-4-schedule-adjustments`; all 18 blobs and 11 source identities match the live tree. T001–T024 are implemented and published (24/40); T025–T040 remain open. See [per-criterion evidence](../../docs/verification/phase-4/t022-t024-publication.md). The 25 scoped PostgreSQL cases, 299 root units and quality gates pass; the full-run baseline timeout and passing rechecks are preserved. Issues #170–#172 were freshly verified CLOSED/COMPLETED with 3/3 criteria checked, `completed`, no `ready-for-agent` and one evidence comment each. PHASE 4 stays `IN_PROGRESS`, without acceptance changes. The documentation synchronization was committed in `ffcca51`.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 **T019–T020 publication, 2026-12-04:** Implementation verified at [e26ed89](https://github.com/quocthai912/Whistle-EPL/commit/e26ed89b2bd2cc152ac7974b8f3c6bc629c24556) on `refs/heads/feat/phase-4-initial-approval-ui`. All 18 published blobs and 12 tested-source identities match the live tree. T001–T021 are implemented and published (21/40); T022–T040 remain open. See [publication and criteria evidence](../../docs/verification/phase-4/t019-t020-publication.md). Issues #167/#168 were read back CLOSED/COMPLETED, with 2/2 criteria checked, `completed` present, `ready-for-agent` absent and one verified evidence comment per Issue. PHASE 4 remains `IN_PROGRESS`; no acceptance checkbox is advanced. These documentation synchronization edits are local until separately committed/pushed.
 

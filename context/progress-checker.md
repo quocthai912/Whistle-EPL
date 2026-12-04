@@ -254,7 +254,13 @@ All 8 PHASE 3 Progress Checklist items are supported by the published T001–T02
 
 ## PHASE 4 - Schedule creation and adjustment
 
-**T022–T024 publication, 2026-12-04:** Verified at [533e49d](https://github.com/quocthai912/Whistle-EPL/commit/533e49d6d1364d19be42ae0d7bd208460beea756) on `refs/heads/feat/phase-4-schedule-adjustments`, with all 18 blobs and 11 source identities preserved by the live tree. Implementation/publication is 24/40; T025–T040 remain open. See [criterion and publication evidence](../docs/verification/phase-4/t022-t024-publication.md): 25/25 UC14 cases, 299/299 root units and lint/typecheck/build/format PASS; the original full-run 352/353 result and two passing fixture-isolation rechecks remain explicit. Independent Standards/Spec rechecks and scoped convergence have zero remaining findings. Issues #170–#172 were freshly read back CLOSED/COMPLETED, 3/3 criteria checked, with `completed`, no `ready-for-agent` and one verified evidence comment each. PHASE 4 remains `IN_PROGRESS`; no Progress Checklist item is advanced. These synchronization edits remain local until separately committed/pushed.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:513c623cb63b65a85ffb7a0ed4039bb9591846ec9677a7168b5c85789a867503 -->
+
+**T022–T024 publication, 2026-12-04:** Verified at [533e49d](https://github.com/quocthai912/Whistle-EPL/commit/533e49d6d1364d19be42ae0d7bd208460beea756) on `refs/heads/feat/phase-4-schedule-adjustments`, with all 18 blobs and 11 source identities preserved by the live tree. Implementation/publication is 24/40; T025–T040 remain open. See [criterion and publication evidence](../docs/verification/phase-4/t022-t024-publication.md): 25/25 UC14 cases, 299/299 root units and lint/typecheck/build/format PASS; the original full-run 352/353 result and two passing fixture-isolation rechecks remain explicit. Independent Standards/Spec rechecks and scoped convergence have zero remaining findings. Issues #170–#172 were freshly read back CLOSED/COMPLETED, 3/3 criteria checked, with `completed`, no `ready-for-agent` and one verified evidence comment each. PHASE 4 remains `IN_PROGRESS`; no Progress Checklist item is advanced. The documentation synchronization was committed in `ffcca51`.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 **PR #197 follow-up, 2026-12-04:** Ten supplied review findings are corrected in local changes; see [remediation and scoped verification](../docs/verification/phase-4/pr-197-remediation.md). Publication evidence below describes the earlier milestone. This follow-up advances no Phase acceptance checkbox and leaves PHASE 4 `IN_PROGRESS`.
 
