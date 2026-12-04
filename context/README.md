@@ -1,6 +1,6 @@
 # Whistle-EPL Context Package
 
-**PHASE 4 T022–T024 local implementation, 2026-12-04:** Backend UC14 adjustments are implemented and verified in the current working tree; see [scoped verification and the retained baseline timing failure](../docs/verification/phase-4/t022-t024-adjustments.md). Publication remains verified only through T021. PHASE 4 remains `IN_PROGRESS`; acceptance checkboxes and approval history are unchanged.
+**PHASE 4 T022–T024 publication, 2026-12-04:** Verified at [533e49d](https://github.com/quocthai912/Whistle-EPL/commit/533e49d6d1364d19be42ae0d7bd208460beea756) on `refs/heads/feat/phase-4-schedule-adjustments`; all 18 blobs and 11 source identities match the live tree. T001–T024 are implemented and published (24/40); see [publication and per-criterion evidence](../docs/verification/phase-4/t022-t024-publication.md). Issues #170–#172 were freshly read back CLOSED/COMPLETED with 3/3 criteria checked, `completed`, no `ready-for-agent` and one verified evidence comment each. PHASE 4 remains `IN_PROGRESS`; acceptance checkboxes are unchanged. These synchronization edits are local until separately committed/pushed.
 
 **PR #197 follow-up, 2026-12-04:** Ten supplied review findings are corrected in local changes; see [remediation and scoped verification](../docs/verification/phase-4/pr-197-remediation.md). The publication results below describe the earlier milestone, not these unpublished fixes. PHASE 4 remains `IN_PROGRESS`; acceptance checkboxes are unchanged.
 

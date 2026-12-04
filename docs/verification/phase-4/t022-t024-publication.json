@@ -1,0 +1,223 @@
+{
+  "liveSha": "533e49d6d1364d19be42ae0d7bd208460beea756",
+  "implementation": "533e49d6d1364d19be42ae0d7bd208460beea756",
+  "blobs": [
+    {
+      "blob": "335f288b8407a8df2b4e3e8120daac84ea015b54",
+      "path": "backend/src/app.module.ts"
+    },
+    {
+      "blob": "43c88072198d29cc4463cd316e01be04ae5e81ae",
+      "path": "backend/src/audit/audit-payload.policy.ts"
+    },
+    {
+      "blob": "6225db8a8269875914f86e514e66ba8363b01f21",
+      "path": "backend/src/audit/business-history.service.ts"
+    },
+    {
+      "blob": "1b58ddc086fd8880403e5e63e8d9c9aebf054718",
+      "path": "backend/src/scheduling/schedule-changes.controller.ts"
+    },
+    {
+      "blob": "62e8d35f2dabb9a65d8832945b96c17f9859b43c",
+      "path": "backend/src/scheduling/schedule-changes.dto.ts"
+    },
+    {
+      "blob": "0ef3d1986c26a9aa071c281186b5b26872b0a495",
+      "path": "backend/src/scheduling/schedule-changes.service.ts"
+    },
+    {
+      "blob": "81543c205afabd27d7081dfe2ab3dc512a56bd55",
+      "path": "backend/src/scheduling/schedule-descriptors.ts"
+    },
+    {
+      "blob": "505c0f25c2f03d7d2f0e30459c584685a57a3370",
+      "path": "backend/src/scheduling/schedules.service.ts"
+    },
+    {
+      "blob": "aed1352f96e1271468f185a6e72ce9bf2d07ee9f",
+      "path": "backend/tests/fixtures/phase-4-initial-schedule.ts"
+    },
+    {
+      "blob": "966887a496c673e353a15e2d0537062d6e3c6863",
+      "path": "backend/tests/fixtures/phase-4-scheduling.ts"
+    },
+    {
+      "blob": "f65f395dca682d70e1b88a1bb1d9716d61d1813c",
+      "path": "backend/tests/integration/phase-4-adjustments.spec.ts"
+    },
+    {
+      "blob": "ccd2fed677f05b9e36e955f8eea41b3acfc5377d",
+      "path": "context/README.md"
+    },
+    {
+      "blob": "56805aa364765b28fcb08b490dbd46f27c880b5c",
+      "path": "context/progress-checker.md"
+    },
+    {
+      "blob": "cae4bcc53196e798d51f08b8d34a50286de0d26b",
+      "path": "docs/verification/phase-4/t022-t024-adjustments.json"
+    },
+    {
+      "blob": "eacb3b5919476ac1aa70577faabc8a3f0b6c8e8c",
+      "path": "docs/verification/phase-4/t022-t024-adjustments.md"
+    },
+    {
+      "blob": "cdfc20d34fc9b7b1c1361e5331c2518f96abfd4b",
+      "path": "specs/004-phase-4-scheduling/quickstart.md"
+    },
+    {
+      "blob": "b0c2b9a80d38dc45389be73a0e03005db2e71be0",
+      "path": "specs/004-phase-4-scheduling/tasks.md"
+    },
+    {
+      "blob": "3f79efb34bb698e3314cf2e73b0850d6bfb427b5",
+      "path": "specs/004-phase-4-scheduling/verification.md"
+    }
+  ],
+  "sourcesVerified": 11,
+  "ref": "refs/heads/feat/phase-4-schedule-adjustments",
+  "date": "2026-12-04",
+  "repository": "quocthai912/Whistle-EPL",
+  "status": "PUBLISHED_VERIFIED_ISSUES_COMPLETED",
+  "trackerProtection": "USER_CONFIRMED_COORDINATED_EDIT_WINDOW",
+  "reviewBase": "5ef557e991e29c4ef1b6d40b801593afa457439e",
+  "issues": [
+    {
+      "task": "T022",
+      "number": 170,
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "labels": [
+        "completed"
+      ],
+      "criteriaSnapshot": "\n- [ ] Write test-first adjustment races/atomic failures in `backend/tests/integration/phase-4-adjustments.spec.ts`: same-Match/overlapping sets, cross-season resources, disjoint revision preservation, late no-play evidence and delegated/editor/revocation checks.\n\n",
+      "checked": 1,
+      "unchecked": 0,
+      "criterionEvidence": "t022-t024-publication.md#t022--issue-170--ac1--satisfied",
+      "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/170#issuecomment-7413872465",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/170",
+      "completionCommentCount": 1,
+      "liveSha": "533e49d6d1364d19be42ae0d7bd208460beea756"
+    },
+    {
+      "task": "T023",
+      "number": 171,
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "labels": [
+        "completed"
+      ],
+      "criteriaSnapshot": "\n- [ ] Implement proposal/version/successor/validation/decision orchestration in `backend/src/scheduling/schedule-changes.service.ts`: complete old/new resource discovery, exact expected Match/revision, positive decision evidence, same-season one-action sets, first valid approval then stale conflict, no retarget/partial apply and immutable descriptor snapshot per approved revision; pass T022.\n\n",
+      "checked": 1,
+      "unchecked": 0,
+      "criterionEvidence": "t022-t024-publication.md#t023--issue-171--ac1--satisfied",
+      "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/171#issuecomment-7413881670",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/171",
+      "completionCommentCount": 1,
+      "liveSha": "533e49d6d1364d19be42ae0d7bd208460beea756"
+    },
+    {
+      "task": "T024",
+      "number": 172,
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "labels": [
+        "completed"
+      ],
+      "criteriaSnapshot": "\n- [ ] Implement exact UC14 routes/DTOs in `backend/src/scheduling/schedule-changes.controller.ts` and `schedule-changes.dto.ts`, including validated action fields, reviewed digests, scoped reviewer full-validation access, history and safe conflict data.\n\n",
+      "checked": 1,
+      "unchecked": 0,
+      "criterionEvidence": "t022-t024-publication.md#t024--issue-172--ac1--satisfied",
+      "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/172#issuecomment-7413891659",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/172",
+      "completionCommentCount": 1,
+      "liveSha": "533e49d6d1364d19be42ae0d7bd208460beea756"
+    }
+  ],
+  "coordinatedEditWindow": {
+    "confirmation": "Xác nhận, không ai khác sửa ba Issues",
+    "confirmedDate": "2026-12-04",
+    "issues": [
+      170,
+      171,
+      172
+    ],
+    "status": "COMPLETE",
+    "serverRevisionPreconditionClaimed": false
+  },
+  "criteria": {
+    "checked": 3,
+    "unchecked": 0,
+    "total": 3
+  },
+  "synchronizationStatus": "LOCAL_UNCOMMITTED_DOCUMENTATION",
+  "sourceChecks": [
+    {
+      "path": "backend/src/app.module.ts",
+      "recordedWorkingTreeSha256": "4feeff94ba240bceee8c2590e641ccca9421514ace9fbdef4ce9d9718718d9b5",
+      "publishedGitBlob": "335f288b8407a8df2b4e3e8120daac84ea015b54",
+      "liveGitBlob": "335f288b8407a8df2b4e3e8120daac84ea015b54"
+    },
+    {
+      "path": "backend/src/audit/audit-payload.policy.ts",
+      "recordedWorkingTreeSha256": "c4f3d53a00fe9aa9e2bf54d5ecd945d7ffbe8e1fc5b1c2427f9b41c4420b42e0",
+      "publishedGitBlob": "43c88072198d29cc4463cd316e01be04ae5e81ae",
+      "liveGitBlob": "43c88072198d29cc4463cd316e01be04ae5e81ae"
+    },
+    {
+      "path": "backend/src/audit/business-history.service.ts",
+      "recordedWorkingTreeSha256": "d16c6a313552189411502b2a8990995f8dce5758bb3f891ff7cea648a014f269",
+      "publishedGitBlob": "6225db8a8269875914f86e514e66ba8363b01f21",
+      "liveGitBlob": "6225db8a8269875914f86e514e66ba8363b01f21"
+    },
+    {
+      "path": "backend/src/scheduling/schedules.service.ts",
+      "recordedWorkingTreeSha256": "97eb86904c836d0272bdc74c62981c90e681c2b771a3bf3234c511e866d2f304",
+      "publishedGitBlob": "505c0f25c2f03d7d2f0e30459c584685a57a3370",
+      "liveGitBlob": "505c0f25c2f03d7d2f0e30459c584685a57a3370"
+    },
+    {
+      "path": "backend/src/scheduling/schedule-changes.controller.ts",
+      "recordedWorkingTreeSha256": "2e37cfe69d56c546f0ce009ac6026c452db976c13c8149daab1734aee7fe0346",
+      "publishedGitBlob": "1b58ddc086fd8880403e5e63e8d9c9aebf054718",
+      "liveGitBlob": "1b58ddc086fd8880403e5e63e8d9c9aebf054718"
+    },
+    {
+      "path": "backend/src/scheduling/schedule-changes.dto.ts",
+      "recordedWorkingTreeSha256": "6ded920a573ab3a3168ae6321b690fe98f78beb1c4e43047f8e2d7a49d022313",
+      "publishedGitBlob": "62e8d35f2dabb9a65d8832945b96c17f9859b43c",
+      "liveGitBlob": "62e8d35f2dabb9a65d8832945b96c17f9859b43c"
+    },
+    {
+      "path": "backend/src/scheduling/schedule-changes.service.ts",
+      "recordedWorkingTreeSha256": "ff039ca7f01ff5353a27f466b10287a9ab82e8755c1d03ad30a41f7f5b55baec",
+      "publishedGitBlob": "0ef3d1986c26a9aa071c281186b5b26872b0a495",
+      "liveGitBlob": "0ef3d1986c26a9aa071c281186b5b26872b0a495"
+    },
+    {
+      "path": "backend/src/scheduling/schedule-descriptors.ts",
+      "recordedWorkingTreeSha256": "d0b7ee25eebbe1c053d7a49f7ed549f2cdafd7060ddf5a562f9fcf9dbda3ce59",
+      "publishedGitBlob": "81543c205afabd27d7081dfe2ab3dc512a56bd55",
+      "liveGitBlob": "81543c205afabd27d7081dfe2ab3dc512a56bd55"
+    },
+    {
+      "path": "backend/tests/fixtures/phase-4-initial-schedule.ts",
+      "recordedWorkingTreeSha256": "7e73c8854642f68058cdfe242b528ce7584d4da55fa1531264038cac4ac57aa8",
+      "publishedGitBlob": "aed1352f96e1271468f185a6e72ce9bf2d07ee9f",
+      "liveGitBlob": "aed1352f96e1271468f185a6e72ce9bf2d07ee9f"
+    },
+    {
+      "path": "backend/tests/fixtures/phase-4-scheduling.ts",
+      "recordedWorkingTreeSha256": "8afcb12ea51db341117b831205b5cc204122523f95cef024803ae171060859d1",
+      "publishedGitBlob": "966887a496c673e353a15e2d0537062d6e3c6863",
+      "liveGitBlob": "966887a496c673e353a15e2d0537062d6e3c6863"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-adjustments.spec.ts",
+      "recordedWorkingTreeSha256": "c85e1cedaa470200640d478546be731bd9e426409db61a71aa44cc1a0b0d8c8a",
+      "publishedGitBlob": "f65f395dca682d70e1b88a1bb1d9716d61d1813c",
+      "liveGitBlob": "f65f395dca682d70e1b88a1bb1d9716d61d1813c"
+    }
+  ]
+}

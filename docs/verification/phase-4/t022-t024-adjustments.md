@@ -3,8 +3,8 @@
 Date: 2026-12-04 (Asia/Bangkok). Review baseline:
 `5ef557e991e29c4ef1b6d40b801593afa457439e`; current checkout:
 `feat/phase-4-schedule-adjustments`. Status: locally implemented and verified for
-T022–T024, with the full-run baseline timing failure retained below. No source
-publication, hosted CI or PHASE acceptance is established here.
+T022–T024, with the full-run baseline timing failure retained below. Source
+publication is now verified at [533e49d](https://github.com/quocthai912/Whistle-EPL/commit/533e49d6d1364d19be42ae0d7bd208460beea756); see [publication and criterion evidence](t022-t024-publication.md). Hosted CI and PHASE acceptance are not established by this record.
 
 ## Scope and authorization
 
@@ -22,8 +22,11 @@ Intent remains owned by the [approved specification](../../../specs/004-phase-4-
 [execution contract](../../../specs/004-phase-4-scheduling/contracts/execution.md)
 and [data model](../../../specs/004-phase-4-scheduling/data-model.md).
 The existing linked Issues are #170, #171 and #172; their read-back descriptions
-match the tasks and have one unchecked Acceptance Criterion each. Remote tracker
-completion remains pending publication and its separate verification workflow.
+match the tasks and have one verified Acceptance Criterion each. Publication
+is verified; Issues #170–#172 were freshly read back CLOSED/COMPLETED with
+3/3 criteria checked, `completed`, no `ready-for-agent` and one evidence comment
+each. The user confirmed the coordinated body-edit window. The new
+publication/tracker documentation edits remain local until separately committed/pushed.
 
 ## Implementation and traceability
 
@@ -136,7 +139,7 @@ history, missing validation labels, inconsistent decision UUID canonicalization
 and missing explicit outside-season acknowledgement metadata. All were corrected
 and independently rechecked with **0 remaining Spec findings**.
 
-For this uncommitted work, `git diff <base>...HEAD` and the commit list are empty.
+At the original pre-commit review, `git diff <base>...HEAD` and the commit list were empty.
 The authorized WIP review therefore used `git diff <base> --` plus the new source
 and test files. Review did not create commits or imply publication.
 

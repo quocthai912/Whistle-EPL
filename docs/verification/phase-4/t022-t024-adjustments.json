@@ -1,7 +1,7 @@
 {
   "baseline": "5ef557e991e29c4ef1b6d40b801593afa457439e",
   "date": "2026-12-04",
-  "status": "LOCAL_SCOPED_VERIFIED_WITH_BASELINE_TIMING_FAILURE",
+  "status": "PUBLISHED_SCOPED_VERIFIED_ISSUES_COMPLETED_WITH_BASELINE_TIMING_FAILURE",
   "sources": [
     {
       "path": "backend/src/app.module.ts",
@@ -89,5 +89,28 @@
     "specFindings": 0,
     "scopedConvergenceFindings": 0,
     "taskFileSha256AfterImplementationTracking": "59cbdded3c0ea5a6f08c92da081bd3ef2cbbf1d696a776c1501d00845068908b"
+  },
+  "publication": {
+    "commit": "533e49d6d1364d19be42ae0d7bd208460beea756",
+    "liveRef": "refs/heads/feat/phase-4-schedule-adjustments",
+    "liveSha": "533e49d6d1364d19be42ae0d7bd208460beea756",
+    "verifiedDate": "2026-12-04",
+    "matchedBlobs": 18,
+    "matchedSources": 11,
+    "record": "t022-t024-publication.json",
+    "trackerStatus": "COMPLETED",
+    "completedIssues": [
+      170,
+      171,
+      172
+    ],
+    "checkedCriteria": 3,
+    "totalCriteria": 3,
+    "evidenceComments": [
+      "https://github.com/quocthai912/Whistle-EPL/issues/170#issuecomment-7413872465",
+      "https://github.com/quocthai912/Whistle-EPL/issues/171#issuecomment-7413881670",
+      "https://github.com/quocthai912/Whistle-EPL/issues/172#issuecomment-7413891659"
+    ],
+    "synchronizationStatus": "LOCAL_UNCOMMITTED_DOCUMENTATION"
   }
 }
