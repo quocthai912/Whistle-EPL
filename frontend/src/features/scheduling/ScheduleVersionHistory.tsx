@@ -42,7 +42,7 @@ export function ScheduleVersionHistory({
   );
   const rows = history.loading || history.error ? undefined : history.data;
   useEffect(() => {
-    if (history.status === 403) onAccessLost();
+    if (history.status === 403 || history.status === 404) onAccessLost();
   }, [history.status, onAccessLost]);
   return (
     <section aria-label="Lịch sử thao tác của phiên bản" className={css.history}>

@@ -43,7 +43,7 @@ test('a conflict compares current facts with the reviewed target and preserves t
   expect(h.commands).toHaveLength(1);
 });
 
-test.each([{ fail: 403 }, { forbiddenRefresh: true }])(
+test.each([{ fail: 403, forbiddenAfterDeniedCommand: true }, { forbiddenRefresh: true }])(
   'lost object authority clears protected content for %j',
   async (options) => {
     const h = reviewFixture(options);
@@ -254,6 +254,8 @@ test('review shows readable contributors, the actual initial-approved marker and
   await screen.findByRole('heading', { name: 'Đã duyệt · Phiên bản 2' }, { timeout: 10000 });
   expect(screen.getByText('Lịch ban đầu chính thức')).toBeInTheDocument();
   expect(screen.getByText('Trần Quốc Bảo · NV020')).toBeInTheDocument();
+  const contributors = screen.getByText('Người tham gia chỉnh sửa').parentElement!;
+  expect(within(contributors).getByText(/Lê Hoàng Nam/)).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Lịch sử thao tác' }));
   const history = await screen.findByRole('region', { name: 'Lịch sử thao tác của phiên bản' });
   expect(await within(history).findByText('Nộp lịch thi đấu')).toBeInTheDocument();

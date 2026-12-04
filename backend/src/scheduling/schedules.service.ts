@@ -1270,7 +1270,7 @@ export class SchedulesService {
         async (context, actor) => {
           const v = await context.db.scheduleVersion.findUniqueOrThrow({
             where: { id: versionId },
-            include: versionRelations,
+            select: { seasonId: true },
           });
           const result = await this.businessHistory.listWithin(
             context,
@@ -1290,22 +1290,49 @@ export class SchedulesService {
           const stadiumIds = result.items
             .flatMap((event) => [event.before?.stadiumId, event.after?.stadiumId])
             .filter((id): id is string => typeof id === 'string');
+          const fixtureIds = result.items
+            .map((event) => event.after?.itemId ?? event.before?.itemId)
+            .filter((id): id is string => typeof id === 'string');
+          const fixtures = await context.db.scheduleDraftItem.findMany({
+            where: { scheduleVersionId: versionId, id: { in: [...new Set(fixtureIds)] } },
+            select: {
+              id: true,
+              roundNumber: true,
+              homeBasis: { select: { club: { select: { name: true } } } },
+              awayBasis: { select: { club: { select: { name: true } } } },
+            },
+          });
+          const fixtureById = new Map(
+            fixtures.map((item) => [
+              item.id,
+              {
+                id: item.id,
+                label: `Vòng ${item.roundNumber}: ${item.homeBasis.club.name} – ${item.awayBasis.club.name}`,
+              },
+            ]),
+          );
           const stadiums = await context.db.stadium.findMany({
             where: { id: { in: [...new Set(stadiumIds)] } },
             select: { id: true, code: true, name: true },
           });
+          const stadiumById = new Map(stadiums.map((stadium) => [stadium.id, stadium]));
           const change = (value: Record<string, unknown> | null) =>
             value && 'stadiumId' in value
-              ? { ...value, stadium: stadiums.find((s) => s.id === value.stadiumId) ?? null }
+              ? {
+                  ...value,
+                  stadium:
+                    typeof value.stadiumId === 'string'
+                      ? (stadiumById.get(value.stadiumId) ?? null)
+                      : null,
+                }
               : value;
           const items = result.items.map((event) => {
             const itemId = event.after?.itemId ?? event.before?.itemId;
-            const item = v.draftItems.find((item) => item.id === itemId);
             return {
               ...event,
               before: change(event.before),
               after: change(event.after),
-              fixture: item ? { id: item.id, label: allocation(v, item).label } : null,
+              fixture: typeof itemId === 'string' ? (fixtureById.get(itemId) ?? null) : null,
             };
           });
           return withPaginationMeta(items, {

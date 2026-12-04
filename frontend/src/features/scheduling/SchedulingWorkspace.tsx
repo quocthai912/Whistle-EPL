@@ -1,6 +1,7 @@
 import { GenerationDialog } from './GenerationDialog';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { HttpFailure } from '../../shared/http/client';
+import { isSchedulingReadLoss } from './scheduling-access';
 import { Link, useBlocker, useNavigate, useParams } from 'react-router';
 import { useSession } from '../../shared/http/use-session';
 
@@ -219,15 +220,43 @@ function Versions({
           onAccessLost={onAccessLost}
           history={
             <ScheduleVersionHistory
-              key={`${detail.id}:${editorEpoch}`}
+              key={`${detail.id}:${detail.revision}:${editorEpoch}`}
               versionId={detail.id}
               onAccessLost={onAccessLost}
             />
           }
-          onSaved={(revision) => setDetail((current) => current && { ...current, revision })}
+          onSaved={async (revision) => {
+            setDetail(
+              (current) =>
+                current && {
+                  ...current,
+                  revision,
+                  reviewedContentDigest: undefined,
+                  currentBasisDigest: undefined,
+                },
+            );
+            try {
+              const fresh = (
+                await client.request<ScheduleDetail>(`/schedule-versions/${detail.id}`)
+              ).data;
+              if (fresh.id !== detail.id || fresh.revision !== revision)
+                throw new Error('Bản đã lưu đã thay đổi. Vui lòng tải lại để xem xét.');
+              setDetail(fresh);
+              setDetailFailure(undefined);
+            } catch (error) {
+              if (error instanceof HttpFailure && [403, 404].includes(error.status)) {
+                onAccessLost();
+                return;
+              }
+              setDetailFailure({
+                id: detail.id,
+                message: error instanceof Error ? error.message : 'Không thể tải lại bản đã lưu.',
+              });
+            }
+          }}
         />
       ) : null,
-    [detail, editorEpoch, reviewGuard.locked, onAccessLost],
+    [detail, editorEpoch, reviewGuard.locked, onAccessLost, client],
   );
   useEffect(() => {
     onGuardChange({
@@ -247,7 +276,7 @@ function Versions({
         }
       })
       .catch((e: unknown) => {
-        if (active && e instanceof HttpFailure && e.status === 403) {
+        if (active && isSchedulingReadLoss(e)) {
           onAccessLost();
           return;
         }

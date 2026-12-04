@@ -24,6 +24,7 @@ export function reviewFixture(
     forbiddenRefresh?: boolean;
     conflictAdvance?: boolean;
     historyAllocation?: boolean;
+    forbiddenAfterDeniedCommand?: boolean;
   } = {},
 ) {
   let state = options.state ?? 'PENDING',
@@ -31,6 +32,10 @@ export function reviewFixture(
     applied = false;
   let digest = 'a'.repeat(64);
   const transitions: Record<string, unknown>[] = [];
+  const receipts = new Map<
+    string,
+    { body: string; acknowledgement: { id: string; revision: string } }
+  >();
   const actor = options.actor ?? 'manager';
   const clubs = ['Manchester United', 'Arsenal', 'Liverpool', 'Chelsea'].map((name, n) => ({
     id: id(100 + n),
@@ -119,7 +124,10 @@ export function reviewFixture(
     reviewedContentDigest: digest,
     currentBasisDigest: 'b'.repeat(64),
     preparedByPerson: { id: id(3), fullName: 'Trần Quốc Bảo', personnelCode: 'NV020' },
-    contributors: [{ id: id(3), fullName: 'Trần Quốc Bảo', personnelCode: 'NV020' }],
+    contributors: [
+      { id: id(3), fullName: 'Trần Quốc Bảo', personnelCode: 'NV020' },
+      { id: id(9), fullName: 'Lê Hoàng Nam', personnelCode: 'NV022' },
+    ],
     participationBasis: clubs.map((c) => ({
       clubId: c.id,
       club: c,
@@ -244,7 +252,18 @@ export function reviewFixture(
               : 'VALIDATION_FAILED',
         );
       }
-      if (applied && options.unknown) return envelope({ id: versionId, revision });
+      const command = commands.at(-1)!;
+      const receiptId = command.key ? `${path}:${command.key}` : undefined;
+      const receipt = receiptId ? receipts.get(receiptId) : undefined;
+      if (receipt)
+        return receipt.body === JSON.stringify(command.body)
+          ? envelope(receipt.acknowledgement)
+          : failure(409, 'IDEMPOTENCY_KEY_REUSED');
+      if (
+        command.body.expectedRevision !== revision ||
+        (match[1] === 'submit' ? state !== 'DRAFT' : state !== 'PENDING')
+      )
+        return failure(409, 'STATE_CONFLICT');
       const beforeState = state,
         beforeRevision = revision;
       state = {
@@ -255,6 +274,9 @@ export function reviewFixture(
         reject: 'REJECTED',
       }[match[1]]!;
       revision = String(Number(revision) + 1);
+      const acknowledgement = { id: versionId, revision };
+      if (receiptId)
+        receipts.set(receiptId, { body: JSON.stringify(command.body), acknowledgement });
       transitions.unshift({
         id: id(710 + transitions.length),
         objectId: versionId,
@@ -289,7 +311,11 @@ export function reviewFixture(
         digest = 'd'.repeat(64);
         return envelope({ id: versionId, revision });
       }
-      if (applied && options.forbiddenRefresh) return failure(403, 'ACCESS_DENIED');
+      if (
+        (applied && options.forbiddenRefresh) ||
+        (commands.length && options.forbiddenAfterDeniedCommand)
+      )
+        return failure(403, 'ACCESS_DENIED');
       if (applied && options.failRefresh) return failure(503, 'DEPENDENCY_UNAVAILABLE');
       return envelope(detail());
     }

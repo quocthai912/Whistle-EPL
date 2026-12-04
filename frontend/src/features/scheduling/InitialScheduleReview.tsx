@@ -13,6 +13,7 @@ import {
   type PageMeta,
 } from './scheduling-model';
 import css from './Scheduling.module.css';
+import { isSchedulingCsrfFailure, isSchedulingReadLoss } from './scheduling-access';
 
 type Action = 'approve' | 'submit' | 'withdraw' | 'return' | 'reject';
 const actions = {
@@ -122,7 +123,7 @@ export function InitialScheduleReview({
   const [acknowledged, setAcknowledged] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
-  const [recovery, setRecovery] = useState<'unknown' | 'conflict' | 'refresh'>();
+  const [recovery, setRecovery] = useState<'unknown' | 'conflict' | 'refresh' | 'retry'>();
   const [comparison, setComparison] = useState<ScheduleDetail>();
   const frozen = useRef<Command | undefined>(undefined);
   const inFlight = useRef(false);
@@ -134,7 +135,7 @@ export function InitialScheduleReview({
   const outside =
     validation?.fixtures.filter((f) => f.findings.some((x) => x.code === 'OUTSIDE_SEASON')) ?? [];
   function lostAccess(error: unknown) {
-    if (error instanceof HttpFailure && error.status === 403) {
+    if (isSchedulingReadLoss(error)) {
       onAccessLost();
       return true;
     }
@@ -156,7 +157,12 @@ export function InitialScheduleReview({
     setBusy(true);
     try {
       const fresh = (await client.request<ScheduleDetail>(`/schedule-versions/${saved.id}`)).data;
-      if (fresh.id !== saved.id || fresh.revision !== saved.revision)
+      if (
+        fresh.id !== saved.id ||
+        fresh.revision !== saved.revision ||
+        fresh.reviewedContentDigest !== saved.reviewedContentDigest ||
+        fresh.currentBasisDigest !== saved.currentBasisDigest
+      )
         throw new Error('Phiên bản đã thay đổi. Tải lại để xem xét trước khi quyết định.');
       setReviewed(fresh);
       if (!fresh.capabilities[actions[nextAction].capability])
@@ -240,7 +246,19 @@ export function InitialScheduleReview({
       setRecovery('refresh');
       await refresh();
     } catch (e) {
-      if (lostAccess(e)) return;
+      if (succeeded && lostAccess(e)) return;
+      if (!succeeded && isSchedulingCsrfFailure(e)) {
+        setRecovery(recovery === 'unknown' ? 'unknown' : 'retry');
+        setError(e.message);
+        return;
+      }
+      if (!succeeded && e instanceof HttpFailure && [403, 404].includes(e.status)) {
+        try {
+          await client.request<ScheduleDetail>(`/schedule-versions/${reviewed.id}`);
+        } catch (readError) {
+          if (lostAccess(readError)) return;
+        }
+      }
       if (succeeded) setRecovery('refresh');
       else if (recovery === 'unknown' || (e instanceof HttpFailure && e.unknownOutcome))
         setRecovery('unknown');
@@ -276,7 +294,7 @@ export function InitialScheduleReview({
   }
   async function resolveSubmitted() {
     const command = frozen.current;
-    if (inFlight.current || !reviewed || !command || command.action === 'approve') return;
+    if (inFlight.current || !reviewed || !command) return;
     inFlight.current = true;
     setBusy(true);
     setError(undefined);
@@ -288,8 +306,10 @@ export function InitialScheduleReview({
         withdraw: 'WITHDRAWN',
         return: 'RETURNED',
         reject: 'REJECTED',
+        approve: 'APPROVED',
       }[command.action];
       let matched = false,
+        competing = false,
         seen = 0,
         total: number | undefined;
       const auditAction = {
@@ -297,6 +317,7 @@ export function InitialScheduleReview({
         withdraw: 'SCHEDULE_WITHDRAWN',
         return: 'SCHEDULE_RETURNED',
         reject: 'SCHEDULE_REJECTED',
+        approve: 'SCHEDULE_INITIAL_APPROVED',
       }[command.action];
       for (let page = 1; ; page++) {
         const history = await client.request<ScheduleHistoryEvent[]>(
@@ -327,13 +348,49 @@ export function InitialScheduleReview({
             ((command.action !== 'return' && command.action !== 'reject') ||
               event.reason === command.body.reason),
         );
+        competing = history.data.some(
+          (event) =>
+            event.objectId === reviewed.id &&
+            event.outcome === 'SUCCESS' &&
+            [
+              'SCHEDULE_SUBMITTED',
+              'SCHEDULE_WITHDRAWN',
+              'SCHEDULE_RETURNED',
+              'SCHEDULE_REJECTED',
+              'SCHEDULE_INITIAL_APPROVED',
+            ].includes(event.actionCode) &&
+            event.before?.state === reviewed.state &&
+            event.before?.revision === reviewed.revision &&
+            event.after?.revision === String(BigInt(reviewed.revision) + 1n) &&
+            typeof event.after?.state === 'string' &&
+            ['PENDING', 'WITHDRAWN', 'RETURNED', 'REJECTED', 'APPROVED'].includes(
+              event.after.state,
+            ) &&
+            (event.actorId !== command.accountId ||
+              event.actionCode !== auditAction ||
+              ((command.action === 'return' || command.action === 'reject') &&
+                event.reason !== command.body.reason)),
+        );
         seen += history.data.length;
-        if (matched || seen === total) break;
+        if (matched || competing || seen === total) break;
+      }
+      if (current.id !== reviewed.id || BigInt(current.revision) <= BigInt(reviewed.revision))
+        throw new Error(
+          'Bản hiện tại chưa cập nhật đủ để xác minh kết quả. Vui lòng đối chiếu lại.',
+        );
+      if (competing) {
+        setComparison(current);
+        setRecovery('conflict');
+        setError(
+          'Phiên bản đã được xử lý bởi một quyết định khác. Hãy đối chiếu trước khi tiếp tục.',
+        );
+        return;
       }
       if (
         current.id !== reviewed.id ||
         current.reviewedContentDigest !== reviewed.reviewedContentDigest ||
-        !matched
+        !matched ||
+        command.action === 'approve'
       )
         throw new Error(
           'Chưa xác minh được kết quả của yêu cầu đã gửi. Vui lòng tiếp tục giữ nguyên nội dung.',
@@ -367,7 +424,13 @@ export function InitialScheduleReview({
             <button
               key={a}
               data-primary={a === 'submit' || a === 'approve' || undefined}
-              disabled={editorGuard.dirty || editorGuard.locked || locked}
+              disabled={
+                editorGuard.dirty ||
+                editorGuard.locked ||
+                locked ||
+                !detail.reviewedContentDigest ||
+                !detail.currentBasisDigest
+              }
               onClick={() => void open(a)}
             >
               {actions[a].label}
@@ -465,7 +528,9 @@ export function InitialScheduleReview({
                     : 'Chưa xác định được kết quả thao tác'
                   : recovery === 'refresh'
                     ? 'Đã ghi nhận kết quả, cần tải lại phiên bản'
-                    : 'Căn cứ hiện tại đã thay đổi'}
+                    : recovery === 'retry'
+                      ? 'Yêu cầu chưa được chấp nhận'
+                      : 'Căn cứ hiện tại đã thay đổi'}
               </h3>
               <p>
                 Giữ nguyên phiên bản {reviewed?.versionNumber} đã xem để xác minh trước khi tiếp
@@ -474,11 +539,19 @@ export function InitialScheduleReview({
               <button
                 type="button"
                 disabled={busy}
-                onClick={() => void (recovery === 'unknown' ? executeCommand() : reload())}
+                onClick={() =>
+                  void (recovery === 'unknown' || recovery === 'retry'
+                    ? executeCommand()
+                    : reload())
+                }
               >
-                {recovery === 'unknown' ? 'Xác minh lại kết quả' : 'Tải lại để xem xét'}
+                {recovery === 'unknown'
+                  ? 'Xác minh lại kết quả'
+                  : recovery === 'retry'
+                    ? 'Thử lại yêu cầu'
+                    : 'Tải lại để xem xét'}
               </button>
-              {recovery === 'unknown' && action !== 'approve' && (
+              {recovery === 'unknown' && (
                 <button type="button" disabled={busy} onClick={() => void resolveSubmitted()}>
                   Đối chiếu kết quả đã gửi
                 </button>

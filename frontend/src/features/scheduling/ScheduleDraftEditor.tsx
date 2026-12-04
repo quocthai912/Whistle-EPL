@@ -8,6 +8,7 @@ import { useAdminList } from '../accounts/use-admin-list';
 import { WorkspaceDialog } from '../accounts/WorkspaceDialog';
 
 import css from './Scheduling.module.css';
+import { isSchedulingReadLoss } from './scheduling-access';
 import {
   hcmInputToUtcInstant,
   utcInstantToHcmInput,
@@ -42,7 +43,7 @@ export function ScheduleDraftEditor({
   onAccessLost,
 }: {
   detail: ScheduleDetail;
-  onSaved: (revision: string) => void;
+  onSaved: (revision: string) => void | Promise<void>;
   onReload: (detail: ScheduleDetail) => void;
   onGuardChange: (guard: SchedulingGuard) => void;
   onRegenerate: () => void;
@@ -80,7 +81,7 @@ export function ScheduleDraftEditor({
   // The list may retain a pre-save page after a failed refresh.
   const allocationRows = list.loading || list.error ? undefined : list.data;
   useEffect(() => {
-    if (list.status === 403) onAccessLost?.();
+    if (list.status === 403 || list.status === 404) onAccessLost?.();
   }, [list.status, onAccessLost]);
   useEffect(() => {
     if (!focusId || tab !== 'allocation' || !allocationRows) return;
@@ -156,17 +157,13 @@ export function ScheduleDraftEditor({
         method: 'PATCH',
         body: frozenIntent,
       });
-      onSaved(result.data.revision);
+      await onSaved(result.data.revision);
       setEdits({});
       setRecovery(undefined);
       list.reload();
       setNotice('Đã lưu bản nháp.');
       return result.data.revision;
     } catch (e) {
-      if (e instanceof HttpFailure && e.status === 403) {
-        onAccessLost?.();
-        return;
-      }
       if (e instanceof HttpFailure && (e.unknownOutcome || e.status === 409))
         setRecovery({ kind: e.unknownOutcome ? 'unknown' : 'conflict', intent: frozenIntent });
       setError(
@@ -208,7 +205,7 @@ export function ScheduleDraftEditor({
         },
       });
     } catch (e) {
-      if (e instanceof HttpFailure && e.status === 403) {
+      if (isSchedulingReadLoss(e)) {
         onAccessLost?.();
         return;
       }
@@ -240,7 +237,7 @@ export function ScheduleDraftEditor({
       setValidationPage(1);
       setTab('validation');
     } catch (e) {
-      if (e instanceof HttpFailure && e.status === 403) {
+      if (isSchedulingReadLoss(e)) {
         onAccessLost?.();
         return;
       }
