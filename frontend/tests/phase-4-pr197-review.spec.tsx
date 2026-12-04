@@ -104,6 +104,31 @@ test.each([false, true])(
     expect(h.fetcher.mock.calls.filter(([p]) => String(p).endsWith('/auth/csrf'))).toHaveLength(2);
   },
 );
+test('a definite rejection after a CSRF retry allows the reason to be corrected', async () => {
+  const h = reviewFixture();
+  let attempts = 0;
+  intercept(h, async (path) => {
+    if (!path.endsWith('/return')) return;
+    attempts++;
+    if (attempts === 1) return failure(403, 'CSRF_REJECTED');
+    if (attempts === 2) return failure(400, 'VALIDATION_FAILED');
+  });
+  const d = await open('Trả lại bổ sung', 'Trả lại lịch để bổ sung?');
+  const reason = within(d).getByRole('textbox', { name: 'Lý do' });
+  await waitFor(() => expect(reason).toBeEnabled());
+  fireEvent.change(reason, { target: { value: 'Bổ sung căn cứ.' } });
+  const confirm = within(d).getByRole('button', { name: 'Trả lại bổ sung' });
+  fireEvent.click(confirm);
+  fireEvent.click(await within(d).findByRole('button', { name: 'Thử lại yêu cầu' }));
+  await within(d).findByText('Vui lòng kiểm tra dữ liệu đã nhập.');
+  expect(reason).toBeEnabled();
+  expect(reason).toHaveValue('Bổ sung căn cứ.');
+  fireEvent.change(reason, { target: { value: 'Bổ sung sân thi đấu.' } });
+  fireEvent.click(confirm);
+  await screen.findByRole('heading', { name: 'Trả lại bổ sung · Phiên bản 2' });
+  expect(h.commands[0].body.reason).toBe('Bổ sung sân thi đấu.');
+});
+
 test('PR197 write denial preserves readable draft and unsaved allocations', async () => {
   const h = reviewFixture({ actor: 'preparer', state: 'DRAFT' });
   const [input] = await screen.findAllByRole(

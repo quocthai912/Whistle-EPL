@@ -264,7 +264,7 @@ export function InitialScheduleReview({
         setRecovery('unknown');
       else {
         frozen.current = undefined;
-        if (e instanceof HttpFailure && e.status === 409) setRecovery('conflict');
+        setRecovery(e instanceof HttpFailure && e.status === 409 ? 'conflict' : undefined);
       }
       setError(e instanceof Error ? e.message : 'Không thể hoàn tất phê duyệt.');
     } finally {
