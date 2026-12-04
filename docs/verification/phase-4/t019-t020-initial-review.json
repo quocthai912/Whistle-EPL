@@ -2,7 +2,13 @@
   "date": "2026-12-04",
   "baseline": "d5f37f7d3a9222617a2cfc32460b9bede39438e7",
   "branch": "feat/phase-4-initial-approval-ui",
-  "publication": "local only",
+  "publication": {
+    "commit": "e26ed89b2bd2cc152ac7974b8f3c6bc629c24556",
+    "liveRef": "refs/heads/feat/phase-4-initial-approval-ui",
+    "verifiedLiveSha": "e26ed89b2bd2cc152ac7974b8f3c6bc629c24556",
+    "date": "2026-12-04",
+    "evidence": "t019-t020-publication.json"
+  },
   "sources": [
     {
       "path": "backend/src/scheduling/schedules.service.ts",

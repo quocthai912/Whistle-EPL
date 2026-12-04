@@ -1,9 +1,6 @@
 # Whistle-EPL Context Package
 
-**Local PHASE 4 T019–T020 implementation, 2026-12-04:** Initial review UI and
-scoped verification are complete locally; see [verification](../docs/verification/phase-4/t019-t020-initial-review.md)
-and the [PHASE 4 ledger](progress-checker.md#phase-4---schedule-creation-and-adjustment).
-Publication, Issue completion and PHASE acceptance remain separate.
+**T019–T020 publication, 2026-12-04:** Implementation verified at [e26ed89](https://github.com/quocthai912/Whistle-EPL/commit/e26ed89b2bd2cc152ac7974b8f3c6bc629c24556) on `refs/heads/feat/phase-4-initial-approval-ui`. All 18 published blobs and 12 tested-source identities match the live tree. T001–T021 are implemented and published (21/40); T022–T040 remain open. See [publication and criteria evidence](../docs/verification/phase-4/t019-t020-publication.md). Issues #167/#168 were read back CLOSED/COMPLETED, with 2/2 criteria checked, `completed` present, `ready-for-agent` absent and one verified evidence comment per Issue. PHASE 4 remains `IN_PROGRESS`; no acceptance checkbox is advanced. These documentation synchronization edits are local until separately committed/pushed.
 
 **Current version:** v2 | **Status:** APPROVED | **Whole-package approval:** Q98, Team Leader, 2026-10-26 (Asia/Bangkok)
 

@@ -87,3 +87,7 @@ reuse actual shared React controls. Safe geometry output is in the local
 
 Layout approval is recorded above. No Issue state, Phase acceptance marker,
 specification or plan was changed by this design preparation.
+
+## Publication handoff
+
+The approved implementation is published at `e26ed89b2bd2cc152ac7974b8f3c6bc629c24556`. [Publication evidence](t019-t020-publication.md) owns tracker synchronization; the layout approval above retains its original scope.

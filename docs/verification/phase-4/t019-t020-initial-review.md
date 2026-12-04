@@ -5,7 +5,7 @@ Date: 2026-12-04 (Asia/Bangkok). Baseline:
 `feat/phase-4-initial-approval-ui`. Status: implementation and scoped verification
 complete, including final frontend lint/build and Chrome/Edge confirmation after
 the render optimization. T019 and T020 are marked `[X]` locally.
-This is local evidence, not publication or PHASE acceptance.
+Implementation publication is now verified; see [publication and criterion evidence](t019-t020-publication.md). Original verification provenance and PHASE acceptance limits remain unchanged.
 
 ## Authorized scope and approvals
 
@@ -156,9 +156,8 @@ Credentials/connection strings remain in protected ignored configuration.
 
 This increment does not claim full PHASE regression, hosted CI, load/usability
 acceptance, a 600-profile acceptance dataset, full UC15, deployment, merge or Phase
-acceptance. No commit/push or Issue mutation was requested or performed. Issues
-#167/#168 remain open pending the separate publication/completion workflow.
+acceptance. The original implementation session performed no commit/push or Issue mutation. Publication is now verified at `e26ed89b2bd2cc152ac7974b8f3c6bc629c24556`; Issues #167/#168 are verified CLOSED/COMPLETED in the linked publication record.
 
 The [source/environment/browser/log manifest](t019-t020-initial-review.json)
-pins the final tested files. Locally 21/40 tasks are implemented, with the earlier
-19/40 publication milestone preserved. No PHASE acceptance checkbox was changed.
+pins the final tested files. All 21/40 implemented tasks are now published; the earlier
+19/40 publication milestone remains historical evidence. No PHASE acceptance checkbox was changed.
