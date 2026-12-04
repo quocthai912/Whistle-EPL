@@ -1287,7 +1287,55 @@ export class SchedulesService {
             },
             { page: page.page, pageSize: page.pageSize },
           );
-          return withPaginationMeta(result.items, {
+          const stadiumIds = result.items
+            .flatMap((event) => [event.before?.stadiumId, event.after?.stadiumId])
+            .filter((id): id is string => typeof id === 'string');
+          const fixtureIds = result.items
+            .map((event) => event.after?.itemId ?? event.before?.itemId)
+            .filter((id): id is string => typeof id === 'string');
+          const fixtures = await context.db.scheduleDraftItem.findMany({
+            where: { scheduleVersionId: versionId, id: { in: [...new Set(fixtureIds)] } },
+            select: {
+              id: true,
+              roundNumber: true,
+              homeBasis: { select: { club: { select: { name: true } } } },
+              awayBasis: { select: { club: { select: { name: true } } } },
+            },
+          });
+          const fixtureById = new Map(
+            fixtures.map((item) => [
+              item.id,
+              {
+                id: item.id,
+                label: `Vòng ${item.roundNumber}: ${item.homeBasis.club.name} – ${item.awayBasis.club.name}`,
+              },
+            ]),
+          );
+          const stadiums = await context.db.stadium.findMany({
+            where: { id: { in: [...new Set(stadiumIds)] } },
+            select: { id: true, code: true, name: true },
+          });
+          const stadiumById = new Map(stadiums.map((stadium) => [stadium.id, stadium]));
+          const change = (value: Record<string, unknown> | null) =>
+            value && 'stadiumId' in value
+              ? {
+                  ...value,
+                  stadium:
+                    typeof value.stadiumId === 'string'
+                      ? (stadiumById.get(value.stadiumId) ?? null)
+                      : null,
+                }
+              : value;
+          const items = result.items.map((event) => {
+            const itemId = event.after?.itemId ?? event.before?.itemId;
+            return {
+              ...event,
+              before: change(event.before),
+              after: change(event.after),
+              fixture: typeof itemId === 'string' ? (fixtureById.get(itemId) ?? null) : null,
+            };
+          });
+          return withPaginationMeta(items, {
             page: result.page,
             pageSize: result.pageSize,
             total: result.total,
@@ -1324,8 +1372,17 @@ export class SchedulesService {
             !v.scheduleCase.currentApprovedVersionId &&
             season.state === 'OPEN';
           const canDecide = pending && (await isIndependentInitialApprover(context.db, actor, v));
+          const people = await context.db.account.findMany({
+            where: {
+              id: { in: [...new Set([v.preparedBy, ...v.editors.map((e) => e.accountId)])] },
+            },
+            select: { id: true, fullName: true, personnelCode: true },
+            orderBy: { personnelCode: 'asc' },
+          });
           return {
             ...summary(v),
+            preparedByPerson: people.find((p) => p.id === v.preparedBy) ?? null,
+            contributors: people,
             reviewedContentDigest: contentDigest(v),
             officialSnapshot: v.officialSnapshot,
             currentBasisDigest: validation.currentBasisDigest,

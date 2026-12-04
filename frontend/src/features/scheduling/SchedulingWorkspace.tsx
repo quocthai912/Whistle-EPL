@@ -1,5 +1,7 @@
 import { GenerationDialog } from './GenerationDialog';
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { HttpFailure } from '../../shared/http/client';
+import { isSchedulingReadLoss } from './scheduling-access';
 import { Link, useBlocker, useNavigate, useParams } from 'react-router';
 import { useSession } from '../../shared/http/use-session';
 
@@ -11,6 +13,8 @@ import { useAdminList } from '../accounts/use-admin-list';
 import shared from '../accounts/Administration.module.css';
 import css from './Scheduling.module.css';
 import { ScheduleDraftEditor } from './ScheduleDraftEditor';
+import { InitialScheduleReview, InitialScheduleFacts } from './InitialScheduleReview';
+import { ScheduleVersionHistory } from './ScheduleVersionHistory';
 import {
   schedulingChoices,
   scheduleStateLabels,
@@ -137,6 +141,7 @@ function Workspace({ seasonId }: { seasonId?: string }) {
         ))}
       <WorkspaceDialog
         open={!!pending || blocker.state === 'blocked'}
+        zIndex={1200}
         title={guard.locked ? 'Đang chờ xác minh kết quả' : 'Bỏ thay đổi chưa lưu?'}
         okText="Bỏ thay đổi và tiếp tục"
         cancelText={guard.locked ? 'Tiếp tục xác minh' : 'Tiếp tục chỉnh sửa'}
@@ -180,7 +185,11 @@ function Versions({
     `/seasons/${season.id}/schedule-versions?page=${versionsPage}&pageSize=20`,
   );
   const [selectedId, setSelectedId] = useState<string>();
-  const id = selectedId ?? list.data?.[0]?.currentDraftVersionId ?? list.data?.at(-1)?.id;
+  const id =
+    selectedId ??
+    list.data?.[0]?.currentDraftVersionId ??
+    list.data?.[0]?.currentApprovedVersionId ??
+    list.data?.at(-1)?.id;
   const [detail, setDetail] = useState<ScheduleDetail>();
   const [detailFailure, setDetailFailure] = useState<{ id: string; message: string }>();
   const detailError = detailFailure?.id === id ? detailFailure?.message : undefined;
@@ -188,6 +197,73 @@ function Versions({
   const [generation, setGeneration] = useState(false);
   const [copying, setCopying] = useState(false);
   const [editorEpoch, setEditorEpoch] = useState(0);
+  const [editorGuard, setEditorGuard] = useState<SchedulingGuard>({ dirty: false, locked: false });
+  const [reviewGuard, setReviewGuard] = useState<SchedulingGuard>({ dirty: false, locked: false });
+  const [denied, setDenied] = useState(false);
+  const onAccessLost = useCallback(() => {
+    setDenied(true);
+    setDetail(undefined);
+    setEditorGuard({ dirty: false, locked: false });
+    setReviewGuard({ dirty: false, locked: false });
+  }, []);
+  // Guard updates must not rebuild the dense allocation canvas when its content is unchanged.
+  const editor = useMemo(
+    () =>
+      detail ? (
+        <ScheduleDraftEditor
+          key={`${detail.id}:${editorEpoch}`}
+          detail={detail}
+          onRegenerate={() => setGeneration(true)}
+          onReload={setDetail}
+          onGuardChange={setEditorGuard}
+          externalLocked={reviewGuard.locked}
+          onAccessLost={onAccessLost}
+          history={
+            <ScheduleVersionHistory
+              key={`${detail.id}:${detail.revision}:${editorEpoch}`}
+              versionId={detail.id}
+              onAccessLost={onAccessLost}
+            />
+          }
+          onSaved={async (revision) => {
+            setDetail(
+              (current) =>
+                current && {
+                  ...current,
+                  revision,
+                  reviewedContentDigest: undefined,
+                  currentBasisDigest: undefined,
+                },
+            );
+            try {
+              const fresh = (
+                await client.request<ScheduleDetail>(`/schedule-versions/${detail.id}`)
+              ).data;
+              if (fresh.id !== detail.id || fresh.revision !== revision)
+                throw new Error('Bản đã lưu đã thay đổi. Vui lòng tải lại để xem xét.');
+              setDetail(fresh);
+              setDetailFailure(undefined);
+            } catch (error) {
+              if (error instanceof HttpFailure && [403, 404].includes(error.status)) {
+                onAccessLost();
+                return;
+              }
+              setDetailFailure({
+                id: detail.id,
+                message: error instanceof Error ? error.message : 'Không thể tải lại bản đã lưu.',
+              });
+            }
+          }}
+        />
+      ) : null,
+    [detail, editorEpoch, reviewGuard.locked, onAccessLost, client],
+  );
+  useEffect(() => {
+    onGuardChange({
+      dirty: !denied && list.status !== 403 && (editorGuard.dirty || reviewGuard.dirty),
+      locked: !denied && list.status !== 403 && (editorGuard.locked || reviewGuard.locked),
+    });
+  }, [editorGuard, reviewGuard, onGuardChange, denied, list.status]);
   useEffect(() => {
     if (!id) return;
     let active = true;
@@ -200,6 +276,10 @@ function Versions({
         }
       })
       .catch((e: unknown) => {
+        if (active && isSchedulingReadLoss(e)) {
+          onAccessLost();
+          return;
+        }
         if (active)
           setDetailFailure({
             id,
@@ -209,7 +289,14 @@ function Versions({
     return () => {
       active = false;
     };
-  }, [client, id, detailAttempt]);
+  }, [client, id, detailAttempt, onAccessLost]);
+  if (denied || list.status === 403)
+    return (
+      <section className={css.empty}>
+        <p role="alert">Bạn không còn quyền xem lịch của mùa giải này.</p>
+        <Link to="/workspace/seasons/schedules">Chọn mùa giải khác</Link>
+      </section>
+    );
   return (
     <>
       <ListFeedback loading={list.loading} error={list.error} onRetry={list.reload} />
@@ -274,6 +361,9 @@ function Versions({
               </p>
               <p>Tạo ngày {formatScheduleInstant(detail.createdAt)}</p>
               {detail.replacementReason && <p>Lý do tạo phiên bản: {detail.replacementReason}</p>}
+              {detail.currentApprovedVersionId === detail.id && (
+                <p className={css.badge}>Lịch ban đầu chính thức</p>
+              )}
             </div>
             {season.capabilities.canPrepare &&
               !detail.currentDraftVersionId &&
@@ -284,13 +374,22 @@ function Versions({
                 </button>
               )}
           </header>
-          <ScheduleDraftEditor
-            key={`${detail.id}:${editorEpoch}`}
+          {(detail.submittedAt || detail.preparedByPerson) && (
+            <InitialScheduleFacts detail={detail} />
+          )}
+          {editor}
+          <InitialScheduleReview
+            key={detail.id}
             detail={detail}
-            onRegenerate={() => setGeneration(true)}
-            onReload={setDetail}
-            onGuardChange={onGuardChange}
-            onSaved={(revision) => setDetail({ ...detail, revision })}
+            seasonName={season.name}
+            editorGuard={editorGuard}
+            onGuardChange={setReviewGuard}
+            onAccessLost={onAccessLost}
+            onUpdated={(updated) => {
+              setDetail(updated);
+              list.reload();
+              setEditorEpoch((n) => n + 1);
+            }}
           />
         </article>
       )}

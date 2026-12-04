@@ -1,0 +1,71 @@
+{
+  "date": "2026-12-04",
+  "timezone": "Asia/Bangkok",
+  "baseline": "29f2bb1b1188887d084124491e64a566bbadc7e4",
+  "status": "local-unpublished",
+  "schedulingRegression": {
+    "total": 60,
+    "passed": 60
+  },
+  "finalCsrfAssertionRecheck": {
+    "selected": 2,
+    "skipped": 9,
+    "passed": 2
+  },
+  "postgresHistory": {
+    "selected": 1,
+    "skipped": 16,
+    "passed": 1
+  },
+  "browser": {
+    "total": 16,
+    "channels": [
+      "chrome",
+      "msedge"
+    ],
+    "passed": 16,
+    "viewports": [
+      "1366x768",
+      "1600x1000"
+    ],
+    "seam": "real React UI with simulated HTTP"
+  },
+  "sources": [
+    {
+      "sha256": "bd3a2effdcc75db4d843db026dc85b0c2b1e6da29c15b934c3b1b0adc79ef8bf",
+      "path": "backend/src/scheduling/schedules.service.ts"
+    },
+    {
+      "sha256": "24861e2a7064eafbecc64eba80565eb96d8e575d485c3c7c047bb82c2ccbc7e8",
+      "path": "frontend/src/features/scheduling/InitialScheduleReview.tsx"
+    },
+    {
+      "sha256": "70651fa4f6d516a9bb4c1434e59ed673bc2b253297ada39178baf36c4456cedc",
+      "path": "frontend/src/features/scheduling/ScheduleDraftEditor.tsx"
+    },
+    {
+      "sha256": "f6ff04628d93ded6dd6ab10ac23f56de33b877656d48c0bb5ff9a20215a9886c",
+      "path": "frontend/src/features/scheduling/ScheduleVersionHistory.tsx"
+    },
+    {
+      "sha256": "cb825460884185f6a4cf0382173321057d0927a83ca9e64d3e28e82172bd7d06",
+      "path": "frontend/src/features/scheduling/SchedulingWorkspace.tsx"
+    },
+    {
+      "sha256": "b5c89267ddba072cef96804867650a1a2ee70569213817c13889946eae0378ec",
+      "path": "frontend/src/features/scheduling/scheduling-access.ts"
+    },
+    {
+      "sha256": "718c3dbccf7838907432cf7e1d4e653bcd32e6a1c65a7c59877a02bcb419d0fb",
+      "path": "frontend/tests/phase-4-initial-review.fixture.tsx"
+    },
+    {
+      "sha256": "76ef6ea10d568926982c9f2d14f8cbb954c711fb54306d0ada35b2223e95d3d4",
+      "path": "frontend/tests/phase-4-initial-review.spec.tsx"
+    },
+    {
+      "sha256": "70c25d05489cc815746d9b057c2577852a0f664044ff5d8755cf279cbc60dcd5",
+      "path": "frontend/tests/phase-4-pr197-review.spec.tsx"
+    }
+  ]
+}

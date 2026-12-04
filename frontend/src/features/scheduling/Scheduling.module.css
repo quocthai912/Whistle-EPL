@@ -414,3 +414,71 @@
 .recovery > button {
   justify-self: start;
 }
+.reviewFacts {
+  padding: 20px 24px 0;
+}
+.reviewFacts h3 {
+  margin: 0 0 14px;
+  font-size: 16px;
+}
+.reviewFacts dl {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px 24px;
+  padding: 16px;
+  margin: 0;
+  background: #f6f8fc;
+  border-radius: 10px;
+}
+.reviewFacts dt {
+  font-size: 12px;
+  color: #65718a;
+}
+.reviewFacts dd {
+  margin: 5px 0 0;
+  overflow-wrap: anywhere;
+}
+.history {
+  display: grid;
+  gap: 14px;
+}
+.historyEvent {
+  padding: 16px;
+  border: 1px solid #e3e7f2;
+  border-radius: 10px;
+}
+.historyEvent > div {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+}
+.historyEvent p {
+  margin: 8px 0 0;
+}
+.historyEvent time {
+  color: #65718a;
+}
+.commandRow:empty {
+  display: none;
+}
+.comparisonTable {
+  width: 100%;
+  min-width: 360px;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.comparisonTable th,
+.comparisonTable td {
+  padding: 10px;
+  border-bottom: 1px solid #e3e7f2;
+  text-align: left;
+}
+.tabs {
+  flex-wrap: wrap;
+}
+@media (max-width: 760px) {
+  .reviewFacts {
+    padding: 16px 16px 0;
+  }
+}

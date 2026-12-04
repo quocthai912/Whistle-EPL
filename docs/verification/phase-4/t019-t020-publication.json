@@ -1,0 +1,187 @@
+{
+  "date": "2026-12-04",
+  "implementationCommit": "e26ed89b2bd2cc152ac7974b8f3c6bc629c24556",
+  "liveRef": "refs/heads/feat/phase-4-initial-approval-ui",
+  "liveSha": "e26ed89b2bd2cc152ac7974b8f3c6bc629c24556",
+  "reviewBase": "d5f37f7d3a9222617a2cfc32460b9bede39438e7",
+  "sources": [
+    {
+      "path": "backend/src/scheduling/schedules.service.ts",
+      "sha256": "7b7d38f538d45beff61008a164f5223d2d5d33382df82ff367299f54a1eaa62e",
+      "liveSha256": "7b7d38f538d45beff61008a164f5223d2d5d33382df82ff367299f54a1eaa62e"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-initial-approval.spec.ts",
+      "sha256": "100703f6f35077eb0c4ef4994085efa4c25fa37e2788c9be8d844cdef9507266",
+      "liveSha256": "100703f6f35077eb0c4ef4994085efa4c25fa37e2788c9be8d844cdef9507266"
+    },
+    {
+      "path": "frontend/src/features/accounts/use-admin-list.ts",
+      "sha256": "140079c7981c451afcbb735e7076de07f85e74e172bbdfb382421a51bd1fe546",
+      "liveSha256": "140079c7981c451afcbb735e7076de07f85e74e172bbdfb382421a51bd1fe546"
+    },
+    {
+      "path": "frontend/src/features/audit/audit-filters.ts",
+      "sha256": "c2e9b0f5feec22cc255b4fd3b5e67a761e85bb27ff9c96455d97f5c23b601d53",
+      "liveSha256": "c2e9b0f5feec22cc255b4fd3b5e67a761e85bb27ff9c96455d97f5c23b601d53"
+    },
+    {
+      "path": "frontend/src/features/scheduling/InitialScheduleReview.tsx",
+      "sha256": "e79ed45652cfa5caaf4411fc0e5efacacadbca8d7ab5f631f0ab7e22fa85ff89",
+      "liveSha256": "e79ed45652cfa5caaf4411fc0e5efacacadbca8d7ab5f631f0ab7e22fa85ff89"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleVersionHistory.tsx",
+      "sha256": "7859a86d56cad01814995a8ead5a2999dcacd923285b6474053a10b3c51e513f",
+      "liveSha256": "7859a86d56cad01814995a8ead5a2999dcacd923285b6474053a10b3c51e513f"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleDraftEditor.tsx",
+      "sha256": "56d5fd6901cd0791b07923083c6d21a278127e2b4659e5ebba2237a8f4f197e2",
+      "liveSha256": "56d5fd6901cd0791b07923083c6d21a278127e2b4659e5ebba2237a8f4f197e2"
+    },
+    {
+      "path": "frontend/src/features/scheduling/SchedulingWorkspace.tsx",
+      "sha256": "700bb36028823c4d01db919ca3a5d4bdae71e8408af944e155d5cf0161f6cbfb",
+      "liveSha256": "700bb36028823c4d01db919ca3a5d4bdae71e8408af944e155d5cf0161f6cbfb"
+    },
+    {
+      "path": "frontend/src/features/scheduling/scheduling-model.ts",
+      "sha256": "52812ba0423c7675ada8f2fdfabf296c5021ee0c04afdb12126af49f52bfaa26",
+      "liveSha256": "52812ba0423c7675ada8f2fdfabf296c5021ee0c04afdb12126af49f52bfaa26"
+    },
+    {
+      "path": "frontend/src/features/scheduling/Scheduling.module.css",
+      "sha256": "5f6736c2e6ada2380ab2d37eaed7a9549507cd8fe12380c378ca959785435888",
+      "liveSha256": "5f6736c2e6ada2380ab2d37eaed7a9549507cd8fe12380c378ca959785435888"
+    },
+    {
+      "path": "frontend/tests/phase-4-initial-review.fixture.tsx",
+      "sha256": "508f3671334e42efb951c522a944e900bd36f91e47eb6dda29d31bfa2a0f9d75",
+      "liveSha256": "508f3671334e42efb951c522a944e900bd36f91e47eb6dda29d31bfa2a0f9d75"
+    },
+    {
+      "path": "frontend/tests/phase-4-initial-review.spec.tsx",
+      "sha256": "d082785a82a1ed1574e51000190dd94c3e1727d1627e91ed073972d5d2077d44",
+      "liveSha256": "d082785a82a1ed1574e51000190dd94c3e1727d1627e91ed073972d5d2077d44"
+    }
+  ],
+  "blobs": [
+    {
+      "path": "backend/src/scheduling/schedules.service.ts",
+      "blob": "b5067b903e70961c92bd87d9eefdccce4e6e4266"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-initial-approval.spec.ts",
+      "blob": "daff4166a61f2f63906c550cdd6b904dfa2e1560"
+    },
+    {
+      "path": "context/README.md",
+      "blob": "bc034b9674b0c59c2599788aa76551b6cad7655a"
+    },
+    {
+      "path": "context/progress-checker.md",
+      "blob": "2625a6271af2a8e7482eee843ac1221f526b2ae8"
+    },
+    {
+      "path": "docs/verification/phase-4/t019-t020-initial-review.json",
+      "blob": "63fae4eba60d605254bb410504bf9eeab3caa0e4"
+    },
+    {
+      "path": "docs/verification/phase-4/t019-t020-initial-review.md",
+      "blob": "43c4f2227ac0b822eaf3335e105dcc6ce0512045"
+    },
+    {
+      "path": "docs/verification/phase-4/t019-t020-ui-design.md",
+      "blob": "84960a5a736ac6486c7503cb76f507bff9d987cb"
+    },
+    {
+      "path": "frontend/src/features/accounts/use-admin-list.ts",
+      "blob": "d8cc13a61fe0c3fac0866911714543e500868ee6"
+    },
+    {
+      "path": "frontend/src/features/audit/audit-filters.ts",
+      "blob": "483452f21fe53f9465f9bff6c9cef630a77d5b5a"
+    },
+    {
+      "path": "frontend/src/features/scheduling/InitialScheduleReview.tsx",
+      "blob": "e10dea78dc70e872d32f6652117fe405e67de90e"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleDraftEditor.tsx",
+      "blob": "e3c5363d82f3acbb6c082fda074f988379998687"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleVersionHistory.tsx",
+      "blob": "17cd0fcc97862545092183cb2fc8e28ed9711685"
+    },
+    {
+      "path": "frontend/src/features/scheduling/Scheduling.module.css",
+      "blob": "fe37dac56ab6a1ff1d932d654352fb668b14f790"
+    },
+    {
+      "path": "frontend/src/features/scheduling/SchedulingWorkspace.tsx",
+      "blob": "8148671627c13a57b64fe5496afa4a6ad81e6737"
+    },
+    {
+      "path": "frontend/src/features/scheduling/scheduling-model.ts",
+      "blob": "36949e4b1bf167953a2382ea1b4db32ad90b6476"
+    },
+    {
+      "path": "frontend/tests/phase-4-initial-review.fixture.tsx",
+      "blob": "dd5c16ddda63ff6940e4769001f540d61f3306fe"
+    },
+    {
+      "path": "frontend/tests/phase-4-initial-review.spec.tsx",
+      "blob": "c3c6aedaa937199800de7c583f849af481f98c2b"
+    },
+    {
+      "path": "specs/004-phase-4-scheduling/tasks.md",
+      "blob": "6e032394e379ff468ad4f5f3e33c099d4c0be9fc"
+    }
+  ],
+  "tracker": "complete",
+  "coordinatedWindow": "User confirmed no other human or automation edits #167/#168 until completion.",
+  "issues": [
+    {
+      "number": 167,
+      "task": "T019",
+      "criteriaSnapshot": "- [ ] Write exact initial-review/conflict/unknown-outcome UI tests in `frontend/tests/phase-4-initial-review.spec.tsx` for independent authority, frozen saved basis, current deviations, same-key recovery and cancel.",
+      "evidence": "25 review UI cases and final 49/49 Scheduling regression cover independent authority, exact saved basis, off-page deviations, same-key recovery and cancel.",
+      "links": [
+        "https://github.com/quocthai912/Whistle-EPL/blob/e26ed89b2bd2cc152ac7974b8f3c6bc629c24556/docs/verification/phase-4/t019-t020-initial-review.md",
+        "https://github.com/quocthai912/Whistle-EPL/blob/e26ed89b2bd2cc152ac7974b8f3c6bc629c24556/frontend/tests/phase-4-initial-review.spec.tsx"
+      ],
+      "tracker": "complete",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checkedCriteria": 1,
+      "uncheckedCriteria": 0,
+      "checkedAcceptanceSnapshot": "- [x] Write exact initial-review/conflict/unknown-outcome UI tests in `frontend/tests/phase-4-initial-review.spec.tsx` for independent authority, frozen saved basis, current deviations, same-key recovery and cancel.",
+      "labels": [
+        "completed"
+      ],
+      "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/167#issuecomment-7406162489"
+    },
+    {
+      "number": 168,
+      "task": "T020",
+      "criteriaSnapshot": "- [ ] Implement `frontend/src/features/scheduling/InitialScheduleReview.tsx` and version/history views under `SchedulingWorkspace.tsx`, preserving reviewed identity/key/input until outcome known; pass T019 and actual Chrome/Edge scoped workflow.",
+      "evidence": "Approved layout and implementation retain exact reviewed identity/key/input; 49/49 Scheduling cases, 17/17 PostgreSQL cases and 24 browser cases plus two post-optimization Chrome/Edge cases pass. Browser HTTP is simulated.",
+      "links": [
+        "https://github.com/quocthai912/Whistle-EPL/blob/e26ed89b2bd2cc152ac7974b8f3c6bc629c24556/docs/verification/phase-4/t019-t020-initial-review.md",
+        "https://github.com/quocthai912/Whistle-EPL/blob/e26ed89b2bd2cc152ac7974b8f3c6bc629c24556/frontend/tests/phase-4-initial-review.spec.tsx"
+      ],
+      "tracker": "complete",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checkedCriteria": 1,
+      "uncheckedCriteria": 0,
+      "checkedAcceptanceSnapshot": "- [x] Implement `frontend/src/features/scheduling/InitialScheduleReview.tsx` and version/history views under `SchedulingWorkspace.tsx`, preserving reviewed identity/key/input until outcome known; pass T019 and actual Chrome/Edge scoped workflow.",
+      "labels": [
+        "completed"
+      ],
+      "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/168#issuecomment-7406173234"
+    }
+  ]
+}

@@ -7,6 +7,52 @@ describe('PHASE 4 initial schedule decisions through HTTP', () => {
   const fixture = setupPhase4SchedulingFixture();
 
   const prepare = () => prepareInitialSchedule(fixture);
+  it('projects readable participants and exact fixture/venue history within scheduling responsibility', async () => {
+    const f = await prepare();
+    const author = (await fixture.apiRequest(f.officer, 'get', '/auth/session').expect(200)).body
+      .data;
+    const detail = (await fixture.apiRequest(f.manager, 'get', f.path).expect(200)).body.data;
+    expect(detail.preparedByPerson).toEqual({
+      id: author.id,
+      fullName: author.fullName,
+      personnelCode: author.personnelCode,
+    });
+    expect(detail.contributors).toEqual([detail.preparedByPerson]);
+    const items = (await fixture.apiRequest(f.officer, 'get', `${f.path}/items`).expect(200)).body
+      .data as {
+      id: string;
+      label: string;
+      stadiumId: string;
+      stadium: { id: string; code: string; name: string };
+    }[];
+    const first = items[0],
+      second = items.find((item) => item.stadiumId !== first.stadiumId)!;
+    await fixture
+      .apiRequest(f.officer, 'patch', f.path, {
+        expectedRevision: f.revision,
+        items: [{ itemId: first.id, stadiumId: second.stadiumId }],
+      })
+      .expect(200);
+    const history = (
+      await fixture
+        .apiRequest(f.manager, 'get', `${f.path}/history?page=1&pageSize=100`)
+        .expect(200)
+    ).body.data as {
+      actionCode: string;
+      before: { itemId?: string; stadiumId?: string; stadium?: unknown };
+      after: { stadiumId?: string; stadium?: unknown };
+      fixture?: { id: string; label: string };
+    }[];
+    const changed = history.find(
+      (event) =>
+        event.actionCode === 'SCHEDULE_DRAFT_ITEM_UPDATED' &&
+        event.before.itemId === first.id &&
+        event.after.stadiumId === second.stadiumId,
+    )!;
+    expect(changed.fixture).toEqual({ id: first.id, label: first.label });
+    expect(changed.before.stadium).toEqual(first.stadium);
+    expect(changed.after.stadium).toEqual(second.stadium);
+  });
   it('excludes an inherited preparer even when predecessor editor history omits that preparer', async () => {
     const season = await fixture.prepareSeason(4);
     const author = await fixture.authenticate(fixture.staff.stadiumMasterGrantee);
