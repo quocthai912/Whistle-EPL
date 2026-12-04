@@ -254,6 +254,15 @@ All 8 PHASE 3 Progress Checklist items are supported by the published T001–T02
 
 ## PHASE 4 - Schedule creation and adjustment
 
+**Local T019–T020 implementation, 2026-12-04:** Both tasks are checked locally,
+bringing implementation to 21/40; the verified published milestone remains 19/40.
+See [initial review verification and source manifest](../docs/verification/phase-4/t019-t020-initial-review.md).
+The final 49/49 Scheduling unit rerun reconciles earlier full-run UI timeouts;
+17/17 HTTP/PostgreSQL cases and scoped Chrome/Edge checks pass. Independent
+Standards/Spec rechecks and scoped convergence have no remaining findings.
+Issues #167/#168 remain open pending publication. PHASE 4 remains `IN_PROGRESS`;
+no acceptance checkbox is advanced.
+
 **T016–T018 and T021 publication, 2026-12-03:** Implementation verified published at [bcb5bc6](https://github.com/quocthai912/Whistle-EPL/commit/bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3) on `refs/heads/feat/phase-4-initial-approval`. All 13 published blobs and seven tested-source SHA-256 identities match the live tree. Nineteen of 40 tasks are implemented and published; T019–T020/T022–T040 remain outstanding. Verification: 323/323 PostgreSQL cases (48 suites), 262/262 root units and all quality gates PASS. Independent Standards/Spec rechecks and scoped convergence have zero remaining findings. Issues #164–#166 and #169 were read back CLOSED/COMPLETED with all 5/5 criteria checked, `completed` present, `ready-for-agent` absent and one verified evidence comment per Issue; see [publication and criterion evidence](../docs/verification/phase-4/t016-t018-t021-publication.md). PHASE 4 stays `IN_PROGRESS`; no Phase acceptance checklist is advanced. The documentation synchronization was subsequently committed in [af3e97f](https://github.com/quocthai912/Whistle-EPL/commit/af3e97f764079095b4cee9e2b32da24dcfb73f6a).
 
 **Follow-up review, 2026-12-03:** Five review findings are addressed in local changes; see [remediation and scoped verification](../docs/verification/phase-4/initial-approval-review-remediation.md). The publication/test results above describe the earlier published milestone. PHASE 4 remains `IN_PROGRESS`.

@@ -1270,7 +1270,7 @@ export class SchedulesService {
         async (context, actor) => {
           const v = await context.db.scheduleVersion.findUniqueOrThrow({
             where: { id: versionId },
-            select: { seasonId: true },
+            include: versionRelations,
           });
           const result = await this.businessHistory.listWithin(
             context,
@@ -1287,7 +1287,28 @@ export class SchedulesService {
             },
             { page: page.page, pageSize: page.pageSize },
           );
-          return withPaginationMeta(result.items, {
+          const stadiumIds = result.items
+            .flatMap((event) => [event.before?.stadiumId, event.after?.stadiumId])
+            .filter((id): id is string => typeof id === 'string');
+          const stadiums = await context.db.stadium.findMany({
+            where: { id: { in: [...new Set(stadiumIds)] } },
+            select: { id: true, code: true, name: true },
+          });
+          const change = (value: Record<string, unknown> | null) =>
+            value && 'stadiumId' in value
+              ? { ...value, stadium: stadiums.find((s) => s.id === value.stadiumId) ?? null }
+              : value;
+          const items = result.items.map((event) => {
+            const itemId = event.after?.itemId ?? event.before?.itemId;
+            const item = v.draftItems.find((item) => item.id === itemId);
+            return {
+              ...event,
+              before: change(event.before),
+              after: change(event.after),
+              fixture: item ? { id: item.id, label: allocation(v, item).label } : null,
+            };
+          });
+          return withPaginationMeta(items, {
             page: result.page,
             pageSize: result.pageSize,
             total: result.total,
@@ -1324,8 +1345,17 @@ export class SchedulesService {
             !v.scheduleCase.currentApprovedVersionId &&
             season.state === 'OPEN';
           const canDecide = pending && (await isIndependentInitialApprover(context.db, actor, v));
+          const people = await context.db.account.findMany({
+            where: {
+              id: { in: [...new Set([v.preparedBy, ...v.editors.map((e) => e.accountId)])] },
+            },
+            select: { id: true, fullName: true, personnelCode: true },
+            orderBy: { personnelCode: 'asc' },
+          });
           return {
             ...summary(v),
+            preparedByPerson: people.find((p) => p.id === v.preparedBy) ?? null,
+            contributors: people,
             reviewedContentDigest: contentDigest(v),
             officialSnapshot: v.officialSnapshot,
             currentBasisDigest: validation.currentBasisDigest,

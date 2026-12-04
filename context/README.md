@@ -1,5 +1,10 @@
 # Whistle-EPL Context Package
 
+**Local PHASE 4 T019–T020 implementation, 2026-12-04:** Initial review UI and
+scoped verification are complete locally; see [verification](../docs/verification/phase-4/t019-t020-initial-review.md)
+and the [PHASE 4 ledger](progress-checker.md#phase-4---schedule-creation-and-adjustment).
+Publication, Issue completion and PHASE acceptance remain separate.
+
 **Current version:** v2 | **Status:** APPROVED | **Whole-package approval:** Q98, Team Leader, 2026-10-26 (Asia/Bangkok)
 
 **PHASE 4 T016–T018 and T021 publication, 2026-12-03:** Implementation verified published at [bcb5bc6](https://github.com/quocthai912/Whistle-EPL/commit/bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3) on `refs/heads/feat/phase-4-initial-approval`. All 13 published blobs and seven tested-source SHA-256 identities match the live tree. Nineteen of 40 tasks are implemented and published; T019–T020/T022–T040 remain outstanding. Verification: 323/323 PostgreSQL cases (48 suites), 262/262 root units and all quality gates PASS. Independent Standards/Spec rechecks and scoped convergence have zero remaining findings. Issues #164–#166 and #169 were read back CLOSED/COMPLETED with all 5/5 criteria checked, `completed` present, `ready-for-agent` absent and one verified evidence comment per Issue; see [publication and criterion evidence](../docs/verification/phase-4/t016-t018-t021-publication.md). PHASE 4 stays `IN_PROGRESS`; no Phase acceptance checklist is advanced. The documentation synchronization was subsequently committed in [af3e97f](https://github.com/quocthai912/Whistle-EPL/commit/af3e97f764079095b4cee9e2b32da24dcfb73f6a).

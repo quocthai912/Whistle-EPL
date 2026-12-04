@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { DateTimePicker } from '../../shared/DatePickers';
 import { useSession } from '../../shared/http/use-session';
 import { HttpFailure } from '../../shared/http/client';
@@ -37,19 +37,25 @@ export function ScheduleDraftEditor({
   onReload,
   onGuardChange,
   onRegenerate,
+  externalLocked = false,
+  history,
+  onAccessLost,
 }: {
   detail: ScheduleDetail;
   onSaved: (revision: string) => void;
   onReload: (detail: ScheduleDetail) => void;
   onGuardChange: (guard: SchedulingGuard) => void;
   onRegenerate: () => void;
+  externalLocked?: boolean;
+  history?: ReactNode;
+  onAccessLost?: () => void;
 }) {
   const { client } = useSession();
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState('20');
   const [round, setRound] = useState('');
   const [club, setClub] = useState('');
-  const [tab, setTab] = useState<'allocation' | 'validation'>('allocation');
+  const [tab, setTab] = useState<'allocation' | 'validation' | 'history'>('allocation');
   const [validation, setValidation] = useState<Validation>();
   const [validationPage, setValidationPage] = useState(1);
   const [severity, setSeverity] = useState('');
@@ -73,6 +79,9 @@ export function ScheduleDraftEditor({
   );
   // The list may retain a pre-save page after a failed refresh.
   const allocationRows = list.loading || list.error ? undefined : list.data;
+  useEffect(() => {
+    if (list.status === 403) onAccessLost?.();
+  }, [list.status, onAccessLost]);
   useEffect(() => {
     if (!focusId || tab !== 'allocation' || !allocationRows) return;
     const target = document.getElementById(`schedule-item-${focusId}`);
@@ -122,10 +131,11 @@ export function ScheduleDraftEditor({
   const invalid = Object.values(edits).some(
     (e) => e.time !== undefined && e.time !== '' && !hcmInputToUtcInstant(e.time),
   );
-  const locked = busy || !!recovery;
+  const localLocked = busy || !!recovery;
+  const locked = localLocked || externalLocked;
   useEffect(() => {
-    onGuardChange({ dirty, locked });
-  }, [dirty, locked, onGuardChange]);
+    onGuardChange({ dirty, locked: localLocked });
+  }, [dirty, localLocked, onGuardChange]);
   async function save(intent?: SaveIntent) {
     if (invalid || !dirty || busy) return;
     setBusy(true);
@@ -153,6 +163,10 @@ export function ScheduleDraftEditor({
       setNotice('Đã lưu bản nháp.');
       return result.data.revision;
     } catch (e) {
+      if (e instanceof HttpFailure && e.status === 403) {
+        onAccessLost?.();
+        return;
+      }
       if (e instanceof HttpFailure && (e.unknownOutcome || e.status === 409))
         setRecovery({ kind: e.unknownOutcome ? 'unknown' : 'conflict', intent: frozenIntent });
       setError(
@@ -194,6 +208,10 @@ export function ScheduleDraftEditor({
         },
       });
     } catch (e) {
+      if (e instanceof HttpFailure && e.status === 403) {
+        onAccessLost?.();
+        return;
+      }
       setError(e instanceof Error ? e.message : 'Không thể đối chiếu bản hiện tại.');
     } finally {
       setBusy(false);
@@ -222,6 +240,10 @@ export function ScheduleDraftEditor({
       setValidationPage(1);
       setTab('validation');
     } catch (e) {
+      if (e instanceof HttpFailure && e.status === 403) {
+        onAccessLost?.();
+        return;
+      }
       setError(e instanceof Error ? e.message : 'Không thể kiểm tra lịch.');
     } finally {
       setBusy(false);
@@ -267,6 +289,15 @@ export function ScheduleDraftEditor({
           >
             Kết quả kiểm tra
           </button>
+          {history && (
+            <button
+              type="button"
+              aria-pressed={tab === 'history'}
+              onClick={() => setTab('history')}
+            >
+              Lịch sử thao tác
+            </button>
+          )}
         </div>
         <p className={css.zone}>Giờ thi đấu: Asia/Ho_Chi_Minh (UTC+07:00)</p>
         {dirty && <p role="status">{Object.keys(edits).length} trận có thay đổi chưa lưu</p>}
@@ -556,6 +587,7 @@ export function ScheduleDraftEditor({
             )}
           </section>
         )}
+        {tab === 'history' && history}
         {tab === 'validation' && (
           <section aria-label="Kết quả kiểm tra toàn bộ lịch">
             {validation ? (

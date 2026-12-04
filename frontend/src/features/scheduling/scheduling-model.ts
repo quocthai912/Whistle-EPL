@@ -5,6 +5,19 @@ import type { SessionView } from '../../shared/http/session-store';
 
 export type PageMeta = { page: number; pageSize: number; total: number };
 export type SchedulingGuard = { dirty: boolean; locked: boolean };
+export type ScheduleHistoryEvent = {
+  id: string;
+  objectId: string;
+  actorId: string | null;
+  actionCode: string;
+  occurredAt: string;
+  actorName: string | null;
+  outcome: string;
+  reason: string | null;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+  fixture?: { id: string; label: string } | null;
+};
 export type NamedResource = { id: string; code: string; name: string };
 export type SchedulingClub = NamedResource & { homeStadium: NamedResource };
 export type SchedulingSeason = NamedResource & {
@@ -51,6 +64,14 @@ export type Finding = {
   }[];
 };
 export type ScheduleDetail = ScheduleVersion & {
+  preparedByPerson?: { id: string; fullName: string; personnelCode: string } | null;
+  contributors?: { id: string; fullName: string; personnelCode: string }[];
+  submittedAt?: string | null;
+  decidedAt?: string | null;
+  decidedBy?: string | null;
+  decisionReason?: string | null;
+  reviewedContentDigest?: string;
+  currentBasisDigest?: string;
   participationBasis: {
     clubId: string;
     club: NamedResource;
@@ -58,7 +79,16 @@ export type ScheduleDetail = ScheduleVersion & {
     homeStadium: NamedResource;
   }[];
   sourceDriftFindings: Finding[];
-  capabilities: { canEdit: boolean; canRegenerate: boolean; canValidate: boolean };
+  capabilities: {
+    canEdit: boolean;
+    canRegenerate: boolean;
+    canValidate: boolean;
+    canSubmit?: boolean;
+    canWithdraw?: boolean;
+    canApprove?: boolean;
+    canReturn?: boolean;
+    canReject?: boolean;
+  };
 };
 export type ScheduleItem = {
   id: string;

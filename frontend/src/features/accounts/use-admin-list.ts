@@ -14,6 +14,7 @@ export function useAdminList<T, Meta = unknown>(path: string) {
     meta?: Meta;
     error?: string;
     requestId?: string;
+    status?: number;
   }>();
   useEffect(() => {
     let active = true;
@@ -34,6 +35,7 @@ export function useAdminList<T, Meta = unknown>(path: string) {
             meta: previous?.request.path === request.path ? previous.meta : undefined,
             error: error instanceof Error ? error.message : 'Không thể tải dữ liệu.',
             requestId: error instanceof HttpFailure ? error.requestId : undefined,
+            status: error instanceof HttpFailure ? error.status : undefined,
           }));
       });
     return () => {
@@ -47,6 +49,7 @@ export function useAdminList<T, Meta = unknown>(path: string) {
     meta: result?.request.path === path ? result.meta : undefined,
     error: loading ? undefined : result?.error,
     requestId: loading ? undefined : result?.requestId,
+    status: loading ? undefined : result?.status,
     reload,
     loading,
   };
