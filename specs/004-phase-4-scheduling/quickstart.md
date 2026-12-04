@@ -1,5 +1,13 @@
 # PHASE 4 Validation Guide
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:fc17b7f0a3f44c8ee01a48560c29e787d34b81a8246b42f968f99c4313514bf3 -->
+
+**T022–T024 publication, 2026-12-04:** [Verified publication](../../docs/verification/phase-4/t022-t024-publication.md) pins `533e49d6d1364d19be42ae0d7bd208460beea756` and the live feature ref, preserving original verification and its timing limitation. Issues #170–#172 were verified CLOSED/COMPLETED with 3/3 checked criteria, correct labels and one evidence comment each. The documentation synchronization was committed in `ffcca51`. PHASE acceptance is separate.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
 **T019–T020 publication, 2026-12-04:** Implementation verified at [e26ed89](https://github.com/quocthai912/Whistle-EPL/commit/e26ed89b2bd2cc152ac7974b8f3c6bc629c24556) on `refs/heads/feat/phase-4-initial-approval-ui`. All 18 published blobs and 12 tested-source identities match the live tree. T001–T021 are implemented and published (21/40); T022–T040 remain open. See [publication and criteria evidence](../../docs/verification/phase-4/t019-t020-publication.md). Issues #167/#168 were read back CLOSED/COMPLETED, with 2/2 criteria checked, `completed` present, `ready-for-agent` absent and one verified evidence comment per Issue. PHASE 4 remains `IN_PROGRESS`; no acceptance checkbox is advanced. These documentation synchronization edits are local until separately committed/pushed.
 
 **T016–T018 and T021 publication, 2026-12-03:** Implementation verified published at [bcb5bc6](https://github.com/quocthai912/Whistle-EPL/commit/bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3) on `refs/heads/feat/phase-4-initial-approval`. All 13 published blobs and seven tested-source SHA-256 identities match the live tree. Nineteen of 40 tasks are implemented and published; T019–T020/T022–T040 remain outstanding. Verification: 323/323 PostgreSQL cases (48 suites), 262/262 root units and all quality gates PASS. Independent Standards/Spec rechecks and scoped convergence have zero remaining findings. Issues #164–#166 and #169 were read back CLOSED/COMPLETED with all 5/5 criteria checked, `completed` present, `ready-for-agent` absent and one verified evidence comment per Issue; see [publication and criterion evidence](../../docs/verification/phase-4/t016-t018-t021-publication.md). PHASE 4 stays `IN_PROGRESS`; no Phase acceptance checklist is advanced. The documentation synchronization was subsequently committed in [af3e97f](https://github.com/quocthai912/Whistle-EPL/commit/af3e97f764079095b4cee9e2b32da24dcfb73f6a).

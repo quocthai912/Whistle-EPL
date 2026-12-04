@@ -4,8 +4,13 @@ import type { setupPhase4SchedulingFixture } from './phase-4-scheduling';
 export async function prepareInitialSchedule(
   fixture: ReturnType<typeof setupPhase4SchedulingFixture>,
   clubCount = 4,
+  options: { seasonId?: string; allocationStartDay?: number; preparationMinutes?: number } = {},
 ) {
-  const season = await fixture.prepareSeason(clubCount);
+  const season = await fixture.prepareSeason(
+    clubCount,
+    options.seasonId,
+    options.preparationMinutes,
+  );
   const officer = await fixture.authenticate(fixture.staff.stadiumMasterGrantee);
   const manager = await fixture.authenticate(fixture.staff.seasonManagerB);
   const created = await fixture
@@ -28,7 +33,9 @@ export async function prepareInitialSchedule(
       expectedRevision: created.body.data.revision,
       items: items.map((i) => ({
         itemId: i.id,
-        scheduledAt: new Date(Date.UTC(2026, 7, 15 + i.roundNumber, 10)).toISOString(),
+        scheduledAt: new Date(
+          Date.UTC(2026, 7, (options.allocationStartDay ?? 15) + i.roundNumber, 10),
+        ).toISOString(),
       })),
     })
     .expect(200);

@@ -38,6 +38,7 @@ export type ScheduleValidationInput = {
   seasonEnd: string;
   approved: readonly ApprovedAllocation[];
   replacedMatchIds?: readonly string[];
+  homeClubCodes?: readonly FixtureClub[];
   structure?: { clubs: readonly FixtureClub[] };
 };
 export type ScheduleFinding = {
@@ -141,7 +142,10 @@ export function validateSchedule(input: ScheduleValidationInput) {
   }));
   const textOrder = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
   const clubCodes = new Map(
-    input.structure?.clubs.map((c) => [uuid(c.id), c.code.trim().toUpperCase()]),
+    (input.homeClubCodes ?? input.structure?.clubs)?.map((c) => [
+      uuid(c.id),
+      c.code.trim().toUpperCase(),
+    ]),
   );
   fixtures.sort(
     (a, b) =>
