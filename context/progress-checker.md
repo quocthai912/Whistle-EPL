@@ -254,6 +254,8 @@ All 8 PHASE 3 Progress Checklist items are supported by the published T001–T02
 
 ## PHASE 4 - Schedule creation and adjustment
 
+**T025–T026 publication, 2026-12-05:** Verified at [24bca9d](https://github.com/quocthai912/Whistle-EPL/commit/24bca9d8fe7462b9df9f589068fd16fc5396a602) on `refs/heads/feat/phase-4-schedule-adjustments-ui`; all 25 published blobs, 18 tested-source identities and seven configurations match the live tree. T001–T026 are implemented and published (26/40); T027–T040 remain open. See [publication and per-criterion evidence](../docs/verification/phase-4/t025-t026-publication.md). Issues #173/#174 were freshly read back CLOSED/COMPLETED with 2/2 criteria checked, `completed`, no `ready-for-agent` and one pinned evidence comment each. PHASE 4 remains `IN_PROGRESS`; acceptance checkboxes are unchanged. These synchronization edits are local until separately committed/pushed.
+
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:513c623cb63b65a85ffb7a0ed4039bb9591846ec9677a7168b5c85789a867503 -->

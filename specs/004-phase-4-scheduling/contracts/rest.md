@@ -53,6 +53,11 @@ For POST initial versions, selectedClubIds is required for first generation. Wit
 
 Item input has matchId, expectedScheduleRevisionId, expectedMatchRevision; ALLOCATE also has complete resulting proposedAt/proposedStadiumId. POSTPONE has neither replacement field. The server binds current source/version context rather than trusting arbitrary source UUIDs from clients. Retaining a time explicitly is distinguishable from a missing required value.
 
+`supportingBasis` is optional text: omission preserves an existing Draft value on PATCH;
+explicit `null` clears it. Create/successor accept `null` as absent optional text. Non-null
+values retain the existing nonblank/2000-character validation. This transport clarification
+was verified during T025–T026 UI integration on 2026-12-05; it adds no evidence requirement.
+
 ## Exact approval intent
 
 Initial approval carries expectedRevision, submittedVersionId, reviewedContentDigest and reviewedBasisDigest, plus acknowledgedOutsideSeasonItemIds (possibly empty). UC14 approval carries the same fields plus noPlayEvidence entries `{matchId,summary,reference?}`. Digests are server-issued saved-content/basis identifiers from the reviewed GET and must match that exact target; acknowledgement must cover every currently out-of-range affected item. Compare current relevant Season date/source revision; new deviations or drift require reload/review, not automatic acknowledgement.

@@ -343,7 +343,8 @@ export class ScheduleChangesService {
           const normalized = this.normalize({
             action: v.action as 'ALLOCATE',
             reason: input.reason ?? v.reason!,
-            supportingBasis: input.supportingBasis ?? v.supportingBasis ?? undefined,
+            supportingBasis:
+              input.supportingBasis === undefined ? v.supportingBasis : input.supportingBasis,
             items:
               input.items ??
               v.items.map((i) => ({
@@ -1163,7 +1164,7 @@ export class ScheduleChangesService {
       action: input.action,
       reason: businessText(input.reason, 'reason'),
       supportingBasis:
-        input.supportingBasis === undefined ? null : businessText(input.supportingBasis, 'reason'),
+        input.supportingBasis == null ? null : businessText(input.supportingBasis, 'reason'),
       items: input.items.map((i) => {
         if (!i.proposedAt || !i.proposedStadiumId) throw invalid();
         if (BigInt(i.expectedMatchRevision) > 9223372036854775807n) throw invalid();
@@ -1261,9 +1262,28 @@ export class ScheduleChangesService {
         id: i.id,
         matchId: i.matchId,
         expectedScheduleRevisionId: i.expectedScheduleRevisionId,
+        label: approvedFixtureLabel(
+          i.expectedScheduleRevision.officialSnapshot,
+          i.match.round.number,
+        ),
+        roundNumber: i.match.round.number,
         expectedMatchRevision: i.expectedMatchRevision.toString(),
         proposedAt: i.proposedAt?.toISOString() ?? null,
         proposedStadiumId: i.proposedStadiumId,
+        proposedStadium: i.proposedStadium
+          ? { id: i.proposedStadium.id, code: i.proposedStadium.code, name: i.proposedStadium.name }
+          : null,
+        current: i.match.currentScheduleRevision
+          ? {
+              id: i.matchId,
+              revision: i.match.revision.toString(),
+              state: i.match.state,
+              scheduleRevisionId: i.match.currentScheduleRevision.id,
+              scheduledAt: i.match.currentScheduleRevision.scheduledAt?.toISOString() ?? null,
+              stadium: (i.match.currentScheduleRevision.officialSnapshot as Prisma.JsonObject)
+                .stadium,
+            }
+          : null,
         before: {
           scheduledAt: i.expectedScheduleRevision.scheduledAt?.toISOString() ?? null,
           stadiumId: i.expectedScheduleRevision.stadiumId,
@@ -1285,9 +1305,40 @@ export class ScheduleChangesService {
             },
           });
           const versions = [];
+          const competing = await context.db.scheduleChangeItem.findMany({
+            where: {
+              seasonId: found.seasonId,
+              matchId: {
+                in: [...new Set(found.versions.flatMap((v) => v.items.map((i) => i.matchId)))],
+              },
+              version: { state: 'PENDING', caseId: { not: found.id } },
+            },
+            select: { matchId: true },
+            distinct: ['matchId'],
+            orderBy: { matchId: 'asc' },
+          });
+          const people = await context.db.account.findMany({
+            where: {
+              id: {
+                in: [
+                  ...new Set(
+                    found.versions.flatMap((v) => [
+                      v.preparedBy,
+                      ...v.editors.map((e) => e.accountId),
+                    ]),
+                  ),
+                ],
+              },
+            },
+            select: { id: true, fullName: true, personnelCode: true },
+          });
           for (const v of found.versions)
             versions.push({
               ...this.project(v),
+              preparedByPerson: people.find((p) => p.id === v.preparedBy) ?? null,
+              contributors: people.filter(
+                (p) => p.id === v.preparedBy || v.editors.some((e) => e.accountId === p.id),
+              ),
               reviewedContentDigest: content(v),
               currentBasisDigest: digest(await this.basis(context, v)),
               capabilities: {
@@ -1304,6 +1355,12 @@ export class ScheduleChangesService {
                   v.state === 'PENDING' &&
                   v.preparedBy === actor &&
                   (await hasSeasonRole(context.db, actor, ['SCHEDULING_OFFICER'], v.seasonId)),
+                canCreateSuccessor:
+                  !found.currentDraftVersionId &&
+                  !found.currentAcceptedVersionId &&
+                  v.id === found.versions.at(-1)?.id &&
+                  ['RETURNED', 'WITHDRAWN', 'REJECTED'].includes(v.state) &&
+                  (await hasSeasonRole(context.db, actor, ['SCHEDULING_OFFICER'], v.seasonId)),
               },
             });
           return {
@@ -1314,6 +1371,7 @@ export class ScheduleChangesService {
             currentAcceptedVersionId: found.currentAcceptedVersionId,
             versions,
             version: versions.at(-1),
+            competingMatchIds: competing.map((i) => i.matchId),
           };
         },
       ),

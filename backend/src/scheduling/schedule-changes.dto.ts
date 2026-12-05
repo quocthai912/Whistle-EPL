@@ -24,7 +24,9 @@ export class ScheduleChangeItemDto {
 export class CreateScheduleChangeDto {
   @IsIn(['ALLOCATE', 'POSTPONE']) action!: 'ALLOCATE' | 'POSTPONE';
   @IsString() reason!: string;
-  @ValidateIf((_, value: unknown) => value !== undefined) @IsString() supportingBasis?: string;
+  @ValidateIf((_, value: unknown) => value !== undefined && value !== null)
+  @IsString()
+  supportingBasis?: string | null;
   @IsArray()
   @ArrayMinSize(1)
   @ArrayMaxSize(380)
@@ -40,7 +42,8 @@ export class PatchScheduleChangeDto extends ChangeVersionDto {
   @ValidateIf((_, v: unknown) => v !== undefined) @IsIn(['ALLOCATE', 'POSTPONE']) action?:
     'ALLOCATE' | 'POSTPONE';
   @ValidateIf((_, v: unknown) => v !== undefined) @IsString() reason?: string;
-  @ValidateIf((_, v: unknown) => v !== undefined) @IsString() supportingBasis?: string;
+  @ValidateIf((_, v: unknown) => v !== undefined && v !== null) @IsString() supportingBasis?:
+    string | null;
   @ValidateIf((_, v: unknown) => v !== undefined)
   @IsArray()
   @ArrayMinSize(1)

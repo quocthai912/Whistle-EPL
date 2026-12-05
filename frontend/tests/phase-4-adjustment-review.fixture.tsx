@@ -1,0 +1,385 @@
+import { vi } from 'vitest';
+import { render } from '@testing-library/react';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import { ConfigProvider } from 'antd';
+import { App } from '../src/app/App';
+
+export const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
+export const seasonId = id(1),
+  requestId = id(2),
+  versionId = id(3);
+export function adjustmentFixture(
+  options: {
+    actor?: 'officer' | 'otherOfficer' | 'delegate' | 'editor' | 'reader';
+    state?: string;
+    total?: number;
+    overdue?: boolean;
+    fail?: number;
+    unknown?: boolean;
+    badValidation?: boolean;
+    incomplete?: boolean;
+    outside?: boolean;
+    failRefresh?: boolean;
+    denied?: boolean;
+    create?: boolean;
+    allSelected?: boolean;
+    lastFinding?: boolean;
+    competing?: boolean;
+    historicalVersion?: boolean;
+    forbiddenRefresh?: boolean;
+    successorRevisionReset?: boolean;
+    draftDrift?: boolean;
+  } = {},
+) {
+  const actor = options.actor ?? 'delegate';
+  const officer = actor === 'officer' || actor === 'otherOfficer';
+  let currentVersionId = versionId,
+    versionNumber = 2,
+    predecessorVersionId: string | null = null;
+  let state = options.state ?? 'PENDING',
+    revision = '2',
+    applied = false;
+  const stadium = { id: id(20), code: 'OTF', name: 'Old Trafford' };
+  const matches = Array.from({ length: options.total ?? 21 }, (_, n) => ({
+    id: id(100 + n),
+    revision: '1',
+    scheduleRevisionId: id(200 + n),
+    roundNumber: n + 1,
+    state: 'NOT_STARTED',
+    allocationState: 'ALLOCATED',
+    scheduledAt: options.overdue ? '2020-01-01T13:00:00.000Z' : '2099-01-01T13:00:00.000Z',
+    homeClub: { id: id(30), code: 'MUN', name: 'Manchester United' },
+    awayClub: { id: id(31), code: 'CHE', name: 'Chelsea' },
+    stadium,
+  }));
+  let savedItems = matches
+    .filter((_, n) => options.allSelected || n === 0 || n === 20)
+    .map((m, n) => ({
+      id: id(400 + n),
+      matchId: m.id,
+      expectedMatchRevision: m.revision,
+      expectedScheduleRevisionId: m.scheduleRevisionId,
+      proposedAt: options.overdue ? m.scheduledAt : '2099-01-02T13:00:00.000Z',
+      proposedStadiumId: stadium.id,
+      proposedStadium: stadium,
+      label: `Vòng ${m.roundNumber}: Manchester United – Chelsea`,
+      roundNumber: m.roundNumber,
+      current: m,
+      before: {
+        scheduledAt: m.scheduledAt,
+        stadiumId: stadium.id,
+        snapshot: { schemaVersion: 1, homeClub: m.homeClub, awayClub: m.awayClub, stadium },
+      },
+    }));
+  let reason = 'Điều chỉnh lịch tổ chức.',
+    supportingBasis = 'Thông báo phối hợp sân.';
+  const person = { id: id(9), fullName: 'Trần Khánh Linh', personnelCode: 'NV031' };
+  const version = () => ({
+    id: currentVersionId,
+    revision,
+    versionNumber,
+    state,
+    action: 'ALLOCATE',
+    reason,
+    supportingBasis,
+    preparedBy: id(9),
+    preparedByPerson: person,
+    contributors: [person],
+    editorIds: [id(9)],
+    predecessorVersionId,
+    submittedAt: state === 'DRAFT' ? null : '2026-12-05T02:15:00.000Z',
+    decidedAt: applied ? '2026-12-05T03:15:00.000Z' : null,
+    decisionReason: null,
+    noPlayEvidence: [],
+    reviewedContentDigest: 'a'.repeat(64),
+    currentBasisDigest: 'b'.repeat(64),
+    items: savedItems,
+    capabilities: {
+      canEdit: state === 'DRAFT' && officer,
+      canSubmit: state === 'DRAFT' && officer,
+      canWithdraw: state === 'PENDING' && actor === 'officer',
+      canApprove: state === 'PENDING' && actor === 'delegate',
+      canCreateSuccessor: ['RETURNED', 'WITHDRAWN', 'REJECTED'].includes(state) && officer,
+    },
+  });
+  const detail = () => ({
+    id: requestId,
+    seasonId,
+    revision,
+    currentDraftVersionId: ['DRAFT', 'PENDING'].includes(state) ? versionId : null,
+    currentAcceptedVersionId: state === 'APPROVED' ? versionId : null,
+    versions: [
+      ...(options.historicalVersion
+        ? [
+            {
+              ...version(),
+              id: id(7),
+              versionNumber: 1,
+              state: 'RETURNED',
+              reason: 'Lý do của phiên bản trước.',
+              capabilities: {
+                canEdit: false,
+                canSubmit: false,
+                canWithdraw: false,
+                canApprove: false,
+                canCreateSuccessor: false,
+              },
+            },
+          ]
+        : []),
+      version(),
+    ],
+    version: version(),
+    competingMatchIds: options.competing ? [matches[0].id] : [],
+  });
+  const commands: { path: string; body: Record<string, unknown>; key: string | null }[] = [];
+  const history: Record<string, unknown>[] = [];
+  const envelope = (data: unknown, meta?: unknown) =>
+    Response.json({ data, meta, requestId: 'adjustment-test' });
+  const failure = (status: number) =>
+    Response.json(
+      {
+        error: {
+          code:
+            status === 409
+              ? 'BASIS_CHANGED'
+              : status === 401
+                ? 'AUTH_REQUIRED'
+                : status === 403
+                  ? 'ACCESS_DENIED'
+                  : 'VALIDATION_FAILED',
+        },
+        requestId: 'adjustment-test',
+      },
+      { status },
+    );
+  const fetcher = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = new URL(String(input), 'https://whistle.test'),
+      path = url.pathname.replace('/api/v1', '');
+    const method = init?.method ?? 'GET';
+    if (path === '/auth/session')
+      return envelope({
+        id: id(actor === 'officer' ? 9 : 10),
+        personnelCode: 'NV018',
+        fullName: 'Nguyễn Hoàng Nam',
+        username: 'adjustment',
+        changeRequired: false,
+        systemRoles: [],
+        seasonRoles: [{ seasonId, roleCode: 'SCHEDULING_OFFICER' }],
+      });
+    if (path === '/auth/csrf') return envelope({ csrfToken: 'a'.repeat(43) });
+    if (path === '/schedule-seasons')
+      return envelope(
+        [
+          {
+            id: seasonId,
+            code: 'EPL-2099',
+            name: 'Ngoại hạng Anh 2099',
+            state: 'OPEN',
+            capabilities: {
+              canPrepare: false,
+              canReviewInitial: false,
+              canPrepareChanges: officer,
+            },
+          },
+        ],
+        { page: 1, pageSize: 100, total: 1 },
+      );
+    if (path.endsWith('/schedule-versions'))
+      return envelope([], { page: 1, pageSize: 20, total: 0 });
+    if (path === '/stadiums')
+      return envelope({ items: [stadium] }, { page: 1, pageSize: 100, total: 1 });
+    if (path.endsWith('/schedule')) {
+      const page = Number(url.searchParams.get('page') ?? 1),
+        pageSize = Number(url.searchParams.get('pageSize') ?? 20);
+      return envelope(matches.slice((page - 1) * pageSize, page * pageSize), {
+        page,
+        pageSize,
+        total: matches.length,
+      });
+    }
+    if (path.endsWith('/schedule-adjustment-requests') && method === 'GET')
+      return options.denied
+        ? failure(403)
+        : envelope(
+            options.create
+              ? []
+              : [
+                  {
+                    id: requestId,
+                    revision,
+                    createdAt: '2026-12-05T02:00:00.000Z',
+                    currentDraftVersionId: versionId,
+                    currentAcceptedVersionId: null,
+                    version: { id: versionId, revision, state, action: 'ALLOCATE', reason },
+                  },
+                ],
+            {
+              page: 1,
+              pageSize: Number(url.searchParams.get('pageSize') ?? 20),
+              total: options.create ? 0 : 1,
+            },
+          );
+    if (path.endsWith('/validate'))
+      return envelope({
+        versionId: options.badValidation ? id(999) : versionId,
+        revision,
+        currentBasisDigest: 'b'.repeat(64),
+        totalFixtures: savedItems.length,
+        errorCount: options.lastFinding ? 1 : 0,
+        warningCount: options.outside ? 1 : 0,
+        isComplete: true,
+        isValid: !options.lastFinding,
+        generalFindings: [],
+        fixtures: (options.incomplete ? savedItems.slice(0, 1) : savedItems).map((i, n) => ({
+          id: i.id,
+          label: i.label,
+          roundNumber: i.roundNumber,
+          scheduledAt: i.proposedAt,
+          findings:
+            options.lastFinding && n === savedItems.length - 1
+              ? [
+                  {
+                    code: 'RESOURCE_CONFLICT',
+                    field: 'stadiumId',
+                    severity: 'ERROR',
+                    message: 'Sân đang được sử dụng.',
+                  },
+                ]
+              : options.outside && n === 0
+                ? [
+                    {
+                      code: 'OUTSIDE_SEASON',
+                      field: 'scheduledAt',
+                      severity: 'WARNING',
+                      message: 'Trận nằm ngoài thời gian mùa giải.',
+                    },
+                  ]
+                : [],
+        })),
+      });
+    if (path.endsWith('/history'))
+      return envelope(history, {
+        page: 1,
+        pageSize: Number(url.searchParams.get('pageSize') ?? 20),
+        total: history.length,
+      });
+    if (method !== 'GET') {
+      const body = JSON.parse(String(init?.body));
+      commands.push({ path, body, key: new Headers(init?.headers).get('Idempotency-Key') });
+      if (options.fail) return failure(options.fail);
+      const priorState = state,
+        priorRevision = revision;
+      if (path.endsWith('/draft')) {
+        reason = body.reason;
+        supportingBasis = body.supportingBasis;
+        savedItems = body.items.map((i: (typeof savedItems)[number]) => ({
+          ...savedItems.find((s) => s.matchId === i.matchId),
+          ...i,
+        }));
+      } else if (path.endsWith('/schedule-adjustment-requests')) {
+        options.create = false;
+        state = 'DRAFT';
+        savedItems = body.items.map((i: (typeof savedItems)[number], n: number) => ({
+          ...i,
+          id: id(400 + n),
+          label: `Vòng ${matches.find((m) => m.id === i.matchId)!.roundNumber}: Manchester United – Chelsea`,
+          roundNumber: matches.find((m) => m.id === i.matchId)!.roundNumber,
+          current: matches.find((m) => m.id === i.matchId),
+          proposedStadium: stadium,
+          before: {
+            scheduledAt: matches.find((m) => m.id === i.matchId)!.scheduledAt,
+            stadiumId: stadium.id,
+            snapshot: { homeClub: matches[0].homeClub, awayClub: matches[0].awayClub, stadium },
+          },
+        }));
+        reason = body.reason;
+        supportingBasis = body.supportingBasis ?? '';
+      } else if (path.endsWith('/versions')) {
+        state = 'DRAFT';
+        if (options.successorRevisionReset) {
+          currentVersionId = id(4);
+          predecessorVersionId = versionId;
+          versionNumber = 3;
+          revision = '0';
+        }
+      } else
+        state = path.endsWith('/approve')
+          ? 'APPROVED'
+          : path.endsWith('/submit')
+            ? 'PENDING'
+            : path.endsWith('/return')
+              ? 'RETURNED'
+              : path.endsWith('/withdraw')
+                ? 'WITHDRAWN'
+                : 'REJECTED';
+      if (!applied || !options.unknown) revision = String(Number(revision) + 1);
+      applied = true;
+      const code = path.endsWith('/submit')
+        ? 'SUBMITTED'
+        : path.endsWith('/return')
+          ? 'RETURNED'
+          : path.endsWith('/reject')
+            ? 'REJECTED'
+            : path.endsWith('/withdraw')
+              ? 'WITHDRAWN'
+              : path.endsWith('/approve')
+                ? 'APPROVED'
+                : 'EDITED';
+      history.push({
+        id: id(800 + history.length),
+        objectId: requestId,
+        actorId: id(actor === 'officer' ? 9 : 10),
+        actorName: 'Nhân viên thử nghiệm',
+        actionCode: `SCHEDULE_CHANGE_${code}`,
+        occurredAt: '2026-12-05T03:15:00.000Z',
+        outcome: 'SUCCESS',
+        reason: body.reason ?? null,
+        before: { state: priorState, revision: priorRevision, versionId },
+        after: { state, revision, versionId },
+      });
+      if (options.unknown) throw new TypeError('Lost response');
+      return envelope({ id: requestId, revision, relatedId: versionId });
+    }
+    if (path === `/schedule-adjustment-requests/${requestId}`) {
+      if (options.denied || (applied && options.forbiddenRefresh)) return failure(403);
+      if (applied && options.failRefresh) return failure(503);
+      if (options.draftDrift && commands.length) {
+        const before = detail(),
+          v = before.version;
+        const changed = {
+          ...v,
+          revision: '3',
+          supportingBasis: 'Căn cứ mới của người sửa khác.',
+          items: [
+            {
+              ...v.items[0],
+              proposedAt: '2099-01-04T13:00:00.000Z',
+              proposedStadium: { id: id(600), code: 'WEM', name: 'Wembley Stadium' },
+            },
+            {
+              ...v.items[0],
+              id: id(777),
+              matchId: matches[1].id,
+              label: 'Vòng 2: Manchester United – Chelsea',
+              current: matches[1],
+            },
+          ],
+        };
+        return envelope({ ...before, version: changed, versions: [changed] });
+      }
+      return envelope(detail());
+    }
+    return failure(404);
+  });
+  vi.stubGlobal('fetch', fetcher);
+  const router = createMemoryRouter([{ path: '*', element: <App /> }], {
+    initialEntries: [`/workspace/seasons/${seasonId}/schedules`],
+  });
+  render(
+    <ConfigProvider theme={{ token: { motion: false } }}>
+      <RouterProvider router={router} />
+    </ConfigProvider>,
+  );
+  return { commands, options, router, matches, detail, fetcher };
+}

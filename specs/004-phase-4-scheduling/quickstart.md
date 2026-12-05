@@ -1,5 +1,7 @@
 # PHASE 4 Validation Guide
 
+**T025–T026 publication, 2026-12-05:** Verified at [24bca9d](https://github.com/quocthai912/Whistle-EPL/commit/24bca9d8fe7462b9df9f589068fd16fc5396a602) on `refs/heads/feat/phase-4-schedule-adjustments-ui`; all 25 published blobs, 18 tested-source identities and seven configurations match the live tree. T001–T026 are implemented and published (26/40); T027–T040 remain open. See [publication and scope](../../docs/verification/phase-4/t025-t026-publication.md). Issues #173/#174 were verified CLOSED/COMPLETED, with 2/2 checked criteria, correct labels and one evidence comment each. The existing commands and fixture/operational gates remain unchanged; these new synchronization edits are local.
+
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:fc17b7f0a3f44c8ee01a48560c29e787d34b81a8246b42f968f99c4313514bf3 -->
