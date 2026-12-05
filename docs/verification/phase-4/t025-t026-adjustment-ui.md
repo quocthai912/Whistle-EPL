@@ -3,8 +3,7 @@
 Date: 2026-12-05 (Asia/Bangkok). Baseline:
 `3702a8889b4037f40aeb78b824329f48e5fd19d5`,
 `feat/phase-4-schedule-adjustments-ui`. This record covers local work only.
-Implementation and scoped verification are complete locally. No publication,
-Issue closure or Phase acceptance is established by this record.
+Implementation and scoped verification are now published at [24bca9d](https://github.com/quocthai912/Whistle-EPL/commit/24bca9d8fe7462b9df9f589068fd16fc5396a602) on `refs/heads/feat/phase-4-schedule-adjustments-ui`. See [publication and tracker reconciliation](t025-t026-publication.md). Issues #173/#174 were verified CLOSED/COMPLETED with 2/2 checked criteria and correct labels/comments; no Phase acceptance is established. New synchronization edits remain local until separately committed/pushed.
 
 ## Authorization and scope
 
@@ -137,8 +136,10 @@ convergence claim is appropriate for this increment.
 No convergence tasks or empty phase were appended. Task completion checkboxes
 were updated separately under the implementation workflow.
 
-T001–T026 are implemented locally (26/40); publication remains T001–T024 (24/40).
-T027–T040 remain unchecked. Issues #173/#174 remain unchanged pending publication.
+T001–T026 are implemented and published (26/40). T027–T040 remain unchecked.
+Issues #173/#174 were verified CLOSED/COMPLETED, each with its criterion checked,
+`completed`, no `ready-for-agent` and one pinned completion comment.
 
 PHASE 4 stays `IN_PROGRESS`; Phase acceptance checkboxes, operational inputs,
-previous publication evidence and GitHub Issue states remain unchanged.
+previous publication/approval evidence remain preserved. Tracker changes are recorded
+in the publication report; no Phase acceptance is inferred.

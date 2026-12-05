@@ -128,6 +128,7 @@ green afterward; native Chrome/Edge verify retained invalid text, valid correcti
 dirty-navigation cancellation and off-page selection. Final source/check coverage
 and any subsequent clock-text refinement belong to the implementation evidence.
 
-Implementation and scoped verification are complete locally; see the
-[final evidence and limitations](t025-t026-adjustment-ui.md). This handoff does
-not publish the implementation or advance PHASE 4 acceptance.
+Implementation and scoped verification are published at [24bca9d](https://github.com/quocthai912/Whistle-EPL/commit/24bca9d8fe7462b9df9f589068fd16fc5396a602); see the
+[final evidence and limitations](t025-t026-adjustment-ui.md) and
+[publication reconciliation](t025-t026-publication.md). Issues #173/#174 were verified
+CLOSED/COMPLETED; PHASE 4 acceptance remains unchanged. New synchronization edits are local.

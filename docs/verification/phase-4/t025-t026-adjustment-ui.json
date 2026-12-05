@@ -2,7 +2,7 @@
   "baseline": "3702a8889b4037f40aeb78b824329f48e5fd19d5",
   "date": "2026-12-05",
   "timezone": "Asia/Bangkok",
-  "status": "LOCAL_SCOPED_VERIFIED_UNCOMMITTED_UNPUBLISHED",
+  "status": "PUBLISHED_SCOPED_VERIFIED_ISSUES_COMPLETED",
   "branch": "feat/phase-4-schedule-adjustments-ui",
   "scope": [
     "T025",
@@ -264,16 +264,16 @@
   },
   "taskStatus": {
     "implemented": 26,
-    "published": 24,
+    "published": 26,
     "total": 40,
     "phase": "IN_PROGRESS",
     "acceptanceCheckboxes": "unchanged",
-    "issueStates": "unchanged",
-    "commitPush": "not performed"
+    "issueStates": "CLOSED_COMPLETED_173_174",
+    "commitPush": "Implementation committed/pushed by user; these documentation synchronization edits remain local/uncommitted"
   },
   "limitations": [
     "Browser HTTP is simulated, not full backend E2E",
-    "No hosted CI, production environment, Phase acceptance or Issue closure",
+    "No hosted CI, production environment, Phase acceptance",
     "Earlier whole-root snapshot predates final input refinement; focused later checks are explicit",
     "Build chunk warning and JSDOM pseudo-style diagnostics remain non-fatal"
   ],
@@ -370,5 +370,58 @@
       "path": ".verification/phase-4-adjustment-design/environment.json",
       "sha256": "8730179fdf65a50ece97688b693e037a41ba3ab4c1db18e745c43b23fd7f4537"
     }
-  ]
+  ],
+  "publication": {
+    "implementationCommit": "24bca9d8fe7462b9df9f589068fd16fc5396a602",
+    "liveRef": "refs/heads/feat/phase-4-schedule-adjustments-ui",
+    "resolvedLiveSha": "24bca9d8fe7462b9df9f589068fd16fc5396a602",
+    "verifiedDate": "2026-12-05",
+    "report": "t025-t026-publication.md",
+    "trackerSynchronization": "VERIFIED_COMPLETED",
+    "originalTestManifest": "24bca9d8fe7462b9df9f589068fd16fc5396a602:docs/verification/phase-4/t025-t026-adjustment-ui.json",
+    "trackerOutcomes": [
+      {
+        "number": 173,
+        "task": "T025",
+        "url": "https://github.com/quocthai912/Whistle-EPL/issues/173",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checked": 1,
+        "unchecked": 0,
+        "labels": [
+          "completed"
+        ],
+        "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/173#issuecomment-7441563016",
+        "completionCommentCount": 1,
+        "criteriaTextPreserved": true,
+        "outOfSectionTextPreserved": true,
+        "titlePreserved": true,
+        "assigneesPreserved": true,
+        "nativeDependencies": "No mutation performed",
+        "liveSha": "24bca9d8fe7462b9df9f589068fd16fc5396a602",
+        "verifiedAtUtc": "2026-12-05T16:44:33.906345+00:00"
+      },
+      {
+        "number": 174,
+        "task": "T026",
+        "url": "https://github.com/quocthai912/Whistle-EPL/issues/174",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checked": 1,
+        "unchecked": 0,
+        "labels": [
+          "completed"
+        ],
+        "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/174#issuecomment-7441568033",
+        "completionCommentCount": 1,
+        "criteriaTextPreserved": true,
+        "outOfSectionTextPreserved": true,
+        "titlePreserved": true,
+        "assigneesPreserved": true,
+        "nativeDependencies": "No mutation performed",
+        "liveSha": "24bca9d8fe7462b9df9f589068fd16fc5396a602",
+        "verifiedAtUtc": "2026-12-05T16:44:34.558824+00:00"
+      }
+    ]
+  }
 }
