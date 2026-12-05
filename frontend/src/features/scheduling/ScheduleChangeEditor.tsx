@@ -499,7 +499,7 @@ export function ScheduleChangeEditor({
             continue;
           matches.push({ candidate, currentVersion, committedRevision: targetRev });
         } else if (detail && successor && version) {
-          const committedEvent = history.find(
+          const copyEvents = history.filter(
             (e) =>
               e.objectId === detail.id &&
               e.actorId === origin.current!.accountId &&
@@ -507,10 +507,14 @@ export function ScheduleChangeEditor({
               e.outcome === 'SUCCESS' &&
               typeof e.after?.versionId === 'string' &&
               e.after.versionId !== version.id &&
-              e.after?.revision === '1' &&
-              (typeof e.after?.commandKey !== 'string' ||
-                e.after.commandKey.toLowerCase() === expectedKey),
+              e.after.revision === '1',
           );
+          const committedEvent =
+            copyEvents.find(
+              (e) =>
+                typeof e.after?.commandKey === 'string' &&
+                e.after.commandKey.toLowerCase() === expectedKey,
+            ) ?? copyEvents.find((e) => typeof e.after?.commandKey !== 'string');
           if (!committedEvent) continue;
           const hasDigest = typeof committedEvent.after?.contentDigest === 'string';
           if (

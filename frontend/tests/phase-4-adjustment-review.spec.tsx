@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { afterEach, expect, test, vi } from 'vitest';
 import { fireEvent, screen, within, waitFor } from '@testing-library/react';
-import { adjustmentFixture } from './phase-4-adjustment-review.fixture';
+import { adjustmentFixture, id } from './phase-4-adjustment-review.fixture';
 import { savedContentDigest } from '../src/features/scheduling/schedule-change-model';
 afterEach(() => vi.unstubAllGlobals());
 vi.setConfig({ testTimeout: 20000 });
@@ -284,20 +284,31 @@ test('another authorized officer can reconcile a lost save of a Draft they did n
   );
   expect(h.commands).toHaveLength(1);
 });
-test('a lost successor creation can reconcile a new version starting at revision one', async () => {
-  const h = adjustmentFixture({
-    actor: 'officer',
-    state: 'RETURNED',
-    unknown: true,
-  });
-  await openChanges();
-  fireEvent.click(await screen.findByRole('button', { name: 'Tạo bản nháp kế tiếp' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Lưu bản nháp' }));
-  await screen.findByText('Chưa xác định được kết quả lưu');
-  fireEvent.click(screen.getByRole('button', { name: 'Đối chiếu bản đã gửi' }));
-  await screen.findByRole('heading', { name: 'Bản nháp · Phiên bản 3' });
-  expect(h.commands).toHaveLength(1);
-});
+test.each(['exact match only', 'newer unkeyed copy first'])(
+  'a lost successor creation can reconcile a new version starting at revision one (%s)',
+  async (historyOrder) => {
+    const h = adjustmentFixture({
+      actor: 'officer',
+      state: 'RETURNED',
+      unknown: true,
+    });
+    await openChanges();
+    fireEvent.click(await screen.findByRole('button', { name: 'Tạo bản nháp kế tiếp' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Lưu bản nháp' }));
+    await screen.findByText('Chưa xác định được kết quả lưu');
+    if (historyOrder === 'newer unkeyed copy first') {
+      h.history.unshift({
+        ...h.history[0],
+        id: id(801),
+        occurredAt: '2026-12-05T03:16:00.000Z',
+        after: { versionId: id(5), revision: '1' },
+      });
+    }
+    fireEvent.click(screen.getByRole('button', { name: 'Đối chiếu bản đã gửi' }));
+    await screen.findByRole('heading', { name: 'Bản nháp · Phiên bản 3' });
+    expect(h.commands).toHaveLength(1);
+  },
+);
 test('read authority lost immediately after save clears protected content', async () => {
   adjustmentFixture({ actor: 'officer', state: 'DRAFT', forbiddenRefresh: true });
   await openChanges();

@@ -680,6 +680,7 @@ export function adjustmentFixture(
     matches,
     detail,
     fetcher,
+    history,
     seedOtherTabCreate,
     getRefreshReads: () => refreshReads,
     releaseRefresh: () => releaseRefresh?.(),
