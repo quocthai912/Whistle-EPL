@@ -34,6 +34,8 @@ export function adjustmentFixture(
     failureCode?: string;
     draftDrift?: boolean;
     laterDraftEdit?: boolean;
+    staleDetailOnce?: boolean;
+    holdRefresh?: boolean;
   } = {},
 ) {
   const actor = options.actor ?? 'delegate';
@@ -145,6 +147,105 @@ export function adjustmentFixture(
     { path: string; body: string; data: { id: string; revision: string; relatedId: string } }
   >();
   const history: Record<string, unknown>[] = [];
+  let releaseRefresh: (() => void) | undefined;
+  let refreshReads = 0;
+  let staleReturned = false;
+  const extraCases: {
+    id: string;
+    detail: Record<string, unknown>;
+    history: Record<string, unknown>[];
+  }[] = [];
+  function seedOtherTabCreate(otherReason: string, matchIndex = 0) {
+    const otherCaseId = id(901),
+      otherVersionId = id(902),
+      m = matches[matchIndex];
+    const item = {
+      id: id(903),
+      matchId: m.id,
+      expectedMatchRevision: m.revision,
+      expectedScheduleRevisionId: m.scheduleRevisionId,
+      proposedAt: m.scheduledAt,
+      proposedStadiumId: stadium.id,
+      proposedStadium: stadium,
+      label: `Vòng ${m.roundNumber}: Manchester United – Chelsea`,
+      roundNumber: m.roundNumber,
+      current: m,
+      before: {
+        scheduledAt: m.scheduledAt,
+        stadiumId: stadium.id,
+        snapshot: { schemaVersion: 1, homeClub: m.homeClub, awayClub: m.awayClub, stadium },
+      },
+    };
+    const createdDigest = savedContentDigest({
+      action: 'ALLOCATE',
+      reason: otherReason,
+      supportingBasis: null,
+      items: [itemInput(item)],
+    });
+    const editedVersion = {
+      id: otherVersionId,
+      revision: '2',
+      versionNumber: 1,
+      state: 'DRAFT',
+      action: 'ALLOCATE',
+      reason: 'Chỉnh sửa khác trên tab khác.',
+      supportingBasis: null,
+      preparedBy: id(actor === 'officer' ? 9 : 10),
+      preparedByPerson: person,
+      contributors: [person],
+      editorIds: [id(actor === 'officer' ? 9 : 10)],
+      predecessorVersionId: null,
+      submittedAt: null,
+      decidedAt: null,
+      decisionReason: null,
+      noPlayEvidence: [],
+      reviewedContentDigest: 'd'.repeat(64),
+      currentBasisDigest: 'b'.repeat(64),
+      items: [item],
+      capabilities: {
+        canEdit: true,
+        canSubmit: true,
+        canWithdraw: false,
+        canApprove: false,
+        canCreateSuccessor: false,
+      },
+    };
+    extraCases.push({
+      id: otherCaseId,
+      detail: {
+        id: otherCaseId,
+        seasonId,
+        revision: '2',
+        currentDraftVersionId: otherVersionId,
+        currentAcceptedVersionId: null,
+        versions: [editedVersion],
+        version: editedVersion,
+        competingMatchIds: [],
+      },
+      history: [
+        {
+          id: id(904),
+          objectId: otherCaseId,
+          actorId: id(actor === 'officer' ? 9 : 10),
+          actorName: 'Nhân viên thử nghiệm',
+          actionCode: 'SCHEDULE_CHANGE_CREATED',
+          occurredAt: '2026-12-05T03:15:00.000Z',
+          outcome: 'SUCCESS',
+          reason: otherReason,
+          before: null,
+          after: {
+            state: 'DRAFT',
+            revision: '1',
+            versionId: otherVersionId,
+            reason: otherReason,
+            supportingBasis: null,
+            contentDigest: createdDigest,
+            commandKey: id(999),
+          },
+        },
+      ],
+    });
+  }
   const envelope = (data: unknown, meta?: unknown) =>
     Response.json({ data, meta, requestId: 'adjustment-test' });
   const failure = (status: number) =>
@@ -210,28 +311,38 @@ export function adjustmentFixture(
         total: matches.length,
       });
     }
-    if (path.endsWith('/schedule-adjustment-requests') && method === 'GET')
+    if (path.endsWith('/schedule-adjustment-requests') && method === 'GET') {
+      const baseList = options.create
+        ? []
+        : [
+            {
+              id: requestId,
+              revision,
+              createdAt: '2026-12-05T02:00:00.000Z',
+              currentDraftVersionId: versionId,
+              currentAcceptedVersionId: null,
+              version: { id: versionId, revision, state, action: 'ALLOCATE', reason },
+            },
+          ];
+      const allCases = [
+        ...baseList,
+        ...extraCases.map((c) => ({
+          id: c.id,
+          revision: '2',
+          createdAt: '2026-12-05T02:05:00.000Z',
+          currentDraftVersionId: (c.detail.currentDraftVersionId as string) ?? null,
+          currentAcceptedVersionId: null,
+          version: c.detail.version,
+        })),
+      ];
       return options.denied
         ? failure(403)
-        : envelope(
-            options.create
-              ? []
-              : [
-                  {
-                    id: requestId,
-                    revision,
-                    createdAt: '2026-12-05T02:00:00.000Z',
-                    currentDraftVersionId: versionId,
-                    currentAcceptedVersionId: null,
-                    version: { id: versionId, revision, state, action: 'ALLOCATE', reason },
-                  },
-                ],
-            {
-              page: 1,
-              pageSize: Number(url.searchParams.get('pageSize') ?? 20),
-              total: options.create ? 0 : 1,
-            },
-          );
+        : envelope(allCases, {
+            page: 1,
+            pageSize: Number(url.searchParams.get('pageSize') ?? 20),
+            total: allCases.length,
+          });
+    }
     if (path.endsWith('/validate'))
       return envelope({
         versionId: options.badValidation ? id(999) : currentVersionId,
@@ -278,12 +389,17 @@ export function adjustmentFixture(
                 : [],
         })),
       });
-    if (path.endsWith('/history'))
-      return envelope(history, {
+    if (path.endsWith('/history')) {
+      const extra = extraCases.find(
+        (c) => path === `/schedule-adjustment-requests/${c.id}/history`,
+      );
+      const events = extra ? extra.history : history;
+      return envelope(events, {
         page: 1,
         pageSize: Number(url.searchParams.get('pageSize') ?? 20),
-        total: history.length,
+        total: events.length,
       });
+    }
     if (method !== 'GET') {
       const body = JSON.parse(String(init?.body));
       const key = new Headers(init?.headers).get('Idempotency-Key');
@@ -326,6 +442,7 @@ export function adjustmentFixture(
       } else if (path.endsWith('/schedule-adjustment-requests')) {
         options.create = false;
         state = 'DRAFT';
+        versionNumber = 1;
         revision = '0';
         savedItems = body.items.map((i: (typeof savedItems)[number], n: number) => ({
           ...i,
@@ -444,6 +561,7 @@ export function adjustmentFixture(
                 reason,
                 supportingBasis: supportingBasis || null,
                 contentDigest: afterDigest,
+                ...(key ? { commandKey: key.toLowerCase() } : {}),
               }
             : {}),
         },
@@ -501,9 +619,23 @@ export function adjustmentFixture(
       if (options.unknown) throw new TypeError('Lost response');
       return envelope(responseData);
     }
+    const extraDetail = extraCases.find((c) => path === `/schedule-adjustment-requests/${c.id}`);
+    if (extraDetail) return envelope(extraDetail.detail);
     if (path === `/schedule-adjustment-requests/${requestId}`) {
       if (options.denied || (applied && options.forbiddenRefresh)) return failure(403);
       if (applied && options.failRefresh) return failure(503);
+      if (applied && options.holdRefresh) {
+        refreshReads += 1;
+        await new Promise<void>((resolve) => {
+          releaseRefresh = resolve;
+        });
+      }
+      if (applied && options.staleDetailOnce && !staleReturned) {
+        staleReturned = true;
+        const stale = detail(),
+          v = { ...stale.version, revision: '2', reason: 'Điều chỉnh lịch tổ chức.' };
+        return envelope({ ...stale, revision: '2', version: v, versions: [v] });
+      }
       if (options.draftDrift && commands.length) {
         const before = detail(),
           v = before.version;
@@ -541,5 +673,15 @@ export function adjustmentFixture(
       <RouterProvider router={router} />
     </ConfigProvider>,
   );
-  return { commands, options, router, matches, detail, fetcher };
+  return {
+    commands,
+    options,
+    router,
+    matches,
+    detail,
+    fetcher,
+    seedOtherTabCreate,
+    getRefreshReads: () => refreshReads,
+    releaseRefresh: () => releaseRefresh?.(),
+  };
 }

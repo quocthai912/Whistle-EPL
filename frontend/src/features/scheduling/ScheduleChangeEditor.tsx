@@ -109,6 +109,7 @@ export function ScheduleChangeEditor({
     [savedTarget, setSavedTarget] = useState<SavedTarget>(),
     [laterEdits, setLaterEdits] = useState<LaterEdits>();
   const inFlight = useRef(false);
+  const reloadSeq = useRef(0);
   const frozen = useRef<FrozenSave | undefined>(undefined);
   const origin = useRef<{ epoch: number; accountId: string; cases: Set<string> } | undefined>(
     undefined,
@@ -192,25 +193,28 @@ export function ScheduleChangeEditor({
     };
   }
   async function readSaved(target: SavedTarget) {
+    const seq = ++reloadSeq.current;
     let next: ChangeDetail;
     try {
       next = (await client.request<ChangeDetail>(`/schedule-adjustment-requests/${target.id}`))
         .data;
     } catch (e) {
+      if (seq !== reloadSeq.current) return;
       if (isSchedulingReadLoss(e)) onAccessLost();
       throw e;
     }
+    if (seq !== reloadSeq.current) return;
     if (next.id !== target.id || next.seasonId !== season.id)
       throw new Error('Nội dung đề nghị không khớp.');
     const savedVersion =
       (target.versionId ? next.versions.find((v) => v.id === target.versionId) : undefined) ??
       next.version;
-    if (
-      savedVersion &&
-      (BigInt(savedVersion.revision) > BigInt(target.revision) || savedVersion.state !== 'DRAFT')
-    ) {
+    if (!savedVersion || BigInt(savedVersion.revision) < BigInt(target.revision))
+      throw new Error('Dữ liệu đọc lại chưa phản ánh bản đã lưu. Vui lòng tải lại.');
+    if (BigInt(savedVersion.revision) > BigInt(target.revision) || savedVersion.state !== 'DRAFT') {
       setSavedTarget(undefined);
       setDirty(false);
+      onGuardChange({ dirty: reviewGuard.dirty, locked: reviewGuard.locked });
       setLaterEdits({
         committed: target.committed,
         current: { ...next, version: savedVersion },
@@ -222,6 +226,20 @@ export function ScheduleChangeEditor({
     setDirty(false);
     onGuardChange({ dirty: false, locked: false });
     onSaved(next);
+  }
+  async function retryReadSaved() {
+    if (inFlight.current || !savedTarget) return;
+    inFlight.current = true;
+    setBusy(true);
+    setError(undefined);
+    try {
+      await readSaved(savedTarget);
+    } catch (e) {
+      if (!isSchedulingReadLoss(e)) setError(e instanceof Error ? e.message : 'Không thể tải lại.');
+    } finally {
+      inFlight.current = false;
+      setBusy(false);
+    }
   }
   async function validateSaved() {
     if (!detail || !version || inFlight.current) return;
@@ -431,12 +449,8 @@ export function ScheduleChangeEditor({
         currentVersion: ChangeVersion;
         committedRevision: string;
       }[] = [];
+      const expectedKey = frozenSave.key.toLowerCase();
       for (const id of ids) {
-        const candidate = (
-          await client.request<ChangeDetail>(`/schedule-adjustment-requests/${id}`)
-        ).data;
-        if (candidate.id !== id || candidate.seasonId !== season.id)
-          throw new Error('Nội dung đề nghị không khớp.');
         const history = await schedulingChoices<ScheduleHistoryEvent>(
           client,
           `/schedule-adjustment-requests/${id}/history`,
@@ -444,7 +458,6 @@ export function ScheduleChangeEditor({
         );
         if (detail && !successor && version) {
           const targetRev = String(BigInt(version.revision) + 1n);
-          const currentVersion = candidate.versions.find((v) => v.id === version.id);
           const committedEvent = history.find(
             (e) =>
               e.objectId === detail.id &&
@@ -454,79 +467,115 @@ export function ScheduleChangeEditor({
               (!e.before?.versionId || e.before.versionId === version.id) &&
               e.before?.revision === version.revision &&
               e.after?.versionId === version.id &&
-              e.after?.revision === targetRev,
+              e.after?.revision === targetRev &&
+              (typeof e.after?.commandKey !== 'string' ||
+                e.after.commandKey.toLowerCase() === expectedKey),
           );
-          const hasDigest = typeof committedEvent?.after?.contentDigest === 'string';
-          const committedMatch =
-            !!committedEvent &&
-            (hasDigest
-              ? committedEvent.after!.contentDigest === frozenSave.contentDigest &&
-                committedEvent.after!.reason === frozenSave.body.reason &&
-                (committedEvent.after!.supportingBasis ?? null) ===
-                  (frozenSave.body.supportingBasis ?? null)
-              : !!currentVersion &&
-                currentVersion.revision === targetRev &&
-                matchesVersionContent(currentVersion, frozenSave));
-          if (committedMatch && currentVersion)
-            matches.push({ candidate, currentVersion, committedRevision: targetRev });
+          if (!committedEvent) continue;
+          const hasDigest = typeof committedEvent.after?.contentDigest === 'string';
+          if (
+            hasDigest &&
+            (committedEvent.after!.contentDigest !== frozenSave.contentDigest ||
+              committedEvent.after!.reason !== frozenSave.body.reason ||
+              (committedEvent.after!.supportingBasis ?? null) !==
+                (frozenSave.body.supportingBasis ?? null))
+          )
+            continue;
+          const candidate = (
+            await client.request<ChangeDetail>(`/schedule-adjustment-requests/${id}`)
+          ).data;
+          if (candidate.id !== id || candidate.seasonId !== season.id)
+            throw new Error('Nội dung đề nghị không khớp.');
+          const currentVersion = candidate.versions.find((v) => v.id === version.id);
+          if (!currentVersion || BigInt(currentVersion.revision) < BigInt(targetRev))
+            throw new Error(
+              'Dữ liệu đọc lại chưa phản ánh lần lưu đã xác nhận. Giữ nguyên nội dung và đối chiếu lại.',
+            );
+          if (
+            !hasDigest &&
+            (currentVersion.revision !== targetRev ||
+              !matchesVersionContent(currentVersion, frozenSave))
+          )
+            continue;
+          matches.push({ candidate, currentVersion, committedRevision: targetRev });
         } else if (detail && successor && version) {
+          const committedEvent = history.find(
+            (e) =>
+              e.objectId === detail.id &&
+              e.actorId === origin.current!.accountId &&
+              e.actionCode === 'SCHEDULE_CHANGE_COPIED' &&
+              e.outcome === 'SUCCESS' &&
+              typeof e.after?.versionId === 'string' &&
+              e.after.versionId !== version.id &&
+              e.after?.revision === '1' &&
+              (typeof e.after?.commandKey !== 'string' ||
+                e.after.commandKey.toLowerCase() === expectedKey),
+          );
+          if (!committedEvent) continue;
+          const hasDigest = typeof committedEvent.after?.contentDigest === 'string';
+          if (
+            hasDigest &&
+            (committedEvent.after!.contentDigest !== frozenSave.contentDigest ||
+              committedEvent.after!.reason !== frozenSave.body.reason ||
+              (committedEvent.after!.supportingBasis ?? null) !==
+                (frozenSave.body.supportingBasis ?? null))
+          )
+            continue;
+          const candidate = (
+            await client.request<ChangeDetail>(`/schedule-adjustment-requests/${id}`)
+          ).data;
+          if (candidate.id !== id || candidate.seasonId !== season.id)
+            throw new Error('Nội dung đề nghị không khớp.');
           const createdVersion = candidate.versions.find(
             (v) =>
-              v.id !== version.id &&
+              v.id === committedEvent.after!.versionId &&
               v.predecessorVersionId === version.id &&
               v.versionNumber === version.versionNumber + 1 &&
               v.preparedBy === origin.current!.accountId,
           );
-          const committedEvent = createdVersion
-            ? history.find(
-                (e) =>
-                  e.objectId === detail.id &&
-                  e.actorId === origin.current!.accountId &&
-                  e.actionCode === 'SCHEDULE_CHANGE_COPIED' &&
-                  e.outcome === 'SUCCESS' &&
-                  e.after?.versionId === createdVersion.id &&
-                  e.after?.revision === '1',
-              )
-            : undefined;
-          const hasDigest = typeof committedEvent?.after?.contentDigest === 'string';
-          const committedMatch =
-            !!createdVersion &&
-            (hasDigest
-              ? committedEvent!.after!.contentDigest === frozenSave.contentDigest &&
-                committedEvent!.after!.reason === frozenSave.body.reason &&
-                (committedEvent!.after!.supportingBasis ?? null) ===
-                  (frozenSave.body.supportingBasis ?? null)
-              : createdVersion.revision === '1' &&
-                matchesVersionContent(createdVersion, frozenSave));
-          if (committedMatch && createdVersion)
-            matches.push({ candidate, currentVersion: createdVersion, committedRevision: '1' });
+          if (!createdVersion || BigInt(createdVersion.revision) < 1n)
+            throw new Error(
+              'Dữ liệu đọc lại chưa phản ánh phiên bản kế tiếp đã xác nhận. Giữ nguyên nội dung và đối chiếu lại.',
+            );
+          if (
+            !hasDigest &&
+            (createdVersion.revision !== '1' || !matchesVersionContent(createdVersion, frozenSave))
+          )
+            continue;
+          matches.push({ candidate, currentVersion: createdVersion, committedRevision: '1' });
         } else {
-          const createdVersion = candidate.versions.find(
-            (v) => v.versionNumber === 1 && v.preparedBy === origin.current!.accountId,
+          // New-request reconciliation requires server-recorded commandKey proof; content match alone cannot distinguish another tab's create.
+          const committedEvent = history.find(
+            (e) =>
+              e.objectId === id &&
+              e.actorId === origin.current!.accountId &&
+              e.actionCode === 'SCHEDULE_CHANGE_CREATED' &&
+              e.outcome === 'SUCCESS' &&
+              typeof e.after?.versionId === 'string' &&
+              e.after?.revision === '1' &&
+              typeof e.after?.commandKey === 'string' &&
+              e.after.commandKey.toLowerCase() === expectedKey &&
+              e.after?.contentDigest === frozenSave.contentDigest &&
+              e.after?.reason === frozenSave.body.reason &&
+              (e.after?.supportingBasis ?? null) === (frozenSave.body.supportingBasis ?? null),
           );
-          const committedEvent = createdVersion
-            ? history.find(
-                (e) =>
-                  e.objectId === id &&
-                  e.actorId === origin.current!.accountId &&
-                  e.actionCode === 'SCHEDULE_CHANGE_CREATED' &&
-                  e.outcome === 'SUCCESS' &&
-                  e.after?.versionId === createdVersion.id &&
-                  e.after?.revision === '1',
-              )
-            : undefined;
-          const hasDigest = typeof committedEvent?.after?.contentDigest === 'string';
-          const committedMatch =
-            !!createdVersion &&
-            (hasDigest
-              ? committedEvent!.after!.contentDigest === frozenSave.contentDigest &&
-                committedEvent!.after!.reason === frozenSave.body.reason &&
-                (committedEvent!.after!.supportingBasis ?? null) ===
-                  (frozenSave.body.supportingBasis ?? null)
-              : createdVersion.revision === '1' &&
-                matchesVersionContent(createdVersion, frozenSave));
-          if (committedMatch && createdVersion)
-            matches.push({ candidate, currentVersion: createdVersion, committedRevision: '1' });
+          if (!committedEvent) continue;
+          const candidate = (
+            await client.request<ChangeDetail>(`/schedule-adjustment-requests/${id}`)
+          ).data;
+          if (candidate.id !== id || candidate.seasonId !== season.id)
+            throw new Error('Nội dung đề nghị không khớp.');
+          const createdVersion = candidate.versions.find(
+            (v) =>
+              v.id === committedEvent.after!.versionId &&
+              v.versionNumber === 1 &&
+              v.preparedBy === origin.current!.accountId,
+          );
+          if (!createdVersion || BigInt(createdVersion.revision) < 1n)
+            throw new Error(
+              'Dữ liệu đọc lại chưa phản ánh đề nghị đã tạo. Giữ nguyên nội dung và đối chiếu lại.',
+            );
+          matches.push({ candidate, currentVersion: createdVersion, committedRevision: '1' });
         }
       }
       if (matches.length !== 1)
@@ -541,6 +590,7 @@ export function ScheduleChangeEditor({
         currentVersion.state !== 'DRAFT'
       ) {
         setDirty(false);
+        onGuardChange({ dirty: reviewGuard.dirty, locked: reviewGuard.locked });
         setLaterEdits({
           committed: buildCommittedDetail(
             candidate.id,
@@ -745,7 +795,9 @@ export function ScheduleChangeEditor({
         )}
         {detail && (
           <button
-            disabled={busy || validating || unknown || !!savedTarget || reviewGuard.locked}
+            disabled={
+              busy || validating || unknown || !!savedTarget || reviewGuard.locked || !!laterEdits
+            }
             onClick={() => void validateSaved()}
           >
             Kiểm tra toàn bộ bản đã lưu
@@ -861,16 +913,7 @@ export function ScheduleChangeEditor({
           </div>
         )}
         {savedTarget && (
-          <button
-            type="button"
-            disabled={busy}
-            onClick={() =>
-              void readSaved(savedTarget).catch((e) => {
-                if (isSchedulingReadLoss(e)) onAccessLost();
-                else setError(e instanceof Error ? e.message : 'Không thể tải lại.');
-              })
-            }
-          >
+          <button type="button" disabled={busy} onClick={() => void retryReadSaved()}>
             Tải lại bản đã lưu
           </button>
         )}
@@ -894,7 +937,7 @@ export function ScheduleChangeEditor({
         <ScheduleChangeReview
           detail={detail}
           seasonName={season.name}
-          editorGuard={{ dirty, locked: busy || unknown || !!savedTarget }}
+          editorGuard={{ dirty, locked: busy || unknown || !!savedTarget || !!laterEdits }}
           onGuardChange={setReviewGuard}
           onAccessLost={onAccessLost}
           onUpdated={onSaved}

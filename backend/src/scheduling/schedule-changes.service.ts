@@ -248,15 +248,19 @@ export class ScheduleChangesService {
     work: (
       context: TransactionContext,
       actor: string,
+      commandKey?: string,
     ) => Promise<{ id: string; revision: string; relatedId: string }>,
   ) {
     if (request.get('Idempotency-Key') === undefined)
-      return this.execution.execute(request, operation, work);
+      return this.execution.execute(request, operation, (context, actor) => work(context, actor));
     const result = await this.execution.executeCritical(
       request,
       operation,
       async () => intent(),
-      async (context, command) => ({ status, data: await work(context, command.accountId) }),
+      async (context, command) => ({
+        status,
+        data: await work(context, command.accountId, command.key),
+      }),
       async (_context, outcome) => outcome,
     );
     return result.data;
@@ -310,6 +314,7 @@ export class ScheduleChangesService {
       reason?: string | null;
       supportingBasis?: string | null;
       contentDigest?: string;
+      commandKey?: string;
     },
     action: AuditAction,
     before?: {
@@ -348,6 +353,7 @@ export class ScheduleChangesService {
         reason: v.reason ?? null,
         supportingBasis: v.supportingBasis ?? null,
         ...(v.contentDigest ? { contentDigest: v.contentDigest } : {}),
+        ...(v.commandKey ? { commandKey: v.commandKey } : {}),
       },
     });
   }
@@ -442,7 +448,7 @@ export class ScheduleChangesService {
             contentBasisDigest: this.patchIntentDigest(input),
           },
         }),
-        async (context, actor) => {
+        async (context, actor, commandKey) => {
           const v = await this.load(context, requestId, input.versionId, input.expectedRevision);
           if (v.state !== 'DRAFT') throw conflict();
           if (input.action && input.action !== v.action) throw invalid();
@@ -530,7 +536,7 @@ export class ScheduleChangesService {
           await this.event(
             context,
             actor,
-            { ...saved, contentDigest: savedContentDigest(normalized) },
+            { ...saved, contentDigest: savedContentDigest(normalized), commandKey },
             'SCHEDULE_CHANGE_EDITED',
             {
               ...v,
@@ -578,7 +584,7 @@ export class ScheduleChangesService {
             contentBasisDigest: contentDigest,
           },
         }),
-        async (context, actor) => {
+        async (context, actor, commandKey) => {
           const old = await context.db.scheduleChangeVersion.findUnique({
             where: { id: input.predecessorVersionId },
             include: relations,
@@ -629,7 +635,7 @@ export class ScheduleChangesService {
           await this.event(
             context,
             actor,
-            { ...saved, contentDigest },
+            { ...saved, contentDigest, commandKey },
             'SCHEDULE_CHANGE_COPIED',
             undefined,
             normalized.reason,
@@ -1329,7 +1335,7 @@ export class ScheduleChangesService {
           targetId: seasonId,
           payload: { contentBasisDigest: contentDigest },
         }),
-        async (context, actor) => {
+        async (context, actor, commandKey) => {
           if (
             !(await context.db.scheduleCase.count({
               where: { seasonId, currentApprovedVersionId: { not: null } },
@@ -1364,7 +1370,7 @@ export class ScheduleChangesService {
           await this.event(
             context,
             actor,
-            { ...v, contentDigest },
+            { ...v, contentDigest, commandKey },
             'SCHEDULE_CHANGE_CREATED',
             undefined,
             normalized.reason,

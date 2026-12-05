@@ -27,7 +27,7 @@ is reused; no new layout is introduced.
 | 8 | Revalidation on later page hides smaller result | Fixed: rendered page is clamped to the current available findings before slicing/pagination. |
 | 9 | Active tab clears guard without disposing edited Draft | Fixed: active tabs are ignored. Real tab changes reset the discarded editor; later edits restore navigation protection. Child case/version navigation retains its own callback/state ownership. |
 | 10 | Ordinary successor fixture edits predecessor in place | Fixed: every successor creates version 3 with a distinct ID, revision reset, exact predecessor link and updated current pointers/validation/history IDs. The predecessor remains available read-only. |
-| 11 | Active date filter disappears when DateOnlyPicker remounts on tab return | Fixed: `ScheduleChangesPage` passes `initialDate={parseDisplayDate(date) || null}` to `DateOnlyPicker` so the visible date matches the retained active filter after switching tabs and returning. |
+| 11 | Active date filter disappears when DateOnlyPicker remounts on tab return | Fixed: `ScheduleChangesPage` passes `initialDate={parseDisplayDate(date) \|\| null}` to `DateOnlyPicker` so the visible date matches the retained active filter after switching tabs and returning. |
 | 12 | Published schedule club filter renders `undefined` in option labels | Fixed: `PublishedClub` matches the backend `{ id, name, abbreviation }` shape (removing `code`), the club filter uses `c.name`, and the test fixture matches the real backend response shape. |
 
 ## Save-recovery resolution
@@ -53,19 +53,28 @@ T027–T040 and PHASE 4 acceptance/operational gates remain separate and unchang
 ## Verification
 
 Each fix was driven by a failing public-route or contract regression, followed by
-its focused passing check. The T025–T026 frontend suite now contains **45/45
+its focused passing check. The T025–T026 frontend suite now contains **48/48
 passing Scheduling cases** (adding `savedContentDigest` parity, same-key recovery
 for saves that never reached the server, 409 unlock on same-key retry,
 committed-revision reconciliation after later edits via both read-only history
-and same-key replay, plus date filter remount restoration and published club
-option labeling).
+and same-key replay, cross-tab `commandKey` proof for create reconciliation,
+stale-detail protection behind verified history, review-panel lock while
+`laterEdits` is pending, serialized reload protection, version-1 create fixture
+alignment, date filter remount restoration, and published club option labeling).
+All **22/22 other frontend unit suites (172/172 cases across PHASE 1–4)** passed
+with zero regressions.
 
 Backend verification: **15/15 unit suites (129/129 tests) passed**, plus the
 targeted real PostgreSQL integration test (`replays idempotent create/edit/successor
-saves without duplication and retains committed-revision contentDigest in history`)
-in `backend/tests/integration/phase-4-adjustments.spec.ts` **passed (1/1)**.
+saves without duplication and retains committed-revision contentDigest in history`,
+including `after.commandKey`) in
+`backend/tests/integration/phase-4-adjustments.spec.ts` **passed (1/1)**.
+Playwright E2E `tests/e2e/phase-4-environment.spec.ts` **passed (2/2, installed
+Chrome and Edge)** after migrating the isolated `whistle_test_browser_phase4`
+database, and native Chrome/Edge Playwright checks against the built
+`frontend/dist` verified all 6 review-fix flows with 0 page errors.
 Workspace `pnpm lint`, `pnpm typecheck`, `pnpm build` (including `verify:client`),
 and `pnpm format:check` all PASS. Existing JSDOM pseudo-style diagnostics and the
 Vite chunk-size warning remain non-fatal. Historical frontend-only evidence
 remains in [the prior remediation manifest](adjustment-ui-review-remediation.json).
-No commit/push, hosted CI, native browser E2E, or Phase acceptance is claimed.
+No commit/push, hosted CI, or Phase acceptance is claimed.

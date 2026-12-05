@@ -69,6 +69,7 @@ const scheduleChangeFields = [
   'reason',
   'supportingBasis',
   'contentDigest',
+  'commandKey',
 ];
 const businessPolicies = {
   SCHEDULE_CHANGE_CREATED: scheduleChangeFields,

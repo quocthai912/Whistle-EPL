@@ -573,7 +573,7 @@ test('an officer selects Matches across pages and creates exactly the same-seaso
     target: { value: 'Điều chỉnh hai trận đã chọn.' },
   });
   fireEvent.click(within(editor).getByRole('button', { name: 'Lưu bản nháp' }));
-  await screen.findByRole('heading', { name: 'Bản nháp · Phiên bản 2' });
+  await screen.findByRole('heading', { name: 'Bản nháp · Phiên bản 1' });
   expect(h.commands[0].body).toMatchObject({
     action: 'ALLOCATE',
     reason: 'Điều chỉnh hai trận đã chọn.',
@@ -715,7 +715,7 @@ test('an uncertain new proposal save that never reached the server exits unknown
   fireEvent.click(screen.getByRole('button', { name: 'Đối chiếu bản đã gửi' }));
   await screen.findByRole('alert');
   fireEvent.click(screen.getByRole('button', { name: 'Xác minh lại kết quả' }));
-  await screen.findByRole('heading', { name: 'Bản nháp · Phiên bản 2' });
+  await screen.findByRole('heading', { name: 'Bản nháp · Phiên bản 1' });
   expect(h.commands).toHaveLength(2);
   expect(h.commands[0].key).toMatch(/^[0-9a-f-]{36}$/);
   expect(h.commands[1].key).toBe(h.commands[0].key);
@@ -768,7 +768,11 @@ test('reconciling a committed revision after later edits exits unknown, compares
   await screen.findByText('Bản lưu của bạn đã hoàn tất, nhưng có chỉnh sửa mới hơn');
   expect(screen.queryByText('Chưa xác định được kết quả lưu')).not.toBeInTheDocument();
   expect(screen.getByRole('button', { name: 'Hủy chỉnh sửa' })).toBeEnabled();
-  expect(screen.getByRole('button', { name: 'Lịch chính thức' })).toBeEnabled();
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'Lịch chính thức' })).toBeEnabled(),
+  );
+  expect(screen.getByRole('button', { name: 'Nộp xét duyệt' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Kiểm tra toàn bộ bản đã lưu' })).toBeDisabled();
   const comparison = screen.getByRole('table', { name: 'Đã xem và hiện tại' });
   expect(within(comparison).getByText('Bản lưu vòng 3 của tôi.')).toBeInTheDocument();
   expect(within(comparison).getByText('Chỉnh sửa sau đó của nhân viên khác.')).toBeInTheDocument();
@@ -780,6 +784,7 @@ test('reconciling a committed revision after later edits exits unknown, compares
       'Chỉnh sửa sau đó của nhân viên khác.',
     ),
   );
+  expect(screen.getByRole('button', { name: 'Nộp xét duyệt' })).toBeEnabled();
   expect(h.commands).toHaveLength(1);
 });
 
@@ -811,5 +816,77 @@ test('same-key retry after lost save with later edits replays committed revision
     expect(screen.getByRole('textbox', { name: 'Lý do điều chỉnh' })).toHaveValue(
       'Chỉnh sửa sau đó của nhân viên khác.',
     ),
+  );
+});
+
+test('create reconciliation does not adopt an identical proposal created under a different command key in another tab', async () => {
+  const h = adjustmentFixture({ actor: 'officer', create: true, unknownBeforeWrite: true });
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Lịch chính thức' }, { timeout: 10000 }),
+  );
+  const table = await screen.findByRole('table', { name: 'Lịch chính thức' });
+  fireEvent.click(within(table).getAllByRole('checkbox')[0]);
+  fireEvent.click(screen.getByRole('button', { name: 'Đề nghị điều chỉnh 1 trận' }));
+  const editor = await screen.findByRole('region', { name: 'Soạn đề nghị điều chỉnh' });
+  fireEvent.change(within(editor).getByRole('textbox', { name: 'Lý do điều chỉnh' }), {
+    target: { value: 'Đề nghị trùng nội dung ở tab khác.' },
+  });
+  fireEvent.click(within(editor).getByRole('button', { name: 'Lưu bản nháp' }));
+  await screen.findByText('Chưa xác định được kết quả lưu');
+  // Another tab creates an identical proposal under a different Idempotency-Key and another officer edits it.
+  h.seedOtherTabCreate('Đề nghị trùng nội dung ở tab khác.', 0);
+  fireEvent.click(screen.getByRole('button', { name: 'Đối chiếu bản đã gửi' }));
+  await screen.findByRole('alert');
+  expect(screen.getByText('Chưa xác định được kết quả lưu')).toBeInTheDocument();
+  expect(screen.queryByText('Chỉnh sửa khác trên tab khác.')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Xác minh lại kết quả' })).toBeEnabled();
+});
+
+test('reconciliation does not adopt stale detail behind the verified history revision and allows retrying reconciliation', async () => {
+  const h = adjustmentFixture({
+    actor: 'officer',
+    state: 'DRAFT',
+    unknown: true,
+    staleDetailOnce: true,
+  });
+  await openChanges();
+  fireEvent.change(await screen.findByRole('textbox', { name: 'Lý do điều chỉnh' }), {
+    target: { value: 'Bản lưu vòng 3 cần đọc lại mới.' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Lưu bản nháp' }));
+  await screen.findByText('Chưa xác định được kết quả lưu');
+  fireEvent.click(screen.getByRole('button', { name: 'Đối chiếu bản đã gửi' }));
+  await screen.findByText(/chưa phản ánh lần lưu đã xác nhận/);
+  expect(screen.getByText('Chưa xác định được kết quả lưu')).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Đối chiếu bản đã gửi' }));
+  await waitFor(() =>
+    expect(screen.queryByText('Chưa xác định được kết quả lưu')).not.toBeInTheDocument(),
+  );
+  expect(screen.getByRole('textbox', { name: 'Lý do điều chỉnh' })).toHaveValue(
+    'Bản lưu vòng 3 cần đọc lại mới.',
+  );
+  expect(h.commands).toHaveLength(1);
+});
+
+test('reloading a saved Draft disables the reload button while pending so duplicate overlapping reads cannot fire', async () => {
+  const h = adjustmentFixture({ actor: 'officer', state: 'DRAFT', failRefresh: true });
+  await openChanges();
+  fireEvent.change(await screen.findByRole('textbox', { name: 'Lý do điều chỉnh' }), {
+    target: { value: 'Lưu thành công nhưng lỗi tải lại.' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Lưu bản nháp' }));
+  const reloadBtn = await screen.findByRole('button', { name: 'Tải lại bản đã lưu' });
+  h.options.failRefresh = false;
+  h.options.holdRefresh = true;
+  fireEvent.click(reloadBtn);
+  expect(reloadBtn).toBeDisabled();
+  fireEvent.click(reloadBtn);
+  expect(h.getRefreshReads()).toBe(1);
+  h.releaseRefresh();
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: 'Tải lại bản đã lưu' })).not.toBeInTheDocument(),
+  );
+  expect(screen.getByRole('textbox', { name: 'Lý do điều chỉnh' })).toHaveValue(
+    'Lưu thành công nhưng lỗi tải lại.',
   );
 });

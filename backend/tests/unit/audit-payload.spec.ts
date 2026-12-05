@@ -285,7 +285,8 @@ describe('action-specific audit payload interface', () => {
           reason: 'Điều chỉnh lịch.',
           supportingBasis: null,
           contentDigest: first,
+          commandKey: versionId,
         }),
-      ).toMatchObject({ contentDigest: first });
+      ).toMatchObject({ contentDigest: first, commandKey: versionId });
   });
 });

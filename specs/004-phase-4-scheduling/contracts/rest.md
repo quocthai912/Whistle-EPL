@@ -65,8 +65,9 @@ UUID v4 `Idempotency-Key` header using D084 24-hour exact-intent receipt replay
 (`SCHEDULE_CHANGE_CREATED`, `SCHEDULE_CHANGE_EDITED`, `SCHEDULE_CHANGE_COPIED`),
 allowing safe same-key retry after unknown save outcomes without creating duplicate
 cases or versions. Their audit history records retain a canonical committed-revision
-`contentDigest` in `after` (and `before` on edit) so read-only reconciliation can verify
-a committed revision even after later edits advance the Draft.
+`contentDigest` in `after` (and `before` on edit) — plus `after.commandKey` when an
+`Idempotency-Key` header was supplied — so read-only reconciliation can verify the exact
+command and committed revision even after later edits advance the Draft.
 
 ## Exact approval intent
 

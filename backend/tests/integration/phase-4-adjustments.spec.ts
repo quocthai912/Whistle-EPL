@@ -1258,12 +1258,17 @@ describe('PHASE 4 exact-basis adjustments through HTTP', () => {
     const history = (
       await fixture.apiRequest(f.manager, 'get', `${path}/history?pageSize=100`).expect(200)
     ).body.data;
+    const createdEvent = history.find(
+      (e: { actionCode: string }) => e.actionCode === 'SCHEDULE_CHANGE_CREATED',
+    );
+    expect(createdEvent.after.commandKey).toBe(createKey.toLowerCase());
     const rev2Event = history.find(
       (e: { actionCode: string; before?: { revision?: string }; after?: { revision?: string } }) =>
         e.actionCode === 'SCHEDULE_CHANGE_EDITED' &&
         e.before?.revision === '1' &&
         e.after?.revision === '2',
     );
+    expect(rev2Event.after.commandKey).toBe(patchKey.toLowerCase());
     expect(rev2Event.after.contentDigest).toBe(
       savedContentDigest({
         action: 'ALLOCATE',
