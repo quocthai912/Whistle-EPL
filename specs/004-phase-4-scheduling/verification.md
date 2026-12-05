@@ -1,5 +1,7 @@
 # PHASE 4 Verification Matrix
 
+**T025–T026 local verification, 2026-12-05:** The approved adjustment editor/reviewer passes 30/30 UI regressions, 28/28 isolated PostgreSQL adjustment cases and native Chrome/Edge checks (8 review configurations, 8 Draft/conflict paths, 2 invalid-clock/clear/precision paths). Lint/typecheck/build/format pass; the earlier 328/328 root-unit snapshot predates the final shared input refinement, which has focused later coverage. Original concurrent timeouts remain explicit. See [evidence, independent Standards/Spec review, scoped convergence and final source manifest](../../docs/verification/phase-4/t025-t026-adjustment-ui.md). T001–T026 are implemented locally (26/40); T001–T024 remain the published scope (24/40). T027–T040 and Issue publication/closure remain separate work; no Phase acceptance, commit or push is claimed.
+
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:9248a2ee9fa757ba48c1267c7241b51ea3e7d19388c0d008c7b82b57b20d53e2 -->

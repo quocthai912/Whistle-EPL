@@ -254,6 +254,8 @@ All 8 PHASE 3 Progress Checklist items are supported by the published T001–T02
 
 ## PHASE 4 - Schedule creation and adjustment
 
+**T025–T026 local completion, 2026-12-05:** Approved adjustment selection/edit/review, saved whole-set comparison, independent evidence and exact-target recovery are implemented. Final T025 checks pass 30/30, isolated PostgreSQL adjustment checks 28/28 and native Chrome/Edge review/actions/clock checks 8+8+2; quality gates pass. Earlier concurrent timeouts and the pre-final root-regression scope remain explicit in [evidence and source manifest](../docs/verification/phase-4/t025-t026-adjustment-ui.md). Implementation is 26/40, publication 24/40. T027–T040 and Issues #173/#174 remain open. PHASE 4 remains `IN_PROGRESS`; all Progress Checklist items and operational/acceptance gates are unchanged. No commit/push is claimed.
+
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:513c623cb63b65a85ffb7a0ed4039bb9591846ec9677a7168b5c85789a867503 -->

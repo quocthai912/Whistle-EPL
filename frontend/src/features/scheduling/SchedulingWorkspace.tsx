@@ -15,6 +15,7 @@ import css from './Scheduling.module.css';
 import { ScheduleDraftEditor } from './ScheduleDraftEditor';
 import { InitialScheduleReview, InitialScheduleFacts } from './InitialScheduleReview';
 import { ScheduleVersionHistory } from './ScheduleVersionHistory';
+import { ScheduleChangesPage } from './ScheduleChangesPage';
 import {
   schedulingChoices,
   scheduleStateLabels,
@@ -37,6 +38,7 @@ function Workspace({ seasonId }: { seasonId?: string }) {
   const [error, setError] = useState<string>();
   const [attempt, setAttempt] = useState(0);
   const [guard, setGuard] = useState<SchedulingGuard>({ dirty: false, locked: false });
+  const [view, setView] = useState<'initial' | 'current' | 'changes'>('initial');
   const [pending, setPending] = useState<{ run: () => void }>();
   const [guardNotice, setGuardNotice] = useState<string>();
   const blocker = useBlocker(
@@ -130,12 +132,43 @@ function Workspace({ seasonId }: { seasonId?: string }) {
       {seasons &&
         seasonId &&
         (selected ? (
-          <Versions
-            season={selected}
-            guard={guard}
-            onGuardChange={setGuard}
-            requestNavigation={requestNavigation}
-          />
+          <>
+            <nav className={css.tabs} aria-label="Quy trình lịch thi đấu">
+              {(
+                [
+                  ['current', 'Lịch chính thức'],
+                  ['initial', 'Bản lịch ban đầu'],
+                  ['changes', 'Đề nghị điều chỉnh'],
+                ] as const
+              ).map(([key, label]) => (
+                <button
+                  key={key}
+                  aria-pressed={view === key}
+                  disabled={guard.locked}
+                  onClick={() => requestNavigation(() => setView(key))}
+                >
+                  {label}
+                </button>
+              ))}
+            </nav>
+            {view === 'initial' ? (
+              <Versions
+                season={selected}
+                guard={guard}
+                onGuardChange={setGuard}
+                requestNavigation={requestNavigation}
+              />
+            ) : (
+              <ScheduleChangesPage
+                onViewChange={() => setView('changes')}
+                season={selected}
+                view={view}
+                guard={guard}
+                onGuardChange={setGuard}
+                requestNavigation={requestNavigation}
+              />
+            )}
+          </>
         ) : (
           <p role="alert">Bạn chưa có quyền lập lịch cho mùa giải này.</p>
         ))}

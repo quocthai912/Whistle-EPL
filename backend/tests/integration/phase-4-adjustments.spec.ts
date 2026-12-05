@@ -10,6 +10,73 @@ import { ClockService } from '../../src/platform/clock.service';
 
 describe('PHASE 4 exact-basis adjustments through HTTP', () => {
   const fixture = setupPhase4SchedulingFixture();
+  it('clears optional supporting basis explicitly while preserving omitted values', async () => {
+    const f = await published(),
+      m = f.matches[0];
+    const created = (
+      await fixture
+        .apiRequest(f.officer, 'post', `/seasons/${f.seasonId}/schedule-adjustment-requests`, {
+          action: 'ALLOCATE',
+          reason: 'Điều chỉnh sân.',
+          supportingBasis: 'Căn cứ ban đầu.',
+          items: [
+            {
+              matchId: m.id,
+              expectedMatchRevision: m.revision,
+              expectedScheduleRevisionId: m.scheduleRevisionId,
+              proposedAt: '2026-09-10T10:00:00.000Z',
+              proposedStadiumId: m.stadium.id,
+            },
+          ],
+        })
+        .expect(201)
+    ).body.data;
+    const path = `/schedule-adjustment-requests/${created.id}`;
+    await fixture
+      .apiRequest(f.officer, 'patch', `${path}/draft`, {
+        versionId: created.relatedId,
+        expectedRevision: '1',
+        supportingBasis: null,
+      })
+      .expect(200);
+    expect(
+      (await fixture.apiRequest(f.manager, 'get', path).expect(200)).body.data.version
+        .supportingBasis,
+    ).toBeNull();
+  });
+  it('projects readable saved and current adjustment identities only to responsible readers', async () => {
+    const f = await published(),
+      p = await proposal(f),
+      m = f.matches[0];
+    await proposal(f, [m], '2026-09-12T10:00:00.000Z');
+    const detail = (await fixture.apiRequest(f.manager, 'get', p.path).expect(200)).body.data;
+    expect(detail.version.preparedByPerson).toMatchObject({
+      id: f.officer.accountId,
+      fullName: expect.any(String),
+      personnelCode: expect.any(String),
+    });
+    expect(detail.version.contributors.length).toBeGreaterThan(0);
+    expect(detail.competingMatchIds).toEqual([m.id]);
+    expect(detail.version.items[0]).toMatchObject({
+      label: expect.stringContaining(m.homeClub.name),
+      roundNumber: expect.any(Number),
+      proposedStadium: { id: m.stadium.id, name: expect.any(String), code: expect.any(String) },
+      current: {
+        id: m.id,
+        revision: m.revision,
+        scheduleRevisionId: m.scheduleRevisionId,
+        state: 'NOT_STARTED',
+      },
+    });
+    const choices = (
+      await fixture.apiRequest(f.officer, 'get', '/schedule-seasons?pageSize=100').expect(200)
+    ).body.data;
+    expect(
+      choices.find((s: { id: string }) => s.id === f.seasonId).capabilities.canPrepareChanges,
+    ).toBe(true);
+    const outsider = await fixture.authenticate(fixture.staff.admin);
+    await fixture.apiRequest(outsider, 'get', p.path).expect(404);
+  });
   it('preserves every saved Draft allocation and textual edit in bounded before/after audit history', async () => {
     const f = await published(),
       m = f.matches[0],
