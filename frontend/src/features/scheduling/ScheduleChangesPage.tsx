@@ -282,12 +282,13 @@ export function ScheduleChangesPage({
                 key={c.id}
                 disabled={guard.locked}
                 aria-current={c.id === target ? 'true' : undefined}
-                onClick={() =>
+                onClick={() => {
+                  if (c.id === target) return;
                   requestNavigation(() => {
                     setSelected(c.id);
                     setDetail(undefined);
-                  })
-                }
+                  });
+                }}
               >
                 Đề nghị {n + 1 + (casesPage - 1) * 20}
                 <span>

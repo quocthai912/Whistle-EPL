@@ -126,6 +126,7 @@ export function ScheduleChangeEditor({
       if (!completeChangeValidation(data, version))
         throw new Error('Kết quả kiểm tra không bao phủ đúng toàn bộ bản đã lưu.');
       setValidation(data);
+      if (data.currentBasisDigest !== version.currentBasisDigest) setConflict(true);
     } catch (e) {
       if (isSchedulingReadLoss(e)) onAccessLost();
       else setError(e instanceof Error ? e.message : 'Không thể kiểm tra.');
@@ -498,6 +499,11 @@ export function ScheduleChangeEditor({
         )}
         {validation && (
           <>
+            {validation.currentBasisDigest !== version?.currentBasisDigest && (
+              <p role="alert">
+                Cơ sở hiện tại đã thay đổi. Tải lại và xem xét trước khi quyết định.
+              </p>
+            )}
             {dirty && (
               <p className={css.warning}>
                 Kết quả bên dưới thuộc bản đã lưu, chưa bao gồm thay đổi chưa lưu.

@@ -10,8 +10,9 @@ export function ScheduleChangeValidation({
   result: ChangeValidation;
   onLocate?: (itemId: string) => void;
 }) {
-  const [page, setPage] = useState(1);
+  const [requestedPage, setPage] = useState(1);
   const findings = result.fixtures.filter((f) => f.findings.length > 0);
+  const page = Math.min(requestedPage, Math.max(1, Math.ceil(findings.length / 20)));
   return (
     <section aria-label="Kết quả kiểm tra đề nghị" className={css.changeSection}>
       <h3>Kiểm tra toàn bộ bản đã lưu</h3>

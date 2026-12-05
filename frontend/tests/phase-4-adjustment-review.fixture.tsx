@@ -27,7 +27,10 @@ export function adjustmentFixture(
     competing?: boolean;
     historicalVersion?: boolean;
     forbiddenRefresh?: boolean;
-    successorRevisionReset?: boolean;
+    outsideAll?: boolean;
+    basisDrift?: boolean;
+    unknownBeforeWrite?: boolean;
+    failureCode?: string;
     draftDrift?: boolean;
   } = {},
 ) {
@@ -102,13 +105,15 @@ export function adjustmentFixture(
       canCreateSuccessor: ['RETURNED', 'WITHDRAWN', 'REJECTED'].includes(state) && officer,
     },
   });
+  let predecessor: ReturnType<typeof version> | undefined;
   const detail = () => ({
     id: requestId,
     seasonId,
     revision,
-    currentDraftVersionId: ['DRAFT', 'PENDING'].includes(state) ? versionId : null,
-    currentAcceptedVersionId: state === 'APPROVED' ? versionId : null,
+    currentDraftVersionId: ['DRAFT', 'PENDING'].includes(state) ? currentVersionId : null,
+    currentAcceptedVersionId: state === 'APPROVED' ? currentVersionId : null,
     versions: [
+      ...(predecessor ? [predecessor] : []),
       ...(options.historicalVersion
         ? [
             {
@@ -141,13 +146,14 @@ export function adjustmentFixture(
       {
         error: {
           code:
-            status === 409
+            options.failureCode ??
+            (status === 409
               ? 'BASIS_CHANGED'
               : status === 401
                 ? 'AUTH_REQUIRED'
                 : status === 403
                   ? 'ACCESS_DENIED'
-                  : 'VALIDATION_FAILED',
+                  : 'VALIDATION_FAILED'),
         },
         requestId: 'adjustment-test',
       },
@@ -222,15 +228,23 @@ export function adjustmentFixture(
           );
     if (path.endsWith('/validate'))
       return envelope({
-        versionId: options.badValidation ? id(999) : versionId,
+        versionId: options.badValidation ? id(999) : currentVersionId,
         revision,
-        currentBasisDigest: 'b'.repeat(64),
+        currentBasisDigest: (options.basisDrift ? 'c' : 'b').repeat(64),
         totalFixtures: savedItems.length,
         errorCount: options.lastFinding ? 1 : 0,
-        warningCount: options.outside ? 1 : 0,
+        warningCount: options.outsideAll ? savedItems.length : options.outside ? 1 : 0,
         isComplete: true,
         isValid: !options.lastFinding,
-        generalFindings: [],
+        generalFindings: options.basisDrift
+          ? [
+              {
+                code: 'BASIS_CHANGED',
+                severity: 'ERROR',
+                message: 'Cơ sở trận đấu đã thay đổi sau khi mở.',
+              },
+            ]
+          : [],
         fixtures: (options.incomplete ? savedItems.slice(0, 1) : savedItems).map((i, n) => ({
           id: i.id,
           label: i.label,
@@ -246,7 +260,7 @@ export function adjustmentFixture(
                     message: 'Sân đang được sử dụng.',
                   },
                 ]
-              : options.outside && n === 0
+              : options.outsideAll || (options.outside && n === 0)
                 ? [
                     {
                       code: 'OUTSIDE_SEASON',
@@ -267,6 +281,7 @@ export function adjustmentFixture(
     if (method !== 'GET') {
       const body = JSON.parse(String(init?.body));
       commands.push({ path, body, key: new Headers(init?.headers).get('Idempotency-Key') });
+      if (options.unknownBeforeWrite && commands.length === 1) throw new TypeError('Not delivered');
       if (options.fail) return failure(options.fail);
       const priorState = state,
         priorRevision = revision;
@@ -296,13 +311,42 @@ export function adjustmentFixture(
         reason = body.reason;
         supportingBasis = body.supportingBasis ?? '';
       } else if (path.endsWith('/versions')) {
+        predecessor = {
+          ...version(),
+          capabilities: {
+            canEdit: false,
+            canSubmit: false,
+            canWithdraw: false,
+            canApprove: false,
+            canCreateSuccessor: false,
+          },
+        };
         state = 'DRAFT';
-        if (options.successorRevisionReset) {
-          currentVersionId = id(4);
-          predecessorVersionId = versionId;
-          versionNumber = 3;
-          revision = '0';
-        }
+        currentVersionId = id(4);
+        predecessorVersionId = versionId;
+        versionNumber = 3;
+        revision = '0';
+        reason = body.reason;
+        supportingBasis = body.supportingBasis ?? '';
+        savedItems = body.items.map((item: (typeof savedItems)[number], n: number) => {
+          const match = matches.find((m) => m.id === item.matchId)!;
+          return {
+            ...savedItems.find((saved) => saved.matchId === item.matchId),
+            ...item,
+            id: id(500 + n),
+            current: match,
+            before: {
+              scheduledAt: match.scheduledAt,
+              stadiumId: match.stadium.id,
+              snapshot: {
+                schemaVersion: 1,
+                homeClub: match.homeClub,
+                awayClub: match.awayClub,
+                stadium: match.stadium,
+              },
+            },
+          };
+        });
       } else
         state = path.endsWith('/approve')
           ? 'APPROVED'
@@ -336,7 +380,7 @@ export function adjustmentFixture(
         outcome: 'SUCCESS',
         reason: body.reason ?? null,
         before: { state: priorState, revision: priorRevision, versionId },
-        after: { state, revision, versionId },
+        after: { state, revision, versionId: currentVersionId },
       });
       if (options.unknown) throw new TypeError('Lost response');
       return envelope({ id: requestId, revision, relatedId: versionId });

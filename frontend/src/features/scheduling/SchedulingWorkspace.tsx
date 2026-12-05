@@ -39,6 +39,7 @@ function Workspace({ seasonId }: { seasonId?: string }) {
   const [attempt, setAttempt] = useState(0);
   const [guard, setGuard] = useState<SchedulingGuard>({ dirty: false, locked: false });
   const [view, setView] = useState<'initial' | 'current' | 'changes'>('initial');
+  const [discardEpoch, setDiscardEpoch] = useState(0);
   const [pending, setPending] = useState<{ run: () => void }>();
   const [guardNotice, setGuardNotice] = useState<string>();
   const blocker = useBlocker(
@@ -145,7 +146,13 @@ function Workspace({ seasonId }: { seasonId?: string }) {
                   key={key}
                   aria-pressed={view === key}
                   disabled={guard.locked}
-                  onClick={() => requestNavigation(() => setView(key))}
+                  onClick={() => {
+                    if (key !== view)
+                      requestNavigation(() => {
+                        if (guard.dirty) setDiscardEpoch((n) => n + 1);
+                        setView(key);
+                      });
+                  }}
                 >
                   {label}
                 </button>
@@ -160,6 +167,7 @@ function Workspace({ seasonId }: { seasonId?: string }) {
               />
             ) : (
               <ScheduleChangesPage
+                key={discardEpoch}
                 onViewChange={() => setView('changes')}
                 season={selected}
                 view={view}

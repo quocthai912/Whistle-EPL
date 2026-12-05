@@ -91,6 +91,7 @@ export function Pagination({
         </span>
         <button
           aria-label="Trang trước"
+          type="button"
           disabled={data.page <= 1}
           onClick={() => change(data.page - 1)}
         >
@@ -98,6 +99,7 @@ export function Pagination({
         </button>
         <button
           aria-label="Trang sau"
+          type="button"
           disabled={data.page >= pages}
           onClick={() => change(data.page + 1)}
         >

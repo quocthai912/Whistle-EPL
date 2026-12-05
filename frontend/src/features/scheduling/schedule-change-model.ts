@@ -137,7 +137,6 @@ export function completeChangeValidation(data: ChangeValidation, version: Change
   return (
     data.versionId === version.id &&
     data.revision === version.revision &&
-    data.currentBasisDigest === version.currentBasisDigest &&
     data.isComplete &&
     data.totalFixtures === version.items.length &&
     data.fixtures.length === version.items.length &&

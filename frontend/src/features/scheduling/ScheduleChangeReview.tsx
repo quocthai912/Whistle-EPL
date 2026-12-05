@@ -118,6 +118,7 @@ export function ScheduleChangeReview({
           'Kết quả kiểm tra không bao phủ đúng toàn bộ bản đã lưu. Tải lại để xem xét.',
         );
       setValidation(data);
+      if (data.currentBasisDigest !== v.currentBasisDigest) setRecovery('conflict');
     } catch (e) {
       if (isSchedulingReadLoss(e)) onAccessLost();
       else setError(e instanceof Error ? e.message : 'Không thể kiểm tra đề nghị.');
@@ -148,7 +149,9 @@ export function ScheduleChangeReview({
     }) &&
     (!needsReason || (!!reason.trim() && [...reason.normalize('NFC').trim()].length <= 2000)) &&
     ((action !== 'approve' && action !== 'submit') ||
-      (!!validation?.isValid && validation.errorCount === 0));
+      (!!validation?.isValid &&
+        validation.errorCount === 0 &&
+        validation.currentBasisDigest === reviewed?.version.currentBasisDigest));
   async function execute() {
     if (inFlight.current || !reviewed || (!frozen.current && !ready)) return;
     if (
@@ -195,7 +198,18 @@ export function ScheduleChangeReview({
     } catch (e) {
       if (e instanceof HttpFailure && e.status === 401) return;
       if (e instanceof HttpFailure && e.unknownOutcome) setRecovery('unknown');
-      else if (recovery === 'unknown') setRecovery('unknown');
+      else if (
+        recovery === 'unknown' &&
+        action === 'approve' &&
+        e instanceof HttpFailure &&
+        ((e.status === 409 && e.code === 'BASIS_CHANGED') ||
+          (e.status === 400 && ['INVALID_INPUT', 'VALIDATION_FAILED'].includes(e.code)))
+      ) {
+        // These checks run before approval writes. State conflicts cannot prove non-commit.
+        frozen.current = undefined;
+        key.current = undefined;
+        setRecovery('conflict');
+      } else if (recovery === 'unknown') setRecovery('unknown');
       else if (e instanceof HttpFailure && e.status === 409) setRecovery('conflict');
       else if (recovery !== 'refresh') frozen.current = undefined;
       setError(e instanceof Error ? e.message : 'Không thể ghi nhận quyết định.');

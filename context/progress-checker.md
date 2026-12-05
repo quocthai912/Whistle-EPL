@@ -254,6 +254,8 @@ All 8 PHASE 3 Progress Checklist items are supported by the published T001–T02
 
 ## PHASE 4 - Schedule creation and adjustment
 
+**Adjustment UI review follow-up, 2026-12-06:** Eight of ten supplied findings are addressed locally; uncertain-save replay and complete committed-revision reconciliation remain open backend dependencies, deferred by the user's frontend-only instruction. See [disposition and scoped verification](../docs/verification/phase-4/adjustment-ui-review-remediation.md). Published Task/Issue milestones below are preserved; these fixes are unpublished and advance no acceptance checkbox. PHASE 4 remains `IN_PROGRESS`.
+
 **T025–T026 publication, 2026-12-05:** Verified at [24bca9d](https://github.com/quocthai912/Whistle-EPL/commit/24bca9d8fe7462b9df9f589068fd16fc5396a602) on `refs/heads/feat/phase-4-schedule-adjustments-ui`; all 25 published blobs, 18 tested-source identities and seven configurations match the live tree. T001–T026 are implemented and published (26/40); T027–T040 remain open. See [publication and per-criterion evidence](../docs/verification/phase-4/t025-t026-publication.md). Issues #173/#174 were freshly read back CLOSED/COMPLETED with 2/2 criteria checked, `completed`, no `ready-for-agent` and one pinned evidence comment each. PHASE 4 remains `IN_PROGRESS`; acceptance checkboxes are unchanged. These synchronization edits are local until separately committed/pushed.
 
 <!-- coderabbit-ai-generated:v1 -->
