@@ -1,0 +1,70 @@
+{
+  "baseline": "b6cd5665fcc3745041cf25e359aa16759d0a1134",
+  "date": "2026-12-06",
+  "status": "LOCALLY_IMPLEMENTED_AND_SCOPED_VERIFIED_UNPUBLISHED",
+  "sources": [
+    {
+      "path": "backend/src/scheduling/schedule-changes.service.ts",
+      "sha256": "2625bffa93798bc31233621d0ad619e2faab3c26f45dd633e3e04ef39849dcaa"
+    },
+    {
+      "path": "backend/src/scheduling/schedule-changes.dto.ts",
+      "sha256": "791691de788e98a36dc97bb51ccb5d0ee232d0b7f47f68e8ccc6019431ea621d"
+    },
+    {
+      "path": "backend/src/scheduling/schedule-changes.controller.ts",
+      "sha256": "2e37cfe69d56c546f0ce009ac6026c452db976c13c8149daab1734aee7fe0346"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-postponement.spec.ts",
+      "sha256": "2c541e4b7949924b5ec0b11308deb7b0c568ab14f7ffe72411fcfc3ee10e5d22"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-adjustments.spec.ts",
+      "sha256": "a974db3cbd0f4f22fd819658cb4264ff6d6709f07854763b6d09801958b48962"
+    },
+    {
+      "path": "frontend/tests/phase-4-schedule-drafts.spec.tsx",
+      "sha256": "9cec9e8a2e8eaee23125f019c9394e72d71c0da632a175793d6e278938f40c74",
+      "scopeNote": "Follow-up wait/timeout stabilization on pre-existing draft test; assertions unchanged."
+    }
+  ],
+  "checks": {
+    "postponementPostgres": {
+      "passed": 9,
+      "total": 9,
+      "seconds": 108.634
+    },
+    "uc14AdjustmentsPostgres": {
+      "passed": 29,
+      "total": 29,
+      "seconds": 296.595
+    },
+    "backendUnit": {
+      "suitesPassed": 15,
+      "suitesTotal": 15,
+      "passed": 129,
+      "total": 129
+    },
+    "frontendDraftUnit": {
+      "passed": 24,
+      "total": 24,
+      "seconds": 138.16
+    },
+    "frontendUnit": {
+      "filesPassed": 23,
+      "filesTotal": 23,
+      "passed": 221,
+      "total": 221
+    },
+    "lint": "PASS",
+    "typecheck": "PASS",
+    "build": "PASS",
+    "format": "PASS",
+    "standardsHardViolations": 0,
+    "specFindings": 0,
+    "scopedConvergenceFindings": 0,
+    "taskFileSha256BeforeImplementationTracking": "40a7340bc9a37f77d3e2810aab04a7fcf70178050dfc0c2f0e9f96be6ef490bc",
+    "taskFileSha256AfterImplementationTracking": "1c041e5a9d496f1089bbf8d658bf4c2c0c75ee4e67f8021809b2c24d7c3aac50"
+  }
+}
