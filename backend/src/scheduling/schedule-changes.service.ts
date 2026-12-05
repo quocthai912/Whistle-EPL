@@ -92,6 +92,42 @@ function planning(rule: {
     releaseMinutes: rule.releaseMinutes,
   };
 }
+export function savedContentDigest(input: {
+  action: string;
+  reason: string;
+  supportingBasis: string | null;
+  items: readonly {
+    matchId: string;
+    expectedScheduleRevisionId: string;
+    expectedMatchRevision: string | bigint;
+    proposedAt: Date | string | null;
+    proposedStadiumId: string | null;
+  }[];
+}) {
+  return digest({
+    action: input.action,
+    reason: input.reason,
+    supportingBasis: input.supportingBasis ?? null,
+    items: [...input.items]
+      .map((i) => ({
+        matchId: i.matchId.toLowerCase(),
+        expectedScheduleRevisionId: i.expectedScheduleRevisionId.toLowerCase(),
+        expectedMatchRevision: i.expectedMatchRevision.toString(),
+        proposedAt:
+          i.proposedAt instanceof Date ? i.proposedAt.toISOString() : (i.proposedAt ?? null),
+        proposedStadiumId: i.proposedStadiumId?.toLowerCase() ?? null,
+      }))
+      .sort((a, b) => a.matchId.localeCompare(b.matchId))
+      .map((i) => [
+        i.matchId,
+        i.expectedScheduleRevisionId,
+        i.expectedMatchRevision,
+        i.proposedAt,
+        i.proposedStadiumId,
+      ]),
+  });
+}
+
 function content(v: Version) {
   return digest({
     id: v.id,
@@ -200,6 +236,68 @@ export class ScheduleChangesService {
       },
     };
   }
+  private async executeSave(
+    request: Request,
+    operation: HttpBusinessOperation,
+    status: 200 | 201,
+    intent: () => {
+      action: 'SCHEDULE_CHANGE_CREATED' | 'SCHEDULE_CHANGE_EDITED' | 'SCHEDULE_CHANGE_COPIED';
+      targetId: string;
+      payload: Record<string, string>;
+    },
+    work: (
+      context: TransactionContext,
+      actor: string,
+    ) => Promise<{ id: string; revision: string; relatedId: string }>,
+  ) {
+    if (request.get('Idempotency-Key') === undefined)
+      return this.execution.execute(request, operation, work);
+    const result = await this.execution.executeCritical(
+      request,
+      operation,
+      async () => intent(),
+      async (context, command) => ({ status, data: await work(context, command.accountId) }),
+      async (_context, outcome) => outcome,
+    );
+    return result.data;
+  }
+  private patchIntentDigest(input: PatchScheduleChangeDto) {
+    if (input.action && input.action !== 'ALLOCATE') throw invalid();
+    if (
+      input.reason === undefined &&
+      input.items === undefined &&
+      input.supportingBasis === undefined
+    )
+      throw invalid();
+    const payload: Record<string, unknown> = {
+      ...(input.action !== undefined ? { action: input.action } : {}),
+      ...(input.reason !== undefined ? { reason: businessText(input.reason, 'reason') } : {}),
+      ...(input.supportingBasis !== undefined
+        ? {
+            supportingBasis:
+              input.supportingBasis === null ? null : businessText(input.supportingBasis, 'reason'),
+          }
+        : {}),
+    };
+    if (input.items !== undefined) {
+      if (new Set(input.items.map((i) => uuid(i.matchId))).size !== input.items.length)
+        throw invalid();
+      payload.items = input.items
+        .map((i) => {
+          if (!i.proposedAt || !i.proposedStadiumId) throw invalid();
+          if (BigInt(i.expectedMatchRevision) > 9223372036854775807n) throw invalid();
+          return [
+            uuid(i.matchId).toLowerCase(),
+            uuid(i.expectedScheduleRevisionId).toLowerCase(),
+            i.expectedMatchRevision,
+            parseScheduleInstant(i.proposedAt).toISOString(),
+            uuid(i.proposedStadiumId).toLowerCase(),
+          ];
+        })
+        .sort((a, b) => a[0].localeCompare(b[0]));
+    }
+    return digest(payload);
+  }
   private async event(
     context: TransactionContext,
     actor: string,
@@ -211,6 +309,7 @@ export class ScheduleChangesService {
       revision: bigint;
       reason?: string | null;
       supportingBasis?: string | null;
+      contentDigest?: string;
     },
     action: AuditAction,
     before?: {
@@ -218,6 +317,7 @@ export class ScheduleChangesService {
       revision: bigint;
       reason?: string | null;
       supportingBasis?: string | null;
+      contentDigest?: string;
     },
     reason?: string,
   ) {
@@ -237,6 +337,7 @@ export class ScheduleChangesService {
               revision: before.revision.toString(),
               reason: before.reason ?? null,
               supportingBasis: before.supportingBasis ?? null,
+              ...(before.contentDigest ? { contentDigest: before.contentDigest } : {}),
             },
           }
         : {}),
@@ -246,6 +347,7 @@ export class ScheduleChangesService {
         revision: v.revision.toString(),
         reason: v.reason ?? null,
         supportingBasis: v.supportingBasis ?? null,
+        ...(v.contentDigest ? { contentDigest: v.contentDigest } : {}),
       },
     });
   }
@@ -320,7 +422,7 @@ export class ScheduleChangesService {
   }
   async patch(request: Request, requestId: string, input: PatchScheduleChangeDto) {
     return this.guarded(() =>
-      this.execution.execute(
+      this.executeSave(
         request,
         this.operation(
           undefined,
@@ -330,6 +432,16 @@ export class ScheduleChangesService {
             ? { action: input.action ?? 'ALLOCATE', reason: input.reason ?? '', items: input.items }
             : undefined,
         ),
+        200,
+        () => ({
+          action: 'SCHEDULE_CHANGE_EDITED',
+          targetId: requestId,
+          payload: {
+            versionId: uuid(input.versionId),
+            expectedRevision: input.expectedRevision,
+            contentBasisDigest: this.patchIntentDigest(input),
+          },
+        }),
         async (context, actor) => {
           const v = await this.load(context, requestId, input.versionId, input.expectedRevision);
           if (v.state !== 'DRAFT') throw conflict();
@@ -415,7 +527,22 @@ export class ScheduleChangesService {
               });
             }
           }
-          await this.event(context, actor, saved, 'SCHEDULE_CHANGE_EDITED', v, normalized.reason);
+          await this.event(
+            context,
+            actor,
+            { ...saved, contentDigest: savedContentDigest(normalized) },
+            'SCHEDULE_CHANGE_EDITED',
+            {
+              ...v,
+              contentDigest: savedContentDigest({
+                action: v.action,
+                reason: v.reason!,
+                supportingBasis: v.supportingBasis,
+                items: v.items,
+              }),
+            },
+            normalized.reason,
+          );
           return { id: requestId, revision: saved.revision.toString(), relatedId: v.id };
         },
       ),
@@ -436,10 +563,21 @@ export class ScheduleChangesService {
   }
   async successor(request: Request, requestId: string, input: SuccessorScheduleChangeDto) {
     const normalized = this.normalize(input);
+    const contentDigest = savedContentDigest(normalized);
     return this.guarded(() =>
-      this.execution.execute(
+      this.executeSave(
         request,
         this.operation(undefined, requestId, true, input),
+        201,
+        () => ({
+          action: 'SCHEDULE_CHANGE_COPIED',
+          targetId: requestId,
+          payload: {
+            predecessorVersionId: uuid(input.predecessorVersionId),
+            expectedRevision: input.expectedRevision,
+            contentBasisDigest: contentDigest,
+          },
+        }),
         async (context, actor) => {
           const old = await context.db.scheduleChangeVersion.findUnique({
             where: { id: input.predecessorVersionId },
@@ -491,7 +629,7 @@ export class ScheduleChangesService {
           await this.event(
             context,
             actor,
-            saved,
+            { ...saved, contentDigest },
             'SCHEDULE_CHANGE_COPIED',
             undefined,
             normalized.reason,
@@ -1180,10 +1318,17 @@ export class ScheduleChangesService {
   }
   async create(request: Request, seasonId: string, input: CreateScheduleChangeDto) {
     const normalized = this.normalize(input);
+    const contentDigest = savedContentDigest(normalized);
     return this.guarded(() =>
-      this.execution.execute(
+      this.executeSave(
         request,
         this.operation(seasonId, undefined, true, input),
+        201,
+        () => ({
+          action: 'SCHEDULE_CHANGE_CREATED',
+          targetId: seasonId,
+          payload: { contentBasisDigest: contentDigest },
+        }),
         async (context, actor) => {
           if (
             !(await context.db.scheduleCase.count({
@@ -1219,7 +1364,7 @@ export class ScheduleChangesService {
           await this.event(
             context,
             actor,
-            v,
+            { ...v, contentDigest },
             'SCHEDULE_CHANGE_CREATED',
             undefined,
             normalized.reason,

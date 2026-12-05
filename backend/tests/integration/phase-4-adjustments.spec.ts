@@ -6,6 +6,7 @@ import {
   SeasonDependenciesService,
 } from '../../src/season-regulations/season-dependencies.service';
 import { phase3Workflows } from '../fixtures/phase-3-workflows';
+import { savedContentDigest } from '../../src/scheduling/schedule-changes.service';
 import { ClockService } from '../../src/platform/clock.service';
 
 describe('PHASE 4 exact-basis adjustments through HTTP', () => {
@@ -1149,5 +1150,164 @@ describe('PHASE 4 exact-basis adjustments through HTTP', () => {
         .expect(200)
     ).body.data;
     expect(current).toEqual(f.matches);
+  });
+  it('replays idempotent create/edit/successor saves without duplication and retains committed-revision contentDigest in history', async () => {
+    const f = await published(),
+      m = f.matches[0],
+      baseItem = {
+        matchId: m.id,
+        expectedScheduleRevisionId: m.scheduleRevisionId,
+        expectedMatchRevision: m.revision,
+        proposedAt: '2026-09-10T10:00:00.000Z',
+        proposedStadiumId: m.stadium.id,
+      };
+    const createBody = {
+      action: 'ALLOCATE' as const,
+      reason: 'Tạo đề nghị có mã lệnh',
+      supportingBasis: null,
+      items: [baseItem],
+    };
+    const createKey = randomUUID();
+    await fixture
+      .apiRequest(
+        f.officer,
+        'post',
+        `/seasons/${f.seasonId}/schedule-adjustment-requests`,
+        createBody,
+        'not-a-uuid',
+      )
+      .expect(400);
+    const created = (
+      await fixture
+        .apiRequest(
+          f.officer,
+          'post',
+          `/seasons/${f.seasonId}/schedule-adjustment-requests`,
+          createBody,
+          createKey,
+        )
+        .expect(201)
+    ).body.data;
+    const replayedCreate = (
+      await fixture
+        .apiRequest(
+          f.officer,
+          'post',
+          `/seasons/${f.seasonId}/schedule-adjustment-requests`,
+          createBody,
+          createKey,
+        )
+        .expect(201)
+    ).body.data;
+    expect(replayedCreate).toEqual(created);
+    await fixture
+      .apiRequest(
+        f.officer,
+        'post',
+        `/seasons/${f.seasonId}/schedule-adjustment-requests`,
+        { ...createBody, reason: 'Lý do khác cùng mã lệnh' },
+        createKey,
+      )
+      .expect(409);
+    expect(
+      (
+        await fixture
+          .apiRequest(f.manager, 'get', `/seasons/${f.seasonId}/schedule-adjustment-requests`)
+          .expect(200)
+      ).body.meta.total,
+    ).toBe(1);
+
+    const path = `/schedule-adjustment-requests/${created.id}`;
+    const rev2Items = [{ ...baseItem, proposedAt: '2026-09-11T10:00:00.000Z' }];
+    const patchBody = {
+      versionId: created.relatedId,
+      expectedRevision: '1',
+      action: 'ALLOCATE' as const,
+      reason: 'Bản lưu vòng 2',
+      supportingBasis: 'Căn cứ vòng 2',
+      items: rev2Items,
+    };
+    const patchKey = randomUUID();
+    const patched = (
+      await fixture.apiRequest(f.officer, 'patch', `${path}/draft`, patchBody, patchKey).expect(200)
+    ).body.data;
+    expect(patched).toEqual({ id: created.id, revision: '2', relatedId: created.relatedId });
+
+    // A later edit moves the draft to revision 3 with a different reason and items.
+    await fixture
+      .apiRequest(f.officer, 'patch', `${path}/draft`, {
+        versionId: created.relatedId,
+        expectedRevision: '2',
+        action: 'ALLOCATE',
+        reason: 'Bản lưu vòng 3 của người khác',
+        supportingBasis: null,
+        items: [{ ...baseItem, proposedAt: '2026-09-12T10:00:00.000Z' }],
+      })
+      .expect(200);
+
+    // Same-key replay of revision 1->2 still returns revision 2 without conflicting or overwriting rev 3.
+    const replayedPatch = (
+      await fixture.apiRequest(f.officer, 'patch', `${path}/draft`, patchBody, patchKey).expect(200)
+    ).body.data;
+    expect(replayedPatch).toEqual(patched);
+    const detail = (await fixture.apiRequest(f.manager, 'get', path).expect(200)).body.data;
+    expect(detail.version.revision).toBe('3');
+    expect(detail.version.reason).toBe('Bản lưu vòng 3 của người khác');
+
+    // Committed-revision history preserves exact contentDigest for revision 2 despite revision 3 edits.
+    const history = (
+      await fixture.apiRequest(f.manager, 'get', `${path}/history?pageSize=100`).expect(200)
+    ).body.data;
+    const rev2Event = history.find(
+      (e: { actionCode: string; before?: { revision?: string }; after?: { revision?: string } }) =>
+        e.actionCode === 'SCHEDULE_CHANGE_EDITED' &&
+        e.before?.revision === '1' &&
+        e.after?.revision === '2',
+    );
+    expect(rev2Event.after.contentDigest).toBe(
+      savedContentDigest({
+        action: 'ALLOCATE',
+        reason: 'Bản lưu vòng 2',
+        supportingBasis: 'Căn cứ vòng 2',
+        items: rev2Items,
+      }),
+    );
+
+    // Submit, return, then verify idempotent successor creation.
+    await fixture
+      .apiRequest(f.officer, 'post', `${path}/submit`, {
+        versionId: created.relatedId,
+        expectedRevision: '3',
+      })
+      .expect(200);
+    await fixture
+      .apiRequest(f.manager, 'post', `${path}/return`, {
+        submittedVersionId: created.relatedId,
+        expectedRevision: '4',
+        reason: 'Cần cập nhật thêm.',
+      })
+      .expect(200);
+    const successorKey = randomUUID();
+    const successorBody = {
+      predecessorVersionId: created.relatedId,
+      expectedRevision: '5',
+      action: 'ALLOCATE' as const,
+      reason: 'Phiên bản kế tiếp',
+      supportingBasis: null,
+      items: rev2Items,
+    };
+    const copied = (
+      await fixture
+        .apiRequest(f.officer, 'post', `${path}/versions`, successorBody, successorKey)
+        .expect(201)
+    ).body.data;
+    const replayedCopy = (
+      await fixture
+        .apiRequest(f.officer, 'post', `${path}/versions`, successorBody, successorKey)
+        .expect(201)
+    ).body.data;
+    expect(replayedCopy).toEqual(copied);
+    const afterCopy = (await fixture.apiRequest(f.manager, 'get', path).expect(200)).body.data;
+    expect(afterCopy.versions).toHaveLength(2);
   });
 });

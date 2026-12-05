@@ -157,6 +157,7 @@ export function ScheduleChangesPage({
                     Ngày thi đấu
                     <DateOnlyPicker
                       label="Ngày thi đấu"
+                      initialDate={parseDisplayDate(date) || null}
                       onDateTextChange={(text) => {
                         setDate(text);
                         setPage(1);
@@ -190,7 +191,7 @@ export function ScheduleChangesPage({
                   }}
                   options={[
                     { value: '', label: 'Tất cả' },
-                    ...clubs.map((c) => ({ value: c.id, label: `${c.code} · ${c.name}` })),
+                    ...clubs.map((c) => ({ value: c.id, label: c.name })),
                   ]}
                 />
               </div>

@@ -19,9 +19,11 @@ function savedAllocation(item: ChangeItem | undefined, missing: string) {
 export function ScheduleChangeComparison({
   reviewed,
   current,
+  reviewedHeading = 'Đã xem',
 }: {
   reviewed: ChangeDetail;
   current: ChangeDetail;
+  reviewedHeading?: string;
 }) {
   const target = current.versions.find((v) => v.id === reviewed.version.id) ?? current.version;
   const ids = [
@@ -36,7 +38,7 @@ export function ScheduleChangeComparison({
         <thead>
           <tr>
             <th>Nội dung</th>
-            <th>Đã xem</th>
+            <th>{reviewedHeading}</th>
             <th>Hiện tại</th>
           </tr>
         </thead>

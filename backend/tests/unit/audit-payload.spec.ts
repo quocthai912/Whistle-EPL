@@ -1,4 +1,5 @@
 import { auditPayload, validateAuditEvent } from '../../src/audit/audit-payload.policy';
+import { savedContentDigest } from '../../src/scheduling/schedule-changes.service';
 
 describe('action-specific audit payload interface', () => {
   it('accepts safe account summaries and rejects secrets, arbitrary actions and whole bodies', () => {
@@ -236,5 +237,55 @@ describe('action-specific audit payload interface', () => {
         after: { name: 'Same name' },
       }),
     ).toThrow('matching changed fields');
+  });
+
+  it('retains canonical contentDigest on schedule-change audit summaries independently of item order', () => {
+    const versionId = '4b06e6c8-c1bf-4b0f-90f9-e5713fac0fce';
+    const itemA = {
+      matchId: '00000000-0000-4000-8000-000000000101',
+      expectedScheduleRevisionId: '00000000-0000-4000-8000-000000000201',
+      expectedMatchRevision: '1',
+      proposedAt: '2099-01-02T13:00:00.000Z',
+      proposedStadiumId: '00000000-0000-4000-8000-000000000020',
+    };
+    const itemB = {
+      matchId: '00000000-0000-4000-8000-000000000102',
+      expectedScheduleRevisionId: '00000000-0000-4000-8000-000000000202',
+      expectedMatchRevision: '2',
+      proposedAt: '2099-01-03T13:00:00.000Z',
+      proposedStadiumId: '00000000-0000-4000-8000-000000000020',
+    };
+    const first = savedContentDigest({
+      action: 'ALLOCATE',
+      reason: 'Điều chỉnh lịch.',
+      supportingBasis: null,
+      items: [itemA, itemB],
+    });
+    const reversed = savedContentDigest({
+      action: 'ALLOCATE',
+      reason: 'Điều chỉnh lịch.',
+      supportingBasis: null,
+      items: [
+        { ...itemB, matchId: itemB.matchId.toUpperCase() },
+        { ...itemA, proposedAt: new Date(itemA.proposedAt) },
+      ],
+    });
+    expect(first).toBe(reversed);
+    expect(first).toMatch(/^[0-9a-f]{64}$/);
+    for (const action of [
+      'SCHEDULE_CHANGE_CREATED',
+      'SCHEDULE_CHANGE_EDITED',
+      'SCHEDULE_CHANGE_COPIED',
+    ] as const)
+      expect(
+        auditPayload(action, {
+          versionId,
+          state: 'DRAFT',
+          revision: '2',
+          reason: 'Điều chỉnh lịch.',
+          supportingBasis: null,
+          contentDigest: first,
+        }),
+      ).toMatchObject({ contentDigest: first });
   });
 });

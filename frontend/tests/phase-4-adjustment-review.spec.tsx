@@ -1,6 +1,8 @@
+import { createHash } from 'node:crypto';
 import { afterEach, expect, test, vi } from 'vitest';
 import { fireEvent, screen, within, waitFor } from '@testing-library/react';
 import { adjustmentFixture } from './phase-4-adjustment-review.fixture';
+import { savedContentDigest } from '../src/features/scheduling/schedule-change-model';
 afterEach(() => vi.unstubAllGlobals());
 vi.setConfig({ testTimeout: 20000 });
 
@@ -202,17 +204,28 @@ test('Draft conflict comparison exposes proposed venue/time/basis and added or r
   expect(within(table).getByText('Đã loại khỏi đề nghị')).toBeInTheDocument();
 });
 
-test('current schedule filters by HCM date and review metadata remains readable', async () => {
+test('current schedule filters by HCM date, restores date on tab return, and labels club options without undefined', async () => {
   adjustmentFixture();
   await openChanges();
   expect(screen.getByText('Người tham gia chỉnh sửa')).toBeInTheDocument();
   expect(screen.getByText('05/12/2026 09:15')).toBeInTheDocument();
   fireEvent.click(screen.getByRole('button', { name: 'Lịch chính thức' }));
   const table = await screen.findByRole('table', { name: 'Lịch chính thức' });
+  const clubSelect = screen.getByRole('combobox', { name: 'Câu lạc bộ' });
+  fireEvent.mouseDown(clubSelect);
+  expect(await screen.findByRole('option', { name: 'Manchester United' })).toBeInTheDocument();
+  expect(screen.queryByRole('option', { name: /undefined/i })).not.toBeInTheDocument();
+  fireEvent.keyDown(clubSelect, { key: 'Escape' });
   fireEvent.change(screen.getByRole('textbox', { name: 'Ngày thi đấu' }), {
     target: { value: '02/01/2099' },
   });
   expect(within(table).getAllByRole('row')).toHaveLength(1);
+  fireEvent.click(screen.getByRole('button', { name: 'Đề nghị điều chỉnh' }));
+  await screen.findByRole('region', { name: 'Soạn đề nghị điều chỉnh' });
+  fireEvent.click(screen.getByRole('button', { name: 'Lịch chính thức' }));
+  const restoredTable = await screen.findByRole('table', { name: 'Lịch chính thức' });
+  expect(screen.getByRole('textbox', { name: 'Ngày thi đấu' })).toHaveValue('02/01/2099');
+  expect(within(restoredTable).getAllByRole('row')).toHaveLength(1);
 });
 
 test('a stale Draft save preserves edits until explicit current-version adoption', async () => {
@@ -650,4 +663,153 @@ test('an independent delegated reviewer inspects all saved Matches and approves 
     noPlayEvidence: [],
   });
   expect(h.commands[0].key).toMatch(/^[0-9a-f-]{36}$/);
+});
+
+test('savedContentDigest matches Node SHA-256 on Vietnamese UTF-8 payloads', () => {
+  const item = {
+    matchId: '00000000-0000-4000-8000-000000000100',
+    expectedScheduleRevisionId: '00000000-0000-4000-8000-000000000200',
+    expectedMatchRevision: '1',
+    proposedAt: '2099-01-02T13:00:00.000Z',
+    proposedStadiumId: '00000000-0000-4000-8000-000000000020',
+  };
+  const canonical = JSON.stringify({
+    action: 'ALLOCATE',
+    items: [
+      [
+        item.matchId,
+        item.expectedScheduleRevisionId,
+        item.expectedMatchRevision,
+        item.proposedAt,
+        item.proposedStadiumId,
+      ],
+    ],
+    reason: 'Điều chỉnh lịch thi đấu mùa giải.',
+    supportingBasis: 'Căn cứ phối hợp sân.',
+  });
+  expect(
+    savedContentDigest({
+      action: 'ALLOCATE',
+      reason: 'Điều chỉnh lịch thi đấu mùa giải.',
+      supportingBasis: 'Căn cứ phối hợp sân.',
+      items: [item],
+    }),
+  ).toBe(createHash('sha256').update(canonical).digest('hex'));
+});
+
+test('an uncertain new proposal save that never reached the server exits unknown via same-key retry without duplication', async () => {
+  const h = adjustmentFixture({ actor: 'officer', create: true, unknownBeforeWrite: true });
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Lịch chính thức' }, { timeout: 10000 }),
+  );
+  const table = await screen.findByRole('table', { name: 'Lịch chính thức' });
+  fireEvent.click(within(table).getAllByRole('checkbox')[0]);
+  fireEvent.click(screen.getByRole('button', { name: 'Đề nghị điều chỉnh 1 trận' }));
+  const editor = await screen.findByRole('region', { name: 'Soạn đề nghị điều chỉnh' });
+  fireEvent.change(within(editor).getByRole('textbox', { name: 'Lý do điều chỉnh' }), {
+    target: { value: 'Đề nghị mới bị rớt kết nối trước khi đến máy chủ.' },
+  });
+  fireEvent.click(within(editor).getByRole('button', { name: 'Lưu bản nháp' }));
+  await screen.findByText('Chưa xác định được kết quả lưu');
+  expect(within(editor).getByRole('button', { name: 'Hủy chỉnh sửa' })).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: 'Đối chiếu bản đã gửi' }));
+  await screen.findByRole('alert');
+  fireEvent.click(screen.getByRole('button', { name: 'Xác minh lại kết quả' }));
+  await screen.findByRole('heading', { name: 'Bản nháp · Phiên bản 2' });
+  expect(h.commands).toHaveLength(2);
+  expect(h.commands[0].key).toMatch(/^[0-9a-f-]{36}$/);
+  expect(h.commands[1].key).toBe(h.commands[0].key);
+  expect(h.commands[1].body).toEqual(h.commands[0].body);
+  expect(screen.getByRole('textbox', { name: 'Lý do điều chỉnh' })).toHaveValue(
+    'Đề nghị mới bị rớt kết nối trước khi đến máy chủ.',
+  );
+  expect(screen.getByRole('button', { name: 'Hủy chỉnh sửa' })).toBeEnabled();
+});
+
+test('an uncertain Draft save rejected with 409 on same-key retry unlocks unknown into conflict review', async () => {
+  const h = adjustmentFixture({
+    actor: 'officer',
+    state: 'DRAFT',
+    unknownBeforeWrite: true,
+  });
+  await openChanges();
+  fireEvent.change(await screen.findByRole('textbox', { name: 'Lý do điều chỉnh' }), {
+    target: { value: 'Chỉnh sửa chưa tới máy chủ.' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Lưu bản nháp' }));
+  await screen.findByText('Chưa xác định được kết quả lưu');
+  h.options.fail = 409;
+  h.options.failureCode = 'REVISION_CONFLICT';
+  fireEvent.click(screen.getByRole('button', { name: 'Xác minh lại kết quả' }));
+  await screen.findByText('Căn cứ hiện tại đã thay đổi');
+  expect(screen.queryByText('Chưa xác định được kết quả lưu')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Hủy chỉnh sửa' })).toBeEnabled();
+  expect(screen.getByRole('textbox', { name: 'Lý do điều chỉnh' })).toHaveValue(
+    'Chỉnh sửa chưa tới máy chủ.',
+  );
+  expect(h.commands).toHaveLength(2);
+  expect(h.commands[1].key).toBe(h.commands[0].key);
+});
+
+test('reconciling a committed revision after later edits exits unknown, compares later edits, and does not repeat the write', async () => {
+  const h = adjustmentFixture({
+    actor: 'officer',
+    state: 'DRAFT',
+    unknown: true,
+    laterDraftEdit: true,
+  });
+  await openChanges();
+  const reason = await screen.findByRole('textbox', { name: 'Lý do điều chỉnh' });
+  fireEvent.change(reason, { target: { value: 'Bản lưu vòng 3 của tôi.' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Lưu bản nháp' }));
+  await screen.findByText('Chưa xác định được kết quả lưu');
+  expect(screen.getByRole('button', { name: 'Lịch chính thức' })).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: 'Đối chiếu bản đã gửi' }));
+  await screen.findByText('Bản lưu của bạn đã hoàn tất, nhưng có chỉnh sửa mới hơn');
+  expect(screen.queryByText('Chưa xác định được kết quả lưu')).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'Hủy chỉnh sửa' })).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Lịch chính thức' })).toBeEnabled();
+  const comparison = screen.getByRole('table', { name: 'Đã xem và hiện tại' });
+  expect(within(comparison).getByText('Bản lưu vòng 3 của tôi.')).toBeInTheDocument();
+  expect(within(comparison).getByText('Chỉnh sửa sau đó của nhân viên khác.')).toBeInTheDocument();
+  expect(within(comparison).getByText(/05\/01\/2099 20:00/)).toBeInTheDocument();
+  expect(h.commands).toHaveLength(1);
+  fireEvent.click(screen.getByRole('button', { name: 'Dùng bản hiện tại để xem xét' }));
+  await waitFor(() =>
+    expect(screen.getByRole('textbox', { name: 'Lý do điều chỉnh' })).toHaveValue(
+      'Chỉnh sửa sau đó của nhân viên khác.',
+    ),
+  );
+  expect(h.commands).toHaveLength(1);
+});
+
+test('same-key retry after lost save with later edits replays committed revision and compares later edits before adoption', async () => {
+  const h = adjustmentFixture({
+    actor: 'officer',
+    state: 'DRAFT',
+    unknown: true,
+    laterDraftEdit: true,
+  });
+  await openChanges();
+  fireEvent.change(await screen.findByRole('textbox', { name: 'Lý do điều chỉnh' }), {
+    target: { value: 'Bản lưu vòng 3 qua mã lệnh.' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Lưu bản nháp' }));
+  await screen.findByText('Chưa xác định được kết quả lưu');
+  h.options.unknown = false;
+  fireEvent.click(screen.getByRole('button', { name: 'Xác minh lại kết quả' }));
+  await screen.findByText('Bản lưu của bạn đã hoàn tất, nhưng có chỉnh sửa mới hơn');
+  expect(h.commands).toHaveLength(2);
+  expect(h.commands[1].key).toBe(h.commands[0].key);
+  const comparison = screen.getByRole('table', { name: 'Đã xem và hiện tại' });
+  expect(within(comparison).getByText('Bản lưu vòng 3 qua mã lệnh.')).toBeInTheDocument();
+  expect(within(comparison).getByText('Chỉnh sửa sau đó của nhân viên khác.')).toBeInTheDocument();
+  expect(h.detail().version.revision).toBe('4');
+  expect(h.detail().version.reason).toBe('Chỉnh sửa sau đó của nhân viên khác.');
+  fireEvent.click(screen.getByRole('button', { name: 'Dùng bản hiện tại để xem xét' }));
+  await waitFor(() =>
+    expect(screen.getByRole('textbox', { name: 'Lý do điều chỉnh' })).toHaveValue(
+      'Chỉnh sửa sau đó của nhân viên khác.',
+    ),
+  );
 });

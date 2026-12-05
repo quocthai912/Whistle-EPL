@@ -3,6 +3,7 @@ import { render } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { ConfigProvider } from 'antd';
 import { App } from '../src/app/App';
+import { itemInput, savedContentDigest } from '../src/features/scheduling/schedule-change-model';
 
 export const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 export const seasonId = id(1),
@@ -32,6 +33,7 @@ export function adjustmentFixture(
     unknownBeforeWrite?: boolean;
     failureCode?: string;
     draftDrift?: boolean;
+    laterDraftEdit?: boolean;
   } = {},
 ) {
   const actor = options.actor ?? 'delegate';
@@ -48,11 +50,11 @@ export function adjustmentFixture(
     revision: '1',
     scheduleRevisionId: id(200 + n),
     roundNumber: n + 1,
-    state: 'NOT_STARTED',
+    state: 'NOT_STARTED' as const,
     allocationState: 'ALLOCATED',
     scheduledAt: options.overdue ? '2020-01-01T13:00:00.000Z' : '2099-01-01T13:00:00.000Z',
-    homeClub: { id: id(30), code: 'MUN', name: 'Manchester United' },
-    awayClub: { id: id(31), code: 'CHE', name: 'Chelsea' },
+    homeClub: { id: id(30), name: 'Manchester United', abbreviation: 'MUN' },
+    awayClub: { id: id(31), name: 'Chelsea', abbreviation: 'CHE' },
     stadium,
   }));
   let savedItems = matches
@@ -138,6 +140,10 @@ export function adjustmentFixture(
     competingMatchIds: options.competing ? [matches[0].id] : [],
   });
   const commands: { path: string; body: Record<string, unknown>; key: string | null }[] = [];
+  const receipts = new Map<
+    string,
+    { path: string; body: string; data: { id: string; revision: string; relatedId: string } }
+  >();
   const history: Record<string, unknown>[] = [];
   const envelope = (data: unknown, meta?: unknown) =>
     Response.json({ data, meta, requestId: 'adjustment-test' });
@@ -280,11 +286,36 @@ export function adjustmentFixture(
       });
     if (method !== 'GET') {
       const body = JSON.parse(String(init?.body));
-      commands.push({ path, body, key: new Headers(init?.headers).get('Idempotency-Key') });
+      const key = new Headers(init?.headers).get('Idempotency-Key');
+      commands.push({ path, body, key });
       if (options.unknownBeforeWrite && commands.length === 1) throw new TypeError('Not delivered');
+      if (
+        key &&
+        (path.endsWith('/draft') ||
+          path.endsWith('/schedule-adjustment-requests') ||
+          path.endsWith('/versions'))
+      ) {
+        const stored = receipts.get(key);
+        if (stored) {
+          if (stored.path !== path || stored.body !== JSON.stringify(body))
+            return Response.json(
+              { error: { code: 'IDEMPOTENCY_KEY_REUSED' }, requestId: 'adjustment-test' },
+              { status: 409 },
+            );
+          return envelope(stored.data);
+        }
+      }
       if (options.fail) return failure(options.fail);
       const priorState = state,
         priorRevision = revision;
+      const priorReason = reason,
+        priorSupportingBasis = supportingBasis,
+        priorDigest = savedContentDigest({
+          action: 'ALLOCATE',
+          reason: priorReason,
+          supportingBasis: priorSupportingBasis || null,
+          items: savedItems.map(itemInput),
+        });
       if (path.endsWith('/draft')) {
         reason = body.reason;
         supportingBasis = body.supportingBasis;
@@ -295,6 +326,7 @@ export function adjustmentFixture(
       } else if (path.endsWith('/schedule-adjustment-requests')) {
         options.create = false;
         state = 'DRAFT';
+        revision = '0';
         savedItems = body.items.map((i: (typeof savedItems)[number], n: number) => ({
           ...i,
           id: id(400 + n),
@@ -369,7 +401,19 @@ export function adjustmentFixture(
               ? 'WITHDRAWN'
               : path.endsWith('/approve')
                 ? 'APPROVED'
-                : 'EDITED';
+                : path.endsWith('/schedule-adjustment-requests')
+                  ? 'CREATED'
+                  : path.endsWith('/versions')
+                    ? 'COPIED'
+                    : 'EDITED';
+      const afterDigest = ['CREATED', 'COPIED', 'EDITED'].includes(code)
+        ? savedContentDigest({
+            action: 'ALLOCATE',
+            reason,
+            supportingBasis: supportingBasis || null,
+            items: savedItems.map(itemInput),
+          })
+        : undefined;
       history.push({
         id: id(800 + history.length),
         objectId: requestId,
@@ -379,11 +423,83 @@ export function adjustmentFixture(
         occurredAt: '2026-12-05T03:15:00.000Z',
         outcome: 'SUCCESS',
         reason: body.reason ?? null,
-        before: { state: priorState, revision: priorRevision, versionId },
-        after: { state, revision, versionId: currentVersionId },
+        before: {
+          state: priorState,
+          revision: priorRevision,
+          versionId,
+          ...(code === 'EDITED'
+            ? {
+                reason: priorReason,
+                supportingBasis: priorSupportingBasis || null,
+                contentDigest: priorDigest,
+              }
+            : {}),
+        },
+        after: {
+          state,
+          revision,
+          versionId: currentVersionId,
+          ...(afterDigest
+            ? {
+                reason,
+                supportingBasis: supportingBasis || null,
+                contentDigest: afterDigest,
+              }
+            : {}),
+        },
       });
+      const responseData = { id: requestId, revision, relatedId: currentVersionId };
+      if (
+        key &&
+        (path.endsWith('/draft') ||
+          path.endsWith('/schedule-adjustment-requests') ||
+          path.endsWith('/versions'))
+      )
+        receipts.set(key, { path, body: JSON.stringify(body), data: responseData });
+      if (options.laterDraftEdit && code === 'EDITED') {
+        const committedRev = revision;
+        const committedReason = reason;
+        const committedBasis = supportingBasis;
+        revision = String(Number(revision) + 1);
+        reason = 'Chỉnh sửa sau đó của nhân viên khác.';
+        supportingBasis = 'Căn cứ cập nhật ở lần lưu tiếp theo.';
+        savedItems = savedItems.map((item, idx) =>
+          idx === 0 ? { ...item, proposedAt: '2099-01-05T13:00:00.000Z' } : item,
+        );
+        history.push({
+          id: id(800 + history.length),
+          objectId: requestId,
+          actorId: id(11),
+          actorName: 'Nhân viên lịch khác',
+          actionCode: 'SCHEDULE_CHANGE_EDITED',
+          occurredAt: '2026-12-05T03:16:00.000Z',
+          outcome: 'SUCCESS',
+          reason,
+          before: {
+            state,
+            revision: committedRev,
+            versionId: currentVersionId,
+            reason: committedReason,
+            supportingBasis: committedBasis || null,
+            contentDigest: afterDigest,
+          },
+          after: {
+            state,
+            revision,
+            versionId: currentVersionId,
+            reason,
+            supportingBasis: supportingBasis || null,
+            contentDigest: savedContentDigest({
+              action: 'ALLOCATE',
+              reason,
+              supportingBasis: supportingBasis || null,
+              items: savedItems.map(itemInput),
+            }),
+          },
+        });
+      }
       if (options.unknown) throw new TypeError('Lost response');
-      return envelope({ id: requestId, revision, relatedId: versionId });
+      return envelope(responseData);
     }
     if (path === `/schedule-adjustment-requests/${requestId}`) {
       if (options.denied || (applied && options.forbiddenRefresh)) return failure(403);

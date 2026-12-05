@@ -17,17 +17,58 @@ import {
   type ScheduleHistoryEvent,
 } from './scheduling-model';
 import {
+  completeChangeValidation,
   itemInput,
+  savedContentDigest,
   type ChangeDetail,
   type ChangeItem,
   type ChangeValidation,
   type ChangeSummary,
+  type ChangeVersion,
 } from './schedule-change-model';
 import { ScheduleChangeValidation } from './ScheduleChangeValidation';
-import { completeChangeValidation } from './schedule-change-model';
 import { ScheduleChangeReview } from './ScheduleChangeReview';
 import { ScheduleChangeComparison } from './ScheduleChangeComparison';
 import css from './Scheduling.module.css';
+
+type FrozenSave = {
+  path: string;
+  method: 'POST' | 'PATCH';
+  key: string;
+  body: {
+    action: 'ALLOCATE';
+    reason: string;
+    supportingBasis: string | null;
+    items: ReturnType<typeof itemInput>[];
+    versionId?: string;
+    predecessorVersionId?: string;
+    expectedRevision?: string;
+  };
+  contentDigest: string;
+  snapshotItems: ChangeItem[];
+};
+type SavedTarget = {
+  id: string;
+  versionId?: string;
+  revision: string;
+  committed: ChangeDetail;
+};
+type LaterEdits = {
+  committed: ChangeDetail;
+  current: ChangeDetail;
+};
+
+function matchesVersionContent(v: ChangeVersion, f: FrozenSave) {
+  return (
+    v.action === f.body.action &&
+    v.reason === f.body.reason &&
+    (v.supportingBasis ?? null) === (f.body.supportingBasis ?? null) &&
+    v.items.length === f.body.items.length &&
+    f.body.items.every((i) =>
+      v.items.some((saved) => JSON.stringify(itemInput(saved)) === JSON.stringify(i)),
+    )
+  );
+}
 
 export function ScheduleChangeEditor({
   season,
@@ -65,14 +106,16 @@ export function ScheduleChangeEditor({
     [busy, setBusy] = useState(false),
     [page, setPage] = useState(1);
   const [unknown, setUnknown] = useState(false),
-    [savedTarget, setSavedTarget] = useState<string>();
+    [savedTarget, setSavedTarget] = useState<SavedTarget>(),
+    [laterEdits, setLaterEdits] = useState<LaterEdits>();
   const inFlight = useRef(false);
-  const frozen = useRef<{ path: string; body: Record<string, unknown> } | undefined>(undefined);
+  const frozen = useRef<FrozenSave | undefined>(undefined);
   const origin = useRef<{ epoch: number; accountId: string; cases: Set<string> } | undefined>(
     undefined,
   );
   const editable =
     season.state === 'OPEN' && (!detail || successor || !!version?.capabilities.canEdit);
+  const formDisabled = !editable || busy || unknown || !!savedTarget || !!laterEdits;
   useEffect(() => {
     onGuardChange({
       dirty: dirty || reviewGuard.dirty,
@@ -97,16 +140,85 @@ export function ScheduleChangeEditor({
       active = false;
     };
   }, [client, editable]);
-  async function readSaved(id: string) {
+  function buildCommittedDetail(
+    caseId: string,
+    versionId: string,
+    versionNumber: number,
+    committedRevision: string,
+    f: FrozenSave,
+  ): ChangeDetail {
+    const venueById = new Map(
+      [
+        ...(venues ?? []),
+        ...f.snapshotItems.flatMap((i) => (i.proposedStadium ? [i.proposedStadium] : [])),
+      ].map((s) => [s.id, s]),
+    );
+    const committedItems: ChangeItem[] = f.snapshotItems.map((i) => ({
+      ...i,
+      proposedStadium: i.proposedStadiumId
+        ? (venueById.get(i.proposedStadiumId) ?? i.proposedStadium ?? null)
+        : null,
+    }));
+    const committedVersion: ChangeVersion = {
+      ...(version ?? {
+        preparedBy: origin.current?.accountId ?? session?.account.id ?? '',
+        editorIds: [],
+        predecessorVersionId: null,
+        submittedAt: null,
+        decidedAt: null,
+        decisionReason: null,
+        noPlayEvidence: [],
+        reviewedContentDigest: f.contentDigest,
+        currentBasisDigest: '',
+        capabilities: { canEdit: true, canSubmit: true, canWithdraw: false, canApprove: false },
+      }),
+      id: versionId,
+      revision: committedRevision,
+      versionNumber,
+      state: 'DRAFT',
+      action: f.body.action,
+      reason: f.body.reason,
+      supportingBasis: f.body.supportingBasis,
+      items: committedItems,
+    };
+    return {
+      id: caseId,
+      seasonId: season.id,
+      revision: committedRevision,
+      currentDraftVersionId: versionId,
+      currentAcceptedVersionId: null,
+      versions: [committedVersion],
+      version: committedVersion,
+    };
+  }
+  async function readSaved(target: SavedTarget) {
     let next: ChangeDetail;
     try {
-      next = (await client.request<ChangeDetail>(`/schedule-adjustment-requests/${id}`)).data;
+      next = (await client.request<ChangeDetail>(`/schedule-adjustment-requests/${target.id}`))
+        .data;
     } catch (e) {
       if (isSchedulingReadLoss(e)) onAccessLost();
       throw e;
     }
-    if (next.id !== id || next.seasonId !== season.id)
+    if (next.id !== target.id || next.seasonId !== season.id)
       throw new Error('Nội dung đề nghị không khớp.');
+    const savedVersion =
+      (target.versionId ? next.versions.find((v) => v.id === target.versionId) : undefined) ??
+      next.version;
+    if (
+      savedVersion &&
+      (BigInt(savedVersion.revision) > BigInt(target.revision) || savedVersion.state !== 'DRAFT')
+    ) {
+      setSavedTarget(undefined);
+      setDirty(false);
+      setLaterEdits({
+        committed: target.committed,
+        current: { ...next, version: savedVersion },
+      });
+      return;
+    }
+    setSavedTarget(undefined);
+    setLaterEdits(undefined);
     setDirty(false);
     onGuardChange({ dirty: false, locked: false });
     onSaved(next);
@@ -147,6 +259,12 @@ export function ScheduleChangeEditor({
   }
   async function save() {
     if (inFlight.current || !editable) return;
+    if (
+      frozen.current &&
+      (origin.current?.epoch !== epoch || origin.current?.accountId !== session?.account.id)
+    )
+      return;
+    const retryingUnknown = unknown && !!frozen.current;
     if (!frozen.current) {
       const next = items.map((i) => ({
         ...i,
@@ -162,17 +280,22 @@ export function ScheduleChangeEditor({
         setError('Nhập lý do (tối đa 2000 ký tự), giờ và sân cho đủ mọi trận.');
         return;
       }
+      const normalizedReason = reason.normalize('NFC').trim();
+      const normalizedBasis = basis.normalize('NFC').trim() || null;
+      const normalizedItems = next.map(itemInput);
       frozen.current = {
         path: successor
           ? `/schedule-adjustment-requests/${detail!.id}/versions`
           : detail
             ? `/schedule-adjustment-requests/${detail.id}/draft`
             : `/seasons/${season.id}/schedule-adjustment-requests`,
+        method: detail && !successor ? 'PATCH' : 'POST',
+        key: crypto.randomUUID(),
         body: {
           action: 'ALLOCATE',
-          reason: reason.normalize('NFC').trim(),
-          supportingBasis: basis.normalize('NFC').trim() || null,
-          items: next.map(itemInput),
+          reason: normalizedReason,
+          supportingBasis: normalizedBasis,
+          items: normalizedItems,
           ...(version
             ? {
                 ...(successor ? { predecessorVersionId: version.id } : { versionId: version.id }),
@@ -180,11 +303,20 @@ export function ScheduleChangeEditor({
               }
             : {}),
         },
+        contentDigest: savedContentDigest({
+          action: 'ALLOCATE',
+          reason: normalizedReason,
+          supportingBasis: normalizedBasis,
+          items: normalizedItems,
+        }),
+        snapshotItems: next,
       };
     }
     inFlight.current = true;
     setBusy(true);
     setError(undefined);
+    let target: SavedTarget | undefined;
+    let writeStarted = false;
     try {
       if (!origin.current) {
         const cases = detail
@@ -200,23 +332,71 @@ export function ScheduleChangeEditor({
           cases: new Set(cases.map((c) => c.id)),
         };
       }
-      const r = await client.request<{ id: string; revision: string }>(frozen.current.path, {
-        method: detail && !successor ? 'PATCH' : 'POST',
-        body: frozen.current.body,
-      });
+      writeStarted = true;
+      const r = await client.request<{ id: string; revision: string; relatedId?: string }>(
+        frozen.current.path,
+        {
+          method: frozen.current.method,
+          requestKey: frozen.current.key,
+          body: frozen.current.body,
+        },
+      );
+      const committedVersionId = r.data.relatedId ?? version?.id ?? r.data.id;
+      const committedVersionNumber = successor
+        ? version!.versionNumber + 1
+        : version
+          ? version.versionNumber
+          : 1;
+      target = {
+        id: r.data.id,
+        versionId: r.data.relatedId ?? version?.id,
+        revision: r.data.revision,
+        committed: buildCommittedDetail(
+          r.data.id,
+          committedVersionId,
+          committedVersionNumber,
+          r.data.revision,
+          frozen.current,
+        ),
+      };
       setUnknown(false);
-      setSavedTarget(r.data.id);
-      await readSaved(r.data.id);
+      frozen.current = undefined;
+      setSavedTarget(target);
+      await readSaved(target);
     } catch (e) {
       if (e instanceof HttpFailure && e.status === 401) return;
-      if (isSchedulingReadLoss(e) && savedTarget) {
-        onAccessLost();
+      if (!writeStarted || target) {
+        if (isSchedulingReadLoss(e)) {
+          onAccessLost();
+          return;
+        }
+        if (target) {
+          setError(e instanceof Error ? e.message : 'Không thể tải lại bản đã lưu.');
+          return;
+        }
+      }
+      if (e instanceof HttpFailure && e.unknownOutcome) {
+        setUnknown(true);
+        setError(e.message);
         return;
       }
-      setUnknown(e instanceof HttpFailure && e.unknownOutcome);
+      if (
+        retryingUnknown &&
+        (!(e instanceof HttpFailure) ||
+          (e.status !== 400 &&
+            !(
+              e.status === 409 &&
+              ['BASIS_CHANGED', 'REVISION_CONFLICT', 'STATE_CONFLICT'].includes(e.code)
+            )))
+      ) {
+        setUnknown(true);
+        setError(e instanceof Error ? e.message : 'Không thể xác minh kết quả lưu.');
+        return;
+      }
+      setUnknown(false);
+      frozen.current = undefined;
       setError(e instanceof Error ? e.message : 'Không thể lưu đề nghị.');
       if (e instanceof HttpFailure && e.status === 409) setConflict(true);
-      if (!(e instanceof HttpFailure && e.unknownOutcome)) frozen.current = undefined;
     } finally {
       inFlight.current = false;
       setBusy(false);
@@ -230,6 +410,7 @@ export function ScheduleChangeEditor({
       origin.current.accountId !== session?.account.id
     )
       return;
+    const frozenSave = frozen.current;
     inFlight.current = true;
     setBusy(true);
     setError(undefined);
@@ -245,63 +426,136 @@ export function ScheduleChangeEditor({
           )
             .filter((c) => !origin.current!.cases.has(c.id))
             .map((c) => c.id);
-      const found: ChangeDetail[] = [];
-      const input = frozen.current.body;
-      const history =
-        detail && !successor
-          ? await schedulingChoices<ScheduleHistoryEvent>(
-              client,
-              `/schedule-adjustment-requests/${detail.id}/history`,
-              (d) => d as ScheduleHistoryEvent[],
-            )
-          : [];
+      const matches: {
+        candidate: ChangeDetail;
+        currentVersion: ChangeVersion;
+        committedRevision: string;
+      }[] = [];
       for (const id of ids) {
         const candidate = (
           await client.request<ChangeDetail>(`/schedule-adjustment-requests/${id}`)
         ).data;
         if (candidate.id !== id || candidate.seasonId !== season.id)
           throw new Error('Nội dung đề nghị không khớp.');
-        if (
-          candidate.versions.some(
-            (v) =>
-              (successor
-                ? v.id !== version!.id &&
-                  v.predecessorVersionId === version!.id &&
-                  v.versionNumber === version!.versionNumber + 1 &&
-                  v.preparedBy === origin.current!.accountId
-                : version
-                  ? v.id === version.id &&
-                    BigInt(v.revision) > BigInt(version.revision) &&
-                    history.some(
-                      (e) =>
-                        e.objectId === detail!.id &&
-                        e.actorId === origin.current!.accountId &&
-                        e.actionCode === 'SCHEDULE_CHANGE_EDITED' &&
-                        e.outcome === 'SUCCESS' &&
-                        e.before?.revision === version.revision &&
-                        e.after?.versionId === version.id &&
-                        e.after?.revision === String(BigInt(version.revision) + 1n),
-                    )
-                  : v.preparedBy === origin.current!.accountId) &&
-              v.reason === input.reason &&
-              (v.supportingBasis ?? '') === (input.supportingBasis ?? '') &&
-              v.action === input.action &&
-              v.items.length === (input.items as ChangeItem[]).length &&
-              (input.items as ChangeItem[]).every((i) =>
-                v.items.some((saved) => JSON.stringify(itemInput(saved)) === JSON.stringify(i)),
-              ),
-          )
-        )
-          found.push(candidate);
-      }
-      if (found.length !== 1)
-        throw new Error(
-          'Chưa đối chiếu được duy nhất bản đã gửi. Giữ nguyên nội dung và kiểm tra lại.',
+        const history = await schedulingChoices<ScheduleHistoryEvent>(
+          client,
+          `/schedule-adjustment-requests/${id}/history`,
+          (d) => d as ScheduleHistoryEvent[],
         );
+        if (detail && !successor && version) {
+          const targetRev = String(BigInt(version.revision) + 1n);
+          const currentVersion = candidate.versions.find((v) => v.id === version.id);
+          const committedEvent = history.find(
+            (e) =>
+              e.objectId === detail.id &&
+              e.actorId === origin.current!.accountId &&
+              e.actionCode === 'SCHEDULE_CHANGE_EDITED' &&
+              e.outcome === 'SUCCESS' &&
+              (!e.before?.versionId || e.before.versionId === version.id) &&
+              e.before?.revision === version.revision &&
+              e.after?.versionId === version.id &&
+              e.after?.revision === targetRev,
+          );
+          const hasDigest = typeof committedEvent?.after?.contentDigest === 'string';
+          const committedMatch =
+            !!committedEvent &&
+            (hasDigest
+              ? committedEvent.after!.contentDigest === frozenSave.contentDigest &&
+                committedEvent.after!.reason === frozenSave.body.reason &&
+                (committedEvent.after!.supportingBasis ?? null) ===
+                  (frozenSave.body.supportingBasis ?? null)
+              : !!currentVersion &&
+                currentVersion.revision === targetRev &&
+                matchesVersionContent(currentVersion, frozenSave));
+          if (committedMatch && currentVersion)
+            matches.push({ candidate, currentVersion, committedRevision: targetRev });
+        } else if (detail && successor && version) {
+          const createdVersion = candidate.versions.find(
+            (v) =>
+              v.id !== version.id &&
+              v.predecessorVersionId === version.id &&
+              v.versionNumber === version.versionNumber + 1 &&
+              v.preparedBy === origin.current!.accountId,
+          );
+          const committedEvent = createdVersion
+            ? history.find(
+                (e) =>
+                  e.objectId === detail.id &&
+                  e.actorId === origin.current!.accountId &&
+                  e.actionCode === 'SCHEDULE_CHANGE_COPIED' &&
+                  e.outcome === 'SUCCESS' &&
+                  e.after?.versionId === createdVersion.id &&
+                  e.after?.revision === '1',
+              )
+            : undefined;
+          const hasDigest = typeof committedEvent?.after?.contentDigest === 'string';
+          const committedMatch =
+            !!createdVersion &&
+            (hasDigest
+              ? committedEvent!.after!.contentDigest === frozenSave.contentDigest &&
+                committedEvent!.after!.reason === frozenSave.body.reason &&
+                (committedEvent!.after!.supportingBasis ?? null) ===
+                  (frozenSave.body.supportingBasis ?? null)
+              : createdVersion.revision === '1' &&
+                matchesVersionContent(createdVersion, frozenSave));
+          if (committedMatch && createdVersion)
+            matches.push({ candidate, currentVersion: createdVersion, committedRevision: '1' });
+        } else {
+          const createdVersion = candidate.versions.find(
+            (v) => v.versionNumber === 1 && v.preparedBy === origin.current!.accountId,
+          );
+          const committedEvent = createdVersion
+            ? history.find(
+                (e) =>
+                  e.objectId === id &&
+                  e.actorId === origin.current!.accountId &&
+                  e.actionCode === 'SCHEDULE_CHANGE_CREATED' &&
+                  e.outcome === 'SUCCESS' &&
+                  e.after?.versionId === createdVersion.id &&
+                  e.after?.revision === '1',
+              )
+            : undefined;
+          const hasDigest = typeof committedEvent?.after?.contentDigest === 'string';
+          const committedMatch =
+            !!createdVersion &&
+            (hasDigest
+              ? committedEvent!.after!.contentDigest === frozenSave.contentDigest &&
+                committedEvent!.after!.reason === frozenSave.body.reason &&
+                (committedEvent!.after!.supportingBasis ?? null) ===
+                  (frozenSave.body.supportingBasis ?? null)
+              : createdVersion.revision === '1' &&
+                matchesVersionContent(createdVersion, frozenSave));
+          if (committedMatch && createdVersion)
+            matches.push({ candidate, currentVersion: createdVersion, committedRevision: '1' });
+        }
+      }
+      if (matches.length !== 1)
+        throw new Error(
+          'Chưa thấy bản lưu khớp trên hệ thống. Bạn có thể chọn "Xác minh lại kết quả" để gửi lại cùng mã lệnh mà không tạo trùng đề nghị, hoặc kiểm tra lại.',
+        );
+      const { candidate, currentVersion, committedRevision } = matches[0];
       setUnknown(false);
+      frozen.current = undefined;
+      if (
+        BigInt(currentVersion.revision) > BigInt(committedRevision) ||
+        currentVersion.state !== 'DRAFT'
+      ) {
+        setDirty(false);
+        setLaterEdits({
+          committed: buildCommittedDetail(
+            candidate.id,
+            currentVersion.id,
+            currentVersion.versionNumber,
+            committedRevision,
+            frozenSave,
+          ),
+          current: { ...candidate, version: currentVersion },
+        });
+        return;
+      }
       setDirty(false);
       onGuardChange({ dirty: false, locked: false });
-      onSaved(found[0]);
+      onSaved({ ...candidate, version: currentVersion });
     } catch (e) {
       if (isSchedulingReadLoss(e)) onAccessLost();
       else setError(e instanceof Error ? e.message : 'Không thể đối chiếu.');
@@ -377,7 +631,7 @@ export function ScheduleChangeEditor({
               Lý do điều chỉnh
               <textarea
                 value={reason}
-                disabled={!editable || busy || unknown || !!savedTarget}
+                disabled={formDisabled}
                 onChange={(e) => {
                   setReason(e.target.value);
                   setDirty(true);
@@ -388,7 +642,7 @@ export function ScheduleChangeEditor({
               Căn cứ đề nghị (không bắt buộc)
               <textarea
                 value={basis}
-                disabled={!editable || busy || unknown || !!savedTarget}
+                disabled={formDisabled}
                 onChange={(e) => {
                   setBasis(e.target.value);
                   setDirty(true);
@@ -432,7 +686,7 @@ export function ScheduleChangeEditor({
                         <DateTimePicker
                           label={`Giờ đề xuất · ${i.label}`}
                           value={times[i.matchId] ?? utcInstantToHcmInput(i.proposedAt)}
-                          disabled={busy || unknown || !!savedTarget}
+                          disabled={formDisabled}
                           onChange={(v) => {
                             setTimes((old) => ({ ...old, [i.matchId]: v }));
                             setDirty(true);
@@ -441,7 +695,7 @@ export function ScheduleChangeEditor({
                         <AdminSelect
                           label={`Sân đề xuất · ${i.label}`}
                           value={i.proposedStadiumId ?? ''}
-                          disabled={!venues || busy || unknown || !!savedTarget}
+                          disabled={!venues || formDisabled}
                           options={Array.from(
                             new Map(
                               [
@@ -517,6 +771,15 @@ export function ScheduleChangeEditor({
             {error}
           </p>
         )}
+        {conflict && !detail && (
+          <section className={css.recovery}>
+            <h3>Căn cứ hiện tại đã thay đổi</h3>
+            <p>
+              Lịch chính thức của ít nhất một trận đã thay đổi. Quay lại lịch chính thức để tải lại
+              căn cứ mới nhất trước khi tạo đề nghị.
+            </p>
+          </section>
+        )}
         {conflict && detail && (
           <section className={css.recovery}>
             <h3>Căn cứ hiện tại đã thay đổi</h3>
@@ -554,20 +817,52 @@ export function ScheduleChangeEditor({
             )}
           </section>
         )}
+        {laterEdits && (
+          <section className={css.recovery}>
+            <h3>Bản lưu của bạn đã hoàn tất, nhưng có chỉnh sửa mới hơn</h3>
+            <p>
+              Lần lưu của bạn đã được ghi nhận trên hệ thống. Xem xét các thay đổi mới hơn bên dưới
+              trước khi dùng bản hiện tại; thao tác lưu ban đầu sẽ không bị gửi lại.
+            </p>
+            <ScheduleChangeComparison
+              reviewed={laterEdits.committed}
+              current={laterEdits.current}
+              reviewedHeading="Bản đã lưu của bạn"
+            />
+            <button
+              type="button"
+              onClick={() => {
+                const adopted = laterEdits.current;
+                setLaterEdits(undefined);
+                setDirty(false);
+                onGuardChange({ dirty: false, locked: false });
+                onSaved(adopted);
+              }}
+            >
+              Dùng bản hiện tại để xem xét
+            </button>
+          </section>
+        )}
         {unknown && (
           <div className={css.recovery}>
             <h3>Chưa xác định được kết quả lưu</h3>
-            <button disabled={busy} onClick={() => void reconcileSave()}>
-              Đối chiếu bản đã gửi
-            </button>
+            <div className={css.recoveryActions}>
+              <button type="button" disabled={busy} onClick={() => void save()}>
+                Xác minh lại kết quả
+              </button>
+              <button type="button" disabled={busy} onClick={() => void reconcileSave()}>
+                Đối chiếu bản đã gửi
+              </button>
+            </div>
             <p>
-              Giữ nguyên nội dung. Đối chiếu danh sách đề nghị trước khi tiếp tục; không tạo lại đề
-              nghị mới.
+              Giữ nguyên nội dung đã gửi. Bạn có thể đối chiếu dữ liệu đã lưu hoặc xác minh lại bằng
+              cùng mã lệnh để hoàn tất mà không tạo trùng đề nghị.
             </p>
           </div>
         )}
         {savedTarget && (
           <button
+            type="button"
             disabled={busy}
             onClick={() =>
               void readSaved(savedTarget).catch((e) => {
@@ -582,12 +877,13 @@ export function ScheduleChangeEditor({
       </div>
       {editable && (
         <footer className={css.commandRow}>
-          <button disabled={busy || unknown || !!savedTarget} onClick={onCancel}>
+          <button type="button" disabled={busy || unknown || !!savedTarget} onClick={onCancel}>
             Hủy chỉnh sửa
           </button>
           <button
+            type="button"
             data-primary
-            disabled={!dirty || busy || unknown || !!savedTarget || conflict}
+            disabled={!dirty || busy || unknown || !!savedTarget || conflict || !!laterEdits}
             onClick={() => void save()}
           >
             Lưu bản nháp
