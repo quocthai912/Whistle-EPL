@@ -53,6 +53,22 @@ For POST initial versions, selectedClubIds is required for first generation. Wit
 
 Item input has matchId, expectedScheduleRevisionId, expectedMatchRevision; ALLOCATE also has complete resulting proposedAt/proposedStadiumId. POSTPONE has neither replacement field. The server binds current source/version context rather than trusting arbitrary source UUIDs from clients. Retaining a time explicitly is distinguishable from a missing required value.
 
+`supportingBasis` is optional text: omission preserves an existing Draft value on PATCH;
+explicit `null` clears it. Create/successor accept `null` as absent optional text. Non-null
+values retain the existing nonblank/2000-character validation. This transport clarification
+was verified during T025–T026 UI integration on 2026-12-05; it adds no evidence requirement.
+
+UC14 create (`POST /seasons/{seasonId}/schedule-adjustment-requests`), Draft edit
+(`PATCH /schedule-adjustment-requests/{requestId}/draft`) and successor creation
+(`POST /schedule-adjustment-requests/{requestId}/versions`) also accept an optional
+UUID v4 `Idempotency-Key` header using D084 24-hour exact-intent receipt replay
+(`SCHEDULE_CHANGE_CREATED`, `SCHEDULE_CHANGE_EDITED`, `SCHEDULE_CHANGE_COPIED`),
+allowing safe same-key retry after unknown save outcomes without creating duplicate
+cases or versions. Their audit history records retain a canonical committed-revision
+`contentDigest` in `after` (and `before` on edit) — plus `after.commandKey` when an
+`Idempotency-Key` header was supplied — so read-only reconciliation can verify the exact
+command and committed revision even after later edits advance the Draft.
+
 ## Exact approval intent
 
 Initial approval carries expectedRevision, submittedVersionId, reviewedContentDigest and reviewedBasisDigest, plus acknowledgedOutsideSeasonItemIds (possibly empty). UC14 approval carries the same fields plus noPlayEvidence entries `{matchId,summary,reference?}`. Digests are server-issued saved-content/basis identifiers from the reviewed GET and must match that exact target; acknowledgement must cover every currently out-of-range affected item. Compare current relevant Season date/source revision; new deviations or drift require reload/review, not automatic acknowledgement.

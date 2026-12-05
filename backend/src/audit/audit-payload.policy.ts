@@ -62,7 +62,15 @@ const existingPolicies = {
   DELEGATION_STARTED: ['grantId', 'state', 'sessionsInvalidated', 'effectiveAt'],
   DELEGATION_EXPIRED: ['grantId', 'state', 'sessionsInvalidated', 'effectiveAt'],
 } as const;
-const scheduleChangeFields = ['versionId', 'state', 'revision', 'reason', 'supportingBasis'];
+const scheduleChangeFields = [
+  'versionId',
+  'state',
+  'revision',
+  'reason',
+  'supportingBasis',
+  'contentDigest',
+  'commandKey',
+];
 const businessPolicies = {
   SCHEDULE_CHANGE_CREATED: scheduleChangeFields,
   SCHEDULE_CHANGE_COPIED: scheduleChangeFields,

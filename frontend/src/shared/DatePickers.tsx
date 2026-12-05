@@ -1,14 +1,23 @@
 import { DatePicker } from 'antd';
+import { createContext, forwardRef, useContext, useState, type InputHTMLAttributes } from 'react';
 import vietnameseCalendar from 'antd/es/date-picker/locale/vi_VN';
 import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import { dateFormat, dateTimeFormat, isLocalDateTime, parseDisplayDate } from './date-format';
+import css from './DatePickers.module.css';
 
 dayjs.extend(utc);
 
 const minuteFormat = dateTimeFormat;
 const secondFormat = `${minuteFormat}:ss`;
 const millisecondFormat = `${secondFormat}.SSS`;
+const InvalidDateText = createContext<string | undefined>(undefined);
+const DateTextInput = forwardRef<HTMLInputElement, InputHTMLAttributes<HTMLInputElement>>(
+  function DateTextInput(props, ref) {
+    const invalidText = useContext(InvalidDateText);
+    return <input {...props} ref={ref} value={invalidText ?? props.value} />;
+  },
+);
 
 export function DateTimePicker({
   label,
@@ -23,7 +32,20 @@ export function DateTimePicker({
   required?: boolean;
   onChange: (value: string) => void;
 }) {
-  const dateTime = isLocalDateTime(value) ? dayjs.utc(value) : null;
+  // Keep the calendar's last accepted value while the operator corrects raw invalid text.
+  // Replacing it with null during typing makes the underlying picker erase that text on blur.
+  const [accepted, setAccepted] = useState({
+    supplied: value,
+    valid: isLocalDateTime(value) ? value : '',
+  });
+  if (accepted.supplied !== value) {
+    setAccepted({
+      supplied: value,
+      valid: isLocalDateTime(value) || value === '' ? value : accepted.valid,
+    });
+  }
+  const calendarValue = isLocalDateTime(value) || value === '' ? value : accepted.valid;
+  const dateTime = calendarValue ? dayjs.utc(calendarValue) : null;
   const displayFormat = dateTime?.millisecond()
     ? millisecondFormat
     : dateTime?.second()
@@ -32,6 +54,7 @@ export function DateTimePicker({
 
   return (
     <span
+      className={css.dateTime}
       onChangeCapture={(event) => {
         if (!(event.target instanceof HTMLInputElement)) return;
         const text = event.target.value;
@@ -44,27 +67,29 @@ export function DateTimePicker({
           return;
         }
         const [clock, fraction = ''] = match[2].split('.');
-        onChange(
-          `${date}T${clock.length === 5 ? clock + ':00' : clock}.${fraction.padEnd(3, '0')}`,
-        );
+        const candidate = `${date}T${clock.length === 5 ? clock + ':00' : clock}.${fraction.padEnd(3, '0')}`;
+        onChange(isLocalDateTime(candidate) ? candidate : text);
       }}
     >
-      <DatePicker
-        aria-label={label}
-        aria-required={required}
-        locale={vietnameseCalendar}
-        value={dateTime?.isValid() ? dateTime : null}
-        placeholder={minuteFormat}
-        disabled={disabled}
-        style={{ width: '100%' }}
-        showTime={{ format: 'HH:mm:ss' }}
-        format={[displayFormat, minuteFormat, secondFormat, millisecondFormat]}
-        preserveInvalidOnBlur
-        onChange={(selected) => {
-          const next = selected?.format('YYYY-MM-DDTHH:mm:ss.SSS') ?? '';
-          if (next !== value) onChange(next);
-        }}
-      />
+      <InvalidDateText.Provider value={value && !isLocalDateTime(value) ? value : undefined}>
+        <DatePicker
+          components={{ input: DateTextInput }}
+          aria-label={label}
+          aria-required={required}
+          locale={vietnameseCalendar}
+          value={dateTime?.isValid() ? dateTime : null}
+          placeholder={minuteFormat}
+          disabled={disabled}
+          style={{ width: '100%' }}
+          showTime={{ format: 'HH:mm:ss' }}
+          format={[displayFormat, minuteFormat, secondFormat, millisecondFormat]}
+          preserveInvalidOnBlur
+          onChange={(selected) => {
+            const next = selected?.format('YYYY-MM-DDTHH:mm:ss.SSS') ?? '';
+            if (next !== value) onChange(next);
+          }}
+        />
+      </InvalidDateText.Provider>
     </span>
   );
 }

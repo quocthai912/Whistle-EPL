@@ -22,7 +22,7 @@ export type NamedResource = { id: string; code: string; name: string };
 export type SchedulingClub = NamedResource & { homeStadium: NamedResource };
 export type SchedulingSeason = NamedResource & {
   state: 'OPEN' | 'CLOSED';
-  capabilities: { canPrepare: boolean; canReviewInitial: boolean };
+  capabilities: { canPrepare: boolean; canReviewInitial: boolean; canPrepareChanges?: boolean };
 };
 export type ScheduleState =
   'DRAFT' | 'PENDING' | 'APPROVED' | 'RETURNED' | 'REJECTED' | 'WITHDRAWN' | 'REPLACED';

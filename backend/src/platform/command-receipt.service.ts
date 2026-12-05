@@ -112,6 +112,18 @@ const rules = {
       'decisionEvidenceDigest',
     ],
   },
+  SCHEDULE_CHANGE_CREATED: {
+    target: 'uuid',
+    required: ['contentBasisDigest'],
+  },
+  SCHEDULE_CHANGE_EDITED: {
+    target: 'uuid',
+    required: ['versionId', 'expectedRevision', 'contentBasisDigest'],
+  },
+  SCHEDULE_CHANGE_COPIED: {
+    target: 'uuid',
+    required: ['predecessorVersionId', 'expectedRevision', 'contentBasisDigest'],
+  },
   SCHEDULE_CHANGE_APPROVED: {
     target: 'uuid',
     required: [

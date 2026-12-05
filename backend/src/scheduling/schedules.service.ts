@@ -572,6 +572,11 @@ export class SchedulesService {
             name: s.name,
             state: s.state,
             capabilities: {
+              canPrepareChanges:
+                s.state === 'OPEN' &&
+                !!s.currentRegulationVersionId &&
+                !!s.scheduleCase?.currentApprovedVersionId &&
+                (await hasSeasonRole(context.db, actor, ['SCHEDULING_OFFICER'], s.id)),
               canPrepare:
                 s.state === 'OPEN' &&
                 !!s.currentRegulationVersionId &&
