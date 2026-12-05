@@ -1,7 +1,7 @@
 {
   "baseline": "b6cd5665fcc3745041cf25e359aa16759d0a1134",
   "date": "2026-12-06",
-  "status": "LOCALLY_IMPLEMENTED_AND_SCOPED_VERIFIED_UNPUBLISHED",
+  "status": "PUBLISHED_SCOPED_VERIFIED_ISSUES_COMPLETED",
   "sources": [
     {
       "path": "backend/src/scheduling/schedule-changes.service.ts",
@@ -66,5 +66,23 @@
     "scopedConvergenceFindings": 0,
     "taskFileSha256BeforeImplementationTracking": "40a7340bc9a37f77d3e2810aab04a7fcf70178050dfc0c2f0e9f96be6ef490bc",
     "taskFileSha256AfterImplementationTracking": "1c041e5a9d496f1089bbf8d658bf4c2c0c75ee4e67f8021809b2c24d7c3aac50"
+  },
+  "publication": {
+    "commit": "cba884fef70856fefcb5c77c6b4cb95ede0afe9f",
+    "liveRef": "refs/heads/feat/phase-4-match-postponement",
+    "liveSha": "cba884fef70856fefcb5c77c6b4cb95ede0afe9f",
+    "verifiedDate": "2026-12-06",
+    "matchedBlobs": 6,
+    "matchedSources": 6,
+    "record": "t027-t028-publication.json",
+    "trackerStatus": "COMPLETED",
+    "completedIssues": [175, 176],
+    "checkedCriteria": 2,
+    "totalCriteria": 2,
+    "evidenceComments": [
+      "https://github.com/quocthai912/Whistle-EPL/issues/175#issuecomment-7447791103",
+      "https://github.com/quocthai912/Whistle-EPL/issues/176#issuecomment-7447791493"
+    ],
+    "synchronizationStatus": "LOCAL_UNCOMMITTED_DOCUMENTATION"
   }
 }

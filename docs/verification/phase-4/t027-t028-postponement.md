@@ -5,9 +5,15 @@ Date: 2026-12-06 (Asia/Bangkok). Review baseline:
 `feat/phase-4-match-postponement`. Status: locally implemented and verified for
 T027–T028, plus a follow-up test-wait stabilization in an unrelated pre-existing
 frontend draft unit test (`frontend/tests/phase-4-schedule-drafts.spec.tsx`).
-Changes are uncommitted/unpublished; Issues `#175` and `#176` remain open until
-publication/closure. Complete full-integration, E2E, hosted CI and PHASE 4
-acceptance are not established by this record.
+Source publication is now verified at
+[cba884f](https://github.com/quocthai912/Whistle-EPL/commit/cba884fef70856fefcb5c77c6b4cb95ede0afe9f)
+on `refs/heads/feat/phase-4-match-postponement`; Issues `#175` and `#176` were
+freshly read back `CLOSED`/`COMPLETED` with 1/1 Acceptance Criterion checked
+each, `completed` present, `ready-for-agent` absent and one pinned evidence
+comment each (see [publication and per-criterion evidence](t027-t028-publication.md)).
+These documentation synchronization edits are local until separately committed
+and pushed. Complete full-integration, E2E, hosted CI and PHASE 4 acceptance are
+not established by this record.
 
 ## Scope and authorization
 

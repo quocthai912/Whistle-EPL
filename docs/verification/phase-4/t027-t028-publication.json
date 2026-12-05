@@ -1,0 +1,72 @@
+{
+  "verifiedDate": "2026-12-06",
+  "timezone": "Asia/Bangkok",
+  "repository": "quocthai912/Whistle-EPL",
+  "remoteRef": "refs/heads/feat/phase-4-match-postponement",
+  "implementationCommit": "cba884fef70856fefcb5c77c6b4cb95ede0afe9f",
+  "liveRefSha": "cba884fef70856fefcb5c77c6b4cb95ede0afe9f",
+  "reviewBaseline": "b6cd5665fcc3745041cf25e359aa16759d0a1134",
+  "publishedBlobs": [
+    {
+      "path": "backend/src/scheduling/schedule-changes.service.ts",
+      "blobSha": "dfb5e0ca7a5907f48412885aab74005c1c046765",
+      "sha256": "2625bffa93798bc31233621d0ad619e2faab3c26f45dd633e3e04ef39849dcaa",
+      "status": "modified"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-postponement.spec.ts",
+      "blobSha": "2a961a0599fb2068c0555a767a44e93a0dd28c2e",
+      "sha256": "2c541e4b7949924b5ec0b11308deb7b0c568ab14f7ffe72411fcfc3ee10e5d22",
+      "status": "added"
+    },
+    {
+      "path": "frontend/tests/phase-4-schedule-drafts.spec.tsx",
+      "blobSha": "b72df36cf0679d2a0844fb9bd529e36e4cff9dc9",
+      "sha256": "9cec9e8a2e8eaee23125f019c9394e72d71c0da632a175793d6e278938f40c74",
+      "status": "modified"
+    },
+    {
+      "path": "specs/004-phase-4-scheduling/tasks.md",
+      "blobSha": "d80f957c8849279ee0735a52956233c1ab4619ce",
+      "sha256": "1c041e5a9d496f1089bbf8d658bf4c2c0c75ee4e67f8021809b2c24d7c3aac50",
+      "status": "modified"
+    },
+    {
+      "path": "docs/verification/phase-4/t027-t028-postponement.md",
+      "blobSha": "e0db3e85fe898eaccc6fdc9e7d4e62e290dc1a96",
+      "status": "added"
+    },
+    {
+      "path": "docs/verification/phase-4/t027-t028-postponement.json",
+      "blobSha": "452ee6aa945828d8ffacdd0e8fc2523783ca11c3",
+      "status": "added"
+    }
+  ],
+  "issues": [
+    {
+      "taskId": "T027",
+      "number": 175,
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checkedCriteria": 1,
+      "totalCriteria": 1,
+      "labels": ["completed"],
+      "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/175#issuecomment-7447791103"
+    },
+    {
+      "taskId": "T028",
+      "number": 176,
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checkedCriteria": 1,
+      "totalCriteria": 1,
+      "labels": ["completed"],
+      "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/176#issuecomment-7447791493"
+    }
+  ],
+  "coordinatedEditWindowConfirmed": true,
+  "completedTaskCount": 28,
+  "totalPhase4TaskCount": 40,
+  "phaseStatus": "IN_PROGRESS",
+  "synchronizationStatus": "LOCAL_UNCOMMITTED_DOCUMENTATION"
+}
