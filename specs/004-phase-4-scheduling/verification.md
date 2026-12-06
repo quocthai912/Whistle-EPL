@@ -1,5 +1,7 @@
 # PHASE 4 Verification Matrix
 
+**T031 publication, 2026-12-06:** Verified at [d1bff25](https://github.com/quocthai912/Whistle-EPL/commit/d1bff25f98e539bf5d609c36105feea79fff68a9) on `refs/heads/feat/phase-4-schedule-history`; all 11 published blobs and 11 tested-source/artifact SHA-256 identities match the live tree. T001–T031 are implemented and published (31/40); T032–T040 remain open. See [publication and per-criterion evidence](../../docs/verification/phase-4/t031-publication.md) and [verification report](../../docs/verification/phase-4/t031-history-projection.md) (3/3 history/audit PostgreSQL suites / 8/8 tests, impacted PHASE 4 PostgreSQL regression with isolated 2/2 adjustment rerun, 16/16 backend unit suites / 134/134 tests, 2/2 frontend audit unit files / 10/10 tests, root `format:check`/`lint`/`typecheck`/`build` (`verify:client`) PASS; independent Standards/Spec review remediations and scoped convergence have zero remaining gaps). Issue #179 was freshly read back CLOSED/COMPLETED with 1/1 criterion checked, `completed`, no `ready-for-agent`, and one pinned evidence comment. PHASE 4 remains `IN_PROGRESS`; acceptance checkboxes are unchanged. These synchronization edits are local until separately committed/pushed.
+
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:20b50f6806130474b656909490c35bf7adfea955429875f14427111153c062f0 -->

@@ -1,6 +1,6 @@
 # PHASE 4 T031 — Scoped Schedule History, Public Projection and Cross-Season Conflict Privacy
 
-Date: 2026-12-06 (Asia/Bangkok). Review baseline: `1cc6f4f93dbc14bd508be34387950ff35f1a9779` (`Merge pull request #201 from quocthai912/feat/phase-4-match-postponement-ui`); working branch: `feat/phase-4-schedule-history`. Status: locally implemented, reviewed, converged, and verified for **T031** (`#179`). Changes are uncommitted/unpublished; Issue `#179` closure, hosted CI, PR merge, remaining tasks (`T032–T040`), and final PHASE 4 acceptance remain separate gates.
+Date: 2026-12-06 (Asia/Bangkok). Review baseline: `1cc6f4f93dbc14bd508be34387950ff35f1a9779` (`Merge pull request #201 from quocthai912/feat/phase-4-match-postponement-ui`); published branch/commit: `refs/heads/feat/phase-4-schedule-history` at [`d1bff25`](https://github.com/quocthai912/Whistle-EPL/commit/d1bff25f98e539bf5d609c36105feea79fff68a9) (all 11/11 published blobs and SHA-256 checksums match the live tree). Status: implemented, reviewed, converged, verified, and published for **T031**; Issue `#179` was freshly read back `CLOSED`/`COMPLETED` with `1/1` criterion checked, `completed` label, no `ready-for-agent`, and one pinned evidence comment ([publication and per-criterion evidence](t031-publication.md)). Documentation synchronization edits remain local until separately committed/pushed; hosted CI, PR merge, remaining tasks (`T032–T040`), and final PHASE 4 acceptance remain separate gates.
 
 ## Scope and confirmed seams
 

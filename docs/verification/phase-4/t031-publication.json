@@ -1,0 +1,96 @@
+{
+  "verifiedDate": "2026-12-06",
+  "timezone": "Asia/Bangkok",
+  "repository": "quocthai912/Whistle-EPL",
+  "remoteRef": "refs/heads/feat/phase-4-schedule-history",
+  "implementationCommit": "d1bff25f98e539bf5d609c36105feea79fff68a9",
+  "liveRefSha": "d1bff25f98e539bf5d609c36105feea79fff68a9",
+  "reviewBaseline": "1cc6f4f93dbc14bd508be34387950ff35f1a9779",
+  "publishedBlobs": [
+    {
+      "path": "backend/src/audit/audit-payload.policy.ts",
+      "blobSha": "38733af728a8f7e08411e96c1550d724e60818d5",
+      "sha256": "1c4fe92c504fa9208b7a6af20cb9549fd9b17a57df2b403f11e7834e514d21a6",
+      "status": "modified"
+    },
+    {
+      "path": "backend/src/scheduling/schedule-changes.service.ts",
+      "blobSha": "b12ea32003d1be04871d200c36fa086dbab5d1cd",
+      "sha256": "62222187dab2a6f7988146ebe9dd04460d1342148c0a41cdb326493437a66aa8",
+      "status": "modified"
+    },
+    {
+      "path": "backend/src/scheduling/schedule-projection.ts",
+      "blobSha": "7efa7499a45066df585e21fc7620d40567503349",
+      "sha256": "af596670ddfc50c7b4a87e33947ff8f4b504e8ee464eb7fe85a91e03cb276add",
+      "status": "modified"
+    },
+    {
+      "path": "backend/src/scheduling/schedules.service.ts",
+      "blobSha": "20eb5c17a5fc8f149870517f2590f63a2612b463",
+      "sha256": "978636cdce33457f540dad3baf3c8e65e83e3a7fbdc38750e2ddc6d24a11c8aa",
+      "status": "modified"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-history-projection.spec.ts",
+      "blobSha": "8d6bbac78b6537119a75b2ed6e18051c9a0c4940",
+      "sha256": "2438979261e10feceb3659abb2f8f798ca27db4023d7ffeb0bf019958dc89d41",
+      "status": "added"
+    },
+    {
+      "path": "backend/tests/unit/audit-payload.spec.ts",
+      "blobSha": "ccf58984a945bd2fa7d4059060fc8daff64f1b10",
+      "sha256": "97cd11ae9f08e092501f933b8520ce0fcca961e023cc9e23af2064cc3f5cbcda",
+      "status": "modified"
+    },
+    {
+      "path": "backend/tests/unit/phase-4-public-projection.spec.ts",
+      "blobSha": "56b643f0b30abbda3a1f23b80be08d5792fe87ce",
+      "sha256": "d144679dec6f24f2f20ece6cc8452e2f2740ad2e1144a31140bfdbc62014e123",
+      "status": "modified"
+    },
+    {
+      "path": "docs/verification/phase-4/t031-history-projection.md",
+      "blobSha": "e969d58c62a5c10e44e2403c5ecb2a0f91b1e071",
+      "sha256": "8bd699a9278e0d7bc2a1435c4934dbbd03106afa9e5e25b64a6cc36b8476fbce",
+      "status": "added"
+    },
+    {
+      "path": "frontend/src/features/audit/AuditPage.tsx",
+      "blobSha": "771dfa73d4c97b7200a039060b31159bfc0a6a59",
+      "sha256": "8f1354f99917f7c44e1f0dd15ab0cb4bbefc2c5f09a8e71dc6265f103b345a3f",
+      "status": "modified"
+    },
+    {
+      "path": "frontend/tests/audit-page.spec.tsx",
+      "blobSha": "2864727f698967b1e37b644362588a384d677e25",
+      "sha256": "994521f808251be0c426fccac6274e3ba770b1d2c06c4ea9e55729275542cfbc",
+      "status": "modified"
+    },
+    {
+      "path": "specs/004-phase-4-scheduling/tasks.md",
+      "blobSha": "f7e61d4160cf5e9778ac331847a7ca55ead3fb9a",
+      "sha256": "0b4175bd7ea8d1431cf2454683239919491eae74278d843ab24f97b33cbe340a",
+      "status": "modified"
+    }
+  ],
+  "issues": [
+    {
+      "taskId": "T031",
+      "number": 179,
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checkedCriteria": 1,
+      "totalCriteria": 1,
+      "labels": ["completed"],
+      "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/179#issuecomment-7458060313"
+    }
+  ],
+  "coordinatedEditWindowConfirmed": true,
+  "completedTaskCount": 31,
+  "totalPhase4TaskCount": 40,
+  "phaseStatus": "IN_PROGRESS",
+  "synchronizationStatus": "LOCAL_UNCOMMITTED",
+  "synchronizationCommit": null,
+  "synchronizationPushStatus": "UNPUBLISHED"
+}
