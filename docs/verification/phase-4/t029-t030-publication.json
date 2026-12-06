@@ -1,0 +1,130 @@
+{
+  "verifiedDate": "2026-12-06",
+  "timezone": "Asia/Bangkok",
+  "repository": "quocthai912/Whistle-EPL",
+  "remoteRef": "refs/heads/feat/phase-4-match-postponement-ui",
+  "implementationCommit": "15cfecf4587e93f2a6dfb4391dd4874f29fa6422",
+  "liveRefSha": "15cfecf4587e93f2a6dfb4391dd4874f29fa6422",
+  "reviewBaseline": "dbea8d777d56157217dd752dcfa2c4bab8429a63",
+  "publishedBlobs": [
+    {
+      "path": "backend/src/scheduling/schedule-projection.ts",
+      "blobSha": "efbd90eb77ea5688490637a40eacef2ce8217f89",
+      "sha256": "381a5229459531c1fbf3383ba6c9df8e1166e7ed63312255017257106bb57f54",
+      "status": "added"
+    },
+    {
+      "path": "backend/tests/unit/phase-4-public-projection.spec.ts",
+      "blobSha": "b8cbb4c009322b118c2ab9726cfb6b50c9b84a6e",
+      "sha256": "c06e9e233c79587858d713aac11ae7bc07268771d084b51c92cbb7782e76650f",
+      "status": "added"
+    },
+    {
+      "path": "docs/verification/phase-4/t029-t030-postponement-ui.md",
+      "blobSha": "bf9116827e9e5a220004500d0d16aac7d1fd574e",
+      "sha256": "8d7c5356a1cd7615572a98aa4a00309df296b978698b6e331947f7faf634e7dd",
+      "status": "added"
+    },
+    {
+      "path": "frontend/src/features/audit/AuditPage.tsx",
+      "blobSha": "0de9aaf191e7759d4ef688e802ee87c10e9a53ea",
+      "sha256": "5e68d1f06f70fe233844fe488812c6b1f61dd5a33d7c240d2334a660cd8a735c",
+      "status": "modified"
+    },
+    {
+      "path": "frontend/src/features/audit/audit-filters.ts",
+      "blobSha": "54c22f6a5f3d1f20ceacf7922d2603d9df829469",
+      "sha256": "20a67ed05130e3d74bceae2b91d28a948b478aaae2aeea5500f80efa0507b7b4",
+      "status": "modified"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleChangeComparison.tsx",
+      "blobSha": "54d6caa882f26af40e621e0c9afc2c94a940db25",
+      "sha256": "9408d2767fb27cd507b7d5a8f71a76524502bbc678a06b78b4d16ad1caac6605",
+      "status": "modified"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleChangeEditor.tsx",
+      "blobSha": "530c176f47fc0b61e5983f2eeb172d4b172b5fad",
+      "sha256": "85be594f25e4db819f3c515cf133cb1641f1064cd1674b3c610f320f4bd5788f",
+      "status": "modified"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleChangeHistory.tsx",
+      "blobSha": "3c150ade480fe81a2929e2e29de9bfa273e4edd1",
+      "sha256": "6f3e79aa995dbed10aa6536c5282017afd3ee40bc9b45e477a30215e242b9fa3",
+      "status": "added"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleChangeReview.tsx",
+      "blobSha": "76faae8d2b96a8a6c3373460a4e0dcc12e4b8463",
+      "sha256": "126c370ffd55917c1f5d4751eccc9e68cf5ed479c61b6a377ad5babbac7dc092",
+      "status": "modified"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleChangesPage.tsx",
+      "blobSha": "8a11bd490e4f2e67fba189bf0a30a5c30a198ba2",
+      "sha256": "a32ebd59ce3de8899ab75ceb2b37201ca1977655750d26d23d289ac0c0fc341a",
+      "status": "modified"
+    },
+    {
+      "path": "frontend/src/features/scheduling/schedule-change-model.ts",
+      "blobSha": "6d2788cff08b3c28ba2a913b65080a3f3b04876d",
+      "sha256": "3b68d108d4cfb8e3424aac1328297cfca78c191e0fb62be06edd838651211507",
+      "status": "modified"
+    },
+    {
+      "path": "frontend/tests/phase-4-postponement.fixture.tsx",
+      "blobSha": "39cf58da2d5a66d047976ef3eab7b27bcdc76d35",
+      "sha256": "2a7a5c10470f2e3ccee421ec84915bf37c809363736a8fb78ba96df56c7a2e90",
+      "status": "added"
+    },
+    {
+      "path": "frontend/tests/phase-4-postponement.spec.tsx",
+      "blobSha": "4b83b24da16b812e8aac349a747589a3642bd166",
+      "sha256": "ca999628c67407faaea9f98fcf195334f03643f129c971e37be064249ae0aa52",
+      "status": "added"
+    },
+    {
+      "path": "specs/004-phase-4-scheduling/tasks.md",
+      "blobSha": "2ccfde7f7c6df3cb05cd7986058cd695c204e3e7",
+      "sha256": "b9cbd3157223f398871dcabbcf2ee45efa5315fced2e0594b6873a6514ddd10a",
+      "status": "modified"
+    },
+    {
+      "path": "tests/e2e/phase-4-postponement.spec.ts",
+      "blobSha": "1e10f0284a20f5abbfafc1400d79f793d2cacade",
+      "sha256": "e7a6d226cea3051cd98878f2e9d920f3dc775106f004ae5d0557b616d2cc067c",
+      "status": "added"
+    }
+  ],
+  "issues": [
+    {
+      "taskId": "T029",
+      "number": 177,
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checkedCriteria": 1,
+      "totalCriteria": 1,
+      "labels": ["completed"],
+      "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/177#issuecomment-7455177052"
+    },
+    {
+      "taskId": "T030",
+      "number": 178,
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checkedCriteria": 1,
+      "totalCriteria": 1,
+      "labels": ["completed"],
+      "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/178#issuecomment-7455179706"
+    }
+  ],
+  "coordinatedEditWindowConfirmed": true,
+  "completedTaskCount": 30,
+  "totalPhase4TaskCount": 40,
+  "phaseStatus": "IN_PROGRESS",
+  "synchronizationStatus": "LOCAL_UNCOMMITTED",
+  "synchronizationCommit": null,
+  "synchronizationPushStatus": "UNPUBLISHED"
+}

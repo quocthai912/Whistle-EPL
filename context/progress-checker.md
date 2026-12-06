@@ -254,6 +254,8 @@ All 8 PHASE 3 Progress Checklist items are supported by the published T001–T02
 
 ## PHASE 4 - Schedule creation and adjustment
 
+**T029–T030 publication, 2026-12-06:** Verified at [15cfecf](https://github.com/quocthai912/Whistle-EPL/commit/15cfecf4587e93f2a6dfb4391dd4874f29fa6422) on `refs/heads/feat/phase-4-match-postponement-ui`; all 15 published blobs and 15 tested-source/artifact SHA-256 identities match the live tree. T001–T030 are implemented and published (30/40); T031–T040 remain open. See [publication and per-criterion evidence](../docs/verification/phase-4/t029-t030-publication.md) and [verification report](../docs/verification/phase-4/t029-t030-postponement-ui.md): 8/8 T029 UI route tests, 2/2 scheduling projection unit tests, 131/131 backend units, 229/229 frontend units, root `format:check`/`lint`/`typecheck`/`build` (`verify:client`), and 2/2 real Chrome `158.0.8127.108` & Microsoft Edge `158.0.4370.61` E2E tests (`whistle_test_browser_t030`, `ignoreHTTPSErrors: false`) plus `1600`/`1366`/`768`/`360` visual inspection PASS; independent Standards/Spec review remediations and scoped convergence have zero remaining gaps. Issues #177/#178 were freshly read back CLOSED/COMPLETED with 2/2 criteria checked, `completed`, no `ready-for-agent`, and one pinned evidence comment each. PHASE 4 remains `IN_PROGRESS`; no Progress Checklist or acceptance checkbox is advanced. These synchronization edits are local until separately committed/pushed.
+
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:f6e9cff52119f515227e5d6ba5bd20a33f483c591d9509466470390763a9d28e -->
