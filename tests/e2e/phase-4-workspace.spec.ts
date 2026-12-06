@@ -315,7 +315,7 @@ test('full 380-fixture workspace states, viewports, HCM timezone, stable paginat
   await page.goto(`/workspace/seasons/${season.id}/schedules`);
   await expect(page.getByText('Giờ thi đấu: Asia/Ho_Chi_Minh (UTC+07:00)')).toBeVisible();
 
-  // 6. Verify all 380 reachable validation findings (beyond 64 global error cap) & jump to Round 38
+  // 6. Verify ALL 380 reachable validation findings across all 19 pages (zero omissions/duplicates) & verify exact Round 38 jump target
   await page.getByRole('button', { name: 'Kiểm tra toàn bộ lịch' }).click();
   const validationSection = page.getByRole('region', { name: 'Kết quả kiểm tra toàn bộ lịch' });
   await expect(validationSection.getByText('380 lỗi')).toBeVisible();
@@ -325,16 +325,43 @@ test('full 380-fixture workspace states, viewports, HCM timezone, stable paginat
   await maybeCapture(page, 'workspace-380-findings-1366', browserChannel);
 
   const valPager = page.getByRole('group', { name: 'Phân trang kết quả kiểm tra' });
-  await expect(valPager).toContainText('1 / 19');
-  // Filter validation to Round 38 to jump directly to the 380th fixture
-  await selectOption(page, 'Vòng cần kiểm tra', 'Vòng 38');
-  const valRowsRound38 = validationSection.locator('tbody tr');
-  await expect(valRowsRound38).toHaveCount(10);
-  await valRowsRound38.last().getByRole('button', { name: 'Đến trận đấu' }).click();
+  const seenFindingKeys = new Set<string>();
+  for (let vp = 1; vp <= 19; vp++) {
+    await expect(valPager).toContainText(`${vp} / 19`);
+    await expect(validationSection.locator('tbody tr')).toHaveCount(20);
+    const pageKeys = await validationSection
+      .locator('tbody tr')
+      .evaluateAll((rows) =>
+        rows.map((r) => (r.querySelector('td')?.textContent ?? '').replace(/\s+/g, ' ').trim()),
+      );
+    for (const key of pageKeys) {
+      expect(seenFindingKeys.has(key)).toBe(false);
+      seenFindingKeys.add(key);
+    }
+    if (vp < 19) await valPager.getByRole('button', { name: 'Trang sau' }).click();
+  }
+  expect(seenFindingKeys.size).toBe(380);
+
+  // Jump directly from the 380th fixture on page 19 (Round 38) and verify the exact focused target row
+  const lastFindingRow = validationSection.locator('tbody tr').last();
+  const targetMatchPair = (await lastFindingRow.locator('td').first().locator('p').textContent())!
+    .trim()
+    .split('–')
+    .map((s) => s.trim());
+  expect(targetMatchPair).toHaveLength(2);
+  await lastFindingRow.getByRole('button', { name: 'Đến trận đấu' }).click();
   await expect(page.getByRole('region', { name: 'Phân bổ trận đấu' })).toBeVisible();
-  await expect(
-    page.getByRole('region', { name: 'Bảng phân bổ trận đấu' }).locator('tbody tr'),
-  ).toHaveCount(10);
+  const round38Rows = page
+    .getByRole('region', { name: 'Bảng phân bổ trận đấu' })
+    .locator('tbody tr');
+  await expect(round38Rows).toHaveCount(10);
+  const focusedRow = await page.evaluate(() => ({
+    id: document.activeElement?.id ?? '',
+    text: (document.activeElement?.textContent ?? '').replace(/\s+/g, ' ').trim(),
+  }));
+  expect(focusedRow.id).toMatch(/^schedule-item-/);
+  expect(focusedRow.text).toContain(targetMatchPair[0]);
+  expect(focusedRow.text).toContain(targetMatchPair[1]);
 
   // Reset round filter to all rounds
   await selectOption(page, 'Vòng đấu', 'Tất cả vòng');

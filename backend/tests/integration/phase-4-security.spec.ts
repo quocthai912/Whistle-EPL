@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import request from 'supertest';
 import { SESSION_COOKIE } from '../../src/identity-access/csrf.service';
 import { readPublicSeasonSchedule } from '../../src/scheduling/schedule-projection';
+import { RegulationActivationService } from '../../src/season-regulations/regulation-activation.service';
 import { prepareInitialSchedule } from '../fixtures/phase-4-initial-schedule';
 import { setupPhase4SchedulingFixture } from '../fixtures/phase-4-scheduling';
 
@@ -373,7 +374,7 @@ describe('PHASE 4 real HTTP security, races, replay and protected audit (T034)',
     expectNoDiagnosticLeak(revokedRoleRes.body);
     expect(await fixture.database.client.match.count()).toBe(0);
 
-    // Restore SEASON_MANAGER role, then race 3: Season transitions to CLOSED before approve
+    // Race 3: Season transitions to CLOSED before approve
     await grantSeasonRole(f.manager.accountId, f.seasonId, 'SEASON_MANAGER');
     await fixture.database.client.season.update({
       where: { id: f.seasonId },
@@ -384,6 +385,195 @@ describe('PHASE 4 real HTTP security, races, replay and protected audit (T034)',
       .expect(409);
     expectNoDiagnosticLeak(closedSeasonRes.body);
     expect(await fixture.database.client.match.count()).toBe(0);
+  });
+
+  it.each([
+    ['in-flight session revocation -> 401 and zero official matches', 'session-revoked', 401, 0],
+    [
+      'in-flight SEASON_MANAGER role revocation -> 403 and zero official matches',
+      'role-revoked',
+      403,
+      0,
+    ],
+    ['in-flight season closure -> 409 and zero official matches', 'season-closed', 409, 0],
+    [
+      'control case without intervening change -> 200 and 12 official matches',
+      'control-success',
+      200,
+      12,
+    ],
+  ] as const)(
+    'deterministically handles paused initial approval: %s',
+    async (_label, scenario, expectedStatus, expectedMatches) => {
+      const f = await prepareInitialSchedule(fixture, 4);
+      const submitted = await submitInitial(f);
+      let unlock!: () => void;
+      let locked!: () => void;
+      const ready = new Promise<void>((resolve) => {
+        locked = resolve;
+      });
+      const release = new Promise<void>((resolve) => {
+        unlock = resolve;
+      });
+      const now = await fixture.database.now();
+      const blocker = fixture.database.client.$transaction(
+        async (db) => {
+          await db.$queryRaw`SELECT id FROM season WHERE id=${f.seasonId}::uuid FOR UPDATE`;
+          locked();
+          await release;
+          if (scenario === 'session-revoked') {
+            await db.session.updateMany({
+              where: { accountId: f.manager.accountId, revokedAt: null },
+              data: { revokedAt: now, revocationReason: 'IN_FLIGHT_REVOKED' },
+            });
+          } else if (scenario === 'role-revoked') {
+            await db.seasonRoleAssignment.updateMany({
+              where: {
+                accountId: f.manager.accountId,
+                seasonId: f.seasonId,
+                roleCode: 'SEASON_MANAGER',
+                revokedAt: null,
+              },
+              data: { revokedAt: now },
+            });
+          } else if (scenario === 'season-closed') {
+            await db.season.update({
+              where: { id: f.seasonId },
+              data: { state: 'CLOSED' },
+            });
+          }
+        },
+        { timeout: 15_000 },
+      );
+      await ready;
+      const approval = fixture
+        .apiRequest(f.manager, 'post', `${f.path}/approve`, submitted.approveBody, randomUUID())
+        .then((r) => r);
+      try {
+        let waiting = false;
+        const deadline = Date.now() + 5_000;
+        while (Date.now() < deadline) {
+          const rows = await fixture.database.client.$queryRaw<
+            { waiting: boolean }[]
+          >`SELECT EXISTS(SELECT 1 FROM pg_stat_activity WHERE datname=current_database() AND wait_event_type='Lock' AND query LIKE '%season%') AS waiting`;
+          if (rows[0].waiting) {
+            waiting = true;
+            break;
+          }
+          await new Promise((resolve) => setTimeout(resolve, 20));
+        }
+        expect(waiting).toBe(true);
+      } finally {
+        unlock();
+        await blocker;
+      }
+      const res = await approval;
+      expect(res.status).toBe(expectedStatus);
+      if (expectedStatus !== 200) expectNoDiagnosticLeak(res.body);
+      expect(await fixture.database.client.match.count({ where: { seasonId: f.seasonId } })).toBe(
+        expectedMatches,
+      );
+    },
+    30_000,
+  );
+
+  it('rejects UC14 delegation expiry occurring DURING post-basis approval validation, while succeeding without clock advance', async () => {
+    const f = await publishInitial(4);
+    const match = f.matches[0];
+    const adj = await submitAdjustment(f, match);
+    const expirableEnd = new Date(
+      (await fixture.clock.now()).getTime() + 10 * 60_000,
+    ).toISOString();
+    const delegated = await grantDelegatedUc14(
+      f.seasonId,
+      f.manager,
+      fixture.staff.registrationOfficerB,
+      expirableEnd,
+    );
+
+    // Pause during requireResolvedBasis (after first recheckAuthority, right before post-basis recheck)
+    // and advance clock to endsAt so the post-basis authority recheck must reject with 403.
+    const original = RegulationActivationService.prototype.requireResolvedBasis;
+    let calls = 0;
+    const spy = jest
+      .spyOn(RegulationActivationService.prototype, 'requireResolvedBasis')
+      .mockImplementation(async function (this: RegulationActivationService, ...args) {
+        calls++;
+        const result = await original.apply(this, args);
+        if (calls === 1) {
+          fixture.clock.set(new Date(Date.parse(expirableEnd)));
+        }
+        return result;
+      });
+    try {
+      // Crossing endsAt during an active session triggers D080 delegation-boundary invalidation
+      // inside the post-basis context.recheckAuthority() -> 401 PERMISSION_CHANGED before any write.
+      const expiredDuringVal = await fixture
+        .apiRequest(delegated.actor, 'post', `${adj.path}/approve`, adj.approveBody, randomUUID())
+        .expect(401);
+      expect(expiredDuringVal.body.error.code).toBe('PERMISSION_CHANGED');
+      expectNoDiagnosticLeak(expiredDuringVal.body);
+      expect(calls).toBe(1);
+    } finally {
+      spy.mockRestore();
+    }
+
+    const matchAfterReject = await fixture.database.client.match.findUniqueOrThrow({
+      where: { id: match.id },
+    });
+    expect(String(matchAfterReject.revision)).toBe(match.revision);
+
+    // Control case: same independent delegated reviewer without clock advance approves with 200
+    fixture.clock.set(new Date(Date.parse(expirableEnd) - 5 * 60_000));
+    const delegatedControl = await fixture.authenticate(fixture.staff.registrationOfficerB);
+    await fixture
+      .apiRequest(delegatedControl, 'post', `${adj.path}/approve`, adj.approveBody, randomUUID())
+      .expect(200);
+    const matchAfterApprove = await fixture.database.client.match.findUniqueOrThrow({
+      where: { id: match.id },
+    });
+    expect(Number(matchAfterApprove.revision)).toBeGreaterThan(Number(match.revision));
+  });
+
+  it('redacts unexpected 500 database fault diagnostics, rolls back completely, and succeeds on same-key retry', async () => {
+    const f = await prepareInitialSchedule(fixture, 4);
+    const submitted = await submitInitial(f);
+    const key = randomUUID();
+    const injectedSecret = 'INJECTED_SQL_SECRET_9941: SELECT * FROM pg_shadow';
+
+    await fixture.database.client.$executeRawUnsafe(
+      `CREATE FUNCTION phase4_security_fault() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION '${injectedSecret}'; END $$`,
+    );
+    try {
+      await fixture.database.client.$executeRawUnsafe(
+        `CREATE TRIGGER phase4_security_fault BEFORE INSERT ON match FOR EACH ROW EXECUTE FUNCTION phase4_security_fault()`,
+      );
+      const failed = await fixture
+        .apiRequest(f.manager, 'post', `${f.path}/approve`, submitted.approveBody, key)
+        .expect(500);
+      expectNoDiagnosticLeak(failed.body);
+      expect(JSON.stringify(failed.body)).not.toContain('INJECTED_SQL_SECRET_9941');
+      expect(await fixture.database.client.match.count()).toBe(0);
+      expect(
+        (await fixture.apiRequest(f.manager, 'get', f.path).expect(200)).body.data,
+      ).toMatchObject({
+        state: 'PENDING',
+        revision: submitted.approveBody.expectedRevision,
+      });
+    } finally {
+      await fixture.database.client.$executeRawUnsafe(
+        `DROP TRIGGER IF EXISTS phase4_security_fault ON match`,
+      );
+      await fixture.database.client.$executeRawUnsafe(
+        `DROP FUNCTION IF EXISTS phase4_security_fault()`,
+      );
+    }
+
+    // Exact same Idempotency-Key succeeds cleanly after fault clears
+    await fixture
+      .apiRequest(f.manager, 'post', `${f.path}/approve`, submitted.approveBody, key)
+      .expect(200);
+    expect(await fixture.database.client.match.count()).toBe(12);
   });
 
   it('rejects delegation-revocation, inherited-editor, and Closed-season races on UC14 adjustments', async () => {
@@ -409,7 +599,7 @@ describe('PHASE 4 real HTTP security, races, replay and protected audit (T034)',
 
     // Race 1b: Delegated UC14 expiry (endsAt elapsed via clock advance between review and approve)
     const expirableEnd = new Date(
-      (await fixture.database.now()).getTime() + 60 * 60_000,
+      (await fixture.clock.now()).getTime() + 10 * 60_000,
     ).toISOString();
     const expirableDel = await grantDelegatedUc14(
       f.seasonId,
@@ -583,7 +773,20 @@ describe('PHASE 4 real HTTP security, races, replay and protected audit (T034)',
     expect(detail.version.reason).toBe(literalAttackText);
     expect(detail.version.supportingBasis).toBe(literalAttackText);
 
-    // 2. Malformed UUIDs and forbidden/unknown client fields reject cleanly with zero SQL/stack disclosure
+    // 2. Malformed UUIDs and each prohibited client field tested separately from a valid base payload
+    const validBaseChangeBody = {
+      action: 'ALLOCATE',
+      reason: 'Thử chèn trường cấm tách riêng',
+      items: [
+        {
+          matchId: match.id,
+          expectedMatchRevision: match.revision,
+          expectedScheduleRevisionId: match.scheduleRevisionId,
+          proposedAt: '2026-09-15T10:00:00.000Z',
+          proposedStadiumId: match.stadium.id,
+        },
+      ],
+    };
     for (const bad of [
       await fixture.apiRequest(f.officer, 'get', '/schedule-versions/not-a-uuid').expect(400),
       await fixture
@@ -591,26 +794,30 @@ describe('PHASE 4 real HTTP security, races, replay and protected audit (T034)',
         .expect(400),
       await fixture
         .apiRequest(f.officer, 'post', `/seasons/${f.seasonId}/schedule-adjustment-requests`, {
-          action: 'ALLOCATE',
-          reason: 'Thử chèn trường cấm',
+          ...validBaseChangeBody,
           state: 'APPROVED',
+        })
+        .expect(400),
+      await fixture
+        .apiRequest(f.officer, 'post', `/seasons/${f.seasonId}/schedule-adjustment-requests`, {
+          ...validBaseChangeBody,
           preparedBy: f.manager.accountId,
-          items: [
-            {
-              matchId: match.id,
-              expectedMatchRevision: match.revision,
-              expectedScheduleRevisionId: match.scheduleRevisionId,
-              proposedAt: '2026-09-15T10:00:00.000Z',
-              proposedStadiumId: match.stadium.id,
-            },
-          ],
         })
         .expect(400),
     ]) {
       expectNoDiagnosticLeak(bad.body);
     }
+    // Control: the exact base payload without prohibited fields succeeds (201)
+    await fixture
+      .apiRequest(
+        f.officer,
+        'post',
+        `/seasons/${f.seasonId}/schedule-adjustment-requests`,
+        validBaseChangeBody,
+      )
+      .expect(201);
 
-    // 3. Approve adjustment with private overdue noPlayEvidence -> private from outsiders & public projection
+    // 3. Approve adjustment with private overdue noPlayEvidence -> retained for authorized readers, private from outsiders & public projection
     const kickoffTime = new Date(match.scheduledAt!);
     fixture.clock.set(new Date(kickoffTime.getTime() + 15 * 60_000));
     const managerAfterClock = await fixture.authenticate(f.manager.accountId);
@@ -636,8 +843,27 @@ describe('PHASE 4 real HTTP security, races, replay and protected audit (T034)',
       )
       .expect(200);
 
-    // Public projection must never contain internal reason, supportingBasis, or noPlayEvidence
+    // Authorized officer read confirms immutable noPlayEvidence retention in protected history
+    const authorizedAdjHistory = (
+      await fixture
+        .apiRequest(officerAfterClock, 'get', `${adj.path}/history?pageSize=20`)
+        .expect(200)
+    ).body.data as {
+      actionCode: string;
+      evidence?: { summary: string; reference?: string | null }[];
+    }[];
+    const approvedHistoryEntry = authorizedAdjHistory.find(
+      (e) => e.actionCode === 'SCHEDULE_CHANGE_APPROVED',
+    );
+    expect(approvedHistoryEntry).toBeDefined();
+    expect(JSON.stringify(approvedHistoryEntry)).toContain(secretEvidenceSummary);
+    expect(JSON.stringify(approvedHistoryEntry)).toContain(secretEvidenceRef);
+
+    // Public projection MUST include the adjusted match with updated scheduledAt, and never leak internal/evidence fields
     const publicSchedule = await readPublicSeasonSchedule(fixture.database.client, f.seasonId);
+    const publicAdjustedMatch = publicSchedule.find((m) => m.id === match.id);
+    expect(publicAdjustedMatch).toBeDefined();
+    expect(publicAdjustedMatch!.scheduledAt).toBe('2026-09-10T10:00:00.000Z');
     const serializedPublic = JSON.stringify(publicSchedule);
     expect(serializedPublic).not.toContain(literalAttackText);
     expect(serializedPublic).not.toContain(secretEvidenceSummary);

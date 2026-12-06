@@ -1187,8 +1187,9 @@ export class ScheduleChangesService {
           await resolveEffectiveRegulationWithInstant(context, v.seasonId, this.activation);
           const validation = await this.validation(context, v, actor);
           if (!validation.isValid) throw conflict('BASIS_CHANGED');
+          const preBasisNow = await context.recheckAuthority();
+          await this.activation.requireResolvedBasis(context, v.seasonId, preBasisNow);
           const now = await context.recheckAuthority();
-          await this.activation.requireResolvedBasis(context, v.seasonId, now);
           this.assertFutureAllocations(v, now);
           const saved = await context.db.scheduleChangeVersion.update({
             where: { id: v.id },
@@ -1255,8 +1256,9 @@ export class ScheduleChangesService {
             .sort();
           if (JSON.stringify(outside) !== JSON.stringify(acknowledged))
             throw conflict('BASIS_CHANGED');
+          const preBasisNow = await context.recheckAuthority();
+          await this.activation.requireResolvedBasis(context, v.seasonId, preBasisNow);
           const now = await context.recheckAuthority();
-          await this.activation.requireResolvedBasis(context, v.seasonId, now);
           if (evidence.some((e) => !v.items.some((i) => i.matchId === e.matchId))) throw invalid();
           for (const i of v.items)
             if (
