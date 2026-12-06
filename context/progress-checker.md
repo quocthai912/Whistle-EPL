@@ -254,6 +254,8 @@ All 8 PHASE 3 Progress Checklist items are supported by the published T001–T02
 
 ## PHASE 4 - Schedule creation and adjustment
 
+**T034–T035 publication, 2026-12-06:** Verified at [f075df2f](https://github.com/quocthai912/Whistle-EPL/commit/f075df2f13d21bf8a263b3dc3699089e7342cb24) on `refs/heads/test/phase-4-workspace-verification`; all 4 published blobs and 4 recorded SHA-256 identities matched that implementation snapshot before documentation synchronization. T001–T035 are implemented and published (35/40); T036–T040 remain open. See [publication and per-criterion evidence](../docs/verification/phase-4/t034-t035-publication.md) and [verification report](../docs/verification/phase-4/browser-workflows.md): `phase-4-security.spec.ts` (16/16 PASS on isolated PostgreSQL 17.11), `phase-4-workspace.spec.ts` (2/2 PASS on real Google Chrome `158.0.8127.108` and Microsoft Edge `158.0.4370.61`, `ignoreHTTPSErrors: false`), and root `format:check`/`lint`/`typecheck` PASS; independent Standards/Spec review remediations and scoped convergence have zero remaining gaps. Issues #182/#183 were freshly read back CLOSED/COMPLETED with 1/1 criterion checked each, `completed`, no `ready-for-agent`, and one pinned evidence comment each. PHASE 4 remains `IN_PROGRESS`; no Progress Checklist or acceptance checkbox is advanced. These synchronization edits are local until separately committed/pushed.
+
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:c0573ef2f85c9a38a8ef8a81b8269065000ffa11edfef3a8a05107499074ecc9 -->

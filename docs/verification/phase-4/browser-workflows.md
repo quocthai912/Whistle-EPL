@@ -1,6 +1,6 @@
 # PHASE 4 T034–T035 — HTTP Security Regression & Real Chrome/Edge Full-Workspace Verification
 
-Date: 2026-12-06 (Asia/Bangkok). Review baseline: `1be77a45185aef84794409c654650468f9b8112e` (`Merge pull request #203 from quocthai912/feat/phase-4-history-recovery-ui`); current working branch: `test/phase-4-workspace-verification`. Status: locally implemented, reviewed, converged, and verified for **T034** (`#182`) and **T035** (`#183`). Remaining Phase 8 tasks (`T036–T040`), Git push/PR merge, hosted CI, Issue closure, and final PHASE 4 acceptance remain separate gates.
+Date: 2026-12-06 (Asia/Bangkok). Review baseline: `1be77a45185aef84794409c654650468f9b8112e` (`Merge pull request #203 from quocthai912/feat/phase-4-history-recovery-ui`); published branch/commit: `refs/heads/test/phase-4-workspace-verification` at [`f075df2f`](https://github.com/quocthai912/Whistle-EPL/commit/f075df2f13d21bf8a263b3dc3699089e7342cb24). Status: implemented, reviewed, converged, verified, and published for **T034** (`#182`) and **T035** (`#183`); Issues `#182` and `#183` were freshly read back `CLOSED`/`COMPLETED` with 1/1 criterion checked each, `completed` present, `ready-for-agent` absent, and one pinned evidence comment each (see [publication and per-criterion evidence](t034-t035-publication.md)). This publication synchronization update remains local until separately committed and pushed; remaining Phase 8 tasks (`T036–T040`), PR merge, hosted CI, and final PHASE 4 acceptance remain separate gates.
 
 ## Scope and confirmed seams
 
