@@ -558,7 +558,12 @@ export function InitialScheduleReview({
               )}
               {comparison && reviewed && (
                 <>
-                  <div className={css.tableScroll}>
+                  <div
+                    className={css.tableScroll}
+                    tabIndex={0}
+                    role="region"
+                    aria-label="Bảng so sánh đã xem và hiện tại"
+                  >
                     <table className={css.comparisonTable} aria-label="Đã xem và hiện tại">
                       <thead>
                         <tr>

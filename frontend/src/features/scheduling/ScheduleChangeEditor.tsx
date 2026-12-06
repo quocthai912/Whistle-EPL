@@ -34,7 +34,7 @@ import {
 import { ScheduleChangeValidation } from './ScheduleChangeValidation';
 import { ScheduleChangeReview } from './ScheduleChangeReview';
 import { ScheduleChangeComparison } from './ScheduleChangeComparison';
-import { ScheduleChangeHistory } from './ScheduleChangeHistory';
+import { ScheduleHistory } from './ScheduleHistory';
 import css from './Scheduling.module.css';
 
 type FrozenSave = {
@@ -678,14 +678,16 @@ export function ScheduleChangeEditor({
           </div>
         )}
         {tab === 'history' && detail && !successor ? (
-          <ScheduleChangeHistory
+          <ScheduleHistory
             key={`${detail.id}:${detail.version.revision}`}
-            requestId={detail.id}
+            kind="change"
+            targetId={detail.id}
             versions={detail.versions}
             onAccessLost={onAccessLost}
           />
         ) : (
           <>
+            {editable && dirty && <p role="status">Có thay đổi chưa lưu trong đề nghị này.</p>}
             {version?.state === 'PENDING' && (
               <p className={css.warning}>
                 {isPostpone
@@ -791,7 +793,12 @@ export function ScheduleChangeEditor({
               </>
             )}
             <p className={css.zone}>Giờ Việt Nam (Asia/Ho_Chi_Minh)</p>
-            <div className={css.tableScroll}>
+            <div
+              className={css.tableScroll}
+              tabIndex={0}
+              role="region"
+              aria-label="Bảng nhóm điều chỉnh"
+            >
               <table className={css.changeComparison} aria-label="Toàn bộ nhóm điều chỉnh">
                 <thead>
                   <tr>

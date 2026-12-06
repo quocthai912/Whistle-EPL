@@ -348,7 +348,12 @@ export function ScheduleDraftEditor({
                   Phiên bản {recovery.current.detail.versionNumber} ·{' '}
                   {recovery.current.detail.capabilities.canEdit ? 'Có thể chỉnh sửa' : 'Chỉ xem'}
                 </p>
-                <div className={css.tableScroll}>
+                <div
+                  className={css.tableScroll}
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Bảng so sánh thay đổi"
+                >
                   <table className={`${css.table} ${css.findingsTable}`}>
                     <thead>
                       <tr>
@@ -474,7 +479,12 @@ export function ScheduleDraftEditor({
             />
             {allocationRows && (
               <>
-                <div className={css.tableScroll}>
+                <div
+                  className={css.tableScroll}
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Bảng phân bổ trận đấu"
+                >
                   <table className={css.table}>
                     <thead>
                       <tr>
@@ -641,7 +651,12 @@ export function ScheduleDraftEditor({
                     }}
                   />
                 </div>
-                <div className={css.tableScroll}>
+                <div
+                  className={css.tableScroll}
+                  tabIndex={0}
+                  role="region"
+                  aria-label="Bảng kết quả kiểm tra"
+                >
                   <table className={`${css.table} ${css.findingsTable}`}>
                     <thead>
                       <tr>
