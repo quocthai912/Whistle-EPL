@@ -47,6 +47,7 @@ import {
 } from './schedule-validation';
 import { CommandReceiptService } from '../platform/command-receipt.service';
 import { approvedFixtureLabel } from './schedule-descriptors';
+import { readOfficialSnapshotDescriptors } from './schedule-projection';
 import type { AuditWriterService } from '../audit/audit-writer.service';
 
 const relations = {
@@ -58,6 +59,7 @@ const relations = {
       match: { include: { round: true, currentScheduleRevision: true } },
       expectedScheduleRevision: true,
       proposedStadium: true,
+      resultingRevisions: { select: { officialSnapshot: true }, take: 1 },
       decisionEvidence: true,
     },
   },
@@ -1483,40 +1485,55 @@ export class ScheduleChangesService {
             ]
           : [],
       ),
-      items: v.items.map((i) => ({
-        id: i.id,
-        matchId: i.matchId,
-        expectedScheduleRevisionId: i.expectedScheduleRevisionId,
-        label: approvedFixtureLabel(
-          i.expectedScheduleRevision.officialSnapshot,
-          i.match.round.number,
-        ),
-        roundNumber: i.match.round.number,
-        expectedMatchRevision: i.expectedMatchRevision.toString(),
-        proposedAt: i.proposedAt?.toISOString() ?? null,
-        proposedStadiumId: i.proposedStadiumId,
-        proposedStadium: i.proposedStadium
-          ? { id: i.proposedStadium.id, code: i.proposedStadium.code, name: i.proposedStadium.name }
-          : null,
-        current: i.match.currentScheduleRevision
-          ? {
-              id: i.matchId,
-              revision: i.match.revision.toString(),
-              state: i.match.state,
-              scheduleRevisionId: i.match.currentScheduleRevision.id,
-              allocationState: i.match.currentScheduleRevision.allocationState,
-              scheduledAt: i.match.currentScheduleRevision.scheduledAt?.toISOString() ?? null,
-              stadium: (i.match.currentScheduleRevision.officialSnapshot as Prisma.JsonObject)
-                .stadium,
-            }
-          : null,
-        before: {
-          scheduledAt: i.expectedScheduleRevision.scheduledAt?.toISOString() ?? null,
-          stadiumId: i.expectedScheduleRevision.stadiumId,
-          allocationState: i.expectedScheduleRevision.allocationState,
-          snapshot: i.expectedScheduleRevision.officialSnapshot,
-        },
-      })),
+      items: v.items.map((i) => {
+        const frozenProposedStadium =
+          v.state === 'APPROVED' && v.action !== 'POSTPONE' && i.resultingRevisions[0]
+            ? readOfficialSnapshotDescriptors(i.resultingRevisions[0].officialSnapshot).stadium
+            : null;
+        return {
+          id: i.id,
+          matchId: i.matchId,
+          expectedScheduleRevisionId: i.expectedScheduleRevisionId,
+          label: approvedFixtureLabel(
+            i.expectedScheduleRevision.officialSnapshot,
+            i.match.round.number,
+          ),
+          roundNumber: i.match.round.number,
+          expectedMatchRevision: i.expectedMatchRevision.toString(),
+          proposedAt: i.proposedAt?.toISOString() ?? null,
+          proposedStadiumId: i.proposedStadiumId,
+          proposedStadium:
+            v.action === 'POSTPONE'
+              ? null
+              : (frozenProposedStadium ??
+                (i.proposedStadium
+                  ? {
+                      id: i.proposedStadium.id,
+                      code: i.proposedStadium.code,
+                      name: i.proposedStadium.name,
+                    }
+                  : null)),
+          current: i.match.currentScheduleRevision
+            ? {
+                id: i.matchId,
+                revision: i.match.revision.toString(),
+                state: i.match.state,
+                scheduleRevisionId: i.match.currentScheduleRevision.id,
+                allocationState: i.match.currentScheduleRevision.allocationState,
+                scheduledAt: i.match.currentScheduleRevision.scheduledAt?.toISOString() ?? null,
+                stadium: readOfficialSnapshotDescriptors(
+                  i.match.currentScheduleRevision.officialSnapshot,
+                ).stadium,
+              }
+            : null,
+          before: {
+            scheduledAt: i.expectedScheduleRevision.scheduledAt?.toISOString() ?? null,
+            stadiumId: i.expectedScheduleRevision.stadiumId,
+            allocationState: i.expectedScheduleRevision.allocationState,
+            snapshot: i.expectedScheduleRevision.officialSnapshot,
+          },
+        };
+      }),
     };
   }
   async detail(request: Request, requestId: string) {

@@ -146,6 +146,10 @@ const changeLabels: Record<string, string> = {
   segmentCount: 'Số giai đoạn quy định kiểm tra',
   unmetSegmentCount: 'Số giai đoạn chưa đạt điều kiện',
   supportingBasis: 'Căn cứ đề nghị',
+  scheduledAt: 'Giờ thi đấu',
+  stadiumId: 'Mã sân thi đấu',
+  totalFixtures: 'Tổng số trận đấu',
+  successorVersionId: 'Mã phiên bản kế tiếp',
   proposedAt: 'Giờ đề xuất',
   proposedStadiumId: 'Mã sân đề xuất',
   matchId: 'Mã trận đấu',
@@ -219,6 +223,8 @@ function changeValue(name: string, value: Change[string], actionCode: string, af
             : actionCode.startsWith('SCHEDULE_')
               ? {
                   ...stateNames,
+                  DRAFT: 'Bản nháp',
+                  PENDING: 'Chờ duyệt',
                   RETURNED: 'Trả lại bổ sung',
                   REJECTED: 'Đã từ chối',
                   WITHDRAWN: 'Đã rút',
@@ -268,6 +274,7 @@ function changeValue(name: string, value: Change[string], actionCode: string, af
     'receivedAt',
     'playingStart',
     'playingEnd',
+    'scheduledAt',
     'proposedAt',
   ].includes(name) && Number.isFinite(Date.parse(value))
     ? time.format(new Date(value))
