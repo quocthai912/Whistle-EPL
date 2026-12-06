@@ -1,6 +1,12 @@
 # Whistle-EPL Context Package
 
-**T027–T028 publication, 2026-12-06:** Verified at [cba884f](https://github.com/quocthai912/Whistle-EPL/commit/cba884fef70856fefcb5c77c6b4cb95ede0afe9f) on `refs/heads/feat/phase-4-match-postponement`; all 6 published blobs and 6 tested-source SHA-256 identities match the live tree. T001–T028 are implemented and published (28/40); T029–T040 remain open. See [publication and per-criterion evidence](../docs/verification/phase-4/t027-t028-publication.md) and [verification report](../docs/verification/phase-4/t027-t028-postponement.md). Issues #175/#176 were freshly read back CLOSED/COMPLETED with 2/2 criteria checked, `completed`, no `ready-for-agent` and one pinned evidence comment each. PHASE 4 remains `IN_PROGRESS`; acceptance checkboxes are unchanged. These synchronization edits are local until separately committed/pushed.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:ec7aa481f5936b9366373f6fe7b2a15b3e557c56837df182aa5194a82c525e2b -->
+
+**T027–T028 publication, 2026-12-06:** Verified at [cba884f](https://github.com/quocthai912/Whistle-EPL/commit/cba884fef70856fefcb5c77c6b4cb95ede0afe9f) on `refs/heads/feat/phase-4-match-postponement`; all 6 published blobs and 6 tested-source SHA-256 identities match the live tree. T001–T028 are implemented and published (28/40); T029–T040 remain open. See [publication and per-criterion evidence](../docs/verification/phase-4/t027-t028-publication.md) and [verification report](../docs/verification/phase-4/t027-t028-postponement.md). Issues #175/#176 were freshly read back CLOSED/COMPLETED with 2/2 criteria checked, `completed`, no `ready-for-agent` and one pinned evidence comment each. PHASE 4 remains `IN_PROGRESS`; acceptance checkboxes are unchanged. The documentation synchronization was committed in `3e29604`. Its push status is unverified.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 **PHASE 4 adjustment UI review follow-up, 2026-12-06:** All ten initial findings plus the two subsequent published-schedule filter findings (date remount restoration and club filter label/type) are addressed in local frontend and backend changes (including optional `Idempotency-Key` save receipts and committed-revision `contentDigest` history evidence). See [finding disposition and verification](../docs/verification/phase-4/adjustment-ui-review-remediation.md). Original T025–T026 publication/Issue evidence remains historical; these fixes are unpublished. PHASE 4 remains `IN_PROGRESS`, with acceptance and operational gates unchanged.
 

@@ -68,5 +68,7 @@
   "completedTaskCount": 28,
   "totalPhase4TaskCount": 40,
   "phaseStatus": "IN_PROGRESS",
-  "synchronizationStatus": "LOCAL_UNCOMMITTED_DOCUMENTATION"
+  "synchronizationStatus": "COMMITTED",
+  "synchronizationCommit": "3e29604d27ab57b1e09fe95a7670cb6d96713835",
+  "synchronizationPushStatus": "UNVERIFIED"
 }

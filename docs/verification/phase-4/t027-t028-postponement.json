@@ -83,6 +83,8 @@
       "https://github.com/quocthai912/Whistle-EPL/issues/175#issuecomment-7447791103",
       "https://github.com/quocthai912/Whistle-EPL/issues/176#issuecomment-7447791493"
     ],
-    "synchronizationStatus": "LOCAL_UNCOMMITTED_DOCUMENTATION"
+    "synchronizationStatus": "COMMITTED",
+    "synchronizationCommit": "3e29604d27ab57b1e09fe95a7670cb6d96713835",
+    "synchronizationPushStatus": "UNVERIFIED"
   }
 }

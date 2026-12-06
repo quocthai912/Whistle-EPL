@@ -25,6 +25,22 @@ describe('PHASE 4 match postponement, return and D103 continuity through HTTP', 
   const fixture = setupPhase4SchedulingFixture();
   type AuthActor = Awaited<ReturnType<typeof fixture.authenticate>>;
 
+  beforeAll(async () => {
+    // An interrupted run can leave these objects behind after the fixture reset.
+    await fixture.database.client.$executeRawUnsafe(
+      'DROP TRIGGER IF EXISTS phase4_postpone_fault ON audit_record',
+    );
+    await fixture.database.client.$executeRawUnsafe(
+      'DROP TRIGGER IF EXISTS phase4_return_fault ON match',
+    );
+    await fixture.database.client.$executeRawUnsafe(
+      'DROP FUNCTION IF EXISTS phase4_postpone_fault()',
+    );
+    await fixture.database.client.$executeRawUnsafe(
+      'DROP FUNCTION IF EXISTS phase4_return_fault()',
+    );
+  });
+
   async function published(
     options: { seasonId?: string; allocationStartDay?: number; preparationMinutes?: number } = {},
   ) {
@@ -580,7 +596,7 @@ describe('PHASE 4 match postponement, return and D103 continuity through HTTP', 
     expect(seasonRow.statisticsRevision).toBe(0n);
   }, 90000);
 
-  it('rejects started, ended and official-result gated Matches for both postponement and return, including after lock wait', async () => {
+  it('rejects postponement and adjustment for started or ended Matches, and gates pending postponement and return on official results', async () => {
     const f = await published();
     const [startedMatch, endedMatch, racedMatch, returnMatch] = f.matches;
     const altVenue = f.matches.find((m) => m.stadium.id !== returnMatch.stadium.id)!.stadium;

@@ -87,7 +87,12 @@ conflict was detected.
 
 ## Handoff
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:245955f54243ad513e162ecf263c735edbaf61a7715bc0bf57b03c826ca930a4 -->
+
 T001–T028 are implemented and verified published (**28/40**); T029–T040 remain
 open. PHASE 4 remains `IN_PROGRESS`; no Phase Progress Checklist or acceptance
-checkbox is advanced. Publication/tracker synchronization edits in this workflow
-are local until separately committed and pushed.
+checkbox is advanced. The documentation synchronization was committed in `3e29604`. Its push status is unverified.
+
+<!-- /coderabbit-ai-generated:v1 -->

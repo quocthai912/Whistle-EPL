@@ -1,5 +1,9 @@
 # PHASE 4 T027–T028 — match postponement, return and D103 continuity
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:b0aceabab949d410898ad31c3237ee2221ece5e59f6b1aa9fae0eeb6326f1153 -->
+
 Date: 2026-12-06 (Asia/Bangkok). Review baseline:
 `b6cd5665fcc3745041cf25e359aa16759d0a1134`; current checkout:
 `feat/phase-4-match-postponement`. Status: locally implemented and verified for
@@ -11,9 +15,10 @@ on `refs/heads/feat/phase-4-match-postponement`; Issues `#175` and `#176` were
 freshly read back `CLOSED`/`COMPLETED` with 1/1 Acceptance Criterion checked
 each, `completed` present, `ready-for-agent` absent and one pinned evidence
 comment each (see [publication and per-criterion evidence](t027-t028-publication.md)).
-These documentation synchronization edits are local until separately committed
-and pushed. Complete full-integration, E2E, hosted CI and PHASE 4 acceptance are
+The documentation synchronization was committed in `3e29604`. Its push status is unverified. Complete full-integration, E2E, hosted CI and PHASE 4 acceptance are
 not established by this record.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## Scope and authorization
 
@@ -106,12 +111,22 @@ judgement calls (empty-findings sort comparator for `POSTPONE`, 5 remaining
 
 ## Spec
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:dfbf03059a2abc7699b5ff17bf1da44cc351e2034c81d284e0baca49c8b8276f -->
+
 Independent review against `b6cd566` reported **0 T028 backend defects**,
-**0 scope creep**, and 3 partial T027 test-coverage gaps (return `ALLOCATE`
-started/ended/official-result gates, pending return `proposedAt === now` expiry
-at final `/approve`, and `POSTPONE` successor `POST /versions` with inherited
-editor exclusion). All 3 gaps were added to `phase-4-postponement.spec.ts`, and
-the independent Spec recheck confirmed **0 remaining findings**.
+**0 scope creep**, and 3 partial T027 test-coverage gaps. The final independent
+Spec recheck reported **0 remaining findings**. The added cases cover
+started/ended Matches for postponement and allocation adjustment on the initial
+`ALLOCATED` revision. The official-result gate separately covers a pending
+return submitted while the Match is `POSTPONED` with a `RELEASED` revision.
+The suite does not exercise return approval after that Match moves to
+`IN_PROGRESS` or `ENDED`. The suite also covers pending return
+`proposedAt === now` expiry at final `/approve` and `POSTPONE` successor
+`POST /versions` with inherited editor exclusion.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## Scoped convergence
 
