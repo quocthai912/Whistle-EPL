@@ -9,14 +9,22 @@ synchronization edits local until separately committed and pushed.
 
 ## Verified publication
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:04fe1a78f4fd8eb52a57242d16e6734da612aa0fb86e5cdaff500dea2a8e0f9a -->
+
 Implementation commit:
 [`28f828c4b967dfe41106900d9779a4420571fba6`](https://github.com/quocthai912/Whistle-EPL/commit/28f828c4b967dfe41106900d9779a4420571fba6).
-The live `refs/heads/feat/phase-4-history-recovery-ui` resolves to that same
-SHA. All **10 published blobs**, **2 removed pass-through wrappers**
-(`ScheduleVersionHistory.tsx`, `ScheduleChangeHistory.tsx`), and all **10 tested
-source/artifact SHA-256 identities** match the live tree; see
-[publication manifest](t032-t033-publication.json). Original review baseline:
+At publication verification, the live branch ref resolved to this commit. All
+**10 published blobs** and **10 tested source and artifact SHA-256 identities**
+matched this implementation snapshot, and both removed wrappers
+(`ScheduleVersionHistory.tsx`, `ScheduleChangeHistory.tsx`) were absent.
+The [publication manifest](t032-t033-publication.json) records that snapshot,
+including `specs/004-phase-4-scheduling/tasks.md` as it was at `28f828c`, before
+documentation synchronization changed the file. Original review baseline:
 `5c1fc37de137aa7fce07941517b627b553af1ff8`.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Existing [implementation verification](t032-t033-history-recovery-ui.md) is
 reused because publication preserves the exact verified source: T032 recovery

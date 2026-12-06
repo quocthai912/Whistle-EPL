@@ -1,6 +1,12 @@
 # PHASE 4 T032–T033 — Unified Schedule History, Workspace States and Recovery UI Tests
 
-Date: 2026-12-06 (Asia/Bangkok). Review baseline: `5c1fc37de137aa7fce07941517b627b553af1ff8` (`Merge pull request #202 from quocthai912/feat/phase-4-schedule-history`); published branch/commit: `refs/heads/feat/phase-4-history-recovery-ui` at [`28f828c`](https://github.com/quocthai912/Whistle-EPL/commit/28f828c4b967dfe41106900d9779a4420571fba6) (all 10/10 published blobs, 2/2 removed pass-through wrappers, and 10/10 SHA-256 checksums match the live tree). Remaining tasks (`T034–T040`), real Chrome/Edge full-workspace verification (`T035`), hosted CI, PR merge, and whole-PHASE 4 acceptance remain separate gates.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:fa281dabc794604119e140c365bc5daa5c29b105de6ef0a02e3680159a77746f -->
+
+Date: 2026-12-06 (Asia/Bangkok). Review baseline: `5c1fc37de137aa7fce07941517b627b553af1ff8` (`Merge pull request #202 from quocthai912/feat/phase-4-schedule-history`); published branch/commit: `refs/heads/feat/phase-4-history-recovery-ui` at [`28f828c`](https://github.com/quocthai912/Whistle-EPL/commit/28f828c4b967dfe41106900d9779a4420571fba6) (all 10 published blobs and 10 recorded SHA-256 identities matched that implementation snapshot before documentation synchronization, and both removed wrappers were absent). Remaining tasks (`T034–T040`), real Chrome/Edge full-workspace verification (`T035`), hosted CI, PR merge, and whole-PHASE 4 acceptance remain separate gates.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## Scope and confirmed seams
 

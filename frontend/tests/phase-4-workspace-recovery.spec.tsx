@@ -804,6 +804,7 @@ test('Slice 3a: eligible read-only initial reviewer and delegated UC14 reviewer 
 });
 
 test('Slice 3b: post-success lost approval response recovers via exact same Idempotency-Key for both initial and UC14 approval', async () => {
+  const uuidV4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
   let initialState: 'PENDING' | 'APPROVED' = 'PENDING';
   let initialRevision = '4';
   let initialApplyCount = 0;
@@ -860,7 +861,13 @@ test('Slice 3b: post-success lost approval response recovers via exact same Idem
       });
     }
     if (input.includes(`/schedule-versions/${versionId}/approve`) && method === 'POST') {
-      const key = new Headers(init?.headers).get('Idempotency-Key') ?? '';
+      const key = new Headers(init?.headers).get('Idempotency-Key');
+      if (!key) {
+        return Response.json(
+          { error: { code: 'INVALID_INPUT', message: 'Idempotency-Key is required' } },
+          { status: 400 },
+        );
+      }
       initialKeys.push(key);
       initialBodies.push(String(init?.body ?? ''));
       if (!initialReceipts.has(key)) {
@@ -929,7 +936,13 @@ test('Slice 3b: post-success lost approval response recovers via exact same Idem
       });
     }
     if (input.includes(`/schedule-adjustment-requests/${requestId}/approve`) && method === 'POST') {
-      const key = new Headers(init?.headers).get('Idempotency-Key') ?? '';
+      const key = new Headers(init?.headers).get('Idempotency-Key');
+      if (!key) {
+        return Response.json(
+          { error: { code: 'INVALID_INPUT', message: 'Idempotency-Key is required' } },
+          { status: 400 },
+        );
+      }
       changeKeys.push(key);
       changeBodies.push(String(init?.body ?? ''));
       if (!changeReceipts.has(key)) {
@@ -982,6 +995,7 @@ test('Slice 3b: post-success lost approval response recovers via exact same Idem
   expect(await screen.findByText('Lịch ban đầu chính thức')).toBeVisible();
   expect(initialApplyCount).toBe(1);
   expect(initialKeys).toHaveLength(2);
+  for (const key of initialKeys) expect(key).toMatch(uuidV4);
   expect(initialKeys[1]).toBe(initialKeys[0]);
   expect(initialBodies[1]).toBe(initialBodies[0]);
 
@@ -1001,6 +1015,7 @@ test('Slice 3b: post-success lost approval response recovers via exact same Idem
   fireEvent.click(within(uc14Dialog).getByRole('button', { name: 'Xác minh lại kết quả' }));
   await waitFor(() => expect(changeApplyCount).toBe(1));
   expect(changeKeys).toHaveLength(2);
+  for (const key of changeKeys) expect(key).toMatch(uuidV4);
   expect(changeKeys[1]).toBe(changeKeys[0]);
   expect(changeBodies[1]).toBe(changeBodies[0]);
 });
