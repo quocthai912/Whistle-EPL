@@ -254,6 +254,14 @@ All 8 PHASE 3 Progress Checklist items are supported by the published T001–T02
 
 ## PHASE 4 - Schedule creation and adjustment
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:f6e9cff52119f515227e5d6ba5bd20a33f483c591d9509466470390763a9d28e -->
+
+**T027–T028 publication, 2026-12-06:** Verified at [cba884f](https://github.com/quocthai912/Whistle-EPL/commit/cba884fef70856fefcb5c77c6b4cb95ede0afe9f) on `refs/heads/feat/phase-4-match-postponement`; all 6 published blobs and 6 tested-source SHA-256 identities match the live tree. T001–T028 are implemented and published (28/40); T029–T040 remain open. See [publication and per-criterion evidence](../docs/verification/phase-4/t027-t028-publication.md) and [verification report](../docs/verification/phase-4/t027-t028-postponement.md): 9/9 postponement/return PostgreSQL cases, 29/29 UC14 regression cases (38/38 combined), 129/129 backend units, 221/221 frontend units (after stabilizing `phase-4-schedule-drafts.spec.tsx` wait/test timeout without altering assertions) and root lint/typecheck/build/format PASS; independent Standards/Spec rechecks and scoped convergence have zero remaining defects/gaps. Issues #175/#176 were freshly read back CLOSED/COMPLETED with 2/2 criteria checked, `completed`, no `ready-for-agent` and one pinned evidence comment each. PHASE 4 remains `IN_PROGRESS`; no Progress Checklist or acceptance checkbox is advanced. The documentation synchronization was committed in `3e29604`. Its push status is unverified.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
 **Adjustment UI review follow-up, 2026-12-06:** Eight of ten supplied findings are addressed locally; uncertain-save replay and complete committed-revision reconciliation remain open backend dependencies, deferred by the user's frontend-only instruction. See [disposition and scoped verification](../docs/verification/phase-4/adjustment-ui-review-remediation.md). Published Task/Issue milestones below are preserved; these fixes are unpublished and advance no acceptance checkbox. PHASE 4 remains `IN_PROGRESS`.
 
 **T025–T026 publication, 2026-12-05:** Verified at [24bca9d](https://github.com/quocthai912/Whistle-EPL/commit/24bca9d8fe7462b9df9f589068fd16fc5396a602) on `refs/heads/feat/phase-4-schedule-adjustments-ui`; all 25 published blobs, 18 tested-source identities and seven configurations match the live tree. T001–T026 are implemented and published (26/40); T027–T040 remain open. See [publication and per-criterion evidence](../docs/verification/phase-4/t025-t026-publication.md). Issues #173/#174 were freshly read back CLOSED/COMPLETED with 2/2 criteria checked, `completed`, no `ready-for-agent` and one pinned evidence comment each. PHASE 4 remains `IN_PROGRESS`; acceptance checkboxes are unchanged. These synchronization edits are local until separately committed/pushed.

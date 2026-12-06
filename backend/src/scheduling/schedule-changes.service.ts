@@ -265,8 +265,49 @@ export class ScheduleChangesService {
     );
     return result.data;
   }
+  private normalizeItems(
+    items: readonly CreateScheduleChangeDto['items'][number][],
+    action?: 'ALLOCATE' | 'POSTPONE',
+  ) {
+    if (new Set(items.map((i) => uuid(i.matchId))).size !== items.length) throw invalid();
+    const hasAllocation = items.map(
+      (i) => i.proposedAt !== undefined || i.proposedStadiumId !== undefined,
+    );
+    const postpone = action === 'POSTPONE' || (!action && !hasAllocation[0]);
+    if ((postpone && hasAllocation.some(Boolean)) || (!postpone && hasAllocation.some((v) => !v)))
+      throw invalid();
+    return items.map((i) => {
+      if (BigInt(i.expectedMatchRevision) > 9223372036854775807n) throw invalid();
+      if (postpone)
+        return {
+          matchId: uuid(i.matchId),
+          expectedScheduleRevisionId: uuid(i.expectedScheduleRevisionId),
+          expectedMatchRevision: BigInt(i.expectedMatchRevision),
+          proposedAt: null as Date | null,
+          proposedStadiumId: null as string | null,
+        };
+      if (!i.proposedAt || !i.proposedStadiumId) throw invalid();
+      return {
+        matchId: uuid(i.matchId),
+        expectedScheduleRevisionId: uuid(i.expectedScheduleRevisionId),
+        expectedMatchRevision: BigInt(i.expectedMatchRevision),
+        proposedAt: parseScheduleInstant(i.proposedAt) as Date | null,
+        proposedStadiumId: uuid(i.proposedStadiumId) as string | null,
+      };
+    });
+  }
+  private assertFutureAllocations(v: Version, now: Date) {
+    if (v.action !== 'ALLOCATE') return;
+    for (const item of v.items)
+      if (
+        (item.expectedScheduleRevision.allocationState !== 'ALLOCATED' ||
+          item.proposedAt!.getTime() !== item.expectedScheduleRevision.scheduledAt?.getTime()) &&
+        item.proposedAt! <= now
+      )
+        throw conflict('BASIS_CHANGED');
+  }
   private patchIntentDigest(input: PatchScheduleChangeDto) {
-    if (input.action && input.action !== 'ALLOCATE') throw invalid();
+    if (input.action && input.action !== 'ALLOCATE' && input.action !== 'POSTPONE') throw invalid();
     if (
       input.reason === undefined &&
       input.items === undefined &&
@@ -283,23 +324,16 @@ export class ScheduleChangesService {
           }
         : {}),
     };
-    if (input.items !== undefined) {
-      if (new Set(input.items.map((i) => uuid(i.matchId))).size !== input.items.length)
-        throw invalid();
-      payload.items = input.items
-        .map((i) => {
-          if (!i.proposedAt || !i.proposedStadiumId) throw invalid();
-          if (BigInt(i.expectedMatchRevision) > 9223372036854775807n) throw invalid();
-          return [
-            uuid(i.matchId).toLowerCase(),
-            uuid(i.expectedScheduleRevisionId).toLowerCase(),
-            i.expectedMatchRevision,
-            parseScheduleInstant(i.proposedAt).toISOString(),
-            uuid(i.proposedStadiumId).toLowerCase(),
-          ];
-        })
-        .sort((a, b) => a[0].localeCompare(b[0]));
-    }
+    if (input.items !== undefined)
+      payload.items = this.normalizeItems(input.items, input.action)
+        .map((i) => [
+          i.matchId.toLowerCase(),
+          i.expectedScheduleRevisionId.toLowerCase(),
+          i.expectedMatchRevision.toString(),
+          i.proposedAt?.toISOString() ?? null,
+          i.proposedStadiumId?.toLowerCase() ?? null,
+        ])
+        .sort((a, b) => String(a[0]).localeCompare(String(b[0])));
     return digest(payload);
   }
   private async event(
@@ -459,7 +493,7 @@ export class ScheduleChangesService {
           )
             throw invalid();
           const normalized = this.normalize({
-            action: v.action as 'ALLOCATE',
+            action: v.action as 'ALLOCATE' | 'POSTPONE',
             reason: input.reason ?? v.reason!,
             supportingBasis:
               input.supportingBasis === undefined ? v.supportingBasis : input.supportingBasis,
@@ -993,28 +1027,62 @@ export class ScheduleChangesService {
         )
       : [];
     const now = await context.now();
-    const result = validateSchedule({
-      items: v.items.map((i) => ({
-        id: i.id,
-        matchId: i.matchId,
-        homeClubId: i.match.homeClubId,
-        awayClubId: i.match.awayClubId,
-        roundNumber: i.match.round.number,
-        label: approvedFixtureLabel(
-          i.expectedScheduleRevision.officialSnapshot,
-          i.match.round.number,
-        ),
-        scheduledAt: i.proposedAt?.toISOString() ?? null,
-        stadiumId: i.proposedStadiumId,
-      })),
-      planning: proposedPlanning,
-      homeClubCodes: initialVersion.participationBasis.map((basis) => basis.club),
-      now,
-      seasonStart: season.startDate.toISOString().slice(0, 10),
-      seasonEnd: season.endDate.toISOString().slice(0, 10),
-      approved,
-      replacedMatchIds,
-    });
+    const mappedItems = v.items.map((i) => ({
+      id: i.id,
+      matchId: i.matchId,
+      homeClubId: i.match.homeClubId,
+      awayClubId: i.match.awayClubId,
+      roundNumber: i.match.round.number,
+      label: approvedFixtureLabel(
+        i.expectedScheduleRevision.officialSnapshot,
+        i.match.round.number,
+      ),
+      scheduledAt: v.action === 'POSTPONE' ? null : (i.proposedAt?.toISOString() ?? null),
+      stadiumId: v.action === 'POSTPONE' ? null : i.proposedStadiumId,
+    }));
+    const result =
+      v.action === 'POSTPONE'
+        ? (() => {
+            const clubCodes = new Map(
+              initialVersion.participationBasis.map((b) => [
+                uuid(b.club.id),
+                b.club.code.trim().toUpperCase(),
+              ]),
+            );
+            const textOrder = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+            return {
+              totalFixtures: mappedItems.length,
+              errorCount: 0,
+              warningCount: 0,
+              isComplete: mappedItems.length > 0,
+              isValid: true,
+              generalFindings: [] as ReturnType<typeof validateSchedule>['generalFindings'],
+              fixtures: mappedItems
+                .map((item) => ({
+                  ...item,
+                  findings: [] as ReturnType<typeof validateSchedule>['generalFindings'],
+                }))
+                .sort(
+                  (a, b) =>
+                    a.roundNumber - b.roundNumber ||
+                    textOrder(
+                      clubCodes.get(a.homeClubId) ?? a.homeClubId,
+                      clubCodes.get(b.homeClubId) ?? b.homeClubId,
+                    ) ||
+                    textOrder(a.id, b.id),
+                ),
+            };
+          })()
+        : validateSchedule({
+            items: mappedItems,
+            planning: proposedPlanning,
+            homeClubCodes: initialVersion.participationBasis.map((basis) => basis.club),
+            now,
+            seasonStart: season.startDate.toISOString().slice(0, 10),
+            seasonEnd: season.endDate.toISOString().slice(0, 10),
+            approved,
+            replacedMatchIds,
+          });
     for (const i of v.items) {
       const findings = result.fixtures.find((f) => f.id === i.id)!.findings;
       if (
@@ -1027,18 +1095,39 @@ export class ScheduleChangesService {
           message: 'Lịch hiện tại đã thay đổi; cần lập phiên bản mới.',
           severity: 'ERROR',
         });
-      if (i.match.state !== 'NOT_STARTED')
+      if (v.action === 'POSTPONE') {
+        if (
+          i.match.state !== 'NOT_STARTED' ||
+          i.match.currentScheduleRevision?.allocationState !== 'ALLOCATED'
+        )
+          findings.push({
+            field: 'state',
+            code: 'STATE_CONFLICT',
+            message: 'Chỉ được hoãn trận chưa thi đấu đang có lịch phân bổ.',
+            severity: 'ERROR',
+          });
+        continue;
+      }
+      const isContinuousAllocation =
+        i.match.state === 'NOT_STARTED' &&
+        i.match.currentScheduleRevision?.allocationState === 'ALLOCATED' &&
+        i.expectedScheduleRevision.allocationState === 'ALLOCATED';
+      const isReturnFromPostponed =
+        i.match.state === 'POSTPONED' &&
+        i.match.currentScheduleRevision?.allocationState === 'RELEASED' &&
+        i.expectedScheduleRevision.allocationState === 'RELEASED';
+      if (!isContinuousAllocation && !isReturnFromPostponed)
         findings.push({
           field: 'state',
           code: 'STATE_CONFLICT',
-          message: 'Trận không còn ở trạng thái chưa thi đấu.',
+          message: 'Trận không còn đủ điều kiện điều chỉnh hoặc xếp lịch lại.',
           severity: 'ERROR',
         });
       if (
         i.proposedStadium?.discontinuedAt &&
         !(
-          i.match.currentScheduleRevision?.allocationState === 'ALLOCATED' &&
-          i.match.currentScheduleRevision.stadiumId === i.proposedStadiumId
+          isContinuousAllocation &&
+          i.match.currentScheduleRevision!.stadiumId === i.proposedStadiumId
         )
       )
         findings.push({
@@ -1047,7 +1136,10 @@ export class ScheduleChangesService {
           message: 'Sân đã ngừng sử dụng cho phân bổ mới.',
           severity: 'ERROR',
         });
-      if (i.proposedAt?.getTime() === i.expectedScheduleRevision.scheduledAt?.getTime()) {
+      if (
+        isContinuousAllocation &&
+        i.proposedAt?.getTime() === i.expectedScheduleRevision.scheduledAt?.getTime()
+      ) {
         const index = findings.findIndex((f) => f.code === 'KICKOFF_NOT_FUTURE');
         if (index >= 0) findings.splice(index, 1);
         if (i.proposedStadiumId === i.expectedScheduleRevision.stadiumId)
@@ -1095,12 +1187,7 @@ export class ScheduleChangesService {
           if (!validation.isValid) throw conflict('BASIS_CHANGED');
           const now = await context.recheckAuthority();
           await this.activation.requireResolvedBasis(context, v.seasonId, now);
-          for (const item of v.items)
-            if (
-              item.proposedAt!.getTime() !== item.expectedScheduleRevision.scheduledAt?.getTime() &&
-              item.proposedAt! <= now
-            )
-              throw conflict('BASIS_CHANGED');
+          this.assertFutureAllocations(v, now);
           const saved = await context.db.scheduleChangeVersion.update({
             where: { id: v.id },
             data: {
@@ -1176,12 +1263,7 @@ export class ScheduleChangesService {
               !evidence.some((e) => e.matchId === i.matchId)
             )
               throw conflict('BASIS_CHANGED', 'Cần xác nhận hiện tại rằng trận chưa thi đấu.');
-          for (const i of v.items)
-            if (
-              i.proposedAt!.getTime() !== i.expectedScheduleRevision.scheduledAt?.getTime() &&
-              i.proposedAt! <= now
-            )
-              throw conflict('BASIS_CHANGED');
+          this.assertFutureAllocations(v, now);
           const saved = await context.db.scheduleChangeVersion.update({
             where: { id: v.id },
             data: {
@@ -1203,14 +1285,15 @@ export class ScheduleChangesService {
             });
           for (const i of v.items) {
             const before = i.expectedScheduleRevision.officialSnapshot as Prisma.JsonObject;
+            const postpone = v.action === 'POSTPONE';
             const revision = await context.db.matchScheduleRevision.create({
               data: {
                 seasonId: v.seasonId,
                 matchId: i.matchId,
                 number: i.expectedScheduleRevision.number + 1,
-                scheduledAt: i.proposedAt,
-                stadiumId: i.proposedStadiumId,
-                allocationState: 'ALLOCATED',
+                scheduledAt: postpone ? i.expectedScheduleRevision.scheduledAt : i.proposedAt,
+                stadiumId: postpone ? i.expectedScheduleRevision.stadiumId : i.proposedStadiumId,
+                allocationState: postpone ? 'RELEASED' : 'ALLOCATED',
                 changeVersionId: v.id,
                 createdAt: now,
                 officialSnapshot: {
@@ -1222,17 +1305,20 @@ export class ScheduleChangesService {
                   },
                   homeClub: before.homeClub!,
                   awayClub: before.awayClub!,
-                  stadium: {
-                    id: i.proposedStadium!.id,
-                    code: i.proposedStadium!.code,
-                    name: i.proposedStadium!.name,
-                  },
+                  stadium: postpone
+                    ? before.stadium!
+                    : {
+                        id: i.proposedStadium!.id,
+                        code: i.proposedStadium!.code,
+                        name: i.proposedStadium!.name,
+                      },
                 },
               },
             });
             await context.db.match.update({
               where: { id: i.matchId },
               data: {
+                state: postpone ? 'POSTPONED' : 'NOT_STARTED',
                 currentScheduleRevisionId: revision.id,
                 revision: { increment: 1 },
                 updatedAt: now,
@@ -1301,25 +1387,13 @@ export class ScheduleChangesService {
     });
   }
   private normalize(input: CreateScheduleChangeDto) {
-    if (input.action !== 'ALLOCATE') throw invalid();
-    if (new Set(input.items.map((i) => uuid(i.matchId))).size !== input.items.length)
-      throw invalid();
+    if (input.action !== 'ALLOCATE' && input.action !== 'POSTPONE') throw invalid();
     return {
       action: input.action,
       reason: businessText(input.reason, 'reason'),
       supportingBasis:
         input.supportingBasis == null ? null : businessText(input.supportingBasis, 'reason'),
-      items: input.items.map((i) => {
-        if (!i.proposedAt || !i.proposedStadiumId) throw invalid();
-        if (BigInt(i.expectedMatchRevision) > 9223372036854775807n) throw invalid();
-        return {
-          matchId: uuid(i.matchId),
-          expectedScheduleRevisionId: uuid(i.expectedScheduleRevisionId),
-          expectedMatchRevision: BigInt(i.expectedMatchRevision),
-          proposedAt: parseScheduleInstant(i.proposedAt),
-          proposedStadiumId: uuid(i.proposedStadiumId),
-        };
-      }),
+      items: this.normalizeItems(input.items, input.action),
     };
   }
   async create(request: Request, seasonId: string, input: CreateScheduleChangeDto) {
@@ -1430,6 +1504,7 @@ export class ScheduleChangesService {
               revision: i.match.revision.toString(),
               state: i.match.state,
               scheduleRevisionId: i.match.currentScheduleRevision.id,
+              allocationState: i.match.currentScheduleRevision.allocationState,
               scheduledAt: i.match.currentScheduleRevision.scheduledAt?.toISOString() ?? null,
               stadium: (i.match.currentScheduleRevision.officialSnapshot as Prisma.JsonObject)
                 .stadium,
@@ -1438,6 +1513,7 @@ export class ScheduleChangesService {
         before: {
           scheduledAt: i.expectedScheduleRevision.scheduledAt?.toISOString() ?? null,
           stadiumId: i.expectedScheduleRevision.stadiumId,
+          allocationState: i.expectedScheduleRevision.allocationState,
           snapshot: i.expectedScheduleRevision.officialSnapshot,
         },
       })),

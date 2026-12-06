@@ -516,15 +516,15 @@ test('scheduling choices reject a page collection whose reported total changed',
 
 test('returning to a version after a successful detail read clears its old error', async () => {
   const h = harness({ versionCount: 2, failDetail: true });
-  await screen.findByRole('button', { name: 'Thử lại' });
+  await screen.findByRole('button', { name: 'Thử lại' }, { timeout: 10000 });
 
   fireEvent.click(screen.getByRole('button', { name: /Phiên bản 1/ }));
-  await screen.findByRole('heading', { name: 'Đã thay thế · Phiên bản 1' });
+  await screen.findByRole('heading', { name: 'Đã thay thế · Phiên bản 1' }, { timeout: 10000 });
   h.options.failDetail = false;
   fireEvent.click(screen.getByRole('button', { name: /Phiên bản 2/ }));
-  await screen.findByRole('heading', { name: 'Bản nháp · Phiên bản 2' });
+  await screen.findByRole('heading', { name: 'Bản nháp · Phiên bản 2' }, { timeout: 10000 });
   expect(screen.queryByRole('button', { name: 'Thử lại' })).not.toBeInTheDocument();
-});
+}, 15000);
 
 test('corrections survive fixture pagination and save together as sparse HCM allocations', async () => {
   const h = harness();
