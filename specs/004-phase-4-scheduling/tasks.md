@@ -1,5 +1,7 @@
 # Tasks: PHASE 4 - Schedule Creation and Adjustment
 
+**T029–T030 publication, 2026-12-06:** Verified at [15cfecf](https://github.com/quocthai912/Whistle-EPL/commit/15cfecf4587e93f2a6dfb4391dd4874f29fa6422) on `refs/heads/feat/phase-4-match-postponement-ui`; all 15 published blobs and 15 tested-source/artifact SHA-256 identities match the live tree. T001–T030 are implemented and published (30/40); T031–T040 remain open. See [publication and per-criterion evidence](../../docs/verification/phase-4/t029-t030-publication.md) and [verification report](../../docs/verification/phase-4/t029-t030-postponement-ui.md). Issues #177/#178 were freshly read back CLOSED/COMPLETED with 2/2 criteria checked, `completed`, no `ready-for-agent`, and one pinned evidence comment each. PHASE 4 remains `IN_PROGRESS`; acceptance checkboxes are unchanged. Publication synchronization was committed in `e40ca5c`; subsequent PR #201 review follow-up edits (relative DB-clock E2E dates, FR-027 saved-draft stadium assertion, history pagination/`404` tests, and status-line reconciliation) remain local until separately committed/pushed.
+
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:6a8919f799a2ae0c359f6e15f7101cf556d335eadd89dc076b75100ae8ff07ce -->

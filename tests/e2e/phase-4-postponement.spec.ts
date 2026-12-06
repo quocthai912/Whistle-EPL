@@ -57,6 +57,21 @@ async function loginApi(browser: Browser, baseURL: string, account: Actor) {
   return { context, get, post, patch };
 }
 
+function formatHcmDateTime(date: Date): string {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Asia/Ho_Chi_Minh',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(date);
+  const get = (type: Intl.DateTimeFormatPartTypes) =>
+    parts.find((part) => part.type === type)?.value ?? '';
+  return `${get('day')}/${get('month')}/${get('year')} ${get('hour')}:${get('minute')}`;
+}
+
 async function maybeCapture(page: Page, name: string, browserName: string) {
   const dir = process.env.E2E_SCHEDULE_CAPTURE_DIR;
   if (!dir) return;
@@ -80,8 +95,17 @@ test('postponement, cancelled decision, unavailable venue, valid return, and pub
   const regAuthor = await browserAccount(false);
 
   const db = new DatabaseService(dbUrl);
+  let dbNow: Date;
   try {
-    const now = await db.now();
+    dbNow = await db.now();
+    const baseUtcDay = Date.UTC(dbNow.getUTCFullYear(), dbNow.getUTCMonth(), dbNow.getUTCDate());
+    await db.client.season.update({
+      where: { id: season.id },
+      data: {
+        startDate: new Date(baseUtcDay - 10 * 86_400_000),
+        endDate: new Date(baseUtcDay + 180 * 86_400_000),
+      },
+    });
     await db.client.seasonRoleAssignment.createMany({
       data: [
         {
@@ -89,14 +113,14 @@ test('postponement, cancelled decision, unavailable venue, valid return, and pub
           seasonId: season.id,
           roleCode: 'REGISTRATION_OFFICER',
           grantedBy: admin.id,
-          grantedAt: now,
+          grantedAt: dbNow,
         },
         {
           accountId: regAuthor.id,
           seasonId: season.id,
           roleCode: 'SEASON_MANAGER',
           grantedBy: admin.id,
-          grantedAt: now,
+          grantedAt: dbNow,
         },
       ],
     });
@@ -106,25 +130,37 @@ test('postponement, cancelled decision, unavailable venue, valid return, and pub
           accountId: masterOwner.id,
           masterKind: 'CLUB_MASTER',
           grantedBy: admin.id,
-          grantedAt: now,
+          grantedAt: dbNow,
         },
         {
           accountId: masterOwner.id,
           masterKind: 'STADIUM_MASTER',
           grantedBy: admin.id,
-          grantedAt: now,
+          grantedAt: dbNow,
         },
         {
           accountId: masterOwner.id,
           masterKind: 'PLAYER_MASTER',
           grantedBy: admin.id,
-          grantedAt: now,
+          grantedAt: dbNow,
         },
       ],
     });
   } finally {
     await db.close();
   }
+
+  const baseUtcDay = Date.UTC(dbNow.getUTCFullYear(), dbNow.getUTCMonth(), dbNow.getUTCDate());
+  const windowOpensAt = new Date(dbNow.getTime() - 24 * 3_600_000).toISOString();
+  const windowClosesAt = new Date(dbNow.getTime() + 60 * 86_400_000).toISOString();
+  const initialKickoffAt = (idx: number) =>
+    new Date(baseUtcDay + (10 + idx) * 86_400_000 + 13 * 3_600_000);
+  const targetKickoff = initialKickoffAt(0);
+  const targetKickoffIso = targetKickoff.toISOString();
+  const targetKickoffHcm = formatHcmDateTime(targetKickoff);
+  const returnKickoff = new Date(baseUtcDay + 30 * 86_400_000 + 13 * 3_600_000);
+  const returnKickoffIso = returnKickoff.toISOString();
+  const returnKickoffHcm = formatHcmDateTime(returnKickoff);
 
   const suffix = randomUUID().slice(0, 6).toUpperCase();
   const masterApi = await loginApi(browser, baseURL, masterOwner);
@@ -162,13 +198,13 @@ test('postponement, cancelled decision, unavailable venue, valid return, and pub
       registrationWindows: [
         {
           intakeKind: 'CLUB_APPLICATION',
-          opensAt: '2026-08-01T00:00:00.000Z',
-          closesAt: '2027-05-01T00:00:00.000Z',
+          opensAt: windowOpensAt,
+          closesAt: windowClosesAt,
         },
         {
           intakeKind: 'PLAYER_CHANGE',
-          opensAt: '2026-08-01T00:00:00.000Z',
-          closesAt: '2027-05-01T00:00:00.000Z',
+          opensAt: windowOpensAt,
+          closesAt: windowClosesAt,
         },
       ],
       rankingPriority: [
@@ -294,7 +330,7 @@ test('postponement, cancelled decision, unavailable venue, valid return, and pub
       expectedRevision: gen.body.data.revision,
       items: initItems.map((item, idx) => ({
         itemId: item.id,
-        scheduledAt: new Date(Date.UTC(2027, 1, 1 + idx, 13, 0, 0)).toISOString(),
+        scheduledAt: initialKickoffAt(idx).toISOString(),
       })),
     });
     expect(patchedInit.status).toBe(200);
@@ -330,7 +366,7 @@ test('postponement, cancelled decision, unavailable venue, valid return, and pub
     expect(initialPublic).toHaveLength(seasonMatchCount);
     targetMatch = initialPublic[0];
     expect(targetMatch.state).toBe('NOT_STARTED');
-    expect(targetMatch.scheduledAt).toBe('2027-02-01T13:00:00.000Z');
+    expect(targetMatch.scheduledAt).toBe(targetKickoffIso);
     expect(targetMatch.stadium).not.toBeNull();
     expect(targetMatch.previousSchedule).toBeNull();
   } finally {
@@ -377,7 +413,7 @@ test('postponement, cancelled decision, unavailable venue, valid return, and pub
   await officerPage.getByRole('button', { name: 'Lịch chính thức', exact: true }).click();
   const rowPending = officialTable.locator('tbody tr').first();
   await expect(rowPending).toContainText('Chưa bắt đầu');
-  await expect(rowPending).toContainText('01/02/2027 20:00');
+  await expect(rowPending).toContainText(targetKickoffHcm);
   await expect(rowPending).not.toContainText('Chưa xác định lịch mới');
 
   const dbPending = new DatabaseService(dbUrl);
@@ -443,7 +479,7 @@ test('postponement, cancelled decision, unavailable venue, valid return, and pub
     .first();
   await expect(managerRowPostponed).toContainText('Đã hoãn');
   await expect(managerRowPostponed).toContainText('Chưa xác định lịch mới');
-  await expect(managerRowPostponed).toContainText('Lịch cũ trước khi hoãn: 01/02/2027 20:00');
+  await expect(managerRowPostponed).toContainText(`Lịch cũ trước khi hoãn: ${targetKickoffHcm}`);
   await maybeCapture(managerPage, 'official-postponed-1366', browserChannel);
 
   // Verify public projection after postponement
@@ -488,14 +524,14 @@ test('postponement, cancelled decision, unavailable venue, valid return, and pub
   ).toBeVisible();
   const returnTable = officerPage.getByRole('table', { name: 'Toàn bộ nhóm điều chỉnh' });
   await expect(returnTable).toContainText('Đã hoãn · Chưa xác định lịch mới');
-  await expect(returnTable).toContainText('Lịch cũ trước khi hoãn: 01/02/2027 20:00');
+  await expect(returnTable).toContainText(`Lịch cũ trước khi hoãn: ${targetKickoffHcm}`);
 
   await officerPage
     .getByRole('textbox', { name: 'Lý do điều chỉnh' })
     .fill('Xếp lịch đá bù vào giữa tháng 2');
   const timeInput = officerPage.getByLabel(`Giờ đề xuất · ${targetRowLabel}`);
   await expect(timeInput).toHaveValue('');
-  await timeInput.fill('15/02/2027 20:00');
+  await timeInput.fill(returnKickoffHcm);
   await timeInput.press('Tab');
 
   await selectOption(
@@ -577,7 +613,7 @@ test('postponement, cancelled decision, unavailable venue, valid return, and pub
     .locator('tbody tr')
     .first();
   await expect(restoredRow).toContainText('Chưa bắt đầu');
-  await expect(restoredRow).toContainText('15/02/2027 20:00');
+  await expect(restoredRow).toContainText(returnKickoffHcm);
   await expect(restoredRow).toContainText(`${returnStadium.code} · ${returnStadium.name}`);
 
   // Public projection reflects restored NOT_STARTED match with same identity and zero internal fields
@@ -589,7 +625,7 @@ test('postponement, cancelled decision, unavailable venue, valid return, and pub
     expect(m.homeClub.id).toBe(targetMatch.homeClub.id);
     expect(m.awayClub.id).toBe(targetMatch.awayClub.id);
     expect(m.state).toBe('NOT_STARTED');
-    expect(m.scheduledAt).toBe('2027-02-15T13:00:00.000Z');
+    expect(m.scheduledAt).toBe(returnKickoffIso);
     expect(m.stadium).toEqual(returnStadium);
     expect(m.scheduleStatusText).toBeNull();
     expect(m.previousSchedule).toBeNull();

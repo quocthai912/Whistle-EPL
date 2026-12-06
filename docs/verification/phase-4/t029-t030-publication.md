@@ -45,11 +45,16 @@ and UI modules
 [schedule-change-model.ts](https://github.com/quocthai912/Whistle-EPL/blob/15cfecf4587e93f2a6dfb4391dd4874f29fa6422/frontend/src/features/scheduling/schedule-change-model.ts),
 [audit-filters.ts](https://github.com/quocthai912/Whistle-EPL/blob/15cfecf4587e93f2a6dfb4391dd4874f29fa6422/frontend/src/features/audit/audit-filters.ts),
 [AuditPage.tsx](https://github.com/quocthai912/Whistle-EPL/blob/15cfecf4587e93f2a6dfb4391dd4874f29fa6422/frontend/src/features/audit/AuditPage.tsx))
-pass 8/8 T029 route tests and 229/229 root frontend unit tests, distinguishing
-pending non-mutation, current official allocations, historical pre-postponement
-kickoff/venue, undetermined replacement (`Chưa xác định lịch mới`), D103
-discontinued-venue labeling and continuous time-only retention, and paginated
-Vietnamese history with version context and `403`/`404` access-loss resets.
+pass 8/8 T029 route tests and 229/229 root frontend unit tests at `15cfecf`,
+distinguishing pending non-mutation, current official allocations, historical
+pre-postponement kickoff/venue, undetermined replacement
+(`Chưa xác định lịch mới`), D103 discontinued-venue labeling and continuous
+time-only retention, and single-page Vietnamese history with version context and
+`403` access-loss reset (with history pagination and `404` handling implemented
+in `ScheduleChangeHistory.tsx`; explicit page-2 pagination `Slice 4c`, `404`
+access-loss `Slice 4d`, and saved-draft Emirates Stadium ID assertions were
+subsequently added in the local PR #201 review follow-up, expanding the suite to
+10/10).
 
 ### T030 / Issue #178 / AC1 — satisfied
 

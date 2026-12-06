@@ -383,8 +383,14 @@ export function postponementFixture(
       if (options.historyStatus === 403)
         return fail(403, 'FORBIDDEN', 'Không có quyền đọc lịch sử.');
       if (options.historyStatus === 404) return fail(404, 'NOT_FOUND', 'Không tìm thấy lịch sử.');
+      const page = Math.max(1, Number(url.searchParams.get('page') ?? 1));
       const pageSize = Number(url.searchParams.get('pageSize') ?? 20);
-      return envelope(history, { page: 1, pageSize, total: history.length });
+      const start = (page - 1) * pageSize;
+      return envelope(history.slice(start, start + pageSize), {
+        page,
+        pageSize,
+        total: history.length,
+      });
     }
 
     if (method !== 'GET') {
@@ -754,6 +760,23 @@ export function postponementFixture(
     matches,
     history,
     seedCase,
+    seedHistoryEvents: (count: number) => {
+      history.length = 0;
+      for (let i = 1; i <= count; i++) {
+        history.push({
+          id: id(900 + i),
+          objectId: activeCaseId ?? requestId,
+          actorId: id(9),
+          actorName: 'Trần Khánh Linh',
+          actionCode: 'SCHEDULE_CHANGE_EDITED',
+          occurredAt: new Date(Date.UTC(2026, 11, 6, 10, 0, count - i)).toISOString(),
+          outcome: 'SUCCESS',
+          reason: `Lịch sử chỉnh sửa #${i}`,
+          before: { versionId, state: 'DRAFT', revision: String(i) },
+          after: { versionId, state: 'DRAFT', revision: String(i + 1) },
+        });
+      }
+    },
     setActor: (next: 'officer' | 'delegate' | 'reader') => {
       actor = next;
     },

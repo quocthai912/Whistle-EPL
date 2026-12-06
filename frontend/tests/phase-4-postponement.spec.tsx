@@ -1,6 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 import { fireEvent, screen, within } from '@testing-library/react';
-import { postponementFixture } from './phase-4-postponement.fixture';
+import { id, postponementFixture } from './phase-4-postponement.fixture';
 
 afterEach(() => vi.unstubAllGlobals());
 vi.setConfig({ testTimeout: 20000 });
@@ -374,6 +374,47 @@ test('Slice 4b: history 403 triggers access loss and clears protected UI', async
   expect(screen.queryByRole('heading', { name: 'Bản nháp · Phiên bản 1' })).not.toBeInTheDocument();
 });
 
+test('Slice 4c: history pagination navigates to page 2 and renders older audit events', async () => {
+  const h = postponementFixture({ actor: 'officer' });
+  h.seedCase({ action: 'POSTPONE', state: 'DRAFT', matchIndex: 0 });
+  h.seedHistoryEvents(22);
+
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Đề nghị điều chỉnh' }, { timeout: 10000 }),
+  );
+  await screen.findByRole('heading', { name: 'Bản nháp · Phiên bản 1' });
+  fireEvent.click(screen.getByRole('button', { name: 'Lịch sử thao tác' }));
+
+  const historyRegion = await screen.findByRole('region', { name: 'Lịch sử thao tác đề nghị' });
+  expect(await within(historyRegion).findByText('Lý do: Lịch sử chỉnh sửa #1')).toBeInTheDocument();
+  expect(within(historyRegion).queryByText('Lý do: Lịch sử chỉnh sửa #22')).not.toBeInTheDocument();
+
+  const pagination = within(historyRegion).getByRole('group', {
+    name: 'Phân trang lịch sử đề nghị',
+  });
+  fireEvent.click(within(pagination).getByRole('button', { name: 'Trang sau' }));
+
+  expect(
+    await within(historyRegion).findByText('Lý do: Lịch sử chỉnh sửa #22'),
+  ).toBeInTheDocument();
+  expect(within(historyRegion).queryByText('Lý do: Lịch sử chỉnh sửa #1')).not.toBeInTheDocument();
+});
+
+test('Slice 4d: history 404 triggers access loss and clears protected UI', async () => {
+  const h = postponementFixture({ actor: 'officer', historyStatus: 404 });
+  h.seedCase({ action: 'POSTPONE', state: 'DRAFT', matchIndex: 0 });
+
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Đề nghị điều chỉnh' }, { timeout: 10000 }),
+  );
+  await screen.findByRole('heading', { name: 'Bản nháp · Phiên bản 1' });
+  fireEvent.click(screen.getByRole('button', { name: 'Lịch sử thao tác' }));
+  expect(
+    await screen.findByText('Bạn không còn quyền xem lịch của mùa giải này.'),
+  ).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Bản nháp · Phiên bản 1' })).not.toBeInTheDocument();
+});
+
 test('FR-027: continuous ALLOCATE time-only edit retains same unreleased discontinued stadium and validates cleanly', async () => {
   const h = postponementFixture({
     actor: 'officer',
@@ -408,5 +449,18 @@ test('FR-027: continuous ALLOCATE time-only edit retains same unreleased discont
   await vi.waitFor(() => expect(confirm).toBeEnabled(), { timeout: 5000 });
   fireEvent.click(confirm);
   await screen.findByRole('heading', { name: 'Chờ duyệt · Phiên bản 1' });
+  const createCmd = h.commands.find((c) => c.path.endsWith('/schedule-adjustment-requests'));
+  expect(createCmd).toBeDefined();
+  const savedItems = createCmd!.body.items as {
+    matchId: string;
+    proposedAt: string | null;
+    proposedStadiumId: string | null;
+  }[];
+  expect(savedItems).toHaveLength(1);
+  expect(savedItems[0]).toMatchObject({
+    matchId: h.matches[0].id,
+    proposedAt: '2099-01-12T13:00:00.000Z',
+    proposedStadiumId: id(21),
+  });
   expect(h.matches[0].stadium?.code).toBe('EMI');
 });
