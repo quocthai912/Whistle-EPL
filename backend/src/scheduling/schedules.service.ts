@@ -33,6 +33,11 @@ import {
 } from '../season-regulations/season-write-context';
 import { generateFixtures } from './fixture-generator';
 import { approvedFixtureLabel } from './schedule-descriptors';
+import {
+  readApprovedVersionDescriptors,
+  readApplicationHomeStadium,
+  readOfficialSnapshotDescriptors,
+} from './schedule-projection';
 import type {
   ApproveScheduleDto,
   CreateScheduleDto,
@@ -158,24 +163,34 @@ function summary(v: SavedVersion) {
     totalFixtures: v.draftItems.length,
   };
 }
-function allocation(v: SavedVersion, item: SavedVersion['draftItems'][number]) {
+function allocation(
+  v: SavedVersion,
+  item: SavedVersion['draftItems'][number],
+  frozen = readApprovedVersionDescriptors(v.officialSnapshot),
+) {
   const home = v.participationBasis.find((b) => b.clubId === item.homeClubId)!.club;
   const away = v.participationBasis.find((b) => b.clubId === item.awayClubId)!.club;
+  const homeName = frozen.clubsById.get(item.homeClubId)?.name ?? home.name;
+  const awayName = frozen.clubsById.get(item.awayClubId)?.name ?? away.name;
+  const stadium = item.stadiumId
+    ? (frozen.stadiumsById.get(item.stadiumId) ??
+      (item.stadium
+        ? { id: item.stadium.id, code: item.stadium.code, name: item.stadium.name }
+        : null))
+    : null;
   return {
     id: item.id,
-    label: `Vòng ${item.roundNumber}: ${home.name} – ${away.name}`,
+    label: `Vòng ${item.roundNumber}: ${homeName} – ${awayName}`,
     roundNumber: item.roundNumber,
     homeClubId: item.homeClubId,
     awayClubId: item.awayClubId,
     homeClubCode: home.code,
-    homeClubName: home.name,
+    homeClubName: homeName,
     awayClubCode: away.code,
-    awayClubName: away.name,
+    awayClubName: awayName,
     scheduledAt: item.scheduledAt?.toISOString() ?? null,
     stadiumId: item.stadiumId,
-    stadium: item.stadium
-      ? { id: item.stadium.id, code: item.stadium.code, name: item.stadium.name }
-      : null,
+    stadium,
   };
 }
 
@@ -212,7 +227,7 @@ function contentDigest(v: SavedVersion) {
 function clubDescriptor(club: SavedVersion['participationBasis'][number]['club']) {
   return { id: club.id, name: club.name, abbreviation: club.abbreviation };
 }
-function stadiumDescriptor(stadium: NonNullable<SavedVersion['draftItems'][number]['stadium']>) {
+function stadiumDescriptor(stadium: SavedVersion['participationBasis'][number]['homeStadium']) {
   return { id: stadium.id, code: stadium.code, name: stadium.name };
 }
 
@@ -342,7 +357,10 @@ export class SchedulesService {
                 })),
                 stadiums: [
                   ...new Map(
-                    v.draftItems.map((i) => [i.stadiumId!, stadiumDescriptor(i.stadium!)]),
+                    [
+                      ...v.participationBasis.map((b) => b.homeStadium),
+                      ...v.draftItems.map((i) => i.stadium!),
+                    ].map((stadium) => [stadium.id, stadiumDescriptor(stadium)]),
                   ).values(),
                 ],
               },
@@ -426,15 +444,15 @@ export class SchedulesService {
           rows.map((m) => {
             const r = m.currentScheduleRevision;
             if (!r) throw conflict('BASIS_CHANGED');
-            const snapshot = r.officialSnapshot as Prisma.JsonObject;
+            const descriptors = readOfficialSnapshotDescriptors(r.officialSnapshot);
             return {
               id: m.id,
               revision: m.revision.toString(),
               roundNumber: m.round.number,
               state: m.state,
-              homeClub: snapshot.homeClub,
-              awayClub: snapshot.awayClub,
-              stadium: snapshot.stadium,
+              homeClub: descriptors.homeClub,
+              awayClub: descriptors.awayClub,
+              stadium: descriptors.stadium,
               scheduledAt: r.scheduledAt?.toISOString() ?? null,
               scheduleRevisionId: r.id,
               scheduleRevisionNumber: r.number,
@@ -1264,8 +1282,9 @@ export class SchedulesService {
         async (context, actor) => {
           const v = await context.db.scheduleVersion.findUniqueOrThrow({
             where: { id: versionId },
-            select: { seasonId: true },
+            select: { seasonId: true, officialSnapshot: true },
           });
+          const frozen = readApprovedVersionDescriptors(v.officialSnapshot);
           const result = await this.businessHistory.listWithin(
             context,
             actor,
@@ -1292,24 +1311,40 @@ export class SchedulesService {
             select: {
               id: true,
               roundNumber: true,
+              homeClubId: true,
+              awayClubId: true,
               homeBasis: { select: { club: { select: { name: true } } } },
               awayBasis: { select: { club: { select: { name: true } } } },
             },
           });
           const fixtureById = new Map(
-            fixtures.map((item) => [
-              item.id,
-              {
-                id: item.id,
-                label: `Vòng ${item.roundNumber}: ${item.homeBasis.club.name} – ${item.awayBasis.club.name}`,
-              },
-            ]),
+            fixtures.map((item) => {
+              const homeName =
+                frozen.clubsById.get(item.homeClubId)?.name ?? item.homeBasis.club.name;
+              const awayName =
+                frozen.clubsById.get(item.awayClubId)?.name ?? item.awayBasis.club.name;
+              return [
+                item.id,
+                {
+                  id: item.id,
+                  label: `Vòng ${item.roundNumber}: ${homeName} – ${awayName}`,
+                },
+              ];
+            }),
           );
-          const stadiums = await context.db.stadium.findMany({
-            where: { id: { in: [...new Set(stadiumIds)] } },
-            select: { id: true, code: true, name: true },
-          });
-          const stadiumById = new Map(stadiums.map((stadium) => [stadium.id, stadium]));
+          const missingStadiumIds = [...new Set(stadiumIds)].filter(
+            (id) => !frozen.stadiumsById.has(id),
+          );
+          const liveStadiums = missingStadiumIds.length
+            ? await context.db.stadium.findMany({
+                where: { id: { in: missingStadiumIds } },
+                select: { id: true, code: true, name: true },
+              })
+            : [];
+          const stadiumById = new Map([
+            ...liveStadiums.map((stadium) => [stadium.id, stadium] as const),
+            ...frozen.stadiumsById.entries(),
+          ]);
           const change = (value: Record<string, unknown> | null) =>
             value && 'stadiumId' in value
               ? {
@@ -1347,7 +1382,15 @@ export class SchedulesService {
         async (context, actor) => {
           const v = await context.db.scheduleVersion.findUniqueOrThrow({
             where: { id: versionId },
-            include: versionRelations,
+            include: {
+              ...versionRelations,
+              participationBasis: {
+                include: {
+                  ...versionRelations.participationBasis.include,
+                  approvedApplicationVersion: { select: { officialSnapshot: true } },
+                },
+              },
+            },
           });
           const validation = await this.validation(context, v, actor);
           const season = await context.db.season.findUniqueOrThrow({
@@ -1373,6 +1416,7 @@ export class SchedulesService {
             select: { id: true, fullName: true, personnelCode: true },
             orderBy: { personnelCode: 'asc' },
           });
+          const frozen = readApprovedVersionDescriptors(v.officialSnapshot);
           return {
             ...summary(v),
             preparedByPerson: people.find((p) => p.id === v.preparedBy) ?? null,
@@ -1383,19 +1427,29 @@ export class SchedulesService {
             sourceDriftFindings: validation.generalFindings.filter(
               (f) => f.code === 'BASIS_CHANGED',
             ),
-            participationBasis: v.participationBasis.map((b) => ({
-              clubId: b.clubId,
-              clubApplicationId: b.clubApplicationId,
-              approvedApplicationVersionId: b.approvedApplicationVersionId,
-              homeStadiumId: b.homeStadiumId,
-              homeStadium: b.homeStadium,
-              club: {
-                id: b.club.id,
-                code: b.club.code,
-                name: b.club.name,
-                abbreviation: b.club.abbreviation,
-              },
-            })),
+            participationBasis: v.participationBasis.map((b) => {
+              const frozenClub = frozen.clubsById.get(b.clubId);
+              return {
+                clubId: b.clubId,
+                clubApplicationId: b.clubApplicationId,
+                approvedApplicationVersionId: b.approvedApplicationVersionId,
+                homeStadiumId: b.homeStadiumId,
+                homeStadium:
+                  v.state === 'APPROVED'
+                    ? (frozen.stadiumsById.get(b.homeStadiumId) ??
+                      readApplicationHomeStadium(
+                        b.approvedApplicationVersion.officialSnapshot,
+                        b.homeStadiumId,
+                      ))
+                    : b.homeStadium,
+                club: {
+                  id: b.club.id,
+                  code: b.club.code,
+                  name: frozenClub?.name ?? b.club.name,
+                  abbreviation: frozenClub?.abbreviation ?? b.club.abbreviation,
+                },
+              };
+            }),
             capabilities: {
               canEdit: editable,
               canRegenerate: editable,
@@ -1483,8 +1537,9 @@ export class SchedulesService {
               (!round || i.roundNumber === round) &&
               (!clubId || i.homeClubId === clubId || i.awayClubId === clubId),
           );
+          const frozen = readApprovedVersionDescriptors(v.officialSnapshot);
           return withPaginationMeta(
-            items.slice(page.skip, page.skip + page.take).map((i) => allocation(v, i)),
+            items.slice(page.skip, page.skip + page.take).map((i) => allocation(v, i, frozen)),
             { page: page.page, pageSize: page.pageSize, total: items.length },
           );
         },

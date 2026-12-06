@@ -76,7 +76,7 @@ export type ScheduleDetail = ScheduleVersion & {
     clubId: string;
     club: NamedResource;
     homeStadiumId: string;
-    homeStadium: NamedResource;
+    homeStadium: NamedResource | null;
   }[];
   sourceDriftFindings: Finding[];
   capabilities: {

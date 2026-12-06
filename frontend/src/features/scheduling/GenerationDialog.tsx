@@ -310,7 +310,8 @@ export function GenerationDialog({
                 />
                 {c.name}
                 <small>
-                  {c.code} · {c.homeStadium.name}
+                  {c.code}
+                  {c.homeStadium && ` · ${c.homeStadium.name}`}
                   {clubs &&
                     !clubs.some((current) => current.id === c.id) &&
                     ' · Không còn đủ điều kiện; hãy bỏ chọn'}

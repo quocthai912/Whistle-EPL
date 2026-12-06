@@ -289,4 +289,160 @@ describe('action-specific audit payload interface', () => {
         }),
       ).toMatchObject({ contentDigest: first, commandKey: versionId });
   });
+
+  it('enforces season scope, required transitions/reasons and private-field exclusion on scheduling audit events', () => {
+    const seasonId = '964e0e54-b376-4bb2-a678-7d1ca83e2a36';
+    const versionId = '4b06e6c8-c1bf-4b0f-90f9-e5713fac0fce';
+    const caseId = '11111111-1111-4111-8111-111111111111';
+    const digest = 'a'.repeat(64);
+
+    // Both ScheduleVersion and ScheduleChangeCase must be season-scoped.
+    expect(() =>
+      validateAuditEvent({
+        action: 'SCHEDULE_INITIAL_APPROVED',
+        objectKind: 'ScheduleVersion',
+        objectId: versionId,
+        outcome: 'SUCCESS',
+        before: { versionId, state: 'PENDING', revision: '2' },
+        after: {
+          versionId,
+          state: 'APPROVED',
+          revision: '3',
+          totalFixtures: 12,
+          reviewedContentDigest: digest,
+          reviewedBasisDigest: digest,
+          decisionEvidenceDigest: digest,
+        },
+      }),
+    ).toThrow('season reference');
+
+    expect(() =>
+      validateAuditEvent({
+        action: 'SCHEDULE_CHANGE_APPROVED',
+        objectKind: 'ScheduleChangeCase',
+        objectId: caseId,
+        outcome: 'SUCCESS',
+        reason: 'Điều chỉnh sân',
+        before: { versionId, state: 'PENDING', revision: '2' },
+        after: {
+          versionId,
+          state: 'APPROVED',
+          revision: '3',
+          reviewedContentDigest: digest,
+          reviewedBasisDigest: digest,
+          decisionEvidenceDigest: digest,
+        },
+      }),
+    ).toThrow('season reference');
+
+    // Required before/after/reason and state transition checks.
+    expect(() =>
+      validateAuditEvent({
+        action: 'SCHEDULE_RETURNED',
+        objectKind: 'ScheduleVersion',
+        objectId: versionId,
+        seasonId,
+        outcome: 'SUCCESS',
+        before: { versionId, state: 'PENDING', revision: '2' },
+        after: { versionId, state: 'RETURNED', revision: '3' },
+      }),
+    ).toThrow('reason');
+
+    expect(() =>
+      validateAuditEvent({
+        action: 'SCHEDULE_INITIAL_APPROVED',
+        objectKind: 'ScheduleVersion',
+        objectId: versionId,
+        seasonId,
+        outcome: 'SUCCESS',
+        before: { versionId, state: 'DRAFT', revision: '2' },
+        after: {
+          versionId,
+          state: 'APPROVED',
+          revision: '3',
+          totalFixtures: 12,
+          reviewedContentDigest: digest,
+          reviewedBasisDigest: digest,
+          decisionEvidenceDigest: digest,
+        },
+      }),
+    ).toThrow();
+
+    expect(() =>
+      validateAuditEvent({
+        action: 'SCHEDULE_CHANGE_APPROVED',
+        objectKind: 'ScheduleChangeCase',
+        objectId: caseId,
+        seasonId,
+        outcome: 'SUCCESS',
+        before: { versionId, state: 'PENDING', revision: '2' },
+        after: {
+          versionId,
+          state: 'APPROVED',
+          revision: '3',
+          reviewedContentDigest: digest,
+          reviewedBasisDigest: digest,
+          decisionEvidenceDigest: digest,
+        },
+      }),
+    ).toThrow('reason');
+
+    expect(() =>
+      validateAuditEvent({
+        action: 'SCHEDULE_SUBMITTED',
+        objectKind: 'ScheduleVersion',
+        objectId: versionId,
+        seasonId,
+        outcome: 'SUCCESS',
+        before: { versionId, state: 'DRAFT', revision: '1' },
+        after: { versionId, state: 'PENDING', revision: '2' },
+      }),
+    ).not.toThrow();
+
+    expect(() =>
+      validateAuditEvent({
+        action: 'SCHEDULE_CHANGE_SUBMITTED',
+        objectKind: 'ScheduleChangeCase',
+        objectId: caseId,
+        seasonId,
+        outcome: 'SUCCESS',
+        reason: 'Nộp đề nghị điều chỉnh lịch',
+        before: { versionId, state: 'DRAFT', revision: '1' },
+        after: { versionId, state: 'PENDING', revision: '2' },
+      }),
+    ).not.toThrow();
+
+    expect(() =>
+      validateAuditEvent({
+        action: 'SCHEDULE_INITIAL_APPROVED',
+        objectKind: 'ScheduleVersion',
+        objectId: versionId,
+        seasonId,
+        outcome: 'SUCCESS',
+        before: { versionId, state: 'PENDING', revision: '2' },
+        after: {
+          versionId,
+          state: 'APPROVED',
+          revision: '3',
+          totalFixtures: 12,
+          reviewedContentDigest: digest,
+          reviewedBasisDigest: digest,
+          decisionEvidenceDigest: digest,
+        },
+      }),
+    ).not.toThrow();
+
+    // Private evidence, BM1 contacts and personnel fields must never enter scheduling audit payloads.
+    for (const forbidden of [
+      { noPlayEvidence: 'Giám sát xác nhận chưa thi đấu' },
+      { representativePhone: '0901234567' },
+      { contactAddress: '123 Đường Riêng Tư' },
+      { coachName: 'HLV Riêng' },
+      { personnelCode: 'STAFF_01' },
+      { approverId: versionId },
+    ]) {
+      expect(() => auditPayload('SCHEDULE_CHANGE_APPROVED', forbidden)).toThrow();
+      expect(() => auditPayload('SCHEDULE_INITIAL_APPROVED', forbidden)).toThrow();
+    }
+  });
 });
