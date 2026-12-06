@@ -96,6 +96,32 @@ duplicate comments. Final independent read-back confirmed Issues `#182` and
 `refs/heads/test/phase-4-workspace-verification` still pointing to
 `f075df2f13d21bf8a263b3dc3699089e7342cb24`.
 
+## PR review remediation publication (2026-12-07)
+
+Remediation commit:
+[`9c84545703d7e6da9c9d2e8aa627607321499ae8`](https://github.com/quocthai912/Whistle-EPL/commit/9c84545703d7e6da9c9d2e8aa627607321499ae8)
+on `refs/heads/test/phase-4-workspace-verification`. All **4 published blobs**
+and **4 SHA-256 identities** matched the live local tree before this
+documentation synchronization:
+
+| File | Published Git blob SHA | SHA-256 |
+| --- | --- | --- |
+| `backend/src/scheduling/schedule-changes.service.ts` | `52b6cc6dec23ab3d38f007b70214cefc964e246a` | `d640f207fb69c9f33a1b777612d3d5475443b7275d89ad3b79572fad97b2ed8b` |
+| `backend/tests/integration/phase-4-security.spec.ts` | `9e39a68d86f36c3154ba7d393c104d87b7944ba1` | `4c6f6624acb76df976fd17d4ff763b673ac5af1b34626db023f2bc327dcc8900` |
+| `tests/e2e/phase-4-workspace.spec.ts` | `c286fd84f5551a00ac48514dd41f9b108ab76da4` | `97e1d566a5958c91cbe0d88fcb5d58935447e19ece7c0a0fd2c91b9249b78750` |
+| `docs/verification/phase-4/browser-workflows.md` (at `9c845457`) | `df14cfc16b792e6d6c674ab62e388dfb40ddaa83` | `217a3dc9dc8f7e4e3b915b39432909577404eb365159950de6dc80d7abc316e3` |
+
+Post-remediation verification passed: T034 (`phase-4-security.spec.ts`: **22/22
+PASS**, `111.22 s`), T035 (`phase-4-workspace.spec.ts`: **2/2 PASS**, `1.5 m` —
+Chrome `41.2 s`, Edge `40.9 s`), and `format:check`/`lint`/`typecheck`/`build`
+(`verify:client`) **PASS**. Supplemental pinned evidence comments were added and
+read back on `#182`
+([comment #7467115837](https://github.com/quocthai912/Whistle-EPL/issues/182#issuecomment-7467115837))
+and `#183`
+([comment #7467116522](https://github.com/quocthai912/Whistle-EPL/issues/183#issuecomment-7467116522));
+both Issues remain `CLOSED`/`COMPLETED` with `1/1` criterion checked, `completed`
+label, and no `ready-for-agent`.
+
 ## Handoff
 
 T001–T035 are implemented, verified, published, and synchronized (**35/40**);
