@@ -1,18 +1,23 @@
 import { formatScheduleInstant, scheduleStateLabels } from './scheduling-model';
-import type { ChangeDetail, ChangeItem } from './schedule-change-model';
+import {
+  isPostponedAllocation,
+  postponedSlotLines,
+  stadiumDisplayName,
+  type ChangeAction,
+  type ChangeDetail,
+  type ChangeItem,
+} from './schedule-change-model';
 import css from './Scheduling.module.css';
 
-function savedAllocation(item: ChangeItem | undefined, missing: string) {
+function savedAllocation(item: ChangeItem | undefined, action: ChangeAction, missing: string) {
   if (!item) return <p>{missing}</p>;
+  if (action === 'POSTPONE') {
+    return <p>Đề xuất: Hoãn trận · Chưa xác định lịch mới</p>;
+  }
   return (
     <>
       <p>Đề xuất: {formatScheduleInstant(item.proposedAt)}</p>
-      <p>
-        Sân đề xuất:{' '}
-        {item.proposedStadium
-          ? `${item.proposedStadium.code} · ${item.proposedStadium.name}`
-          : 'Chưa tải được tên sân'}
-      </p>
+      <p>Sân đề xuất: {stadiumDisplayName(item.proposedStadium, 'Chưa tải được tên sân')}</p>
     </>
   );
 }
@@ -71,34 +76,48 @@ export function ScheduleChangeComparison({
             const old = reviewed.version.items.find((i) => i.matchId === id),
               next = target.items.find((i) => i.matchId === id),
               now = next?.current;
+            const oldPostponed = isPostponedAllocation(undefined, old?.before.allocationState);
+            const nowPostponed = now
+              ? isPostponedAllocation(now.state, now.allocationState)
+              : false;
             return (
               <tr key={id}>
                 <th>{old?.label ?? next?.label}</th>
                 <td>
-                  {savedAllocation(old, 'Không có trong bản đã xem')}
+                  {savedAllocation(old, reviewed.version.action, 'Không có trong bản đã xem')}
                   {old && (
                     <>
-                      <p>Lịch đã xem: {formatScheduleInstant(old.before.scheduledAt)}</p>
-                      <p>
-                        {old.before.snapshot.stadium
-                          ? `${old.before.snapshot.stadium.code} · ${old.before.snapshot.stadium.name}`
-                          : 'Chưa phân bổ sân'}
-                      </p>
+                      {oldPostponed ? (
+                        postponedSlotLines(
+                          old.before.scheduledAt,
+                          old.before.snapshot.stadium,
+                          'Lịch đã xem: Đã hoãn · Chưa xác định lịch mới',
+                        ).map((line) => <p key={line}>{line}</p>)
+                      ) : (
+                        <>
+                          <p>Lịch đã xem: {formatScheduleInstant(old.before.scheduledAt)}</p>
+                          <p>{stadiumDisplayName(old.before.snapshot.stadium)}</p>
+                        </>
+                      )}
                       <p>Lần lưu trận {old.expectedMatchRevision}</p>
                     </>
                   )}
                 </td>
                 <td>
-                  {savedAllocation(next, 'Đã loại khỏi đề nghị')}
+                  {savedAllocation(next, target.action, 'Đã loại khỏi đề nghị')}
                   {now && (
                     <>
                       <p>Lịch chính thức hiện tại:</p>
-                      <p>{formatScheduleInstant(now.scheduledAt)}</p>
-                      <p>
-                        {now.stadium
-                          ? `${now.stadium.code} · ${now.stadium.name}`
-                          : 'Chưa tải được tên sân'}
-                      </p>
+                      {nowPostponed ? (
+                        postponedSlotLines(now.scheduledAt, now.stadium).map((line) => (
+                          <p key={line}>{line}</p>
+                        ))
+                      ) : (
+                        <>
+                          <p>{formatScheduleInstant(now.scheduledAt)}</p>
+                          <p>{stadiumDisplayName(now.stadium, 'Chưa tải được tên sân')}</p>
+                        </>
+                      )}
                       <p>Lần lưu trận {now.revision}</p>
                     </>
                   )}

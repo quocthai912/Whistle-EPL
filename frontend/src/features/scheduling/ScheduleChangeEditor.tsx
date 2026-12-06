@@ -11,24 +11,30 @@ import {
   utcInstantToHcmInput,
   schedulingChoices,
   scheduleStateLabels,
-  type NamedResource,
   type SchedulingGuard,
   type SchedulingSeason,
   type ScheduleHistoryEvent,
 } from './scheduling-model';
 import {
+  changeActionLabel,
   completeChangeValidation,
-  itemInput,
+  isPostponedAllocation,
+  itemInputFor,
+  postponedSlotLines,
   savedContentDigest,
+  stadiumDisplayName,
+  type ChangeAction,
   type ChangeDetail,
   type ChangeItem,
   type ChangeValidation,
   type ChangeSummary,
   type ChangeVersion,
+  type StadiumOption,
 } from './schedule-change-model';
 import { ScheduleChangeValidation } from './ScheduleChangeValidation';
 import { ScheduleChangeReview } from './ScheduleChangeReview';
 import { ScheduleChangeComparison } from './ScheduleChangeComparison';
+import { ScheduleChangeHistory } from './ScheduleChangeHistory';
 import css from './Scheduling.module.css';
 
 type FrozenSave = {
@@ -36,10 +42,10 @@ type FrozenSave = {
   method: 'POST' | 'PATCH';
   key: string;
   body: {
-    action: 'ALLOCATE';
+    action: ChangeAction;
     reason: string;
     supportingBasis: string | null;
-    items: ReturnType<typeof itemInput>[];
+    items: ReturnType<typeof itemInputFor>[];
     versionId?: string;
     predecessorVersionId?: string;
     expectedRevision?: string;
@@ -65,7 +71,7 @@ function matchesVersionContent(v: ChangeVersion, f: FrozenSave) {
     (v.supportingBasis ?? null) === (f.body.supportingBasis ?? null) &&
     v.items.length === f.body.items.length &&
     f.body.items.every((i) =>
-      v.items.some((saved) => JSON.stringify(itemInput(saved)) === JSON.stringify(i)),
+      v.items.some((saved) => JSON.stringify(itemInputFor(saved, v.action)) === JSON.stringify(i)),
     )
   );
 }
@@ -73,6 +79,7 @@ function matchesVersionContent(v: ChangeVersion, f: FrozenSave) {
 export function ScheduleChangeEditor({
   season,
   detail,
+  initialAction = 'ALLOCATE',
   initialItems,
   successor = false,
   onGuardChange,
@@ -82,6 +89,7 @@ export function ScheduleChangeEditor({
 }: {
   season: SchedulingSeason;
   detail?: ChangeDetail;
+  initialAction?: ChangeAction;
   initialItems?: ChangeItem[];
   successor?: boolean;
   onGuardChange: (g: SchedulingGuard) => void;
@@ -91,6 +99,8 @@ export function ScheduleChangeEditor({
 }) {
   const { client, session, epoch } = useSession();
   const version = detail?.version;
+  const action = version?.action ?? initialAction;
+  const isPostpone = action === 'POSTPONE';
   const [validation, setValidation] = useState<ChangeValidation>();
   const [validating, setValidating] = useState(false);
   const [conflict, setConflict] = useState(false),
@@ -99,7 +109,8 @@ export function ScheduleChangeEditor({
     [reason, setReason] = useState(version?.reason ?? ''),
     [basis, setBasis] = useState(version?.supportingBasis ?? '');
   const [times, setTimes] = useState<Record<string, string>>({});
-  const [venues, setVenues] = useState<NamedResource[]>(),
+  const [tab, setTab] = useState<'content' | 'history'>('content');
+  const [venues, setVenues] = useState<StadiumOption[]>(),
     [error, setError] = useState<string>();
   const [reviewGuard, setReviewGuard] = useState<SchedulingGuard>({ dirty: false, locked: false });
   const [dirty, setDirty] = useState(!!initialItems),
@@ -124,12 +135,12 @@ export function ScheduleChangeEditor({
     });
   }, [dirty, busy, unknown, savedTarget, reviewGuard, onGuardChange]);
   useEffect(() => {
-    if (!editable) return;
+    if (!editable || isPostpone) return;
     let active = true;
-    void schedulingChoices<NamedResource>(
+    void schedulingChoices<StadiumOption>(
       client,
       '/stadiums',
-      (d) => (d as { items: NamedResource[] }).items,
+      (d) => (d as { items: StadiumOption[] }).items,
     )
       .then((v) => {
         if (active) setVenues(v);
@@ -140,7 +151,7 @@ export function ScheduleChangeEditor({
     return () => {
       active = false;
     };
-  }, [client, editable]);
+  }, [client, editable, isPostpone]);
   function buildCommittedDetail(
     caseId: string,
     versionId: string,
@@ -286,21 +297,29 @@ export function ScheduleChangeEditor({
     if (!frozen.current) {
       const next = items.map((i) => ({
         ...i,
-        proposedAt:
-          times[i.matchId] === undefined ? i.proposedAt : hcmInputToUtcInstant(times[i.matchId]),
+        proposedAt: isPostpone
+          ? null
+          : times[i.matchId] === undefined
+            ? i.proposedAt
+            : hcmInputToUtcInstant(times[i.matchId]),
+        ...(isPostpone ? { proposedStadiumId: null, proposedStadium: null } : {}),
       }));
       if (
         !reason.trim() ||
         [...reason.normalize('NFC').trim()].length > 2000 ||
         [...basis.normalize('NFC').trim()].length > 2000 ||
-        next.some((i) => !i.proposedAt || !i.proposedStadiumId)
+        (!isPostpone && next.some((i) => !i.proposedAt || !i.proposedStadiumId))
       ) {
-        setError('Nhập lý do (tối đa 2000 ký tự), giờ và sân cho đủ mọi trận.');
+        setError(
+          isPostpone
+            ? 'Nhập lý do hoãn trận (tối đa 2000 ký tự).'
+            : 'Nhập lý do (tối đa 2000 ký tự), giờ và sân cho đủ mọi trận.',
+        );
         return;
       }
       const normalizedReason = reason.normalize('NFC').trim();
       const normalizedBasis = basis.normalize('NFC').trim() || null;
-      const normalizedItems = next.map(itemInput);
+      const normalizedItems = next.map((i) => itemInputFor(i, action));
       frozen.current = {
         path: successor
           ? `/schedule-adjustment-requests/${detail!.id}/versions`
@@ -310,7 +329,7 @@ export function ScheduleChangeEditor({
         method: detail && !successor ? 'PATCH' : 'POST',
         key: crypto.randomUUID(),
         body: {
-          action: 'ALLOCATE',
+          action,
           reason: normalizedReason,
           supportingBasis: normalizedBasis,
           items: normalizedItems,
@@ -322,7 +341,7 @@ export function ScheduleChangeEditor({
             : {}),
         },
         contentDigest: savedContentDigest({
-          action: 'ALLOCATE',
+          action,
           reason: normalizedReason,
           supportingBasis: normalizedBasis,
           items: normalizedItems,
@@ -625,304 +644,394 @@ export function ScheduleChangeEditor({
           <h2>
             {version
               ? `${scheduleStateLabels[version.state]} · Phiên bản ${version.versionNumber}`
-              : 'Đề nghị điều chỉnh mới'}
+              : isPostpone
+                ? 'Đề nghị hoãn trận mới'
+                : items.every((i) =>
+                      isPostponedAllocation(i.current.state, i.before.allocationState),
+                    )
+                  ? 'Đề nghị xếp lịch lại mới'
+                  : 'Đề nghị điều chỉnh mới'}
           </h2>
           <p>
-            {items.length} trận cùng mùa giải · {dirty ? 'Có thay đổi chưa lưu' : 'Nội dung đã lưu'}
+            {changeActionLabel(action)} · {items.length} trận cùng mùa giải ·{' '}
+            {dirty ? 'Có thay đổi chưa lưu' : 'Nội dung đã lưu'}
           </p>
         </div>
       </header>
       <div className={css.editorBody}>
-        {!!detail?.competingMatchIds?.length && (
-          <p className={css.warning}>
-            Có đề nghị khác đang chờ duyệt cùng chọn {detail.competingMatchIds.length} trận. Lịch
-            chính thức vẫn có hiệu lực cho đến khi được duyệt.
-          </p>
+        {detail && !successor && (
+          <div className={css.tabs} role="group" aria-label="Chế độ xem đề nghị">
+            <button
+              type="button"
+              aria-pressed={tab === 'content'}
+              onClick={() => setTab('content')}
+            >
+              Nội dung đề nghị
+            </button>
+            <button
+              type="button"
+              aria-pressed={tab === 'history'}
+              onClick={() => setTab('history')}
+            >
+              Lịch sử thao tác
+            </button>
+          </div>
         )}
-        {successor && (
-          <p className={css.warning}>
-            Bản nháp kế tiếp dùng lịch hiện tại của toàn bộ nhóm trận. Phiên bản đã nộp trước đó
-            được giữ nguyên.
-          </p>
-        )}
-        {version?.preparedByPerson && (
-          <p>
-            {version.preparedByPerson.fullName} · {version.preparedByPerson.personnelCode}
-          </p>
-        )}
-        {version && (
-          <dl className={css.changeFacts}>
-            <div>
-              <dt>Người tham gia chỉnh sửa</dt>
-              <dd>
-                {version.contributors?.map((p) => p.fullName).join(', ') ||
-                  'Chưa tải được thông tin người chỉnh sửa'}
-              </dd>
-            </div>
-            {version.submittedAt && (
-              <div>
-                <dt>Nộp ngày</dt>
-                <dd>{formatScheduleInstant(version.submittedAt)}</dd>
-              </div>
-            )}
-            {version.decidedAt && (
-              <div>
-                <dt>Quyết định ngày</dt>
-                <dd>{formatScheduleInstant(version.decidedAt)}</dd>
-              </div>
-            )}
-            {version.decisionReason && (
-              <div>
-                <dt>Lý do quyết định</dt>
-                <dd>{version.decisionReason}</dd>
-              </div>
-            )}
-          </dl>
-        )}
-        {editable ? (
-          <>
-            <label className={css.changeField}>
-              Lý do điều chỉnh
-              <textarea
-                value={reason}
-                disabled={formDisabled}
-                onChange={(e) => {
-                  setReason(e.target.value);
-                  setDirty(true);
-                }}
-              />
-            </label>
-            <label className={css.changeField}>
-              Căn cứ đề nghị (không bắt buộc)
-              <textarea
-                value={basis}
-                disabled={formDisabled}
-                onChange={(e) => {
-                  setBasis(e.target.value);
-                  setDirty(true);
-                }}
-              />
-            </label>
-          </>
+        {tab === 'history' && detail && !successor ? (
+          <ScheduleChangeHistory
+            key={`${detail.id}:${detail.version.revision}`}
+            requestId={detail.id}
+            versions={detail.versions}
+            onAccessLost={onAccessLost}
+          />
         ) : (
           <>
-            <p>
-              <strong>Lý do điều chỉnh:</strong> {reason}
-            </p>
-            {basis && <p>Căn cứ đề nghị: {basis}</p>}
-          </>
-        )}
-        <p className={css.zone}>Giờ Việt Nam (Asia/Ho_Chi_Minh)</p>
-        <div className={css.tableScroll}>
-          <table className={css.changeComparison} aria-label="Toàn bộ nhóm điều chỉnh">
-            <thead>
-              <tr>
-                <th>Trận đấu</th>
-                <th>Hiện tại / đã xem</th>
-                <th>{editable ? 'Đề xuất đang chỉnh sửa' : 'Đề xuất đã lưu'}</th>
-              </tr>
-            </thead>
-            <tbody>
-              {items.slice((page - 1) * 20, page * 20).map((i) => (
-                <tr key={i.matchId} id={`change-item-${i.id}`} tabIndex={-1}>
-                  <td>{i.label}</td>
-                  <td>
-                    <p>{formatScheduleInstant(i.before.scheduledAt)}</p>
-                    <p>
-                      {i.before.snapshot.stadium
-                        ? `${i.before.snapshot.stadium.code} · ${i.before.snapshot.stadium.name}`
-                        : 'Chưa phân bổ sân'}
-                    </p>
-                  </td>
-                  <td>
-                    {editable ? (
-                      <div className={css.changeSection}>
-                        <DateTimePicker
-                          label={`Giờ đề xuất · ${i.label}`}
-                          value={times[i.matchId] ?? utcInstantToHcmInput(i.proposedAt)}
-                          disabled={formDisabled}
-                          onChange={(v) => {
-                            setTimes((old) => ({ ...old, [i.matchId]: v }));
-                            setDirty(true);
-                          }}
-                        />
-                        <AdminSelect
-                          label={`Sân đề xuất · ${i.label}`}
-                          value={i.proposedStadiumId ?? ''}
-                          disabled={!venues || formDisabled}
-                          options={Array.from(
-                            new Map(
-                              [
-                                ...(venues ?? []),
-                                ...(i.proposedStadium ? [i.proposedStadium] : []),
-                              ].map((s) => [s.id, s]),
-                            ).values(),
-                          ).map((s) => ({ value: s.id, label: `${s.code} · ${s.name}` }))}
-                          onChange={(v) => {
-                            setItems((old) =>
-                              old.map((item) =>
-                                item.matchId === i.matchId
-                                  ? { ...item, proposedStadiumId: v }
-                                  : item,
-                              ),
-                            );
-                            setDirty(true);
-                          }}
-                        />
-                      </div>
-                    ) : (
-                      <>
-                        <p>{formatScheduleInstant(i.proposedAt)}</p>
-                        <p>
-                          {i.proposedStadium
-                            ? `${i.proposedStadium.code} · ${i.proposedStadium.name}`
-                            : 'Chưa tải được tên sân'}
-                        </p>
-                      </>
-                    )}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
-        {items.length > 20 && (
-          <Pagination
-            data={{
-              items: items.slice((page - 1) * 20, page * 20),
-              page,
-              pageSize: 20,
-              total: items.length,
-            }}
-            change={setPage}
-          />
-        )}
-        {detail && (
-          <button
-            disabled={
-              busy || validating || unknown || !!savedTarget || reviewGuard.locked || !!laterEdits
-            }
-            onClick={() => void validateSaved()}
-          >
-            Kiểm tra toàn bộ bản đã lưu
-          </button>
-        )}
-        {validation && (
-          <>
-            {validation.currentBasisDigest !== version?.currentBasisDigest && (
-              <p role="alert">
-                Cơ sở hiện tại đã thay đổi. Tải lại và xem xét trước khi quyết định.
-              </p>
-            )}
-            {dirty && (
+            {version?.state === 'PENDING' && (
               <p className={css.warning}>
-                Kết quả bên dưới thuộc bản đã lưu, chưa bao gồm thay đổi chưa lưu.
+                {isPostpone
+                  ? 'Đề nghị hoãn đang chờ phê duyệt. Trạng thái và lịch hiện tại vẫn có hiệu lực cho đến khi được duyệt.'
+                  : 'Đề nghị điều chỉnh đang chờ phê duyệt. Lịch hiện tại vẫn có hiệu lực cho đến khi được duyệt.'}
               </p>
             )}
-            <ScheduleChangeValidation result={validation} onLocate={locate} />
-          </>
-        )}
-        {error && (
-          <p role="alert" className={css.error}>
-            {error}
-          </p>
-        )}
-        {conflict && !detail && (
-          <section className={css.recovery}>
-            <h3>Căn cứ hiện tại đã thay đổi</h3>
-            <p>
-              Lịch chính thức của ít nhất một trận đã thay đổi. Quay lại lịch chính thức để tải lại
-              căn cứ mới nhất trước khi tạo đề nghị.
-            </p>
-          </section>
-        )}
-        {conflict && detail && (
-          <section className={css.recovery}>
-            <h3>Căn cứ hiện tại đã thay đổi</h3>
-            <button
-              disabled={busy}
-              onClick={() =>
-                void client
-                  .request<ChangeDetail>(`/schedule-adjustment-requests/${detail.id}`)
-                  .then((r) => {
-                    if (r.data.id !== detail.id || r.data.seasonId !== detail.seasonId)
-                      throw new Error('Nội dung đề nghị không khớp.');
-                    setComparison(r.data);
-                  })
-                  .catch((e) => {
-                    if (isSchedulingReadLoss(e)) onAccessLost();
-                    else setError(e instanceof Error ? e.message : 'Không thể tải lại.');
-                  })
-              }
-            >
-              Tải lại để xem xét
-            </button>
-            {comparison && (
+            {!!detail?.competingMatchIds?.length && (
+              <p className={css.warning}>
+                Có đề nghị khác đang chờ duyệt cùng chọn {detail.competingMatchIds.length} trận.
+                Lịch chính thức vẫn có hiệu lực cho đến khi được duyệt.
+              </p>
+            )}
+            {successor && (
+              <p className={css.warning}>
+                Bản nháp kế tiếp dùng lịch hiện tại của toàn bộ nhóm trận. Phiên bản đã nộp trước đó
+                được giữ nguyên.
+              </p>
+            )}
+            {version?.preparedByPerson && (
+              <p>
+                {version.preparedByPerson.fullName} · {version.preparedByPerson.personnelCode}
+              </p>
+            )}
+            {version && (
+              <dl className={css.changeFacts}>
+                <div>
+                  <dt>Người tham gia chỉnh sửa</dt>
+                  <dd>
+                    {version.contributors?.map((p) => p.fullName).join(', ') ||
+                      'Chưa tải được thông tin người chỉnh sửa'}
+                  </dd>
+                </div>
+                {version.submittedAt && (
+                  <div>
+                    <dt>Nộp ngày</dt>
+                    <dd>{formatScheduleInstant(version.submittedAt)}</dd>
+                  </div>
+                )}
+                {version.decidedAt && (
+                  <div>
+                    <dt>Quyết định ngày</dt>
+                    <dd>{formatScheduleInstant(version.decidedAt)}</dd>
+                  </div>
+                )}
+                {version.decisionReason && (
+                  <div>
+                    <dt>Lý do quyết định</dt>
+                    <dd>{version.decisionReason}</dd>
+                  </div>
+                )}
+              </dl>
+            )}
+            {!!version?.noPlayEvidence.length && (
+              <section aria-label="Căn cứ xác nhận chưa thi đấu" className={css.changeSection}>
+                <h3>Căn cứ xác nhận chưa thi đấu</h3>
+                {version.noPlayEvidence.map((ev) => {
+                  const matchedItem = items.find((i) => i.matchId === ev.matchId);
+                  return (
+                    <article key={ev.matchId} className={css.historyEvent}>
+                      <div>
+                        <strong>{matchedItem?.label ?? 'Trận đấu trong đề nghị'}</strong>
+                        <time dateTime={ev.checkedAt}>{formatScheduleInstant(ev.checkedAt)}</time>
+                      </div>
+                      <p>{ev.summary}</p>
+                      {ev.reference && <p>Tham chiếu: {ev.reference}</p>}
+                    </article>
+                  );
+                })}
+              </section>
+            )}
+            {editable ? (
               <>
-                <ScheduleChangeComparison reviewed={detail} current={comparison} />
+                <label className={css.changeField}>
+                  Lý do điều chỉnh
+                  <textarea
+                    value={reason}
+                    disabled={formDisabled}
+                    onChange={(e) => {
+                      setReason(e.target.value);
+                      setDirty(true);
+                    }}
+                  />
+                </label>
+                <label className={css.changeField}>
+                  Căn cứ đề nghị (không bắt buộc)
+                  <textarea
+                    value={basis}
+                    disabled={formDisabled}
+                    onChange={(e) => {
+                      setBasis(e.target.value);
+                      setDirty(true);
+                    }}
+                  />
+                </label>
+              </>
+            ) : (
+              <>
+                <p>
+                  <strong>Lý do điều chỉnh:</strong> {reason}
+                </p>
+                {basis && <p>Căn cứ đề nghị: {basis}</p>}
+              </>
+            )}
+            <p className={css.zone}>Giờ Việt Nam (Asia/Ho_Chi_Minh)</p>
+            <div className={css.tableScroll}>
+              <table className={css.changeComparison} aria-label="Toàn bộ nhóm điều chỉnh">
+                <thead>
+                  <tr>
+                    <th>Trận đấu</th>
+                    <th>Hiện tại / đã xem</th>
+                    <th>{editable ? 'Đề xuất đang chỉnh sửa' : 'Đề xuất đã lưu'}</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.slice((page - 1) * 20, page * 20).map((i) => (
+                    <tr key={i.matchId} id={`change-item-${i.id}`} tabIndex={-1}>
+                      <td>{i.label}</td>
+                      <td>
+                        {isPostponedAllocation(undefined, i.before.allocationState) ? (
+                          postponedSlotLines(i.before.scheduledAt, i.before.snapshot.stadium).map(
+                            (line) => <p key={line}>{line}</p>,
+                          )
+                        ) : (
+                          <>
+                            <p>{formatScheduleInstant(i.before.scheduledAt)}</p>
+                            <p>{stadiumDisplayName(i.before.snapshot.stadium)}</p>
+                          </>
+                        )}
+                      </td>
+                      <td>
+                        {isPostpone ? (
+                          <>
+                            <p>
+                              {version?.state === 'APPROVED'
+                                ? 'Đã hoãn · Giải phóng giờ và sân · Chưa xác định lịch mới'
+                                : 'Hoãn trận đấu · Giải phóng giờ và sân · Chưa xác định lịch mới'}
+                            </p>
+                            {version?.state === 'APPROVED' && i.before.scheduledAt && (
+                              <p>
+                                Lịch cũ trước khi hoãn:{' '}
+                                {formatScheduleInstant(i.before.scheduledAt)}
+                              </p>
+                            )}
+                          </>
+                        ) : editable ? (
+                          <div className={css.changeSection}>
+                            <DateTimePicker
+                              label={`Giờ đề xuất · ${i.label}`}
+                              value={times[i.matchId] ?? utcInstantToHcmInput(i.proposedAt)}
+                              disabled={formDisabled}
+                              onChange={(v) => {
+                                setTimes((old) => ({ ...old, [i.matchId]: v }));
+                                setDirty(true);
+                              }}
+                            />
+                            <AdminSelect
+                              label={`Sân đề xuất · ${i.label}`}
+                              value={i.proposedStadiumId ?? ''}
+                              disabled={!venues || formDisabled}
+                              options={Array.from(
+                                new Map(
+                                  [
+                                    ...(i.proposedStadium ? [i.proposedStadium] : []),
+                                    ...(venues ?? []),
+                                  ].map((s) => [s.id, s]),
+                                ).values(),
+                              ).map((s) => ({
+                                value: s.id,
+                                label:
+                                  'discontinuedAt' in s && s.discontinuedAt
+                                    ? `${s.code} · ${s.name} (Ngừng sử dụng)`
+                                    : `${s.code} · ${s.name}`,
+                              }))}
+                              onChange={(v) => {
+                                setItems((old) =>
+                                  old.map((item) =>
+                                    item.matchId === i.matchId
+                                      ? { ...item, proposedStadiumId: v }
+                                      : item,
+                                  ),
+                                );
+                                setDirty(true);
+                              }}
+                            />
+                          </div>
+                        ) : (
+                          <>
+                            <p>{formatScheduleInstant(i.proposedAt)}</p>
+                            <p>
+                              {i.proposedStadium
+                                ? `${i.proposedStadium.code} · ${i.proposedStadium.name}`
+                                : 'Chưa tải được tên sân'}
+                            </p>
+                          </>
+                        )}
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            {items.length > 20 && (
+              <Pagination
+                data={{
+                  items: items.slice((page - 1) * 20, page * 20),
+                  page,
+                  pageSize: 20,
+                  total: items.length,
+                }}
+                change={setPage}
+              />
+            )}
+            {detail && (
+              <button
+                disabled={
+                  busy ||
+                  validating ||
+                  unknown ||
+                  !!savedTarget ||
+                  reviewGuard.locked ||
+                  !!laterEdits
+                }
+                onClick={() => void validateSaved()}
+              >
+                Kiểm tra toàn bộ bản đã lưu
+              </button>
+            )}
+            {validation && (
+              <>
+                {validation.currentBasisDigest !== version?.currentBasisDigest && (
+                  <p role="alert">
+                    Cơ sở hiện tại đã thay đổi. Tải lại và xem xét trước khi quyết định.
+                  </p>
+                )}
+                {dirty && (
+                  <p className={css.warning}>
+                    Kết quả bên dưới thuộc bản đã lưu, chưa bao gồm thay đổi chưa lưu.
+                  </p>
+                )}
+                <ScheduleChangeValidation result={validation} onLocate={locate} />
+              </>
+            )}
+            {error && (
+              <p role="alert" className={css.error}>
+                {error}
+              </p>
+            )}
+            {conflict && !detail && (
+              <section className={css.recovery}>
+                <h3>Căn cứ hiện tại đã thay đổi</h3>
+                <p>
+                  Lịch chính thức của ít nhất một trận đã thay đổi. Quay lại lịch chính thức để tải
+                  lại căn cứ mới nhất trước khi tạo đề nghị.
+                </p>
+              </section>
+            )}
+            {conflict && detail && (
+              <section className={css.recovery}>
+                <h3>Căn cứ hiện tại đã thay đổi</h3>
                 <button
+                  disabled={busy}
+                  onClick={() =>
+                    void client
+                      .request<ChangeDetail>(`/schedule-adjustment-requests/${detail.id}`)
+                      .then((r) => {
+                        if (r.data.id !== detail.id || r.data.seasonId !== detail.seasonId)
+                          throw new Error('Nội dung đề nghị không khớp.');
+                        setComparison(r.data);
+                      })
+                      .catch((e) => {
+                        if (isSchedulingReadLoss(e)) onAccessLost();
+                        else setError(e instanceof Error ? e.message : 'Không thể tải lại.');
+                      })
+                  }
+                >
+                  Tải lại để xem xét
+                </button>
+                {comparison && (
+                  <>
+                    <ScheduleChangeComparison reviewed={detail} current={comparison} />
+                    <button
+                      onClick={() => {
+                        setDirty(false);
+                        onGuardChange({ dirty: false, locked: false });
+                        onSaved(comparison);
+                      }}
+                    >
+                      Dùng bản hiện tại để xem xét
+                    </button>
+                  </>
+                )}
+              </section>
+            )}
+            {laterEdits && (
+              <section className={css.recovery}>
+                <h3>Bản lưu của bạn đã hoàn tất, nhưng có chỉnh sửa mới hơn</h3>
+                <p>
+                  Lần lưu của bạn đã được ghi nhận trên hệ thống. Xem xét các thay đổi mới hơn bên
+                  dưới trước khi dùng bản hiện tại; thao tác lưu ban đầu sẽ không bị gửi lại.
+                </p>
+                <ScheduleChangeComparison
+                  reviewed={laterEdits.committed}
+                  current={laterEdits.current}
+                  reviewedHeading="Bản đã lưu của bạn"
+                />
+                <button
+                  type="button"
                   onClick={() => {
+                    const adopted = laterEdits.current;
+                    setLaterEdits(undefined);
                     setDirty(false);
                     onGuardChange({ dirty: false, locked: false });
-                    onSaved(comparison);
+                    onSaved(adopted);
                   }}
                 >
                   Dùng bản hiện tại để xem xét
                 </button>
-              </>
+              </section>
             )}
-          </section>
-        )}
-        {laterEdits && (
-          <section className={css.recovery}>
-            <h3>Bản lưu của bạn đã hoàn tất, nhưng có chỉnh sửa mới hơn</h3>
-            <p>
-              Lần lưu của bạn đã được ghi nhận trên hệ thống. Xem xét các thay đổi mới hơn bên dưới
-              trước khi dùng bản hiện tại; thao tác lưu ban đầu sẽ không bị gửi lại.
-            </p>
-            <ScheduleChangeComparison
-              reviewed={laterEdits.committed}
-              current={laterEdits.current}
-              reviewedHeading="Bản đã lưu của bạn"
-            />
-            <button
-              type="button"
-              onClick={() => {
-                const adopted = laterEdits.current;
-                setLaterEdits(undefined);
-                setDirty(false);
-                onGuardChange({ dirty: false, locked: false });
-                onSaved(adopted);
-              }}
-            >
-              Dùng bản hiện tại để xem xét
-            </button>
-          </section>
-        )}
-        {unknown && (
-          <div className={css.recovery}>
-            <h3>Chưa xác định được kết quả lưu</h3>
-            <div className={css.recoveryActions}>
-              <button type="button" disabled={busy} onClick={() => void save()}>
-                Xác minh lại kết quả
+            {unknown && (
+              <div className={css.recovery}>
+                <h3>Chưa xác định được kết quả lưu</h3>
+                <div className={css.recoveryActions}>
+                  <button type="button" disabled={busy} onClick={() => void save()}>
+                    Xác minh lại kết quả
+                  </button>
+                  <button type="button" disabled={busy} onClick={() => void reconcileSave()}>
+                    Đối chiếu bản đã gửi
+                  </button>
+                </div>
+                <p>
+                  Giữ nguyên nội dung đã gửi. Bạn có thể đối chiếu dữ liệu đã lưu hoặc xác minh lại
+                  bằng cùng mã lệnh để hoàn tất mà không tạo trùng đề nghị.
+                </p>
+              </div>
+            )}
+            {savedTarget && (
+              <button type="button" disabled={busy} onClick={() => void retryReadSaved()}>
+                Tải lại bản đã lưu
               </button>
-              <button type="button" disabled={busy} onClick={() => void reconcileSave()}>
-                Đối chiếu bản đã gửi
-              </button>
-            </div>
-            <p>
-              Giữ nguyên nội dung đã gửi. Bạn có thể đối chiếu dữ liệu đã lưu hoặc xác minh lại bằng
-              cùng mã lệnh để hoàn tất mà không tạo trùng đề nghị.
-            </p>
-          </div>
-        )}
-        {savedTarget && (
-          <button type="button" disabled={busy} onClick={() => void retryReadSaved()}>
-            Tải lại bản đã lưu
-          </button>
+            )}
+          </>
         )}
       </div>
-      {editable && (
+      {editable && tab === 'content' && (
         <footer className={css.commandRow}>
           <button type="button" disabled={busy || unknown || !!savedTarget} onClick={onCancel}>
             Hủy chỉnh sửa

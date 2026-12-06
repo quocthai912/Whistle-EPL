@@ -16,8 +16,13 @@ import {
   type SchedulingSeason,
 } from './scheduling-model';
 import {
-  changeItem,
+  changeActionLabel,
+  changeItemFor,
+  isPostponedAllocation,
   matchLabel,
+  postponedSlotLines,
+  stadiumDisplayName,
+  type ChangeAction,
   type PublishedMatch,
   type ChangeDetail,
   type ChangeItem,
@@ -51,7 +56,10 @@ export function ScheduleChangesPage({
     [club, setClub] = useState('');
   const [selection, setSelection] = useState<Map<string, PublishedMatch>>(new Map());
   const [date, setDate] = useState('');
-  const [creating, setCreating] = useState<ChangeItem[]>();
+  const [creating, setCreating] = useState<{
+    action: ChangeAction;
+    items: ChangeItem[];
+  }>();
   const [copying, setCopying] = useState(false);
   const [editorEpoch, setEditorEpoch] = useState(0);
   const [casesPage, setCasesPage] = useState(1);
@@ -127,9 +135,18 @@ export function ScheduleChangesPage({
   const filtered = (matches ?? []).filter(
     (m) =>
       (!round || String(m.roundNumber) === round) &&
-      (!date || utcInstantToHcmInput(m.scheduledAt).slice(0, 10) === parseDisplayDate(date)) &&
+      (!date ||
+        (!isPostponedAllocation(m.state, m.allocationState) &&
+          utcInstantToHcmInput(m.scheduledAt).slice(0, 10) === parseDisplayDate(date))) &&
       (!club || [m.homeClub.id, m.awayClub.id].includes(club)),
   );
+  const selectedMatches = Array.from(selection.values());
+  const hasPostponedSelected = selectedMatches.some((m) =>
+    isPostponedAllocation(m.state, m.allocationState),
+  );
+  const allPostponedSelected =
+    selectedMatches.length > 0 &&
+    selectedMatches.every((m) => isPostponedAllocation(m.state, m.allocationState));
   const clubs = Array.from(
     new Map(
       (matches ?? []).flatMap((m) => [
@@ -208,42 +225,64 @@ export function ScheduleChangesPage({
                     </tr>
                   </thead>
                   <tbody>
-                    {filtered.slice((page - 1) * 20, page * 20).map((m) => (
-                      <tr key={m.id}>
-                        {season.capabilities.canPrepareChanges && (
+                    {filtered.slice((page - 1) * 20, page * 20).map((m) => {
+                      const postponed = isPostponedAllocation(m.state, m.allocationState);
+                      return (
+                        <tr key={m.id}>
+                          {season.capabilities.canPrepareChanges && (
+                            <td>
+                              <input
+                                type="checkbox"
+                                aria-label={`Chọn ${matchLabel(m)}`}
+                                checked={selection.has(m.id)}
+                                disabled={
+                                  guard.locked ||
+                                  (m.state !== 'NOT_STARTED' && m.state !== 'POSTPONED')
+                                }
+                                onChange={() =>
+                                  setSelection((old) => {
+                                    const next = new Map(old);
+                                    if (next.has(m.id)) next.delete(m.id);
+                                    else next.set(m.id, m);
+                                    return next;
+                                  })
+                                }
+                              />
+                            </td>
+                          )}
+                          <td>{matchLabel(m)}</td>
                           <td>
-                            <input
-                              type="checkbox"
-                              aria-label={`Chọn ${matchLabel(m)}`}
-                              checked={selection.has(m.id)}
-                              disabled={guard.locked || m.state !== 'NOT_STARTED'}
-                              onChange={() =>
-                                setSelection((old) => {
-                                  const next = new Map(old);
-                                  if (next.has(m.id)) next.delete(m.id);
-                                  else next.set(m.id, m);
-                                  return next;
-                                })
-                              }
-                            />
+                            {postponed
+                              ? postponedSlotLines(
+                                  m.scheduledAt,
+                                  null,
+                                  'Chưa xác định lịch mới',
+                                ).map((line) => <p key={line}>{line}</p>)
+                              : formatScheduleInstant(m.scheduledAt)}
                           </td>
-                        )}
-                        <td>{matchLabel(m)}</td>
-                        <td>{formatScheduleInstant(m.scheduledAt)}</td>
-                        <td>
-                          {m.stadium ? `${m.stadium.code} · ${m.stadium.name}` : 'Chưa phân bổ sân'}
-                        </td>
-                        <td>
-                          {m.state === 'NOT_STARTED'
-                            ? 'Chưa bắt đầu'
-                            : m.state === 'POSTPONED'
-                              ? 'Đã hoãn'
-                              : m.state === 'IN_PROGRESS'
-                                ? 'Đang thi đấu'
-                                : 'Đã kết thúc'}
-                        </td>
-                      </tr>
-                    ))}
+                          <td>
+                            {postponed ? (
+                              m.stadium ? (
+                                <p>Sân cũ trước khi hoãn: {stadiumDisplayName(m.stadium)}</p>
+                              ) : (
+                                'Chưa xác định sân mới'
+                              )
+                            ) : (
+                              stadiumDisplayName(m.stadium)
+                            )}
+                          </td>
+                          <td>
+                            {m.state === 'NOT_STARTED'
+                              ? 'Chưa bắt đầu'
+                              : m.state === 'POSTPONED'
+                                ? 'Đã hoãn'
+                                : m.state === 'IN_PROGRESS'
+                                  ? 'Đang thi đấu'
+                                  : 'Đã kết thúc'}
+                          </td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -257,13 +296,41 @@ export function ScheduleChangesPage({
                 change={setPage}
               />
               {season.capabilities.canPrepareChanges && (
-                <button
-                  data-primary
-                  disabled={!selection.size || guard.locked}
-                  onClick={() => setCreating(Array.from(selection.values(), changeItem))}
-                >
-                  Đề nghị điều chỉnh {selection.size} trận
-                </button>
+                <>
+                  {hasPostponedSelected && (
+                    <p className={css.zone}>
+                      Trận đã hoãn chỉ có thể xếp lịch lại, không thể lập đề nghị hoãn mới.
+                    </p>
+                  )}
+                  <div className={css.recoveryActions}>
+                    <button
+                      data-primary
+                      disabled={!selection.size || guard.locked}
+                      onClick={() =>
+                        setCreating({
+                          action: 'ALLOCATE',
+                          items: selectedMatches.map((m) => changeItemFor(m, 'ALLOCATE')),
+                        })
+                      }
+                    >
+                      {allPostponedSelected
+                        ? `Đề nghị xếp lịch lại ${selection.size} trận`
+                        : `Đề nghị điều chỉnh ${selection.size} trận`}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!selection.size || guard.locked || hasPostponedSelected}
+                      onClick={() =>
+                        setCreating({
+                          action: 'POSTPONE',
+                          items: selectedMatches.map((m) => changeItemFor(m, 'POSTPONE')),
+                        })
+                      }
+                    >
+                      Đề nghị hoãn {selection.size} trận
+                    </button>
+                  </div>
+                </>
               )}
             </>
           )}
@@ -293,7 +360,9 @@ export function ScheduleChangesPage({
               >
                 Đề nghị {n + 1 + (casesPage - 1) * 20}
                 <span>
-                  {c.version ? scheduleStateLabels[c.version.state] : 'Chưa có phiên bản'}
+                  {c.version
+                    ? `${changeActionLabel(c.version.action)} · ${scheduleStateLabels[c.version.state]}`
+                    : 'Chưa có phiên bản'}
                 </span>
                 <span>{c.version?.reason}</span>
               </button>
@@ -336,19 +405,24 @@ export function ScheduleChangesPage({
                 onClick={() =>
                   requestNavigation(() => {
                     setCopying(true);
-                    setCreating(
-                      displayed.version.items.map((i) => ({
+                    setCreating({
+                      action: displayed.version.action,
+                      items: displayed.version.items.map((i) => ({
                         ...i,
                         expectedMatchRevision: i.current.revision,
                         expectedScheduleRevisionId: i.current.scheduleRevisionId,
+                        ...(displayed.version.action === 'POSTPONE'
+                          ? { proposedAt: null, proposedStadiumId: null, proposedStadium: null }
+                          : {}),
                         before: {
                           ...i.before,
                           scheduledAt: i.current.scheduledAt,
                           stadiumId: i.current.stadium?.id ?? null,
+                          allocationState: i.current.allocationState,
                           snapshot: { ...i.before.snapshot, stadium: i.current.stadium },
                         },
                       })),
-                    );
+                    });
                   })
                 }
               >
@@ -365,7 +439,8 @@ export function ScheduleChangesPage({
             season={season}
             detail={creating && !copying ? undefined : displayed}
             successor={copying}
-            initialItems={creating}
+            initialAction={creating?.action}
+            initialItems={creating?.items}
             onGuardChange={onGuardChange}
             onAccessLost={onAccessLost}
             onCancel={() =>
@@ -376,6 +451,7 @@ export function ScheduleChangesPage({
               })
             }
             onSaved={(next) => {
+              onGuardChange({ dirty: false, locked: false });
               onViewChange();
               setCreating(undefined);
               setCopying(false);
