@@ -145,6 +145,20 @@ const changeLabels: Record<string, string> = {
   disposition: 'Phương án xử lý hiệu lực',
   segmentCount: 'Số giai đoạn quy định kiểm tra',
   unmetSegmentCount: 'Số giai đoạn chưa đạt điều kiện',
+  supportingBasis: 'Căn cứ đề nghị',
+  proposedAt: 'Giờ đề xuất',
+  proposedStadiumId: 'Mã sân đề xuất',
+  matchId: 'Mã trận đấu',
+  present: 'Có mặt trong danh sách',
+  expectedScheduleRevisionId: 'Mã phân bổ kỳ vọng',
+  expectedMatchRevision: 'Lần sửa trận kỳ vọng',
+  itemId: 'Mã mục lịch thi đấu',
+  seasonRevision: 'Lần sửa mùa giải',
+  contentDigest: 'Mã kiểm tra nội dung',
+  commandKey: 'Mã lệnh thực thi',
+  decisionEvidenceDigest: 'Mã chứng cứ quyết định',
+  reviewedContentDigest: 'Mã nội dung đã xem',
+  reviewedBasisDigest: 'Mã cơ sở đã xem',
 };
 /** Uses an own-property display label, preserving unknown historical codes as text. */
 const label = (names: Record<string, string>, key: string) =>
@@ -202,7 +216,16 @@ function changeValue(name: string, value: Change[string], actionCode: string, af
                 WITHDRAWN: 'Đã rút',
                 CANCELLED: 'Đã hủy',
               }
-            : stateNames,
+            : actionCode.startsWith('SCHEDULE_')
+              ? {
+                  ...stateNames,
+                  RETURNED: 'Trả lại bổ sung',
+                  REJECTED: 'Đã từ chối',
+                  WITHDRAWN: 'Đã rút',
+                  REPLACED: 'Đã thay thế',
+                  APPROVED: 'Đã duyệt',
+                }
+              : stateNames,
     role: { SOURCE: 'Câu lạc bộ nguồn', DESTINATION: 'Câu lạc bộ đích' },
     disposition: {
       RETAIN_VALID: 'Giữ hiệu lực hợp lệ',
@@ -223,6 +246,8 @@ function changeValue(name: string, value: Change[string], actionCode: string, af
       REPLACE: 'Thay thế',
       CLOSE: 'Đóng mùa giải',
       REOPEN: 'Mở lại mùa giải',
+      ALLOCATE: 'Điều chỉnh lịch',
+      POSTPONE: 'Hoãn trận',
     },
   };
   if ((name === 'startDate' || name === 'endDate') && /^\d{4}-\d{2}-\d{2}$/.test(value))
@@ -243,6 +268,7 @@ function changeValue(name: string, value: Change[string], actionCode: string, af
     'receivedAt',
     'playingStart',
     'playingEnd',
+    'proposedAt',
   ].includes(name) && Number.isFinite(Date.parse(value))
     ? time.format(new Date(value))
     : value;

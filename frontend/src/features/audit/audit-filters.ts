@@ -1,4 +1,14 @@
 export const actions: Record<string, string> = {
+  SCHEDULE_CHANGE_CREATED: 'Tạo đề nghị điều chỉnh lịch',
+  SCHEDULE_CHANGE_COPIED: 'Tạo bản nháp đề nghị kế tiếp',
+  SCHEDULE_CHANGE_EDITED: 'Cập nhật bản nháp đề nghị',
+  SCHEDULE_CHANGE_ITEM_UPDATED: 'Cập nhật trận trong đề nghị',
+  SCHEDULE_CHANGE_SUBMITTED: 'Nộp đề nghị điều chỉnh lịch',
+  SCHEDULE_CHANGE_WITHDRAWN: 'Rút đề nghị đã nộp',
+  SCHEDULE_CHANGE_RETURNED: 'Trả lại đề nghị để bổ sung',
+  SCHEDULE_CHANGE_REJECTED: 'Từ chối đề nghị điều chỉnh',
+  SCHEDULE_CHANGE_APPROVED: 'Phê duyệt điều chỉnh lịch',
+  SCHEDULE_CHANGE_OUTSIDE_SEASON_ACKNOWLEDGED: 'Chấp nhận lịch điều chỉnh ngoài mùa giải',
   SCHEDULE_OUTSIDE_SEASON_ACKNOWLEDGED: 'Chấp nhận lịch ngoài thời gian mùa giải',
   SCHEDULE_INITIAL_APPROVED: 'Duyệt và công bố lịch ban đầu',
   SCHEDULE_SUBMITTED: 'Nộp lịch thi đấu',
@@ -131,6 +141,8 @@ export const filterableObjectKinds = {
 export const objectKinds: Record<string, string> = {
   ...filterableObjectKinds,
   Season: 'Mùa giải',
+  ScheduleVersion: 'Phiên bản lịch thi đấu',
+  ScheduleChangeCase: 'Đề nghị điều chỉnh lịch',
   RegulationVersion: 'Phiên bản quy định',
   RegulationChangeRequest: 'Đề nghị thay đổi quy định',
   SeasonLifecycleRequest: 'Đề nghị đóng hoặc mở lại mùa giải',

@@ -10,10 +10,14 @@ import {
   type ScheduleHistoryEvent,
   type SchedulingGuard,
 } from './scheduling-model';
-import type { ChangeDetail, ChangeValidation } from './schedule-change-model';
+import {
+  completeChangeValidation,
+  isPostponedAllocation,
+  type ChangeDetail,
+  type ChangeValidation,
+} from './schedule-change-model';
 import { ScheduleChangeComparison } from './ScheduleChangeComparison';
 import { ScheduleChangeValidation } from './ScheduleChangeValidation';
-import { completeChangeValidation } from './schedule-change-model';
 import css from './Scheduling.module.css';
 
 type Action = 'approve' | 'submit' | 'withdraw' | 'return' | 'reject';
@@ -297,6 +301,16 @@ export function ScheduleChangeReview({
       setBusy(false);
     }
   }
+  const isPostpone = detail.version.action === 'POSTPONE';
+  const dialogTitles: Record<Action, string> = {
+    ...Object.fromEntries(Object.entries(actions).map(([k, v]) => [k, v.title])),
+    ...(isPostpone
+      ? {
+          submit: 'Nộp đề nghị hoãn trận?',
+          approve: 'Phê duyệt hoãn toàn bộ nhóm?',
+        }
+      : {}),
+  } as Record<Action, string>;
   const allowed: Action[] = [];
   if (v.capabilities.canSubmit) allowed.push('submit');
   if (v.capabilities.canWithdraw) allowed.push('withdraw');
@@ -311,14 +325,14 @@ export function ScheduleChangeReview({
             disabled={editorGuard.dirty || editorGuard.locked || busy}
             onClick={() => void open(a, Date.now())}
           >
-            {actions[a].label}
+            {isPostpone && a === 'approve' ? 'Phê duyệt hoãn toàn bộ nhóm' : actions[a].label}
           </button>
         ))}
       </div>
       <WorkspaceDialog
         open={!!reviewed}
         width={760}
-        title={actions[action].title}
+        title={dialogTitles[action]}
         footer={null}
         closable={!locked}
         mask={{ closable: !locked }}
@@ -345,7 +359,13 @@ export function ScheduleChangeReview({
           </dl>
           <p>
             {action === 'approve'
-              ? 'Cập nhật đồng thời toàn bộ nhóm trận theo đề xuất đã lưu.'
+              ? isPostpone
+                ? 'Chuyển trạng thái sang Đã hoãn, giải phóng giờ và sân thi đấu (chưa xác định lịch mới) và giữ lại lịch cũ làm thông tin lịch sử.'
+                : reviewed?.version.items.every((i) =>
+                      isPostponedAllocation(i.current.state, i.before.allocationState),
+                    )
+                  ? 'Xếp lịch lại toàn bộ nhóm trận đã hoãn về trạng thái Chưa bắt đầu với giờ và sân đã duyệt.'
+                  : 'Cập nhật đồng thời toàn bộ nhóm trận theo đề xuất đã lưu.'
               : 'Ghi nhận thao tác cho đúng phiên bản đã xem.'}
           </p>
           {needsReason && (

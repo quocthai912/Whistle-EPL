@@ -1,5 +1,13 @@
-import type { Finding, NamedResource, ScheduleState } from './scheduling-model';
+import {
+  formatScheduleInstant,
+  type Finding,
+  type NamedResource,
+  type ScheduleHistoryEvent,
+  type ScheduleState,
+} from './scheduling-model';
+export type ChangeAction = 'ALLOCATE' | 'POSTPONE';
 export type PublishedClub = { id: string; name: string; abbreviation: string };
+export type StadiumOption = NamedResource & { discontinuedAt?: string | null };
 export type PublishedMatch = {
   id: string;
   revision: string;
@@ -26,15 +34,50 @@ export type ChangeItem = {
   before: {
     scheduledAt: string | null;
     stadiumId: string | null;
+    allocationState?: string;
     snapshot: { homeClub: PublishedClub; awayClub: PublishedClub; stadium: NamedResource | null };
   };
+};
+export type ChangeHistoryAllocation = {
+  matchId: string;
+  before: {
+    scheduleRevisionId: string;
+    scheduledAt: string | null;
+    stadiumId: string | null;
+    allocationState: string;
+    officialSnapshot: {
+      homeClub?: PublishedClub;
+      awayClub?: PublishedClub;
+      stadium?: NamedResource | null;
+    };
+  };
+  after: {
+    scheduleRevisionId: string;
+    scheduledAt: string | null;
+    stadiumId: string | null;
+    allocationState: string;
+    officialSnapshot: {
+      homeClub?: PublishedClub;
+      awayClub?: PublishedClub;
+      stadium?: NamedResource | null;
+    };
+  };
+  noPlayEvidence: {
+    summary: string;
+    reference: string | null;
+    approverId: string;
+    checkedAt: string;
+  } | null;
+};
+export type ChangeHistoryEvent = ScheduleHistoryEvent & {
+  allocations?: ChangeHistoryAllocation[];
 };
 export type ChangeVersion = {
   id: string;
   revision: string;
   versionNumber: number;
   state: ScheduleState;
-  action: 'ALLOCATE' | 'POSTPONE';
+  action: ChangeAction;
   reason: string;
   supportingBasis: string | null;
   preparedBy: string;
@@ -102,24 +145,48 @@ export type ChangeValidation = {
     findings: Finding[];
   }[];
 };
+export function stadiumDisplayName(
+  stadium: { code: string; name: string } | null | undefined,
+  emptyLabel = 'Chưa phân bổ sân',
+) {
+  return stadium ? `${stadium.code} · ${stadium.name}` : emptyLabel;
+}
+export function postponedSlotLines(
+  scheduledAt: string | null | undefined,
+  stadium: { code: string; name: string } | null | undefined,
+  statusLine = 'Đã hoãn · Chưa xác định lịch mới',
+): string[] {
+  const lines = [statusLine];
+  if (scheduledAt) lines.push(`Lịch cũ trước khi hoãn: ${formatScheduleInstant(scheduledAt)}`);
+  if (stadium) lines.push(`Sân cũ trước khi hoãn: ${stadiumDisplayName(stadium)}`);
+  return lines;
+}
+export function changeActionLabel(action: string) {
+  return action === 'POSTPONE' ? 'Hoãn trận' : 'Điều chỉnh lịch';
+}
+export function isPostponedAllocation(state?: string | null, allocationState?: string | null) {
+  return state === 'POSTPONED' || allocationState === 'RELEASED';
+}
 export function matchLabel(m: PublishedMatch) {
   return `Vòng ${m.roundNumber}: ${m.homeClub.name} – ${m.awayClub.name}`;
 }
-export function changeItem(m: PublishedMatch): ChangeItem {
+export function changeItemFor(m: PublishedMatch, action: ChangeAction): ChangeItem {
+  const clearProposal = action === 'POSTPONE' || isPostponedAllocation(m.state, m.allocationState);
   return {
     id: m.id,
     matchId: m.id,
     expectedScheduleRevisionId: m.scheduleRevisionId,
     expectedMatchRevision: m.revision,
-    proposedAt: m.scheduledAt,
-    proposedStadiumId: m.stadium?.id ?? null,
-    proposedStadium: m.stadium,
+    proposedAt: clearProposal ? null : m.scheduledAt,
+    proposedStadiumId: clearProposal ? null : (m.stadium?.id ?? null),
+    proposedStadium: clearProposal ? null : m.stadium,
     label: matchLabel(m),
     roundNumber: m.roundNumber,
     current: m,
     before: {
       scheduledAt: m.scheduledAt,
       stadiumId: m.stadium?.id ?? null,
+      allocationState: m.allocationState,
       snapshot: { homeClub: m.homeClub, awayClub: m.awayClub, stadium: m.stadium },
     },
   };
@@ -132,6 +199,25 @@ export function itemInput(i: ChangeItem) {
     proposedAt: i.proposedAt,
     proposedStadiumId: i.proposedStadiumId,
   };
+}
+export function itemInputFor(
+  i: ChangeItem,
+  action: ChangeAction,
+): {
+  matchId: string;
+  expectedScheduleRevisionId: string;
+  expectedMatchRevision: string;
+  proposedAt?: string | null;
+  proposedStadiumId?: string | null;
+} {
+  if (action === 'POSTPONE') {
+    return {
+      matchId: i.matchId,
+      expectedScheduleRevisionId: i.expectedScheduleRevisionId,
+      expectedMatchRevision: i.expectedMatchRevision,
+    };
+  }
+  return itemInput(i);
 }
 
 export function completeChangeValidation(data: ChangeValidation, version: ChangeVersion) {
@@ -239,8 +325,8 @@ export function savedContentDigest(input: {
     matchId: string;
     expectedScheduleRevisionId: string;
     expectedMatchRevision: string;
-    proposedAt: string | null;
-    proposedStadiumId: string | null;
+    proposedAt?: string | null;
+    proposedStadiumId?: string | null;
   }[];
 }): string {
   return sha256Hex(
