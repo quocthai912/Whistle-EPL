@@ -447,6 +447,52 @@ describe('PHASE 4 scoped history, public projection and cross-season conflict pr
     });
   }, 120000);
 
+  it('freezes a registered home ground even when every fixture uses another venue', async () => {
+    const f = await prepareInitialSchedule(fixture, 4);
+    const [home] = f.participations;
+    const alternative = (
+      await fixture
+        .apiRequest(f.officer, 'post', '/stadiums', {
+          code: 'NEUTRAL_P4',
+          name: 'Sân trung lập',
+        })
+        .expect(201)
+    ).body.data;
+    const items = (
+      await fixture.apiRequest(f.officer, 'get', `${f.path}/items?pageSize=100`).expect(200)
+    ).body.data as { id: string; stadiumId: string }[];
+    const saved = (
+      await fixture
+        .apiRequest(f.officer, 'patch', f.path, {
+          expectedRevision: f.revision,
+          items: items
+            .filter((item) => item.stadiumId === home.stadiumId)
+            .map((item) => ({ itemId: item.id, stadiumId: alternative.id })),
+        })
+        .expect(200)
+    ).body.data;
+
+    const nameAtApproval = 'Sân nhà tại thời điểm duyệt lịch';
+    await renameStadium(f.officer, home.stadiumId, nameAtApproval);
+    const readDetail = async () =>
+      (await fixture.apiRequest(f.manager, 'get', f.path).expect(200)).body.data;
+    const expectedHome = expect.objectContaining({
+      clubId: home.clubId,
+      homeStadium: expect.objectContaining({ id: home.stadiumId, name: nameAtApproval }),
+    });
+    expect((await readDetail()).participationBasis).toContainEqual(expectedHome);
+
+    const matches = await approveInitial({ ...f, revision: saved.revision });
+    expect(matches.map((match) => match.stadium.id)).not.toContain(home.stadiumId);
+
+    await renameStadium(f.officer, home.stadiumId, 'Sân nhà sau khi duyệt lịch');
+    const approved = await readDetail();
+    expect(approved.officialSnapshot.stadiums).toContainEqual(
+      expect.objectContaining({ id: home.stadiumId, name: nameAtApproval }),
+    );
+    expect(approved.participationBasis).toContainEqual(expectedHome);
+  });
+
   it('preserves immutable approved descriptors in version history, enforces scoped history access and redacts scheduling details on admin /audit-logs (D094)', async () => {
     const f = await prepareInitialSchedule(fixture, 4);
     const initialMatches = await approveInitial(f);

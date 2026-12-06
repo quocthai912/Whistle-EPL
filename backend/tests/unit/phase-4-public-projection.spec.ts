@@ -1,5 +1,6 @@
 import {
   projectPublicMatch,
+  readApplicationHomeStadium,
   readOfficialSnapshotDescriptors,
 } from '../../src/scheduling/schedule-projection';
 
@@ -20,6 +21,13 @@ describe('Scheduling-owned public match projection', () => {
     name: 'Emirates Stadium',
   };
   const homeLogo = { id: '44444444-4444-4444-8444-444444444444', width: 256, height: 256 };
+
+  it('uses only a matching home ground descriptor from the approved application snapshot', () => {
+    const snapshot = { homeStadium: { ...stadium, location: 'Private detail' } };
+    expect(readApplicationHomeStadium(snapshot, stadium.id)).toEqual(stadium);
+    expect(readApplicationHomeStadium(snapshot, 'another-stadium')).toBeNull();
+    expect(readApplicationHomeStadium({}, stadium.id)).toBeNull();
+  });
 
   it('projects allocated scheduled matches with current logos and no historical postponement label', () => {
     const projected = projectPublicMatch(

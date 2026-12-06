@@ -35,6 +35,7 @@ import { generateFixtures } from './fixture-generator';
 import { approvedFixtureLabel } from './schedule-descriptors';
 import {
   readApprovedVersionDescriptors,
+  readApplicationHomeStadium,
   readOfficialSnapshotDescriptors,
 } from './schedule-projection';
 import type {
@@ -226,7 +227,7 @@ function contentDigest(v: SavedVersion) {
 function clubDescriptor(club: SavedVersion['participationBasis'][number]['club']) {
   return { id: club.id, name: club.name, abbreviation: club.abbreviation };
 }
-function stadiumDescriptor(stadium: NonNullable<SavedVersion['draftItems'][number]['stadium']>) {
+function stadiumDescriptor(stadium: SavedVersion['participationBasis'][number]['homeStadium']) {
   return { id: stadium.id, code: stadium.code, name: stadium.name };
 }
 
@@ -356,7 +357,10 @@ export class SchedulesService {
                 })),
                 stadiums: [
                   ...new Map(
-                    v.draftItems.map((i) => [i.stadiumId!, stadiumDescriptor(i.stadium!)]),
+                    [
+                      ...v.participationBasis.map((b) => b.homeStadium),
+                      ...v.draftItems.map((i) => i.stadium!),
+                    ].map((stadium) => [stadium.id, stadiumDescriptor(stadium)]),
                   ).values(),
                 ],
               },
@@ -1378,7 +1382,15 @@ export class SchedulesService {
         async (context, actor) => {
           const v = await context.db.scheduleVersion.findUniqueOrThrow({
             where: { id: versionId },
-            include: versionRelations,
+            include: {
+              ...versionRelations,
+              participationBasis: {
+                include: {
+                  ...versionRelations.participationBasis.include,
+                  approvedApplicationVersion: { select: { officialSnapshot: true } },
+                },
+              },
+            },
           });
           const validation = await this.validation(context, v, actor);
           const season = await context.db.season.findUniqueOrThrow({
@@ -1422,7 +1434,14 @@ export class SchedulesService {
                 clubApplicationId: b.clubApplicationId,
                 approvedApplicationVersionId: b.approvedApplicationVersionId,
                 homeStadiumId: b.homeStadiumId,
-                homeStadium: frozen.stadiumsById.get(b.homeStadiumId) ?? b.homeStadium,
+                homeStadium:
+                  v.state === 'APPROVED'
+                    ? (frozen.stadiumsById.get(b.homeStadiumId) ??
+                      readApplicationHomeStadium(
+                        b.approvedApplicationVersion.officialSnapshot,
+                        b.homeStadiumId,
+                      ))
+                    : b.homeStadium,
                 club: {
                   id: b.club.id,
                   code: b.club.code,

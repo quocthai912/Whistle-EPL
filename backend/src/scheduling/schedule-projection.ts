@@ -88,6 +88,12 @@ function parseStadiumDescriptor(value: unknown): PublicStadium | null {
   return { id: raw.id, code: raw.code, name: raw.name };
 }
 
+/** Older schedule snapshots omitted home grounds that were never allocated. */
+export function readApplicationHomeStadium(snapshot: unknown, homeStadiumId: string) {
+  const stadium = isRecord(snapshot) ? parseStadiumDescriptor(snapshot.homeStadium) : null;
+  return stadium?.id === homeStadiumId ? stadium : null;
+}
+
 function readClubDescriptor(value: unknown, field: 'homeClub' | 'awayClub'): OfficialSnapshotClub {
   const club = parseClubDescriptor(value);
   if (!club) throw new Error(`Published schedule snapshot has invalid ${field} descriptor.`);
