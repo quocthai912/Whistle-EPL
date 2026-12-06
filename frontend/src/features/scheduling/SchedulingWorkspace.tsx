@@ -14,7 +14,7 @@ import shared from '../accounts/Administration.module.css';
 import css from './Scheduling.module.css';
 import { ScheduleDraftEditor } from './ScheduleDraftEditor';
 import { InitialScheduleReview, InitialScheduleFacts } from './InitialScheduleReview';
-import { ScheduleVersionHistory } from './ScheduleVersionHistory';
+import { ScheduleHistory } from './ScheduleHistory';
 import { ScheduleChangesPage } from './ScheduleChangesPage';
 import {
   schedulingChoices,
@@ -36,6 +36,7 @@ function Workspace({ seasonId }: { seasonId?: string }) {
   const { client, epoch } = useSession();
   const [seasons, setSeasons] = useState<SchedulingSeason[]>();
   const [error, setError] = useState<string>();
+  const [forbidden, setForbidden] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [guard, setGuard] = useState<SchedulingGuard>({ dirty: false, locked: false });
   const [view, setView] = useState<'initial' | 'current' | 'changes'>('initial');
@@ -77,10 +78,20 @@ function Workspace({ seasonId }: { seasonId?: string }) {
       (data) => data as SchedulingSeason[],
     )
       .then((items) => {
-        if (active) setSeasons(items);
+        if (active) {
+          setForbidden(false);
+          setSeasons(items);
+        }
       })
       .catch((e: unknown) => {
-        if (active) setError(e instanceof Error ? e.message : 'Không thể tải mùa giải.');
+        if (!active) return;
+        if (isSchedulingReadLoss(e)) {
+          setSeasons(undefined);
+          setForbidden(true);
+          setError(undefined);
+        } else {
+          setError(e instanceof Error ? e.message : 'Không thể tải mùa giải.');
+        }
       });
     return () => {
       active = false;
@@ -112,25 +123,39 @@ function Workspace({ seasonId }: { seasonId?: string }) {
         </div>
       </header>
       <ListFeedback
-        loading={!seasons && !error}
+        loading={!seasons && !error && !forbidden}
         error={error}
         onRetry={() => {
           setError(undefined);
           setAttempt((n) => n + 1);
         }}
       />
-      {seasons && !seasonId && (
-        <ul className={css.seasonChoices}>
-          {seasons.map((s) => (
-            <li key={s.id}>
-              <Link to={seasonPath(s.id)}>{s.name}</Link>
-              <span>{s.code}</span>
-            </li>
-          ))}
-        </ul>
+      {forbidden && (
+        <section className={css.empty}>
+          <p role="alert">Bạn không có quyền truy cập chức năng lập lịch thi đấu.</p>
+          <Link to="/workspace">Quay lại không gian làm việc</Link>
+        </section>
       )}
+      {!forbidden &&
+        seasons &&
+        !seasonId &&
+        (seasons.length === 0 ? (
+          <section className={css.empty}>
+            <p>Chưa có mùa giải nào thuộc phạm vi lập lịch của bạn.</p>
+          </section>
+        ) : (
+          <ul className={css.seasonChoices}>
+            {seasons.map((s) => (
+              <li key={s.id}>
+                <Link to={seasonPath(s.id)}>{s.name}</Link>
+                <span>{s.code}</span>
+              </li>
+            ))}
+          </ul>
+        ))}
       {guardNotice && <p role="alert">{guardNotice}</p>}
-      {seasons &&
+      {!forbidden &&
+        seasons &&
         seasonId &&
         (selected ? (
           <>
@@ -178,7 +203,10 @@ function Workspace({ seasonId }: { seasonId?: string }) {
             )}
           </>
         ) : (
-          <p role="alert">Bạn chưa có quyền lập lịch cho mùa giải này.</p>
+          <section className={css.empty}>
+            <p role="alert">Bạn chưa có quyền lập lịch cho mùa giải này.</p>
+            <Link to="/workspace/seasons/schedules">Chọn mùa giải khác</Link>
+          </section>
         ))}
       <WorkspaceDialog
         open={!!pending || blocker.state === 'blocked'}
@@ -260,9 +288,10 @@ function Versions({
           externalLocked={reviewGuard.locked}
           onAccessLost={onAccessLost}
           history={
-            <ScheduleVersionHistory
+            <ScheduleHistory
               key={`${detail.id}:${detail.revision}:${editorEpoch}`}
-              versionId={detail.id}
+              kind="version"
+              targetId={detail.id}
               onAccessLost={onAccessLost}
             />
           }

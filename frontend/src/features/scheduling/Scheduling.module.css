@@ -179,6 +179,10 @@
   border: 1px solid #e3e7f2;
   border-radius: 10px;
 }
+.tableScroll:focus-visible {
+  outline: 2px solid #8663d8;
+  outline-offset: 2px;
+}
 .table {
   width: 100%;
   min-width: 950px;

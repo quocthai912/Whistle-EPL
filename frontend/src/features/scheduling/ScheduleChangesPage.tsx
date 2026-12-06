@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Link } from 'react-router';
 import { useSession } from '../../shared/http/use-session';
 import { DateOnlyPicker } from '../../shared/DatePickers';
 import { parseDisplayDate } from '../../shared/date-format';
@@ -131,7 +132,12 @@ export function ScheduleChangesPage({
     };
   }, [client, target, season.id, detailAttempt, onAccessLost]);
   if (denied || cases.status === 403)
-    return <p role="alert">Bạn không còn quyền xem lịch của mùa giải này.</p>;
+    return (
+      <section className={css.empty}>
+        <p role="alert">Bạn không còn quyền xem lịch của mùa giải này.</p>
+        <Link to="/workspace/seasons/schedules">Chọn mùa giải khác</Link>
+      </section>
+    );
   const filtered = (matches ?? []).filter(
     (m) =>
       (!round || String(m.roundNumber) === round) &&
@@ -213,7 +219,12 @@ export function ScheduleChangesPage({
                 />
               </div>
               <p role="status">Đã chọn {selection.size} trận trên mọi trang</p>
-              <div className={css.tableScroll}>
+              <div
+                className={css.tableScroll}
+                tabIndex={0}
+                role="region"
+                aria-label="Bảng lịch chính thức"
+              >
                 <table className={css.comparisonTable} aria-label="Lịch chính thức">
                   <thead>
                     <tr>
@@ -286,6 +297,7 @@ export function ScheduleChangesPage({
                   </tbody>
                 </table>
               </div>
+              {filtered.length === 0 && <p role="status">Không có trận đấu phù hợp bộ lọc.</p>}
               <Pagination
                 data={{
                   items: filtered.slice((page - 1) * 20, page * 20),
