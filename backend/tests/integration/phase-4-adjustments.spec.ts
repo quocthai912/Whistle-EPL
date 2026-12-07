@@ -7,6 +7,7 @@ import {
 } from '../../src/season-regulations/season-dependencies.service';
 import { phase3Workflows } from '../fixtures/phase-3-workflows';
 import { savedContentDigest } from '../../src/scheduling/schedule-changes.service';
+import { RegulationActivationService } from '../../src/season-regulations/regulation-activation.service';
 import { ClockService } from '../../src/platform/clock.service';
 
 describe('PHASE 4 exact-basis adjustments through HTTP', () => {
@@ -414,74 +415,120 @@ describe('PHASE 4 exact-basis adjustments through HTTP', () => {
       .expect(201);
     return fixture.authenticate(recipientId);
   }
-  it('keeps submission Draft if a waiting regulation becomes due during validation', async () => {
-    const f = await published();
-    const match = f.matches[0];
-    const due = new Date('2026-08-11T10:00:00.000Z');
-    const waiting = await phase3Workflows(fixture).rule(
-      f.seasonId,
-      {
-        clubCount: 4,
-        qualificationCount: 1,
-        relegationCount: 1,
-        effectiveMode: 'SCHEDULED',
-        proposedEffectiveAt: due.toISOString(),
-      },
-      f.regulationVersionId,
-    );
-    expect(waiting.approved.status).toBe(200);
-    const created = (
-      await fixture
-        .apiRequest(f.officer, 'post', `/seasons/${f.seasonId}/schedule-adjustment-requests`, {
-          action: 'ALLOCATE',
-          reason: 'Điều chỉnh lịch thi đấu đã công bố',
-          items: [
-            {
-              matchId: match.id,
-              expectedScheduleRevisionId: match.scheduleRevisionId,
-              expectedMatchRevision: match.revision,
-              proposedAt: '2026-09-10T10:00:00.000Z',
-              proposedStadiumId: match.stadium.id,
-            },
-          ],
-        })
-        .expect(201)
-    ).body.data;
-    const path = `/schedule-adjustment-requests/${created.id}`;
-    const input = { versionId: created.relatedId, expectedRevision: '1' };
-    fixture.clock.set(new Date(due.getTime() - 1000));
-    const officer = await fixture.authenticate(f.officer.accountId);
-    const read = SeasonDependenciesService.prototype.read;
-    const duringValidation = jest.spyOn(SeasonDependenciesService.prototype, 'read');
-    duringValidation.mockImplementation(function (
-      this: SeasonDependenciesService,
-      kind,
-      context,
-      request,
-    ) {
-      if (kind === 'officialResultFreeze') fixture.clock.set(due);
-      return read.call(this, kind, context, request);
-    });
-    try {
-      const response = await fixture
-        .apiRequest(officer, 'post', `${path}/submit`, input)
-        .expect(503);
-      expect(response.body.error.code).toBe('REGULATION_BASIS_UNRESOLVED');
-    } finally {
-      duringValidation.mockRestore();
-    }
-    expect(
-      await fixture.database.client.scheduleChangeVersion.findUnique({
-        where: { id: input.versionId },
-      }),
-    ).toMatchObject({ state: 'DRAFT', submittedAt: null, reviewedBasisSnapshot: null });
-    expect(
-      await fixture.database.client.regulationVersion.findUnique({
-        where: { id: waiting.versionId },
-      }),
-    ).toMatchObject({ state: 'APPROVED_WAITING' });
-    await fixture.apiRequest(officer, 'post', `${path}/submit`, input).expect(200);
-  }, 90000);
+  it.each([
+    ['submit', 'validation'],
+    ['submit', 'basis lookup'],
+    ['approve', 'basis lookup'],
+  ] as const)(
+    'rejects %s when a waiting regulation becomes due during %s',
+    async (action, boundary) => {
+      const f = await published();
+      const match = f.matches[0];
+      const due = new Date('2026-08-11T10:00:00.000Z');
+      const waiting = await phase3Workflows(fixture).rule(
+        f.seasonId,
+        {
+          clubCount: 4,
+          qualificationCount: 1,
+          relegationCount: 1,
+          effectiveMode: 'SCHEDULED',
+          proposedEffectiveAt: due.toISOString(),
+        },
+        f.regulationVersionId,
+      );
+      expect(waiting.approved.status).toBe(200);
+      const created = (
+        await fixture
+          .apiRequest(f.officer, 'post', `/seasons/${f.seasonId}/schedule-adjustment-requests`, {
+            action: 'ALLOCATE',
+            reason: 'Điều chỉnh lịch thi đấu đã công bố',
+            items: [
+              {
+                matchId: match.id,
+                expectedScheduleRevisionId: match.scheduleRevisionId,
+                expectedMatchRevision: match.revision,
+                proposedAt: '2026-09-10T10:00:00.000Z',
+                proposedStadiumId: match.stadium.id,
+              },
+            ],
+          })
+          .expect(201)
+      ).body.data;
+      const path = `/schedule-adjustment-requests/${created.id}`;
+      const submitInput = { versionId: created.relatedId, expectedRevision: '1' };
+      if (action === 'approve')
+        await fixture.apiRequest(f.officer, 'post', `${path}/submit`, submitInput).expect(200);
+      const review = (await fixture.apiRequest(f.manager, 'get', path).expect(200)).body.data
+        .version;
+      const input =
+        action === 'submit'
+          ? submitInput
+          : {
+              submittedVersionId: review.id,
+              expectedRevision: review.revision,
+              reviewedContentDigest: review.reviewedContentDigest,
+              reviewedBasisDigest: review.currentBasisDigest,
+              acknowledgedOutsideSeasonItemIds: [],
+              noPlayEvidence: [],
+            };
+      const beforeDue = new Date(due.getTime() - 1000);
+      fixture.clock.set(beforeDue);
+      const actor = await fixture.authenticate(
+        action === 'submit' ? f.officer.accountId : f.manager.accountId,
+      );
+      const execute = () =>
+        fixture.apiRequest(
+          actor,
+          'post',
+          `${path}/${action}`,
+          input,
+          action === 'approve' ? randomUUID() : undefined,
+        );
+
+      const read = SeasonDependenciesService.prototype.read;
+      const requireBasis = RegulationActivationService.prototype.requireResolvedBasis;
+      const transition =
+        boundary === 'validation'
+          ? jest.spyOn(SeasonDependenciesService.prototype, 'read').mockImplementation(function (
+              this: SeasonDependenciesService,
+              kind,
+              context,
+              request,
+            ) {
+              if (kind === 'officialResultFreeze') fixture.clock.set(due);
+              return read.call(this, kind, context, request);
+            })
+          : jest
+              .spyOn(RegulationActivationService.prototype, 'requireResolvedBasis')
+              .mockImplementation(async function (this: RegulationActivationService, ...args) {
+                const waitingEffectiveAt = await requireBasis.apply(this, args);
+                fixture.clock.set(due);
+                return waitingEffectiveAt;
+              });
+      try {
+        const response = await execute().expect(503);
+        expect(response.body.error.code).toBe('REGULATION_BASIS_UNRESOLVED');
+      } finally {
+        transition.mockRestore();
+      }
+      expect(
+        await fixture.database.client.scheduleChangeVersion.findUnique({
+          where: { id: review.id },
+        }),
+      ).toMatchObject({
+        state: action === 'submit' ? 'DRAFT' : 'PENDING',
+        revision: BigInt(review.revision),
+      });
+      expect(
+        await fixture.database.client.regulationVersion.findUnique({
+          where: { id: waiting.versionId },
+        }),
+      ).toMatchObject({ state: 'APPROVED_WAITING' });
+      if (boundary === 'basis lookup') fixture.clock.set(beforeDue);
+      await execute().expect(200);
+    },
+    90000,
+  );
   it.each(['submit', 'approve'] as const)(
     'uses a fresh final decision instant for %s after validation work',
     async (action) => {

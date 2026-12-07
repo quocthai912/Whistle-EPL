@@ -1,0 +1,21 @@
+{
+	admin off
+	storage file_system {
+		root .verification/caddy-t035
+	}
+	skip_install_trust
+	auto_https disable_redirects
+}
+
+https://localhost:9445 {
+	bind 127.0.0.1 ::1
+	tls internal
+	handle /api/v1/* {
+		reverse_proxy 127.0.0.1:3303
+	}
+	handle {
+		root * frontend/dist
+		try_files {path} /index.html
+		file_server
+	}
+}

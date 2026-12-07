@@ -21,7 +21,10 @@ import {
   type LockResource,
   type TransactionContext,
 } from '../platform/transaction-context';
-import type { RegulationActivationService } from '../season-regulations/regulation-activation.service';
+import {
+  unresolvedRegulationBasis,
+  type RegulationActivationService,
+} from '../season-regulations/regulation-activation.service';
 import {
   discoverSeasonWithDueRules,
   resolveEffectiveRegulationWithInstant,
@@ -1176,6 +1179,19 @@ export class ScheduleChangesService {
       basis,
     };
   }
+  private async recheckCommitment(context: TransactionContext, seasonId: string) {
+    const beforeLookup = await context.recheckAuthority();
+    const waitingEffectiveAt = await this.activation.requireResolvedBasis(
+      context,
+      seasonId,
+      beforeLookup,
+    );
+    const now = await context.recheckAuthority();
+    // The season lock keeps the waiting version stable, but time can advance during the lookup.
+    if (waitingEffectiveAt && waitingEffectiveAt <= now) throw unresolvedRegulationBasis();
+    return now;
+  }
+
   async submit(request: Request, requestId: string, input: ChangeVersionDto) {
     return this.guarded(() =>
       this.execution.execute(
@@ -1187,8 +1203,7 @@ export class ScheduleChangesService {
           await resolveEffectiveRegulationWithInstant(context, v.seasonId, this.activation);
           const validation = await this.validation(context, v, actor);
           if (!validation.isValid) throw conflict('BASIS_CHANGED');
-          const now = await context.recheckAuthority();
-          await this.activation.requireResolvedBasis(context, v.seasonId, now);
+          const now = await this.recheckCommitment(context, v.seasonId);
           this.assertFutureAllocations(v, now);
           const saved = await context.db.scheduleChangeVersion.update({
             where: { id: v.id },
@@ -1255,8 +1270,7 @@ export class ScheduleChangesService {
             .sort();
           if (JSON.stringify(outside) !== JSON.stringify(acknowledged))
             throw conflict('BASIS_CHANGED');
-          const now = await context.recheckAuthority();
-          await this.activation.requireResolvedBasis(context, v.seasonId, now);
+          const now = await this.recheckCommitment(context, v.seasonId);
           if (evidence.some((e) => !v.items.some((i) => i.matchId === e.matchId))) throw invalid();
           for (const i of v.items)
             if (
