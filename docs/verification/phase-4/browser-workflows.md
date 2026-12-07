@@ -24,15 +24,29 @@ Checklist gate: `specs/004-phase-4-scheduling/checklists/requirements.md` passed
 - Real installed browsers verified:
   - Google Chrome **158.0.8127.108**
   - Microsoft Edge **158.0.4370.61**
-- **Reproducing T035 from tracked repository files** (using `playwright.config.ts` and `tests/e2e/Caddyfile` / local HTTPS loopback):
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:39f4c8a2a72e12b4f08a31ce6b2428dd99d5d4d5b77eda795c24fe634d0aadc5 -->
+
+- **Reproducing T035 with the tracked loopback configuration** (run commands from the repository root):
   1. Build backend and frontend: `pnpm build` (includes `verify:client`).
-  2. Prepare an isolated PostgreSQL test database (e.g. `whistle_test_browser_t035`) and apply migrations: set `DATABASE_URL` to that isolated database and run `pnpm db:migrate`.
-  3. Start the built backend (`node backend/dist/main.js`) with `PORT=3303`, `AUTH_ORIGIN=https://localhost:9445`, `DATABASE_URL` pointing to the isolated test DB, and an isolated `MEDIA_ROOT`.
-  4. Serve `frontend/dist` and proxy `/api/v1/*` to `http://127.0.0.1:3303` over local loopback HTTPS (`https://localhost:9445`) using Caddy with its local root CA exported to `NODE_EXTRA_CA_CERTS` (so `ignoreHTTPSErrors: false` succeeds without weakening TLS).
-  5. Set `E2E_BASE_URL=https://localhost:9445`, `E2E_TEST_DATABASE_URL=<isolated-test-db-url>`, `E2E_MEDIA_ROOT=<isolated-media-dir>`, and `NODE_EXTRA_CA_CERTS=<caddy-root-ca-path>`, then run the tracked Playwright command:
+  2. Prepare a dedicated loopback PostgreSQL test database (e.g. `whistle_test_browser_t035`). Set `DATABASE_URL` to that database for `pnpm db:migrate`.
+  3. Start `node backend/dist/main.js` in a separate terminal with `HOST=127.0.0.1`, `PORT=3303`, `AUTH_ORIGIN=https://localhost:9445`, `AUTH_TRUSTED_PROXY_CIDRS=127.0.0.1/32`, `DATABASE_URL` pointing to the isolated test DB, and an isolated `MEDIA_ROOT`.
+  4. Run `caddy run --config tests/e2e/Caddyfile.t035 --adapter caddyfile` in another terminal. It serves `frontend/dist` at `https://localhost:9445` and proxies `/api/v1/*` to `127.0.0.1:3303`.
+  5. Export only Caddy’s public root certificate from `.verification/caddy-t035/pki/authorities/local/root.crt`, inspect its fingerprint, and import it as a trusted root in the selected test browser or OS trust store (on Windows, use the current user's **Trusted Root Certification Authorities** store). Never export the private key. Verify that Chrome and Edge load `https://localhost:9445` without a certificate warning. Follow the [installation trust guidance](../../operations/installation.md#build-migrate-and-start).
+  6. In the Playwright terminal, set `E2E_BASE_URL=https://localhost:9445`, `E2E_TEST_DATABASE_URL=<isolated-test-db-url>`, `E2E_MEDIA_ROOT=<isolated-media-dir>` (the same directory as `MEDIA_ROOT`, under the system temporary directory or `.verification`), and `NODE_EXTRA_CA_CERTS=<caddy-root-ca-path>` for Node TLS. Run the following in PowerShell. The reset acknowledgment allows the suite to erase and reseed the designated browser test database.
      ```powershell
+     $env:NODE_ENV = 'test'
+     $env:E2E_RESET_ACK = 'RESET_ISOLATED_TEST_DATABASE'
+     Remove-Item Env:DATABASE_URL -ErrorAction SilentlyContinue
      pnpm exec playwright test tests/e2e/phase-4-workspace.spec.ts --project=chrome --project=edge
      ```
+  7. After verification, stop Caddy and the backend, remove the imported test root by fingerprint from the same trust store, and clear `NODE_EXTRA_CA_CERTS` in the Playwright terminal.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 ## Verification results (final post-remediation tree)
 

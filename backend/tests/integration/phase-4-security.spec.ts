@@ -819,7 +819,8 @@ describe('PHASE 4 real HTTP security, races, replay and protected audit (T034)',
 
     // 3. Approve adjustment with private overdue noPlayEvidence -> retained for authorized readers, private from outsiders & public projection
     const kickoffTime = new Date(match.scheduledAt!);
-    fixture.clock.set(new Date(kickoffTime.getTime() + 15 * 60_000));
+    const checkedAt = new Date(kickoffTime.getTime() + 15 * 60_000);
+    fixture.clock.set(checkedAt);
     const managerAfterClock = await fixture.authenticate(f.manager.accountId);
     const officerAfterClock = await fixture.authenticate(f.officer.accountId);
     const secretEvidenceSummary = 'Biên bản mật T034: sân ngập nước trước giờ bóng lăn.';
@@ -850,14 +851,18 @@ describe('PHASE 4 real HTTP security, races, replay and protected audit (T034)',
         .expect(200)
     ).body.data as {
       actionCode: string;
-      evidence?: { summary: string; reference?: string | null }[];
+      allocations?: { matchId: string; noPlayEvidence: unknown }[];
     }[];
     const approvedHistoryEntry = authorizedAdjHistory.find(
       (e) => e.actionCode === 'SCHEDULE_CHANGE_APPROVED',
     );
-    expect(approvedHistoryEntry).toBeDefined();
-    expect(JSON.stringify(approvedHistoryEntry)).toContain(secretEvidenceSummary);
-    expect(JSON.stringify(approvedHistoryEntry)).toContain(secretEvidenceRef);
+    const allocation = approvedHistoryEntry?.allocations?.find((item) => item.matchId === match.id);
+    expect(allocation?.noPlayEvidence).toEqual({
+      summary: secretEvidenceSummary,
+      reference: secretEvidenceRef,
+      approverId: managerAfterClock.accountId,
+      checkedAt: checkedAt.toISOString(),
+    });
 
     // Public projection MUST include the adjusted match with updated scheduledAt, and never leak internal/evidence fields
     const publicSchedule = await readPublicSeasonSchedule(fixture.database.client, f.seasonId);
