@@ -71,7 +71,7 @@ export type ScheduleDetail = ScheduleVersion & {
   decidedBy?: string | null;
   decisionReason?: string | null;
   reviewedContentDigest?: string;
-  currentBasisDigest?: string;
+  currentBasisDigest?: string | null;
   participationBasis: {
     clubId: string;
     club: NamedResource;

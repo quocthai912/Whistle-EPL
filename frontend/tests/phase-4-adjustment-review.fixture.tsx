@@ -148,6 +148,7 @@ export function adjustmentFixture(
   >();
   const history: Record<string, unknown>[] = [];
   let releaseRefresh: (() => void) | undefined;
+  let holdNextDetail: Promise<void> | undefined;
   let refreshReads = 0;
   let staleReturned = false;
   const extraCases: {
@@ -624,6 +625,13 @@ export function adjustmentFixture(
     if (path === `/schedule-adjustment-requests/${requestId}`) {
       if (options.denied || (applied && options.forbiddenRefresh)) return failure(403);
       if (applied && options.failRefresh) return failure(503);
+      if (holdNextDetail) {
+        const snapshot = detail();
+        const held = holdNextDetail;
+        holdNextDetail = undefined;
+        await held;
+        return envelope(snapshot);
+      }
       if (applied && options.holdRefresh) {
         refreshReads += 1;
         await new Promise<void>((resolve) => {
@@ -679,9 +687,20 @@ export function adjustmentFixture(
     router,
     matches,
     detail,
+    setState: (next: string) => {
+      state = next;
+      revision = String(Number(revision) + 1);
+    },
     fetcher,
     history,
     seedOtherTabCreate,
+    holdNextDetail: () => {
+      let release!: () => void;
+      holdNextDetail = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return release;
+    },
     getRefreshReads: () => refreshReads,
     releaseRefresh: () => releaseRefresh?.(),
   };

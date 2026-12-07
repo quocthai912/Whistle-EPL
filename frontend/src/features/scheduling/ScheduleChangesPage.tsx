@@ -68,6 +68,7 @@ export function ScheduleChangesPage({
   const cases = useAdminList<ChangeSummary[], PageMeta>(
     `/seasons/${season.id}/schedule-adjustment-requests?page=${casesPage}&pageSize=20`,
   );
+  const { reload: reloadCases } = cases;
   const [selected, setSelected] = useState<string>(),
     [detail, setDetail] = useState<ChangeDetail>();
   const [selectedVersion, setSelectedVersion] = useState<string>();
@@ -80,6 +81,20 @@ export function ScheduleChangesPage({
   const [detailError, setDetailError] = useState<string>(),
     [detailAttempt, setDetailAttempt] = useState(0);
   const target = selected ?? cases.data?.[0]?.id;
+  const detailGeneration = useRef(0);
+  const dirtyRef = useRef(guard.dirty);
+  useEffect(() => {
+    dirtyRef.current = guard.dirty;
+  }, [guard.dirty]);
+  const previousView = useRef(view);
+  useEffect(() => {
+    const enteringChanges = view === 'changes' && previousView.current !== 'changes';
+    previousView.current = view;
+    if (enteringChanges) {
+      reloadCases();
+      if (target && !dirtyRef.current) setDetailAttempt((n) => n + 1);
+    }
+  }, [view, reloadCases, target]);
   const onAccessLost = useCallback(() => {
     setDenied(true);
     setDetail(undefined);
@@ -132,18 +147,21 @@ export function ScheduleChangesPage({
   useEffect(() => {
     if (!target) return;
     let active = true;
+    const generation = detailGeneration.current;
     void client
       .request<ChangeDetail>(`/schedule-adjustment-requests/${target}`)
       .then((r) => {
-        if (active) {
+        if (active && generation === detailGeneration.current) {
           if (r.data.id !== target || r.data.seasonId !== season.id)
             throw new Error('Nội dung đề nghị không khớp.');
-          setDetail(r.data);
+          setDetail((current) =>
+            current && current.id === target && dirtyRef.current ? current : r.data,
+          );
           setDetailError(undefined);
         }
       })
       .catch((e: unknown) => {
-        if (!active) return;
+        if (!active || generation !== detailGeneration.current) return;
         if (isSchedulingReadLoss(e)) onAccessLost();
         else setDetailError(e instanceof Error ? e.message : 'Không thể tải đề nghị.');
       });
@@ -525,6 +543,8 @@ export function ScheduleChangesPage({
               })
             }
             onSaved={(next) => {
+              detailGeneration.current += 1;
+              setDetailError(undefined);
               onGuardChange({ dirty: false, locked: false });
               onViewChange();
               setCreating(undefined);
@@ -534,7 +554,7 @@ export function ScheduleChangesPage({
               setDetail(next);
               setSelectedVersion(next.version.id);
               setEditorEpoch((n) => n + 1);
-              cases.reload();
+              if (view === 'changes') reloadCases();
               setAttempt((n) => n + 1);
             }}
           />

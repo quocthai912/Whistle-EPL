@@ -138,7 +138,12 @@ async function isIndependentInitialApprover(
     (await hasSeasonRole(db, actor, ['SEASON_MANAGER'], version.seasonId))
   );
 }
-function summary(v: SavedVersion) {
+function summary(
+  v: Omit<SavedVersion, 'draftItems' | 'participationBasis'> & {
+    draftItems?: { length: number };
+    _count?: { draftItems: number };
+  },
+) {
   return {
     id: v.id,
     seasonId: v.seasonId,
@@ -160,7 +165,7 @@ function summary(v: SavedVersion) {
     decidedAt: v.decidedAt?.toISOString() ?? null,
     decidedBy: v.decidedBy,
     decisionReason: v.decisionReason,
-    totalFixtures: v.draftItems.length,
+    totalFixtures: v._count?.draftItems ?? v.draftItems?.length ?? 0,
   };
 }
 function allocation(
@@ -1380,10 +1385,11 @@ export class SchedulesService {
         request,
         this.versionOperation(versionId, false),
         async (context, actor) => {
-          const v = await context.db.scheduleVersion.findUniqueOrThrow({
+          const base = await context.db.scheduleVersion.findUniqueOrThrow({
             where: { id: versionId },
             include: {
-              ...versionRelations,
+              scheduleCase: true,
+              editors: { orderBy: { accountId: 'asc' } },
               participationBasis: {
                 include: {
                   ...versionRelations.participationBasis.include,
@@ -1392,7 +1398,42 @@ export class SchedulesService {
               },
             },
           });
-          const validation = await this.validation(context, v, actor);
+          const needsValidation = base.state === 'DRAFT' || base.state === 'PENDING';
+          const draftItems = needsValidation
+            ? await context.db.scheduleDraftItem.findMany({
+                where: { scheduleVersionId: versionId },
+                orderBy: [
+                  { roundNumber: 'asc' },
+                  { homeBasis: { club: { code: 'asc' } } },
+                  { id: 'asc' },
+                ],
+                include: {
+                  stadium: {
+                    select: {
+                      id: true,
+                      code: true,
+                      name: true,
+                      revision: true,
+                      discontinuedAt: true,
+                    },
+                  },
+                },
+              })
+            : await context.db.scheduleDraftItem.findMany({
+                where: { scheduleVersionId: versionId },
+                select: {
+                  id: true,
+                  roundNumber: true,
+                  homeClubId: true,
+                  awayClubId: true,
+                  scheduledAt: true,
+                  stadiumId: true,
+                },
+              });
+          const v = { ...base, draftItems };
+          const validation = needsValidation
+            ? await this.validation(context, v as unknown as SavedVersion, actor)
+            : null;
           const season = await context.db.season.findUniqueOrThrow({
             where: { id: v.seasonId },
             select: { state: true },
@@ -1421,12 +1462,11 @@ export class SchedulesService {
             ...summary(v),
             preparedByPerson: people.find((p) => p.id === v.preparedBy) ?? null,
             contributors: people,
-            reviewedContentDigest: contentDigest(v),
+            reviewedContentDigest: contentDigest(v as unknown as SavedVersion),
             officialSnapshot: v.officialSnapshot,
-            currentBasisDigest: validation.currentBasisDigest,
-            sourceDriftFindings: validation.generalFindings.filter(
-              (f) => f.code === 'BASIS_CHANGED',
-            ),
+            currentBasisDigest: validation?.currentBasisDigest ?? null,
+            sourceDriftFindings:
+              validation?.generalFindings.filter((f) => f.code === 'BASIS_CHANGED') ?? [],
             participationBasis: v.participationBasis.map((b) => {
               const frozenClub = frozen.clubsById.get(b.clubId);
               return {
@@ -1482,7 +1522,11 @@ export class SchedulesService {
         const where = { seasonId, ...(page.values.state ? { state: page.values.state } : {}) };
         const versions = await context.db.scheduleVersion.findMany({
           where,
-          include: versionRelations,
+          include: {
+            scheduleCase: true,
+            editors: { orderBy: { accountId: 'asc' } },
+            _count: { select: { draftItems: true } },
+          },
           orderBy: [{ versionNumber: 'asc' }, { id: 'asc' }],
           skip: page.skip,
           take: page.take,
@@ -1511,29 +1555,70 @@ export class SchedulesService {
         request,
         this.versionOperation(versionId, false),
         async (context, actor) => {
+          if (!page.values.validationState) {
+            const v = await context.db.scheduleVersion.findUniqueOrThrow({
+              where: { id: versionId },
+              select: {
+                id: true,
+                state: true,
+                officialSnapshot: true,
+                participationBasis: { include: versionRelations.participationBasis.include },
+              },
+            });
+            const where = {
+              scheduleVersionId: versionId,
+              ...(round ? { roundNumber: round } : {}),
+              ...(clubId ? { OR: [{ homeClubId: clubId }, { awayClubId: clubId }] } : {}),
+            };
+            const [total, rows] = await Promise.all([
+              context.db.scheduleDraftItem.count({ where }),
+              context.db.scheduleDraftItem.findMany({
+                where,
+                include: {
+                  stadium: {
+                    select: {
+                      id: true,
+                      code: true,
+                      name: true,
+                      revision: true,
+                      discontinuedAt: true,
+                    },
+                  },
+                },
+                orderBy: [
+                  { roundNumber: 'asc' },
+                  { homeBasis: { club: { code: 'asc' } } },
+                  { id: 'asc' },
+                ],
+                skip: page.skip,
+                take: page.take,
+              }),
+            ]);
+            const frozen = readApprovedVersionDescriptors(v.officialSnapshot);
+            return withPaginationMeta(
+              rows.map((i) => allocation(v as SavedVersion, i, frozen)),
+              { page: page.page, pageSize: page.pageSize, total },
+            );
+          }
           const v = await context.db.scheduleVersion.findUniqueOrThrow({
             where: { id: versionId },
             include: versionRelations,
           });
-          const validation = page.values.validationState
-            ? await this.validation(context, v, actor)
-            : null;
-          const selectedIds = validation
-            ? new Set(
-                validation.fixtures
-                  .filter((f) =>
-                    page.values.validationState === 'VALID'
-                      ? !validation.generalFindings.length && !f.findings.length
-                      : f.findings.some((x) => x.severity === page.values.validationState) ||
-                        (page.values.validationState === 'ERROR' &&
-                          validation.generalFindings.some((x) => x.severity === 'ERROR')),
-                  )
-                  .map((f) => f.id),
+          const validation = await this.validation(context, v, actor);
+          const selectedIds = new Set(
+            validation.fixtures
+              .filter((f) =>
+                page.values.validationState === 'VALID'
+                  ? !validation.generalFindings.length && !f.findings.length
+                  : f.findings.some((x) => x.severity === page.values.validationState) ||
+                    (page.values.validationState === 'ERROR' &&
+                      validation.generalFindings.some((x) => x.severity === 'ERROR')),
               )
-            : null;
+              .map((f) => f.id),
+          );
           const items = v.draftItems.filter(
             (i) =>
-              (!selectedIds || selectedIds.has(i.id)) &&
+              selectedIds.has(i.id) &&
               (!round || i.roundNumber === round) &&
               (!clubId || i.homeClubId === clubId || i.awayClubId === clubId),
           );
