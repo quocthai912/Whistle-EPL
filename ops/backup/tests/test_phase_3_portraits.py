@@ -80,14 +80,14 @@ class Phase3PortraitSets(unittest.TestCase):
 
     def test_current_application_migrations_select_portrait_capable_profile(self):
         app = Path(__file__).resolve().parents[3]
-        self.assertEqual(module.schema_profile(app), 'available-phase-3')
+        self.assertIn(module.schema_profile(app), {'available-phase-3', 'available-phase-4'})
 
     def test_portrait_inventory_names_only_tables_created_by_the_owned_migrations(self):
         app = Path(__file__).resolve().parents[3]
         tables = {'_prisma_migrations'}
         for migration in (app / 'backend/prisma/migrations').glob('*/migration.sql'):
             tables.update(re.findall(r'CREATE TABLE\s+"?([a-z_]+)"?\s*\(', migration.read_text()))
-        self.assertEqual(module.expected_tables('available-phase-3'), tables)
+        self.assertEqual(module.expected_tables(module.schema_profile(app)), tables)
 
     def test_standalone_recovery_rejects_non_test_execution_before_loading_the_application(self):
         script = Path(__file__).with_name('phase-3-recovery.cjs')

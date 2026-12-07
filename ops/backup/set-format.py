@@ -1,4 +1,4 @@
-"""Strict matched foundation, PHASE 2 and PHASE 3 database/media backup sets."""
+"""Strict matched foundation, PHASE 2, PHASE 3 and PHASE 4 database/media backup sets."""
 import hashlib
 import json
 import os
@@ -35,7 +35,13 @@ PHASE3_MIGRATIONS = PHASE3_BASE_MIGRATIONS + (
     '202611220002_phase3_registration_affiliation_basis',
     '202611240001_phase3_correction_segment_nullable_regulation',
 )
-MEDIA_SCOPES = {'available-phase-2', 'available-phase-3'}
+PHASE4_MIGRATIONS = PHASE3_MIGRATIONS + (
+    '202611300001_phase4_initial_schedule',
+    '202611300002_phase4_match_changes',
+    '202612010001_phase4_foundation_integrity',
+)
+MEDIA_SCOPES = {'available-phase-2', 'available-phase-3', 'available-phase-4'}
+PORTRAIT_SCOPES = {'available-phase-3', 'available-phase-4'}
 
 FOUNDATION_TABLES = {
     '_prisma_migrations', 'account', 'session', 'prelogin_csrf_context',
@@ -63,6 +69,13 @@ PHASE3_TABLES = PHASE2_TABLES | {
     'receipt_exception_version_editor', 'registration_correction_case',
     'registration_correction_version', 'registration_correction_version_editor',
     'registration_correction_segment',
+}
+PHASE4_TABLES = PHASE3_TABLES | {
+    'schedule_case', 'schedule_version', 'schedule_version_participation_basis',
+    'schedule_draft_item', 'schedule_version_editor', 'round',
+    'match', 'match_schedule_revision',
+    'schedule_change_case', 'schedule_change_version', 'schedule_change_item',
+    'schedule_change_version_editor', 'schedule_change_decision_evidence',
 }
 PHASE2_REQUIRED_COLUMNS = {
     'club': {
@@ -288,6 +301,8 @@ def schema_profile(app):
         return 'available-phase-2'
     if names in (set(PHASE3_BASE_MIGRATIONS), set(PHASE3_MIGRATIONS)):
         return 'available-phase-3'
+    if names == set(PHASE4_MIGRATIONS):
+        return 'available-phase-4'
     raise ValueError('Unsupported application/schema migration profile.')
 
 
@@ -359,23 +374,26 @@ def validate_phase2_inventory(inventory):
         raise ValueError('Invalid available-phase-2 media inventory counts.')
 
 
-def validate_phase3_inventory(inventory):
-    if set(inventory) != PHASE3_TABLES:
-        raise ValueError('Available-phase-3 table inventory differs from the schema.')
+def validate_phase3_inventory(inventory, scope='available-phase-3'):
+    expected = PHASE4_TABLES if scope == 'available-phase-4' else PHASE3_TABLES
+    if set(inventory) != expected:
+        raise ValueError(f'{scope.capitalize()} table inventory differs from the schema.')
     for name, value in inventory.items():
         expected_keys = {'rows', 'contentSha256'}
         if name == 'club':
             expected_keys.add('currentLogoReferences')
         if name == 'player':
             expected_keys.add('currentPortraitReferences')
+        if scope == 'available-phase-4' and name == 'match':
+            expected_keys.add('currentScheduleRevisionReferences')
         if name == 'media_asset' and isinstance(value, dict) and value.get('rows'):
             expected_keys.add('storedContent')
         if not isinstance(value, dict) or set(value) != expected_keys:
-            raise ValueError('Invalid available-phase-3 table inventory.')
+            raise ValueError(f'Invalid {scope} table inventory.')
         if type(value.get('rows')) is not int or value['rows'] < 0:
-            raise ValueError('Invalid available-phase-3 row count.')
+            raise ValueError(f'Invalid {scope} row count.')
         if not isinstance(value.get('contentSha256'), str) or not SHA256.fullmatch(value['contentSha256']):
-            raise ValueError('Invalid available-phase-3 content checksum.')
+            raise ValueError(f'Invalid {scope} content checksum.')
     assets = inventory['media_asset']
     stored = assets.get('storedContent', [])
     validate_media_inventory(stored)
@@ -389,7 +407,11 @@ def validate_phase3_inventory(inventory):
         or not 0 <= portrait_refs <= min(len(stored), inventory['player']['rows'])
         or logo_refs + portrait_refs > len(stored)
     ):
-        raise ValueError('Invalid available-phase-3 media inventory counts.')
+        raise ValueError(f'Invalid {scope} media inventory counts.')
+    if scope == 'available-phase-4':
+        match_refs = inventory['match']['currentScheduleRevisionReferences']
+        if type(match_refs) is not int or match_refs != inventory['match']['rows'] or match_refs > inventory['match_schedule_revision']['rows']:
+            raise ValueError('Invalid available-phase-4 match schedule revision inventory counts.')
 
 
 def validate_media_inventory(media):
@@ -511,8 +533,8 @@ def create(app, backup, identifier, operation_id=None, application_revision=None
         if not isinstance(application_revision, str) or not APPLICATION_REVISION.fullmatch(application_revision):
             raise ValueError('Available-phase-2 application revision is required.')
         validate_snapshot_at(snapshot_at)
-        if scope == 'available-phase-3':
-            validate_phase3_inventory(inventory)
+        if scope in PORTRAIT_SCOPES:
+            validate_phase3_inventory(inventory, scope)
         else:
             validate_phase2_inventory(inventory)
         stored = inventory['media_asset'].get('storedContent', [])
@@ -594,8 +616,8 @@ def verify(app, backup, identifier=None):
     if scope == 'available-foundation':
         validate_foundation_inventory(inventory)
     else:
-        if scope == 'available-phase-3':
-            validate_phase3_inventory(inventory)
+        if scope in PORTRAIT_SCOPES:
+            validate_phase3_inventory(inventory, scope)
         else:
             validate_phase2_inventory(inventory)
         if manifest['media'] != inventory['media_asset'].get('storedContent', []):
@@ -693,7 +715,7 @@ def verify_archive(app, backup):
             or asset['content_deleted_at'] != null
         ):
             raise ValueError('Archive current logo reference is invalid.')
-    if manifest['scope'] == 'available-phase-3':
+    if manifest['scope'] in PORTRAIT_SCOPES:
         players = archive_rows(backup, 'player')
         if len(players) != inventory['player']['rows']:
             raise ValueError('Archive and player inventory row counts differ.')
@@ -713,6 +735,17 @@ def verify_archive(app, backup):
                 or asset['content_deleted_at'] != null
             ):
                 raise ValueError('Archive current portrait reference is invalid.')
+    if manifest['scope'] == 'available-phase-4':
+        matches = archive_rows(backup, 'match')
+        revisions = archive_rows(backup, 'match_schedule_revision')
+        if len(matches) != inventory['match']['rows'] or len(revisions) != inventory['match_schedule_revision']['rows']:
+            raise ValueError('Archive and scheduling inventory row counts differ.')
+        rev_by_id = {rev['id']: rev for rev in revisions}
+        for match in matches:
+            cur_id = match.get('current_schedule_revision_id', null)
+            rev = rev_by_id.get(cur_id)
+            if cur_id == null or not rev or rev['match_id'] != match['id']:
+                raise ValueError('Archive current match schedule revision reference is invalid.')
     stored = [{
         'id': asset['id'], 'provider': asset['provider'], 'objectKey': asset['object_key'],
         'mimeType': asset['mime_type'], 'byteSize': int(asset['byte_size']),
@@ -774,6 +807,8 @@ def expected_tables(scope):
         return PHASE2_TABLES
     if scope == 'available-phase-3':
         return PHASE3_TABLES
+    if scope == 'available-phase-4':
+        return PHASE4_TABLES
     raise ValueError('Unsupported schema profile.')
 
 
@@ -809,9 +844,12 @@ def inventory(app):
         if scope in MEDIA_SCOPES and name == 'club':
             logo_references = int(sql('SELECT count(*) FROM "club" WHERE "current_logo_id" IS NOT NULL'))
             result[name]['currentLogoReferences'] = logo_references
-        if scope == 'available-phase-3' and name == 'player':
+        if scope in PORTRAIT_SCOPES and name == 'player':
             portrait_references = int(sql('SELECT count(*) FROM "player" WHERE "current_portrait_id" IS NOT NULL'))
             result[name]['currentPortraitReferences'] = portrait_references
+        if scope == 'available-phase-4' and name == 'match':
+            match_references = int(sql('SELECT count(*) FROM "match" WHERE "current_schedule_revision_id" IS NOT NULL'))
+            result[name]['currentScheduleRevisionReferences'] = match_references
         if scope in MEDIA_SCOPES and name == 'media_asset' and row_count:
             result[name]['storedContent'] = json.loads(sql("""
                 SELECT coalesce(jsonb_agg(jsonb_build_object(
@@ -825,20 +863,20 @@ def inventory(app):
         raise ValueError('Missing foundation schema.')
     if scope == 'available-phase-2':
         validate_phase2_inventory(result)
-    elif scope == 'available-phase-3':
-        validate_phase3_inventory(result)
+    elif scope in PORTRAIT_SCOPES:
+        validate_phase3_inventory(result, scope)
     return result
 
 
 def validate_phase2_catalog(foreign_keys, unique_indexes, triggers, scope='available-phase-2'):
     expected_fks = (
-        PHASE3_REQUIRED_FOREIGN_KEYS if scope == 'available-phase-3' else PHASE2_REQUIRED_FOREIGN_KEYS
+        PHASE3_REQUIRED_FOREIGN_KEYS if scope in PORTRAIT_SCOPES else PHASE2_REQUIRED_FOREIGN_KEYS
     )
     expected_uniques = (
-        PHASE3_REQUIRED_UNIQUE_INDEXES if scope == 'available-phase-3' else PHASE2_REQUIRED_UNIQUE_INDEXES
+        PHASE3_REQUIRED_UNIQUE_INDEXES if scope in PORTRAIT_SCOPES else PHASE2_REQUIRED_UNIQUE_INDEXES
     )
     expected_triggers = (
-        PHASE3_REQUIRED_TRIGGERS if scope == 'available-phase-3' else PHASE2_REQUIRED_TRIGGERS
+        PHASE3_REQUIRED_TRIGGERS if scope in PORTRAIT_SCOPES else PHASE2_REQUIRED_TRIGGERS
     )
     foreign_key_map = {}
     for foreign_key in foreign_keys:
@@ -876,14 +914,14 @@ def verify_schema(app, scope):
     ).splitlines()
     actual_columns = set(columns)
     required_columns = (
-        PHASE3_REQUIRED_COLUMNS if scope == 'available-phase-3' else PHASE2_REQUIRED_COLUMNS
+        PHASE3_REQUIRED_COLUMNS if scope in PORTRAIT_SCOPES else PHASE2_REQUIRED_COLUMNS
     )
     for table, required in required_columns.items():
         if any(f'{table}:{column}' not in actual_columns for column in required):
             raise ValueError('Club/Stadium/media schema columns are incomplete.')
     fk_names = (
         tuple(PHASE3_REQUIRED_FOREIGN_KEYS)
-        if scope == 'available-phase-3'
+        if scope in PORTRAIT_SCOPES
         else tuple(PHASE2_REQUIRED_FOREIGN_KEYS)
     )
     fk_list_sql = ', '.join(f"'{name}'" for name in fk_names)
@@ -936,7 +974,7 @@ def verify_schema(app, scope):
         unique_indexes[name] = (table, key_columns)
     trigger_names = (
         tuple(PHASE3_REQUIRED_TRIGGERS)
-        if scope == 'available-phase-3'
+        if scope in PORTRAIT_SCOPES
         else tuple(PHASE2_REQUIRED_TRIGGERS)
     )
     trigger_list_sql = ', '.join(f"'{name}'" for name in trigger_names)
