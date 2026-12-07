@@ -280,13 +280,19 @@ test('real upstream BM1 and D100 ground corrections through initial approval, ad
     });
     expect(preStadiumRes.status).toBe(201);
 
+    const postD100Code = `T36POST_${suffix}`;
+    const postD100Name = `Sân D100 Sau ${suffix}`;
     const postStadiumRes = await masterApi.post('/api/v1/stadiums', {
-      code: `T36POST_${suffix}`,
-      name: `Sân D100 Sau ${suffix}`,
+      code: postD100Code,
+      name: postD100Name,
       location: 'Liverpool',
     });
     expect(postStadiumRes.status).toBe(201);
-    postD100Stadium = postStadiumRes.body.data;
+    postD100Stadium = {
+      id: postStadiumRes.body.data.id as string,
+      code: postD100Code,
+      name: postD100Name,
+    };
 
     const preCorrDraft = await regOfficerApi.post(
       `/api/v1/club-applications/${club1CaseId}/corrections`,

@@ -31,10 +31,23 @@ Date: `2026-12-07` (Asia/Bangkok). Review baseline: `ebc5fbe` (`Merge pull reque
   - Initial 20-VU run saturated `whistle-phase4-t037-backend` CPU at `103.35%` and caused warmup iteration interruptions because:
     1. `SchedulesService.detail()` invoked full 380-fixture conflict validation (`this.validation(...)`) even on terminal/immutable `APPROVED` schedule versions.
     2. `SchedulesService.items()` loaded all 380 `draftItems` and nested relations into Node memory before slicing 20 rows even when `validationState` filtering was not requested.
-  - **Remediation in `backend/src/scheduling/schedules.service.ts`**:
-    1. `detail()` skips `this.validation()` on terminal states (`state !== 'DRAFT' && state !== 'PENDING'`), returning `currentBasisDigest: null` (handled explicitly as `Chưa đối chiếu` in `InitialScheduleReview.tsx`).
-    2. `items()` uses indexed SQL `count()` + `findMany({ where, skip, take })` directly in PostgreSQL when `validationState` is absent.
-  - **Benchmark status: PENDING** — Full 11-minute post-optimization execution of `tests/performance/phase-4-scheduling.js` (and negative fault probes) has **not** yet been run; no unexecuted throughput numbers are claimed and **T037 remains incomplete (`[ ]`)** until qualifying 10-minute measured evidence exists.
+  - **Remediation in `backend/src/scheduling/schedules.service.ts` & `tests/performance/phase-4-scheduling.js`**:
+    1. `detail()` skips `this.validation()` and avoids the 4-table `draftItems` join on terminal states (`state !== 'DRAFT' && state !== 'PENDING'`), selecting only the 6 scalar columns needed for `reviewedContentDigest` and returning `currentBasisDigest: null` (handled explicitly as `Chưa đối chiếu` in `InitialScheduleReview.tsx`).
+    2. `list()` uses `_count: { select: { draftItems: true } }` instead of loading all 380 `draftItems` per version.
+    3. `items()` uses indexed SQL `count()` + `findMany({ where, skip, take })` directly in PostgreSQL when `validationState` is absent.
+    4. Fixed `validG6` in `tests/performance/phase-4-scheduling.js` to validate the actual `GET /seasons/:seasonId/schedule-references` array (`20` clubs with `homeStadium.id`).
+  - **Executed HQ-01 10-minute benchmark results (post-optimization, `2026-12-07`, 4.0 vCPU / 8.0 GiB Docker stack, strict TLS, 20 VUs, 1m warm-up + 10m measured, log `.verification/t037/k6-gate-c.log`, summary `.verification/t037/k6-summary.json`)**:
+    - Overall: **17,504 HTTP requests** (`25.68 req/s`), **0.00% HTTP errors** (`0/17,504`), **0 interrupted iterations**, **1,127 measured samples**, **`phase4_paging_complete = 100.00%`**, **`phase4_scheduling_success = 100.00%`**, `http_req_duration avg = 744.8 ms, p(95) = 1.19 s`.
+    - Per-group results (threshold `>=95% <= 2.0 s`):
+      | Lookup group | Avg | p(90) | p(95) | Max | Within 2s | Status |
+      | --- | --- | --- | --- | --- | --- | --- |
+      | `p4_published_schedule_paging_ms` (2 reqs) | `1.01 s` | `1.34 s` | `1.43 s` | `1.89 s` | **100.00%** (`1127/1127`) | **PASS** |
+      | `p4_change_requests_paging_ms` (2 reqs) | `1.06 s` | `1.36 s` | `1.46 s` | `1.90 s` | **100.00%** (`1127/1127`) | **PASS** |
+      | `p4_schedule_items_filter_ms` (2 reqs) | `1.85 s` | `2.23 s` | `2.35 s` | `2.92 s` | **71.78%** (`809/1127`) | **FAIL** |
+      | `p4_change_request_detail_refs_ms` (3 reqs) | `1.86 s` | `2.28 s` | `2.41 s` | `2.90 s` | **69.56%** (`784/1127`) | **FAIL** |
+      | `p4_draft_items_paging_ms` (2 reqs) | `1.97 s` | `2.32 s` | `2.45 s` | `2.83 s` | **53.50%** (`603/1127`) | **FAIL** |
+      | `p4_schedule_versions_detail_ms` (3 reqs) | `2.68 s` | `3.09 s` | `3.23 s` | `3.62 s` | **1.24%** (`14/1127`) | **FAIL** |
+  - **Benchmark status: FAIL (4/6 groups crossed 2.0 s cumulative threshold)** — Per-request latency averages `~745 ms` under 20 concurrent VUs on 1.5 vCPU due to per-GET transactional `FOR SHARE` locking and session touch in `HttpBusinessExecutionService.read()`, causing 2–3 sequential calls per group to exceed 2.0 s. **T037 remains incomplete (`[ ]`)** pending read-path latency optimization and a passing rerun.
 
 ## 3. Reproducible execution commands (redacted)
 

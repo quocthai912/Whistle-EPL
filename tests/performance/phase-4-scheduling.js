@@ -294,8 +294,9 @@ function executeSchedulingLookup(measure) {
             allocation.after?.scheduleRevisionId === fixture.targetAfterRevisionId,
         ),
     ) &&
-    Array.isArray(rf?.stadiums) &&
-    rf.stadiums.length === 20;
+    Array.isArray(rf) &&
+    rf.length === 20 &&
+    rf.every((item) => Boolean(item?.homeStadium?.id));
 
   if (measure) {
     samples.add(1);

@@ -13,6 +13,7 @@ Date: `2026-12-07` (Asia/Bangkok). Review baseline: `ebc5fbe` (`Merge pull reque
 | --- | --- | --- |
 | T036 Backend upstream integration & races (historical baseline `6669b551`) | `pnpm --filter @whistle-epl/backend exec jest --config jest.integration.config.cjs --runInBand tests/integration/phase-4-registration-integration.spec.ts` | **PASS** — `1/1` suite, `2/2` tests (`29.47 s`, pre-remediation) |
 | T036 Backend upstream integration & races (PR #206 Round 2 remediation) | `pnpm --filter @whistle-epl/backend exec jest --config jest.integration.config.cjs --runInBand tests/integration/phase-4-registration-integration.spec.ts` | **PASS** — `1/1` suite, `3/3` tests (`40.61 s`) |
+| T036 Live Chrome & Edge E2E (`https://localhost:9443`, CA-trusted, `ignoreHTTPSErrors: false`) | `pnpm exec playwright test tests/e2e/phase-4-scheduling.spec.ts --project=chrome --project=edge` | **PASS** — `2/2` (`53.1 s`: Chrome `25.1 s`, Edge `22.7 s`), log `.verification/t036/e2e-gate-a.log` |
 | E2E TypeScript verification | `pnpm exec tsc -p tests/e2e/tsconfig.json` | **PASS** (exit `0`) |
 
 ### Verified behaviors in `phase-4-registration-integration.spec.ts`
@@ -33,5 +34,5 @@ Date: `2026-12-07` (Asia/Bangkok). Review baseline: `ebc5fbe` (`Merge pull reque
 
 ## Deferred / separate gates
 
-- Live Chrome/Edge execution of `tests/e2e/phase-4-scheduling.spec.ts` requires importing the temporary local Caddy root CA into Windows `Cert:\CurrentUser\Root` (interactive OS trust prompt) and is scheduled under the full T039 regression pass.
+- Live Chrome and Microsoft Edge execution of `tests/e2e/phase-4-scheduling.spec.ts` is now **PASSED** (`2/2` on `7d103866` + local fixture fix for `POST /api/v1/stadiums` response fields, using trusted local Caddy CA `0FF020AEC3BB8E9F968D43332669F2CC7273C960` at `https://localhost:9443`).
 - PHASE 4 remains `IN_PROGRESS`; no Phase acceptance checkbox is advanced.

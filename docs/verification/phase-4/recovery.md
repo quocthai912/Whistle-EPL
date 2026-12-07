@@ -22,10 +22,13 @@ This verification extends the existing guarded backup/restore framework (`ops/ba
 | --- | --- | --- |
 | T038 Scheduling recovery & FK protection integration | `pnpm --filter @whistle-epl/backend exec jest --config jest.integration.config.cjs --runInBand tests/integration/phase-4-recovery.spec.ts` | **PASS** — `1/1` suite, `1/1` test (`46.50 s`) |
 | T038 Guarded isolated recovery basis export (`whistle_test_phase4_restore`) | `pnpm --filter @whistle-epl/backend exec jest --config jest.integration.config.cjs --runInBand tests/integration/phase-4-recovery.spec.ts -t "exports an isolated"` | **PASS** — `1/1` test (`23.56 s` / `32.93 s`) |
-| Operator backup/restore unit & guard suite | `python -m unittest discover -s ops/backup/tests` (`pnpm test:ops`) | **PASS** — `20/20` tests (`3.58 s`) |
+| Operator backup/restore unit & guard suite | `python -m unittest discover -s ops/backup/tests` (`pnpm test:ops`) | **PASS** — `23/23` tests |
+| T038 Isolated Linux restore drill (`ops/backup/tests/phase-4-recovery.sh` in `whistle-t038-ops:latest` as UID 1000 `opsuser`) | `bash /app/ops/backup/tests/phase-4-recovery.sh` against isolated `whistle_test_phase4_restore` + `/tmp/p4-rec-media` | **PASS** (exit `0`) — `BACKUP_SUCCESS` (2 sets), negative rejection (`incomplete`/`corrupt`/`wrong-profile`), forced symlink `RESTORE_FAILED` (maintenance closed), alternate `--resume` rejected, same-set `--resume` `RESTORE_SUCCESS`, fresh HTTP/media verification PASS; log `.verification/t038/recovery-drill-gate-b.log` |
 
-## Remaining operator drill gate
+## Completed operator drill & root-cause fixes
 
-- **T038 verification status: PENDING** — Full Linux container execution of `ops/backup/tests/phase-4-recovery.sh` (same-set DB+media restore and safe failed/interrupted restore) has not yet completed end-to-end; **T038 remains incomplete (`[ ]`)** until executed restore-drill evidence exists.
-- PR #206 remediation aligned export/preflight isolated media-root policy strictly to canonical `tmpdir()` outside `OPS_APP_DIR` (consistent with `ops/backup/set-format.py`), captured primary `set_id` directly from `backup.sh`, set `MEDIA_STORAGE_PROFILE=local` before HTTP verifier initialization, and installed an `EXIT` trap reclaiming only the drill's `/dev/null` symlink while preserving closed maintenance state.
-- PHASE 4 remains `IN_PROGRESS`; no Phase acceptance checkbox is advanced.
+- **T038 verification status: PASS** — End-to-end Linux execution of `ops/backup/tests/phase-4-recovery.sh` passed on `whistle-t038-ops:latest` (non-root UID `1000` `opsuser`, isolated `whistle_test_phase4_restore`, private `/tmp/p4-rec-media`, separate state/backup roots).
+- **Root-cause defects caught and fixed during live drill**:
+  1. `ops/backup/set-format.py` `verify_live_media()` previously called full 59-table `inventory()` inside `MaintenanceService.verify()`'s 5s Prisma transaction; updated to query `media_asset` directly with `validate_media_inventory()` + `read_media()` checksum verification.
+  2. Added additive migration `backend/prisma/migrations/202612070001_phase4_restore_search_path/migration.sql` setting `search_path = public, pg_catalog` on 9 Phase 4 SQL check/trigger functions so `pg_restore` succeeds under its empty `search_path`, and registered it in `PHASE4_MIGRATIONS` (20 migrations, 59 tables).
+- **Boundary**: This does **not** claim complete PHASE 10 BM-07 disaster-recovery acceptance or off-host deployment readiness. PHASE 4 remains `IN_PROGRESS`; no Phase acceptance checkbox is advanced.

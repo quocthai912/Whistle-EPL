@@ -39,6 +39,7 @@ PHASE4_MIGRATIONS = PHASE3_MIGRATIONS + (
     '202611300001_phase4_initial_schedule',
     '202611300002_phase4_match_changes',
     '202612010001_phase4_foundation_integrity',
+    '202612070001_phase4_restore_search_path',
 )
 MEDIA_SCOPES = {'available-phase-2', 'available-phase-3', 'available-phase-4'}
 PORTRAIT_SCOPES = {'available-phase-3', 'available-phase-4'}
@@ -658,8 +659,15 @@ def restore_media(app, backup):
 def verify_live_media(app):
     if schema_profile(app) not in MEDIA_SCOPES:
         return
-    media = inventory(app)['media_asset'].get('storedContent', [])
+    media = json.loads(sql("""
+        SELECT coalesce(jsonb_agg(jsonb_build_object(
+          'id', id, 'provider', provider, 'objectKey', object_key,
+          'mimeType', mime_type, 'byteSize', byte_size, 'width', width,
+          'height', height, 'checksum', checksum
+        ) ORDER BY id), '[]') FROM media_asset WHERE content_deleted_at IS NULL
+    """))
     if media:
+        validate_media_inventory(media)
         root = media_root()
         for asset in media:
             read_media(root / asset['objectKey'], asset)
