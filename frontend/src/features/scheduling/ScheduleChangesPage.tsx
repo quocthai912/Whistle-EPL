@@ -69,12 +69,6 @@ export function ScheduleChangesPage({
     `/seasons/${season.id}/schedule-adjustment-requests?page=${casesPage}&pageSize=20`,
   );
   const { reload: reloadCases } = cases;
-  const previousView = useRef(view);
-  useEffect(() => {
-    const enteringChanges = view === 'changes' && previousView.current !== 'changes';
-    previousView.current = view;
-    if (enteringChanges) reloadCases();
-  }, [view, reloadCases]);
   const [selected, setSelected] = useState<string>(),
     [detail, setDetail] = useState<ChangeDetail>();
   const [selectedVersion, setSelectedVersion] = useState<string>();
@@ -87,6 +81,19 @@ export function ScheduleChangesPage({
   const [detailError, setDetailError] = useState<string>(),
     [detailAttempt, setDetailAttempt] = useState(0);
   const target = selected ?? cases.data?.[0]?.id;
+  const dirtyRef = useRef(guard.dirty);
+  useEffect(() => {
+    dirtyRef.current = guard.dirty;
+  }, [guard.dirty]);
+  const previousView = useRef(view);
+  useEffect(() => {
+    const enteringChanges = view === 'changes' && previousView.current !== 'changes';
+    previousView.current = view;
+    if (enteringChanges) {
+      reloadCases();
+      if (target && !dirtyRef.current) setDetailAttempt((n) => n + 1);
+    }
+  }, [view, reloadCases, target]);
   const onAccessLost = useCallback(() => {
     setDenied(true);
     setDetail(undefined);
@@ -145,7 +152,9 @@ export function ScheduleChangesPage({
         if (active) {
           if (r.data.id !== target || r.data.seasonId !== season.id)
             throw new Error('Nội dung đề nghị không khớp.');
-          setDetail(r.data);
+          setDetail((current) =>
+            current && current.id === target && dirtyRef.current ? current : r.data,
+          );
           setDetailError(undefined);
         }
       })

@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { URL } = require('node:url');
-const { access, readFile, realpath } = require('node:fs/promises');
+const { lstat, readFile, realpath } = require('node:fs/promises');
 const { isAbsolute, join, relative, resolve } = require('node:path');
 const { tmpdir } = require('node:os');
 const { execFileSync } = require('node:child_process');
@@ -16,6 +16,12 @@ function isWithin(parent, child) {
   return Boolean(rel && !rel.startsWith('..') && !isAbsolute(rel));
 }
 
+function overlaps(a, b) {
+  const na = normalizeFsPath(a);
+  const nb = normalizeFsPath(b);
+  return na === nb || isWithin(na, nb) || isWithin(nb, na);
+}
+
 async function preflight() {
   const target = new URL(process.env.DATABASE_URL);
   assert.equal(process.env.NODE_ENV, 'test');
@@ -27,18 +33,20 @@ async function preflight() {
   assert.ok(['localhost', '127.0.0.1', '[::1]'].includes(target.hostname));
   assert.ok(target.port && !target.search && !target.hash);
   assert.equal(process.env.MEDIA_ROOT, process.env.OPS_MEDIA_ROOT);
-  const mediaRoot = await realpath(process.env.OPS_MEDIA_ROOT);
-  assert.equal(normalizeFsPath(mediaRoot), normalizeFsPath(resolve(process.env.OPS_MEDIA_ROOT)));
+  const resolvedMedia = resolve(process.env.OPS_MEDIA_ROOT);
+  const mediaStat = await lstat(resolvedMedia);
+  assert.ok(mediaStat.isDirectory() && !mediaStat.isSymbolicLink());
+  const mediaRoot = await realpath(resolvedMedia);
+  assert.equal(normalizeFsPath(mediaRoot), normalizeFsPath(resolvedMedia));
   assert.ok(!mediaRoot.replace(/\\/g, '/').toLowerCase().includes('/var/lib/whistle'));
-  const allowedRoots = [await realpath(tmpdir())];
-  const verificationRoot = join(process.env.OPS_APP_DIR, '.verification');
-  try {
-    await access(verificationRoot);
-    allowedRoots.push(await realpath(verificationRoot));
-  } catch {
-    // .verification root is optional when using tmpdir
+  const canonicalTmp = await realpath(tmpdir());
+  assert.ok(isWithin(canonicalTmp, mediaRoot));
+  for (const envName of ['OPS_APP_DIR', 'OPS_STATE_DIR', 'OPS_BACKUP_DIR', 'OPS_OFFHOST_DIR']) {
+    if (process.env[envName]) {
+      const owned = await realpath(resolve(process.env[envName]));
+      assert.ok(!overlaps(mediaRoot, owned));
+    }
   }
-  assert.ok(allowedRoots.some((root) => isWithin(root, mediaRoot)));
   execFileSync(
     process.execPath,
     [join(process.env.OPS_APP_DIR, 'ops/backup/verify-target.cjs'), 'isolated'],

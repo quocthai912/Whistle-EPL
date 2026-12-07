@@ -959,3 +959,27 @@ test('entering the changes view refreshes adjustment proposals without reload or
     ).not.toBeInTheDocument(),
   );
 });
+
+test('returning to the changes view reloads the selected proposal detail without losing stale-revision protection', async () => {
+  const h = adjustmentFixture({ actor: 'delegate', state: 'PENDING' });
+  await openChanges();
+  await screen.findByRole('heading', { name: 'Chờ duyệt · Phiên bản 2' });
+  const detailCalls = () =>
+    h.fetcher.mock.calls.filter(([url, init]) => {
+      const path = new URL(String(url), 'https://whistle.test').pathname;
+      return (
+        path === `/api/v1/schedule-adjustment-requests/${id(2)}` &&
+        (init?.method ?? 'GET') === 'GET'
+      );
+    }).length;
+  expect(detailCalls()).toBe(1);
+
+  // Switch away to Lịch chính thức, then simulate another actor updating the same proposal on the server.
+  fireEvent.click(screen.getByRole('button', { name: 'Lịch chính thức' }));
+  await screen.findByRole('table', { name: 'Lịch chính thức' });
+  h.options.state = 'APPROVED';
+
+  // Returning to Đề nghị điều chỉnh refreshes both list and selected detail.
+  fireEvent.click(screen.getByRole('button', { name: 'Đề nghị điều chỉnh' }));
+  await waitFor(() => expect(detailCalls()).toBe(2));
+});

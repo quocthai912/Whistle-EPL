@@ -48,31 +48,54 @@ Date: `2026-12-07` (Asia/Bangkok). Review baseline: `ebc5fbe` (`Merge pull reque
 ### Redacted runnable sequence (bash / Docker 4.0 vCPU / 8.0 GiB stack)
 
 ```bash
-# 1. Start isolated PostgreSQL 17 (2.0 vCPU / 4.0 GiB) and create empty whistle_test_phase4_scheduling
-docker run -d --name whistle-phase4-t037-pg --cpus=2.0 --memory=4g \
+# 1. Create isolated bridge network and start PostgreSQL 17 (2.0 vCPU / 4.0 GiB)
+docker network create whistle-phase4-t037-net
+docker run -d --name whistle-phase4-t037-pg --network whistle-phase4-t037-net \
+  --cpus=2.0 --memory=4g \
   -e POSTGRES_USER=whistle_test -e POSTGRES_PASSWORD='<REDACTED_TEST_DB_PASS>' \
   -e POSTGRES_DB=whistle_test_phase4_scheduling -p 127.0.0.1:55446:5432 postgres:17.11-bookworm
 
-# 2. Apply Prisma migrations and prepare the D090 20-club / 600-player / 380-match fixture
+# 2. Apply Prisma migrations, generate Prisma client, build backend, and prepare D090 fixture
 export NODE_ENV=test
 export TEST_DATABASE_URL='postgresql://whistle_test:<REDACTED_TEST_DB_PASS>@127.0.0.1:55446/whistle_test_phase4_scheduling'
 export MEDIA_STORAGE_PROFILE=local
 export MEDIA_ROOT="$(mktemp -d)"
 export PHASE4_SCHEDULING_FIXTURE="$(mktemp -u /tmp/phase4-scheduling-XXXXXX.json)"
 DATABASE_URL="$TEST_DATABASE_URL" pnpm --filter @whistle-epl/backend exec prisma migrate deploy
+pnpm db:generate
 pnpm --filter @whistle-epl/backend build
 node backend/scripts/prepare-phase4-scheduling.cjs
 
-# 3. Start backend (1.5 vCPU / 3.0 GiB) and Caddy TLS proxy (0.5 vCPU / 1.0 GiB) on isolated network
-#    Backend: NODE_ENV=test, DATABASE_URL=<container-pg-url>, MEDIA_STORAGE_PROFILE=local,
-#             MEDIA_ROOT=/var/tmp/phase4-media, AUTH_ORIGIN=https://localhost:8443
-#    Caddy:   reverse_proxy to backend:3000 with `tls internal` on :8443
+# 3. Start isolated backend (1.5 vCPU / 3.0 GiB) and Caddy TLS proxy (0.5 vCPU / 1.0 GiB)
+docker run -d --name whistle-phase4-t037-backend --network whistle-phase4-t037-net \
+  --cpus=1.5 --memory=3g --workdir /app/backend \
+  -v "$(pwd):/app:ro" -v "$MEDIA_ROOT:/var/tmp/phase4-media" \
+  -e NODE_ENV=test -e PORT=3000 -e TRUST_PROXY=1 \
+  -e DATABASE_URL='postgresql://whistle_test:<REDACTED_TEST_DB_PASS>@whistle-phase4-t037-pg:5432/whistle_test_phase4_scheduling' \
+  -e MEDIA_STORAGE_PROFILE=local -e MEDIA_ROOT=/var/tmp/phase4-media \
+  -e AUTH_ORIGIN=https://localhost:8443 \
+  node:24-bookworm-slim node dist/main.js
 
-# 4. Export Caddy local root CA for strict TLS verification (never --insecure-skip-tls-verify)
+cat >/tmp/whistle-p4.Caddyfile <<'EOF'
+{
+  auto_https disable_redirects
+}
+https://localhost:8443 {
+  tls internal
+  reverse_proxy whistle-phase4-t037-backend:3000
+}
+EOF
+docker run -d --name whistle-phase4-t037-caddy --network whistle-phase4-t037-net \
+  --cpus=0.5 --memory=1g -p 127.0.0.1:8443:8443 \
+  -v /tmp/whistle-p4.Caddyfile:/etc/caddy/Caddyfile:ro \
+  caddy:2 caddy run --config /etc/caddy/Caddyfile
+
+# 4. Export Caddy local root CA and verify /ready over strict TLS (never --insecure-skip-tls-verify)
 docker cp whistle-phase4-t037-caddy:/data/caddy/pki/authorities/local/root.crt /tmp/whistle-p4-ca.crt
+curl --fail --silent --show-error --cacert /tmp/whistle-p4-ca.crt https://localhost:8443/ready
 
-# 5. Run k6 20-VU HQ-01 benchmark (1m warm-up + 10m measured)
-docker run --rm --network host \
+# 5. Run k6 20-VU HQ-01 benchmark (1m warm-up + 10m measured) preserving 0600 fixture ownership
+docker run --rm --network host --user "$(id -u):$(id -g)" \
   -v "$PHASE4_SCHEDULING_FIXTURE:/fixtures/phase4-scheduling.json:ro" \
   -v /tmp/whistle-p4-ca.crt:/certs/root.crt:ro \
   -v "$(pwd)/tests/performance:/scripts:ro" \

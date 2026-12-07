@@ -11,7 +11,7 @@ const {
   writeFileSync,
 } = require('node:fs');
 const { tmpdir } = require('node:os');
-const { isAbsolute, join, relative, resolve } = require('node:path');
+const { dirname, isAbsolute, join, relative, resolve } = require('node:path');
 const { URL } = require('node:url');
 const sharp = require('sharp');
 const { DatabaseService } = require('../dist/platform/database.service');
@@ -19,6 +19,9 @@ const {
   SecurityPrimitivesService,
 } = require('../dist/identity-access/security-primitives.service');
 const { LocalMediaStore, mediaChecksum } = require('../dist/media/local-media.store');
+const {
+  assessRegistrationEligibility,
+} = require('../dist/registry-registration/registration-eligibility');
 const { generateFixtures } = require('../dist/scheduling/fixture-generator');
 
 const POSITIONS = ['GK', 'LB', 'CB', 'RB', 'CDM', 'CM', 'CAM', 'LW', 'LM', 'RW', 'RM', 'ST', 'CF'];
@@ -91,14 +94,20 @@ function validateTargets() {
   const canonicalMedia = realpathSync(resolvedMedia);
   const mediaStat = lstatSync(resolvedMedia);
   const sameMedia = normalizeFsPath(canonicalMedia) === normalizeFsPath(resolvedMedia);
-  const resolvedRepoVerification = resolve(
-    require.resolve('../package.json'),
-    '../..',
-    '.verification',
-  );
-  const canonicalRepoVerification = existsSync(resolvedRepoVerification)
-    ? realpathSync(resolvedRepoVerification)
-    : resolvedRepoVerification;
+  const repoRoot = realpathSync(resolve(require.resolve('../package.json'), '../..'));
+  const expectedVerification = join(repoRoot, '.verification');
+  let allowedVerification = null;
+  if (existsSync(expectedVerification)) {
+    const verStat = lstatSync(expectedVerification);
+    if (verStat.isSymbolicLink() || !verStat.isDirectory()) {
+      throw new Error('Redirected or symlinked .verification root is not allowed.');
+    }
+    const canonicalVer = realpathSync(expectedVerification);
+    if (normalizeFsPath(canonicalVer) !== normalizeFsPath(expectedVerification)) {
+      throw new Error('Redirected or symlinked .verification root is not allowed.');
+    }
+    allowedVerification = canonicalVer;
+  }
   const canonicalTmp = realpathSync(resolve(tmpdir()));
   const mediaPosixLower = canonicalMedia.replace(/\\/g, '/').toLowerCase();
   if (
@@ -107,7 +116,7 @@ function validateTargets() {
     mediaStat.isSymbolicLink() ||
     mediaPosixLower.includes('/var/lib/whistle') ||
     (!isPathWithin(canonicalTmp, canonicalMedia) &&
-      !isPathWithin(canonicalRepoVerification, canonicalMedia))
+      (!allowedVerification || !isPathWithin(allowedVerification, canonicalMedia)))
   ) {
     throw new Error('MEDIA_ROOT must be a real isolated directory under temp or .verification.');
   }
@@ -187,6 +196,7 @@ async function prepare() {
 
     const password = 'Synthetic phase4 scheduling ' + randomUUID();
     const passwordHash = await new SecurityPrimitivesService().hashPassword(password);
+    const regApprovedAt = new Date('2026-06-01T08:00:00.000Z');
     const now = new Date('2026-08-10T10:00:00.000Z');
     const seasonId = randomUUID();
     const regCaseId = randomUUID();
@@ -517,7 +527,13 @@ async function prepare() {
             ]),
           });
           await tx.regulationCase.create({
-            data: { id: regCaseId, seasonId, revision: 2n, createdAt: now, updatedAt: now },
+            data: {
+              id: regCaseId,
+              seasonId,
+              revision: 2n,
+              createdAt: regApprovedAt,
+              updatedAt: regApprovedAt,
+            },
           });
           await tx.regulationVersion.create({
             data: {
@@ -546,7 +562,7 @@ async function prepare() {
               lossPoints: 0,
               qualificationCount: 4,
               relegationCount: 3,
-              createdAt: now,
+              createdAt: regApprovedAt,
             },
           });
           await tx.registrationWindow.createMany({
@@ -621,13 +637,13 @@ async function prepare() {
             where: { id: regVersionId },
             data: {
               state: 'EFFECTIVE',
-              submittedAt: now,
-              approvedAt: now,
-              decidedAt: now,
+              submittedAt: regApprovedAt,
+              approvedAt: regApprovedAt,
+              decidedAt: regApprovedAt,
               decidedBy: approverId,
               decisionReason: 'Quy định kiểm thử D090/D097 cô lập PHASE 4.',
-              activeFrom: now,
-              activationProcessedAt: now,
+              activeFrom: regApprovedAt,
+              activationProcessedAt: regApprovedAt,
             },
           });
           await tx.season.update({
@@ -736,16 +752,108 @@ async function prepare() {
             });
           }
 
-          // 600 valid seasonal player registrations (D090 prerequisite)
-          const registrations = players.map((p) => ({
-            caseId: randomUUID(),
-            versionId: randomUUID(),
-            clubId: clubs[p.clubIdx].id,
-            playerId: p.id,
-            shirtNumber: p.slot + 1,
-            isHomegrown: p.isHomegrown,
-            isU21: p.isU21,
-          }));
+          // 600 valid seasonal player registrations (D090 prerequisite), verified by production evaluator.
+          const regulationBasis = {
+            id: regVersionId,
+            seasonId,
+            squadLimit: 25,
+            nonHomegrownLimit: 17,
+            homegrownSeasons: 3,
+            homegrownMonths: 36,
+            homegrownAgeStart: 15,
+            homegrownAgeEnd: 21,
+            u21CutoffIso: '2005-01-01',
+          };
+          const appByClubId = new Map(clubApps.map((a) => [a.clubId, a]));
+          const intervalsByClubId = new Map(clubs.map((c) => [c.id, []]));
+          const registrations = players.map((p) => {
+            const clubId = clubs[p.clubIdx].id;
+            const app = appByClubId.get(clubId);
+            const caseId = randomUUID();
+            const versionId = randomUUID();
+            const shirtNumber = p.slot + 1;
+            const nonHomegrownOptIn = !p.isHomegrown && !p.isU21;
+            const homegrownEvidence = p.isHomegrown
+              ? {
+                  evidenceBranch: 'SEASONS',
+                  qualifyingValue: 3,
+                  evidenceSummary:
+                    'Đào tạo đủ 3 mùa giải trong độ tuổi 15–21 tại CLB trực thuộc hiệp hội (D090 tổng hợp).',
+                  evidenceReference: `D090-HG-${p.code}`,
+                  verifiedBy: approverId,
+                  verifiedAt: now,
+                  verifiedRegulationVersionId: regVersionId,
+                  affiliatedAssociationBasis: true,
+                }
+              : null;
+            const clubIntervals = intervalsByClubId.get(clubId);
+            const assessment = assessRegistrationEligibility({
+              mode: 'CONFIRMATION',
+              seasonId,
+              clubId,
+              playerId: p.id,
+              regulation: regulationBasis,
+              clubParticipation: {
+                clubExists: true,
+                hasApprovedApplication: true,
+                acceptedApplicationVersionId: app.versionId,
+                clubDiscontinued: false,
+              },
+              receipt: {
+                receivedAt: now,
+                receiptTimingStatus: 'ON_TIME',
+                receiptRegulationVersionId: regVersionId,
+                receiptWindowId: playerWindow1Id,
+                approvedExceptionVersionId: null,
+              },
+              player: {
+                id: p.id,
+                birthDateIso: p.birthDate.toISOString().slice(0, 10),
+              },
+              candidate: {
+                registrationId: caseId,
+                shirtNumber,
+                playingStart: now,
+                playingEnd: null,
+                nonHomegrownOptIn,
+                homegrownEvidence,
+              },
+              existingPlayerIntervals: [],
+              existingClubSeasonIntervals: clubIntervals,
+            });
+            if (
+              !assessment.eligibleForConfirmation ||
+              assessment.u21Finding !== p.isU21 ||
+              (p.isHomegrown && assessment.homegrownFinding !== true) ||
+              (nonHomegrownOptIn && assessment.homegrownFinding !== false)
+            ) {
+              throw new Error(`D090 registration eligibility verification failed for ${p.code}.`);
+            }
+            clubIntervals.push({
+              registrationId: caseId,
+              playerId: p.id,
+              clubId,
+              seasonId,
+              shirtNumber,
+              playingStart: now,
+              playingEnd: null,
+              u21Finding: assessment.u21Finding,
+              homegrownFinding: assessment.homegrownFinding,
+              nonHomegrownOptIn,
+              playingDisposition: 'ACTIVE',
+            });
+            return {
+              caseId,
+              versionId,
+              clubId,
+              playerId: p.id,
+              shirtNumber,
+              u21Finding: assessment.u21Finding,
+              homegrownFinding: assessment.homegrownFinding,
+              nonHomegrownOptIn,
+              homegrownEvidence,
+            };
+          });
           await tx.playerRegistration.createMany({
             data: registrations.map((r) => ({
               id: r.caseId,
@@ -772,9 +880,16 @@ async function prepare() {
               shirtNumber: r.shirtNumber,
               playingStart: now,
               playingEnd: null,
-              u21Finding: r.isU21,
-              homegrownFinding: r.isHomegrown,
-              nonHomegrownOptIn: !r.isHomegrown && !r.isU21,
+              u21Finding: r.u21Finding,
+              homegrownFinding: r.homegrownFinding,
+              nonHomegrownOptIn: r.nonHomegrownOptIn,
+              evidenceBranch: r.homegrownEvidence?.evidenceBranch ?? null,
+              qualifyingValue: r.homegrownEvidence?.qualifyingValue ?? null,
+              evidenceSummary: r.homegrownEvidence?.evidenceSummary ?? null,
+              evidenceReference: r.homegrownEvidence?.evidenceReference ?? null,
+              affiliatedAssociationBasis: r.homegrownEvidence?.affiliatedAssociationBasis ?? null,
+              verifiedBy: r.homegrownEvidence?.verifiedBy ?? null,
+              verifiedAt: r.homegrownEvidence?.verifiedAt ?? null,
               receiptRegulationVersionId: regVersionId,
               receiptTimingStatus: 'ON_TIME',
               receiptWindowId: playerWindow1Id,
@@ -805,7 +920,7 @@ async function prepare() {
               state: 'DRAFT',
               regulationVersionId: regVersionId,
               algorithmVersion: 'CIRCLE_V1',
-              inputOrderSnapshot: clubs.map((c) => c.code),
+              inputOrderSnapshot: generated.inputOrder,
               createdAt: now,
             },
           });
@@ -1021,29 +1136,38 @@ async function prepare() {
           const descriptor = reservation;
           reservation = undefined;
           closeSync(descriptor);
+          if (process.platform !== 'win32') {
+            const dirFd = openSync(dirname(destination), 'r');
+            try {
+              fsyncSync(dirFd);
+            } finally {
+              closeSync(dirFd);
+            }
+          }
           manifestPrepared = true;
         },
         { timeout: 60_000 },
       );
     } catch (txError) {
       if (manifestPrepared) {
-        let persisted;
+        // Once the transaction callback completed and reached COMMIT, an absent season lookup
+        // cannot prove rollback; retain manifest and media for safe operator inspection/reset.
+        retainArtifacts = true;
+        let persisted = false;
         try {
           persisted = Boolean(
             await db.client.season.findUnique({ where: { id: seasonId }, select: { id: true } }),
           );
         } catch {
-          retainArtifacts = true;
-          throw new Error(
-            'Database commit outcome is uncertain; retaining manifest and media to prevent orphaned rows. Operator must inspect or reset the isolated target.',
-          );
+          persisted = false;
         }
-        if (persisted) {
-          retainArtifacts = true;
-          throw new Error(
-            'Database commit persisted despite error; retaining manifest and media for operator recovery.',
-          );
-        }
+        const recoveryError = new Error(
+          persisted
+            ? 'Database commit persisted despite error; the manifest and media are retained. Reset the isolated target database and remove retained artifacts before re-running.'
+            : 'Database commit outcome is uncertain; the manifest and media are retained to prevent orphaned rows. Inspect or reset the isolated target database and remove retained artifacts before re-running.',
+        );
+        recoveryError.code = persisted ? 'PHASE4_COMMIT_PERSISTED' : 'PHASE4_COMMIT_UNCERTAIN';
+        throw recoveryError;
       }
       throw txError;
     }
@@ -1098,10 +1222,15 @@ async function prepare() {
 prepare().catch((error) => {
   const shutdownMessage =
     'Database shutdown failed; the complete Phase 4 scheduling manifest is retained.';
+  const retained =
+    error instanceof Error &&
+    (error.message === shutdownMessage ||
+      error.code === 'PHASE4_COMMIT_PERSISTED' ||
+      error.code === 'PHASE4_COMMIT_UNCERTAIN');
   process.stderr.write(
     'Phase 4 scheduling fixture preparation failed. ' +
-      (error instanceof Error && error.message === shutdownMessage
-        ? shutdownMessage + ' '
+      (retained
+        ? `${error.message} `
         : 'Incomplete output and media created by this run are removed; existing output is preserved. ') +
       'Check protected configuration, empty target database and isolated MEDIA_ROOT.\n',
   );

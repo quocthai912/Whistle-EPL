@@ -27,5 +27,5 @@ This verification extends the existing guarded backup/restore framework (`ops/ba
 ## Remaining operator drill gate
 
 - **T038 verification status: PENDING** — Full Linux container execution of `ops/backup/tests/phase-4-recovery.sh` (same-set DB+media restore and safe failed/interrupted restore) has not yet completed end-to-end; **T038 remains incomplete (`[ ]`)** until executed restore-drill evidence exists.
-- PR #206 remediation aligned export/preflight isolated media-root acceptance (`tmpdir()` and `<app>/.verification`), captured primary `set_id` directly from `backup.sh`, set `MEDIA_STORAGE_PROFILE=local` before HTTP verifier initialization, and installed an `EXIT` trap reclaiming only the drill's `/dev/null` symlink while preserving closed maintenance state.
+- PR #206 remediation aligned export/preflight isolated media-root policy strictly to canonical `tmpdir()` outside `OPS_APP_DIR` (consistent with `ops/backup/set-format.py`), captured primary `set_id` directly from `backup.sh`, set `MEDIA_STORAGE_PROFILE=local` before HTTP verifier initialization, and installed an `EXIT` trap reclaiming only the drill's `/dev/null` symlink while preserving closed maintenance state.
 - PHASE 4 remains `IN_PROGRESS`; no Phase acceptance checkbox is advanced.

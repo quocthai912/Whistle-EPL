@@ -94,17 +94,41 @@ class Phase4SchedulingRecoverySets(unittest.TestCase):
                     self.assertNotIn('synthetic', result.stderr)
                     self.assertEqual(sentinel.read_bytes(), b'protected sentinel')
 
-    def test_phase4_recovery_preflight_accepts_verification_media_root(self):
+    def test_phase4_recovery_preflight_rejects_app_dir_and_redirected_media_roots(self):
         script = Path(__file__).with_name('phase-4-recovery-preflight.cjs')
-        with phase4_recovery_fixture() as (environment, _sentinel):
+        with phase4_recovery_fixture() as (environment, sentinel):
+            # 1. Media root inside OPS_APP_DIR/.verification MUST be rejected (aligns with set-format.py).
             ver_media = Path(environment['OPS_APP_DIR']) / '.verification' / 'p4-rec'
             ver_media.mkdir(parents=True)
-            result = subprocess.run(
+            in_app = subprocess.run(
                 ['node', str(script)],
                 env={**environment, 'OPS_MEDIA_ROOT': str(ver_media), 'MEDIA_ROOT': str(ver_media)},
                 capture_output=True, text=True, timeout=10,
             )
-            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertNotEqual(in_app.returncode, 0)
+            self.assertEqual(sentinel.read_bytes(), b'protected sentinel')
+
+            # 2. Media root overlapping OPS_BACKUP_DIR or OPS_STATE_DIR MUST be rejected.
+            overlap = subprocess.run(
+                ['node', str(script)],
+                env={**environment, 'OPS_BACKUP_DIR': str(Path(environment['OPS_MEDIA_ROOT']).parent)},
+                capture_output=True, text=True, timeout=10,
+            )
+            self.assertNotEqual(overlap.returncode, 0)
+
+            # 3. Symlinked / redirected media root MUST be rejected (when platform allows symlinks).
+            symlink_media = Path(environment['OPS_MEDIA_ROOT']).parent / 'redirected-media'
+            try:
+                symlink_media.symlink_to(Path(environment['OPS_MEDIA_ROOT']), target_is_directory=True)
+            except OSError:
+                pass
+            else:
+                redirected = subprocess.run(
+                    ['node', str(script)],
+                    env={**environment, 'OPS_MEDIA_ROOT': str(symlink_media), 'MEDIA_ROOT': str(symlink_media)},
+                    capture_output=True, text=True, timeout=10,
+                )
+                self.assertNotEqual(redirected.returncode, 0)
 
     def test_phase4_recovery_verifier_sets_local_media_profile_before_init(self):
         script = Path(__file__).with_name('phase-4-recovery.cjs')

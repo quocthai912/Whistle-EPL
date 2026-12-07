@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { BusinessExecutionService } from '../../src/platform/business-execution';
 import { readPublicSeasonSchedule } from '../../src/scheduling/schedule-projection';
+import { RegulationActivationService } from '../../src/season-regulations/regulation-activation.service';
 import { SeasonDependenciesService } from '../../src/season-regulations/season-dependencies.service';
 import { phase3Workflows } from '../fixtures/phase-3-workflows';
 import { setupPhase4SchedulingFixture } from '../fixtures/phase-4-scheduling';
@@ -876,5 +877,183 @@ describe('PHASE 4 T036 — Real upstream BM1/D100-to-schedule integration and ra
     expect(regsRes.body.meta.total).toBeGreaterThanOrEqual(1);
     const auditRes = await fixture.apiRequest(admin, 'get', '/audit-logs?pageSize=20').expect(200);
     expect(auditRes.body.data.items.length).toBeGreaterThan(0);
+  }, 120000);
+
+  it('isolates the final post-basis delegation recheck while the delegate session remains valid, with positive control', async () => {
+    const season = await fixture.prepareSeason(4);
+    const published = await approveInitialSchedule(
+      season.seasonId,
+      season.participations.map((p) => p.clubId),
+    );
+    const targetMatch = published.matches[0];
+    const admin = await fixture.authenticate(fixture.staff.admin);
+    const managerA = await fixture.authenticate(fixture.staff.seasonManagerA);
+    const delegate = await fixture.authenticate(fixture.staff.registrationOfficerA);
+
+    const existingDelegateRole = await fixture.database.client.seasonRoleAssignment.findFirst({
+      where: {
+        accountId: delegate.accountId,
+        seasonId: season.seasonId,
+        roleCode: 'SCHEDULING_OFFICER',
+        revokedAt: null,
+      },
+    });
+    if (!existingDelegateRole) {
+      await fixture.database.client.seasonRoleAssignment.create({
+        data: {
+          accountId: delegate.accountId,
+          seasonId: season.seasonId,
+          roleCode: 'SCHEDULING_OFFICER',
+          grantedBy: fixture.staff.admin,
+          grantedAt: await fixture.database.now(),
+        },
+      });
+    }
+    const delegationCreated = (
+      await fixture
+        .apiRequest(managerA, 'post', '/delegation-proposals', {
+          seasonId: season.seasonId,
+          recipientId: delegate.accountId,
+          actionCode: 'APPROVE_SCHEDULE_ADJUSTMENT',
+          startMode: 'IMMEDIATE',
+          endsAt: '2026-08-20T09:00:00.000Z',
+          reason: 'Ủy quyền kiểm thử recheck cuối khi phiên vẫn hợp lệ.',
+        })
+        .expect(201)
+    ).body.data;
+    const delSubmitted = (
+      await fixture
+        .apiRequest(managerA, 'post', `/delegation-proposals/${delegationCreated.id}/submit`, {
+          versionId: delegationCreated.versionId,
+          expectedRevision: delegationCreated.revision,
+        })
+        .expect(200)
+    ).body.data;
+    await fixture
+      .apiRequest(
+        admin,
+        'post',
+        `/delegation-proposals/${delegationCreated.id}/grant`,
+        {
+          versionId: delSubmitted.versionId,
+          expectedRevision: delSubmitted.revision,
+        },
+        randomUUID(),
+      )
+      .expect(201);
+    const grantRow = await fixture.database.client.delegationGrant.findFirstOrThrow({
+      where: {
+        recipientId: delegate.accountId,
+        seasonId: season.seasonId,
+        actionCode: 'APPROVE_SCHEDULE_ADJUSTMENT',
+        revokedAt: null,
+      },
+      orderBy: { grantedAt: 'desc' },
+    });
+    const delegateValidSession = await fixture.authenticate(delegate.accountId);
+
+    const proposal = await submitAdjustment(published.officer, season.seasonId, {
+      action: 'ALLOCATE',
+      reason: 'Kiểm thử recheck ủy quyền cuối cùng với phiên còn hiệu lực.',
+      items: [
+        {
+          matchId: targetMatch.id,
+          expectedMatchRevision: targetMatch.revision,
+          expectedScheduleRevisionId: targetMatch.scheduleRevisionId,
+          proposedAt: '2026-09-23T12:00:00.000Z',
+          proposedStadiumId: targetMatch.stadium.id,
+        },
+      ],
+    });
+
+    // Controlled isolation: revoke only the delegationGrant row during requireResolvedBasis
+    // (after initial transactional recheckAuthority, right before post-basis recheckAuthority)
+    // while leaving delegateValidSession untouched and valid -> MUST deny (403) with no revision created.
+    const originalBasis = RegulationActivationService.prototype.requireResolvedBasis;
+    let basisCalls = 0;
+    const now = await fixture.database.now();
+    const basisSpy = jest
+      .spyOn(RegulationActivationService.prototype, 'requireResolvedBasis')
+      .mockImplementation(async function (this: RegulationActivationService, ...args) {
+        basisCalls += 1;
+        const result = await originalBasis.apply(this, args);
+        if (basisCalls === 1) {
+          await fixture.database.client.delegationGrant.update({
+            where: { id: grantRow.id },
+            data: { revokedAt: now, revokedBy: admin.accountId },
+          });
+        }
+        return result;
+      });
+    try {
+      await fixture
+        .apiRequest(
+          delegateValidSession,
+          'post',
+          `${proposal.path}/approve`,
+          proposal.approveBody,
+          randomUUID(),
+        )
+        .expect(403);
+      expect(basisCalls).toBe(1);
+    } finally {
+      basisSpy.mockRestore();
+    }
+
+    expect(
+      await fixture.database.client.matchScheduleRevision.count({
+        where: { matchId: targetMatch.id },
+      }),
+    ).toBe(1);
+
+    // Positive control: grant a fresh active delegation via real HTTP (delegation history is immutable),
+    // then approve the same proposal with the same delegate session and no mid-flight revocation -> 200.
+    const controlCreated = (
+      await fixture
+        .apiRequest(managerA, 'post', '/delegation-proposals', {
+          seasonId: season.seasonId,
+          recipientId: delegate.accountId,
+          actionCode: 'APPROVE_SCHEDULE_ADJUSTMENT',
+          startMode: 'IMMEDIATE',
+          endsAt: '2026-08-20T09:00:00.000Z',
+          reason: 'Ủy quyền đối chứng dương cho recheck cuối.',
+        })
+        .expect(201)
+    ).body.data;
+    const controlSubmitted = (
+      await fixture
+        .apiRequest(managerA, 'post', `/delegation-proposals/${controlCreated.id}/submit`, {
+          versionId: controlCreated.versionId,
+          expectedRevision: controlCreated.revision,
+        })
+        .expect(200)
+    ).body.data;
+    await fixture
+      .apiRequest(
+        admin,
+        'post',
+        `/delegation-proposals/${controlCreated.id}/grant`,
+        {
+          versionId: controlSubmitted.versionId,
+          expectedRevision: controlSubmitted.revision,
+        },
+        randomUUID(),
+      )
+      .expect(201);
+    const delegateControlSession = await fixture.authenticate(delegate.accountId);
+    await fixture
+      .apiRequest(
+        delegateControlSession,
+        'post',
+        `${proposal.path}/approve`,
+        proposal.approveBody,
+        randomUUID(),
+      )
+      .expect(200);
+    expect(
+      await fixture.database.client.matchScheduleRevision.count({
+        where: { matchId: targetMatch.id },
+      }),
+    ).toBe(2);
   }, 120000);
 });
