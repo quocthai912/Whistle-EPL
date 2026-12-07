@@ -1,10 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useSession } from '../../shared/http/use-session';
 import { DateOnlyPicker } from '../../shared/DatePickers';
 import { parseDisplayDate } from '../../shared/date-format';
 import { AdminSelect } from '../accounts/AdminSelect';
-import { ListFeedback, Pagination } from '../accounts/AdminLists';
+import { DisplayOptions, ListFeedback, Pagination } from '../accounts/AdminLists';
 import { useAdminList } from '../accounts/use-admin-list';
 import { isSchedulingReadLoss } from './scheduling-access';
 import {
@@ -53,6 +53,7 @@ export function ScheduleChangesPage({
   const [denied, setDenied] = useState(false);
   const [attempt, setAttempt] = useState(0),
     [page, setPage] = useState(1),
+    [pageSize, setPageSize] = useState('20'),
     [round, setRound] = useState(''),
     [club, setClub] = useState('');
   const [selection, setSelection] = useState<Map<string, PublishedMatch>>(new Map());
@@ -87,7 +88,9 @@ export function ScheduleChangesPage({
     setCreating(undefined);
     onGuardChange({ dirty: false, locked: false });
   }, [onGuardChange]);
+  const loadedScheduleSeason = useRef<string | undefined>(undefined);
   useEffect(() => {
+    if (view !== 'current' && loadedScheduleSeason.current === season.id) return;
     let active = true;
     void schedulingChoices<PublishedMatch>(
       client,
@@ -96,7 +99,24 @@ export function ScheduleChangesPage({
     )
       .then((data) => {
         if (active) {
+          loadedScheduleSeason.current = season.id;
           setMatches(data);
+          setSelection((previous) => {
+            if (previous.size === 0) return previous;
+            const refreshedById = new Map(data.map((match) => [match.id, match]));
+            const next = new Map<string, PublishedMatch>();
+            for (const [id, match] of previous) {
+              const refreshed = refreshedById.get(id);
+              if (
+                refreshed &&
+                refreshed.revision === match.revision &&
+                refreshed.scheduleRevisionId === match.scheduleRevisionId
+              ) {
+                next.set(id, refreshed);
+              }
+            }
+            return next;
+          });
           setError(undefined);
         }
       })
@@ -108,7 +128,7 @@ export function ScheduleChangesPage({
     return () => {
       active = false;
     };
-  }, [client, season.id, attempt, onAccessLost]);
+  }, [client, season.id, attempt, view, onAccessLost]);
   useEffect(() => {
     if (!target) return;
     let active = true;
@@ -165,7 +185,10 @@ export function ScheduleChangesPage({
     <>
       {view === 'current' && !creating && (
         <section className={css.changeSection}>
-          <h2>Lịch chính thức</h2>
+          <header className={css.sectionHeader}>
+            <h2>Lịch chính thức</h2>
+            <p className={css.zone}>Giờ thi đấu: Asia/Ho_Chi_Minh (UTC+07:00)</p>
+          </header>
           <ListFeedback
             loading={!matches && !error}
             error={error}
@@ -217,18 +240,34 @@ export function ScheduleChangesPage({
                     ...clubs.map((c) => ({ value: c.id, label: c.name })),
                   ]}
                 />
+                <DisplayOptions
+                  sort="roundNumber:asc"
+                  pageSize={pageSize}
+                  sorts={[{ value: 'roundNumber:asc', label: 'Vòng đấu tăng dần' }]}
+                  onSort={() => {}}
+                  onPageSize={(value) => {
+                    setPageSize(value);
+                    setPage(1);
+                  }}
+                />
               </div>
-              <p role="status">Đã chọn {selection.size} trận trên mọi trang</p>
+              {selection.size > 0 && (
+                <p role="status" className={css.dirtyNotice}>
+                  Đã chọn {selection.size} trận trên mọi trang
+                </p>
+              )}
               <div
                 className={css.tableScroll}
                 tabIndex={0}
                 role="region"
                 aria-label="Bảng lịch chính thức"
               >
-                <table className={css.comparisonTable} aria-label="Lịch chính thức">
+                <table className={`${css.table} ${css.currentTable}`} aria-label="Lịch chính thức">
                   <thead>
                     <tr>
-                      {season.capabilities.canPrepareChanges && <th>Chọn</th>}
+                      {season.capabilities.canPrepareChanges && (
+                        <th className={css.selectCol}>Chọn</th>
+                      )}
                       <th>Trận đấu</th>
                       <th>Giờ hiện tại</th>
                       <th>Sân hiện tại</th>
@@ -236,86 +275,106 @@ export function ScheduleChangesPage({
                     </tr>
                   </thead>
                   <tbody>
-                    {filtered.slice((page - 1) * 20, page * 20).map((m) => {
-                      const postponed = isPostponedAllocation(m.state, m.allocationState);
-                      return (
-                        <tr key={m.id}>
-                          {season.capabilities.canPrepareChanges && (
-                            <td>
-                              <input
-                                type="checkbox"
-                                aria-label={`Chọn ${matchLabel(m)}`}
-                                checked={selection.has(m.id)}
-                                disabled={
-                                  guard.locked ||
-                                  (m.state !== 'NOT_STARTED' && m.state !== 'POSTPONED')
-                                }
-                                onChange={() =>
-                                  setSelection((old) => {
-                                    const next = new Map(old);
-                                    if (next.has(m.id)) next.delete(m.id);
-                                    else next.set(m.id, m);
-                                    return next;
-                                  })
-                                }
-                              />
-                            </td>
-                          )}
-                          <td>{matchLabel(m)}</td>
-                          <td>
-                            {postponed
-                              ? postponedSlotLines(
-                                  m.scheduledAt,
-                                  null,
-                                  'Chưa xác định lịch mới',
-                                ).map((line) => <p key={line}>{line}</p>)
-                              : formatScheduleInstant(m.scheduledAt)}
-                          </td>
-                          <td>
-                            {postponed ? (
-                              m.stadium ? (
-                                <p>Sân cũ trước khi hoãn: {stadiumDisplayName(m.stadium)}</p>
-                              ) : (
-                                'Chưa xác định sân mới'
-                              )
-                            ) : (
-                              stadiumDisplayName(m.stadium)
+                    {filtered
+                      .slice((page - 1) * Number(pageSize), page * Number(pageSize))
+                      .map((m) => {
+                        const postponed = isPostponedAllocation(m.state, m.allocationState);
+                        const stateBadge =
+                          m.state === 'POSTPONED'
+                            ? `${css.badge} ${css.badgeWarn}`
+                            : m.state === 'ENDED'
+                              ? `${css.badge} ${css.badgeSuccess}`
+                              : m.state === 'IN_PROGRESS'
+                                ? css.badge
+                                : `${css.badge} ${css.badgeNeutral}`;
+                        return (
+                          <tr key={m.id}>
+                            {season.capabilities.canPrepareChanges && (
+                              <td className={css.selectCol}>
+                                <input
+                                  type="checkbox"
+                                  aria-label={`Chọn ${matchLabel(m)}`}
+                                  checked={selection.has(m.id)}
+                                  disabled={
+                                    guard.locked ||
+                                    (m.state !== 'NOT_STARTED' && m.state !== 'POSTPONED')
+                                  }
+                                  onChange={() =>
+                                    setSelection((old) => {
+                                      const next = new Map(old);
+                                      if (next.has(m.id)) next.delete(m.id);
+                                      else next.set(m.id, m);
+                                      return next;
+                                    })
+                                  }
+                                />
+                              </td>
                             )}
-                          </td>
-                          <td>
-                            {m.state === 'NOT_STARTED'
-                              ? 'Chưa bắt đầu'
-                              : m.state === 'POSTPONED'
-                                ? 'Đã hoãn'
-                                : m.state === 'IN_PROGRESS'
-                                  ? 'Đang thi đấu'
-                                  : 'Đã kết thúc'}
-                          </td>
-                        </tr>
-                      );
-                    })}
+                            <td>{matchLabel(m)}</td>
+                            <td>
+                              {postponed
+                                ? postponedSlotLines(
+                                    m.scheduledAt,
+                                    null,
+                                    'Chưa xác định lịch mới',
+                                  ).map((line) => <p key={line}>{line}</p>)
+                                : formatScheduleInstant(m.scheduledAt)}
+                            </td>
+                            <td>
+                              {postponed ? (
+                                m.stadium ? (
+                                  <p>Sân cũ trước khi hoãn: {stadiumDisplayName(m.stadium)}</p>
+                                ) : (
+                                  'Chưa xác định sân mới'
+                                )
+                              ) : (
+                                stadiumDisplayName(m.stadium)
+                              )}
+                            </td>
+                            <td>
+                              <span className={stateBadge}>
+                                {m.state === 'NOT_STARTED'
+                                  ? 'Chưa bắt đầu'
+                                  : m.state === 'POSTPONED'
+                                    ? 'Đã hoãn'
+                                    : m.state === 'IN_PROGRESS'
+                                      ? 'Đang thi đấu'
+                                      : 'Đã kết thúc'}
+                              </span>
+                            </td>
+                          </tr>
+                        );
+                      })}
                   </tbody>
                 </table>
               </div>
               {filtered.length === 0 && <p role="status">Không có trận đấu phù hợp bộ lọc.</p>}
               <Pagination
                 data={{
-                  items: filtered.slice((page - 1) * 20, page * 20),
+                  items: filtered.slice((page - 1) * Number(pageSize), page * Number(pageSize)),
                   total: filtered.length,
                   page,
-                  pageSize: 20,
+                  pageSize: Number(pageSize),
                 }}
                 change={setPage}
               />
               {season.capabilities.canPrepareChanges && (
-                <>
-                  {hasPostponedSelected && (
-                    <p className={css.zone}>
-                      Trận đã hoãn chỉ có thể xếp lịch lại, không thể lập đề nghị hoãn mới.
+                <div className={css.selectionBar}>
+                  <div>
+                    <p>
+                      {selection.size > 0
+                        ? `Đã chọn ${selection.size} trận để lập đề nghị`
+                        : 'Chọn ít nhất 1 trận trong bảng để lập đề nghị điều chỉnh hoặc hoãn.'}
                     </p>
-                  )}
+                    {hasPostponedSelected && (
+                      <p className={css.zone}>
+                        Trận đã hoãn chỉ có thể xếp lịch lại, không thể lập đề nghị hoãn mới.
+                      </p>
+                    )}
+                  </div>
                   <div className={css.recoveryActions}>
                     <button
+                      type="button"
                       data-primary
                       disabled={!selection.size || guard.locked}
                       onClick={() =>
@@ -342,7 +401,7 @@ export function ScheduleChangesPage({
                       Đề nghị hoãn {selection.size} trận
                     </button>
                   </div>
-                </>
+                </div>
               )}
             </>
           )}
@@ -412,34 +471,37 @@ export function ScheduleChangesPage({
           {!creating &&
             displayed?.version.capabilities.canCreateSuccessor &&
             season.state === 'OPEN' && (
-              <button
-                disabled={guard.locked}
-                onClick={() =>
-                  requestNavigation(() => {
-                    setCopying(true);
-                    setCreating({
-                      action: displayed.version.action,
-                      items: displayed.version.items.map((i) => ({
-                        ...i,
-                        expectedMatchRevision: i.current.revision,
-                        expectedScheduleRevisionId: i.current.scheduleRevisionId,
-                        ...(displayed.version.action === 'POSTPONE'
-                          ? { proposedAt: null, proposedStadiumId: null, proposedStadium: null }
-                          : {}),
-                        before: {
-                          ...i.before,
-                          scheduledAt: i.current.scheduledAt,
-                          stadiumId: i.current.stadium?.id ?? null,
-                          allocationState: i.current.allocationState,
-                          snapshot: { ...i.before.snapshot, stadium: i.current.stadium },
-                        },
-                      })),
-                    });
-                  })
-                }
-              >
-                Tạo bản nháp kế tiếp
-              </button>
+              <div className={css.inlineActions}>
+                <button
+                  type="button"
+                  disabled={guard.locked}
+                  onClick={() =>
+                    requestNavigation(() => {
+                      setCopying(true);
+                      setCreating({
+                        action: displayed.version.action,
+                        items: displayed.version.items.map((i) => ({
+                          ...i,
+                          expectedMatchRevision: i.current.revision,
+                          expectedScheduleRevisionId: i.current.scheduleRevisionId,
+                          ...(displayed.version.action === 'POSTPONE'
+                            ? { proposedAt: null, proposedStadiumId: null, proposedStadium: null }
+                            : {}),
+                          before: {
+                            ...i.before,
+                            scheduledAt: i.current.scheduledAt,
+                            stadiumId: i.current.stadium?.id ?? null,
+                            allocationState: i.current.allocationState,
+                            snapshot: { ...i.before.snapshot, stadium: i.current.stadium },
+                          },
+                        })),
+                      });
+                    })
+                  }
+                >
+                  Tạo bản nháp kế tiếp
+                </button>
+              </div>
             )}
           <ScheduleChangeEditor
             key={

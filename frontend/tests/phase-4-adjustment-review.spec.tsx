@@ -566,6 +566,32 @@ test('a competing approval compares current allocation before explicit adoption 
   expect(h.commands).toHaveLength(1);
 });
 
+test('returning to the current schedule clears only selections with changed revisions', async () => {
+  const h = adjustmentFixture({ actor: 'officer', create: true, total: 3 });
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Lịch chính thức' }, { timeout: 10000 }),
+  );
+  const table = await screen.findByRole('table', { name: 'Lịch chính thức' });
+  within(table)
+    .getAllByRole('checkbox')
+    .forEach((checkbox) => fireEvent.click(checkbox));
+  fireEvent.click(screen.getByRole('button', { name: 'Đề nghị điều chỉnh' }));
+
+  h.matches[0].revision = '2';
+  h.matches[1].scheduleRevisionId = id(9999);
+  h.matches[1].scheduledAt = '2099-01-03T13:00:00.000Z';
+  fireEvent.click(screen.getByRole('button', { name: 'Lịch chính thức' }));
+
+  const refreshedTable = screen.getByRole('table', { name: 'Lịch chính thức' });
+  await within(refreshedTable).findByText('03/01/2099 20:00');
+  const [matchChanged, allocationChanged, unchanged] =
+    within(refreshedTable).getAllByRole('checkbox');
+  expect(matchChanged).not.toBeChecked();
+  expect(allocationChanged).not.toBeChecked();
+  expect(unchanged).toBeChecked();
+  expect(screen.getByRole('button', { name: 'Đề nghị điều chỉnh 1 trận' })).toBeEnabled();
+});
+
 test('an officer selects Matches across pages and creates exactly the same-season whole set', async () => {
   const h = adjustmentFixture({ actor: 'officer', create: true });
   fireEvent.click(

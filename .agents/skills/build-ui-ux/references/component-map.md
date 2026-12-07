@@ -1,11 +1,12 @@
 # Component ownership and audited baseline
 
-Audited on 2026-11-27 against repository HEAD
-`23ce0c231239fdfea56ffa035c4d3d79d1d9ab01`. The audit covers the current Phase 1–3
-surfaces—authentication, administration, delegation, audit, season/lifecycle,
-regulation, club, stadium, club applications, player profiles, player registrations,
-transfers/plans and official corrections—and their shared HTTP/control contracts.
-Future Phases still require their own specification and design decisions.
+Audited on 2026-12-07 against PHASE 1–4 surfaces—authentication, administration,
+delegation, audit, season/lifecycle, regulation, club, stadium, club applications,
+player profiles, player registrations, transfers/plans, official corrections, and
+scheduling (initial drafts/approval, 380-fixture validation, current schedule,
+adjustments, postponement/return, unified history and workspace recovery)—and their
+shared HTTP/control contracts. Future Phases still require their own specification
+and design decisions.
 
 Paths below are owning sources, not permission to edit them for every task.
 Re-read current owners when they change; this map is not a frozen second theme.
@@ -46,6 +47,7 @@ Re-read current owners when they change; this map is not a frozen second theme.
 | Season-scoped applications, registrations and exceptions | [ClubApplicationsPage](../../../../frontend/src/features/registrations/ClubApplicationsPage.tsx), [ClubApplicationForm](../../../../frontend/src/features/registrations/ClubApplicationForm.tsx), [PlayerRegistrationsPage](../../../../frontend/src/features/registrations/PlayerRegistrationsPage.tsx), [PlayerRegistrationForm](../../../../frontend/src/features/registrations/PlayerRegistrationForm.tsx) and their CSS modules. Reuse the unified season picker/header, concise status tables, `phase3Modal` spacing/DateTimePicker fixes, structured 2-column exception cards and non-overflowing history table modal. |
 | Paired transitions and future plans | [RegistrationPlansPanel](../../../../frontend/src/features/registrations/RegistrationPlansPanel.tsx), [its CSS](../../../../frontend/src/features/registrations/RegistrationPlansPanel.module.css). Reuse side-by-side comparison cards, pill mode tabs, collapsible history and balanced full-width action grids. |
 | Official record corrections and multi-stage diffs | [OfficialCorrectionsPanel](../../../../frontend/src/features/registrations/OfficialCorrectionsPanel.tsx), [its CSS](../../../../frontend/src/features/registrations/OfficialCorrectionsPanel.module.css). Reuse 3-column before/after diff tables, structured regulation-period decision rows and 2-column correction forms. |
+| Scheduling workspace, 380-fixture drafts, adjustments and postponement | [SchedulingWorkspace](../../../../frontend/src/features/scheduling/SchedulingWorkspace.tsx), [ScheduleDraftEditor](../../../../frontend/src/features/scheduling/ScheduleDraftEditor.tsx), [ScheduleChangesPage](../../../../frontend/src/features/scheduling/ScheduleChangesPage.tsx), [ScheduleChangeEditor](../../../../frontend/src/features/scheduling/ScheduleChangeEditor.tsx), [ScheduleHistory](../../../../frontend/src/features/scheduling/ScheduleHistory.tsx) and [Scheduling.module.css](../../../../frontend/src/features/scheduling/Scheduling.module.css). Reuse single unified sticky `.commandRow`, semantic status badges (`.badgeSuccess`/`.badgeWarn`/`.badgeDanger`/`.badgeNeutral`), distinct error/warning finding tones (`.findingError`/`.findingWarning`), non-stretched `.inlineActions`, `.selectionBar`, HCM `DateTimePicker` + `formatOperationalTimestamp` for operational dates, and contained `.tableScroll` with horizontal mobile tabs. |
 
 ## Stable conventions versus contextual values
 

@@ -19,7 +19,7 @@ import { ScheduleChangesPage } from './ScheduleChangesPage';
 import {
   schedulingChoices,
   scheduleStateLabels,
-  formatScheduleInstant,
+  formatOperationalTimestamp,
   type SchedulingSeason,
   type ScheduleDetail,
   type ScheduleVersion,
@@ -192,7 +192,7 @@ function Workspace({ seasonId }: { seasonId?: string }) {
               />
             ) : (
               <ScheduleChangesPage
-                key={discardEpoch}
+                key={`${selected.id}:${discardEpoch}`}
                 onViewChange={() => setView('changes')}
                 season={selected}
                 view={view}
@@ -275,6 +275,29 @@ function Versions({
     setEditorGuard({ dirty: false, locked: false });
     setReviewGuard({ dirty: false, locked: false });
   }, []);
+  const [reviewKey, setReviewKey] = useState(0);
+  const { reload: reloadVersions } = list;
+  const reviewActions = useMemo(
+    () =>
+      detail ? (
+        <InitialScheduleReview
+          key={`${detail.id}:${reviewKey}`}
+          inlineActions
+          detail={detail}
+          seasonName={season.name}
+          editorGuard={editorGuard}
+          onGuardChange={setReviewGuard}
+          onAccessLost={onAccessLost}
+          onUpdated={(updated) => {
+            setDetail(updated);
+            reloadVersions();
+            setEditorEpoch((n) => n + 1);
+            setReviewKey((n) => n + 1);
+          }}
+        />
+      ) : null,
+    [detail, reviewKey, season.name, editorGuard, onAccessLost, reloadVersions],
+  );
   // Guard updates must not rebuild the dense allocation canvas when its content is unchanged.
   const editor = useMemo(
     () =>
@@ -287,6 +310,7 @@ function Versions({
           onGuardChange={setEditorGuard}
           externalLocked={reviewGuard.locked}
           onAccessLost={onAccessLost}
+          footerActions={reviewActions}
           history={
             <ScheduleHistory
               key={`${detail.id}:${detail.revision}:${editorEpoch}`}
@@ -326,7 +350,7 @@ function Versions({
           }}
         />
       ) : null,
-    [detail, editorEpoch, reviewGuard.locked, onAccessLost, client],
+    [detail, editorEpoch, reviewGuard.locked, onAccessLost, client, reviewActions],
   );
   useEffect(() => {
     onGuardChange({
@@ -429,10 +453,10 @@ function Versions({
                 {detail.participationBasis.length} câu lạc bộ ·{' '}
                 {2 * (detail.participationBasis.length - 1)} vòng · {detail.totalFixtures} trận đấu
               </p>
-              <p>Tạo ngày {formatScheduleInstant(detail.createdAt)}</p>
+              <p>Tạo ngày {formatOperationalTimestamp(detail.createdAt)}</p>
               {detail.replacementReason && <p>Lý do tạo phiên bản: {detail.replacementReason}</p>}
               {detail.currentApprovedVersionId === detail.id && (
-                <p className={css.badge}>Lịch ban đầu chính thức</p>
+                <p className={`${css.badge} ${css.badgeSuccess}`}>Lịch ban đầu chính thức</p>
               )}
             </div>
             {season.capabilities.canPrepare &&
@@ -448,19 +472,6 @@ function Versions({
             <InitialScheduleFacts detail={detail} />
           )}
           {editor}
-          <InitialScheduleReview
-            key={detail.id}
-            detail={detail}
-            seasonName={season.name}
-            editorGuard={editorGuard}
-            onGuardChange={setReviewGuard}
-            onAccessLost={onAccessLost}
-            onUpdated={(updated) => {
-              setDetail(updated);
-              list.reload();
-              setEditorEpoch((n) => n + 1);
-            }}
-          />
         </article>
       )}
       {(generation || copying) && (

@@ -48,9 +48,30 @@
   border-radius: 20px;
   background: #eee7fb;
   color: #552cb6;
+  border: 1px solid #dfd4f7;
   font-size: 12px;
   font-weight: 600;
-  padding: 4px 10px;
+  padding: 3px 10px;
+}
+.badgeSuccess {
+  background: #e8f7ef;
+  color: #137347;
+  border-color: #b9e6ce;
+}
+.badgeWarn {
+  background: #fff8eb;
+  color: #7a4b00;
+  border-color: #f4d299;
+}
+.badgeDanger {
+  background: #fff1f3;
+  color: #9c263c;
+  border-color: #f2cfd2;
+}
+.badgeNeutral {
+  background: #f2f4f8;
+  color: #526078;
+  border-color: #e3e7f2;
 }
 .seasonChoices {
   padding: 0;
@@ -334,17 +355,44 @@
   vertical-align: top;
 }
 .findingsTable td:nth-child(3) {
-  min-width: 120px;
+  min-width: 140px;
+  white-space: nowrap;
+}
+.findingsTable td:nth-child(3) button {
+  white-space: nowrap;
 }
 .finding + .finding {
   margin-top: 12px;
 }
-.finding strong {
+.findingError {
   color: #9c263c;
   font-size: 12px;
+  font-weight: 600;
+}
+.findingWarning {
+  color: #7a4b00;
+  font-size: 12px;
+  font-weight: 600;
 }
 .finding p {
   margin: 4px 0;
+}
+.historyAllocation {
+  margin-top: 10px;
+  padding-left: 12px;
+  border-left: 3px solid #dfd4f7;
+}
+.historyAllocation strong {
+  color: #17213b;
+  font-size: 13px;
+}
+.historyAllocation p {
+  margin: 4px 0;
+  font-size: 13px;
+}
+.historyMeta {
+  font-size: 12px;
+  color: #65718a;
 }
 .findingsTable td > p {
   margin: 5px 0;
@@ -364,16 +412,23 @@
     flex-basis: 100%;
   }
   .commandRow {
-    padding: 16px;
+    padding: 14px 16px;
+    justify-content: stretch;
   }
   .commandRow button {
-    flex: 1;
+    flex: 1 1 auto;
+    white-space: nowrap;
   }
   .tabs {
-    gap: 12px;
+    gap: 14px;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
-  .tabs button {
-    font-size: 12px !important;
+  .tabs > button {
+    font-size: 13px !important;
+    white-space: nowrap;
+    flex: 0 0 auto;
   }
 }
 .commandRow > .regenerate {
@@ -579,8 +634,81 @@
 .tabs {
   flex-wrap: wrap;
 }
+.inlineActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  justify-content: flex-start;
+}
+.inlineButtons {
+  display: contents;
+}
+.sectionHeader {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px 16px;
+}
+.sectionHeader h2 {
+  margin: 0;
+  font-size: 17px;
+}
+.dirtyNotice {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: #fff8eb;
+  border: 1px solid #f4d299;
+  color: #7a4b00;
+  font-size: 13px;
+  margin: 0;
+  justify-self: start;
+}
+.selectionBar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  background: #faf8ff;
+  border: 1px solid #dfd4f7;
+  border-radius: 10px;
+}
+.selectionBar p {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+}
+.changeFactWide {
+  grid-column: 1 / -1;
+}
+.currentTable {
+  min-width: 760px;
+}
+.selectCol {
+  width: 56px;
+  text-align: center;
+}
+.currentTable td:nth-child(3),
+.currentTable td:nth-child(4) {
+  min-width: auto;
+}
+.currentTable p {
+  margin: 2px 0;
+}
 @media (max-width: 760px) {
   .reviewFacts {
     padding: 16px 16px 0;
+  }
+  .tabs {
+    flex-wrap: nowrap;
+  }
+  .commandRow > .regenerate {
+    margin-right: 0;
   }
 }

@@ -239,14 +239,16 @@ export function GenerationDialog({
         )}
         {!copy && !clubs && !error && <p role="status">Đang tải câu lạc bộ…</p>}
         {unknown && (
-          <section data-dialog-feedback>
+          <section data-dialog-feedback className={css.recovery}>
             <p role="alert">Chưa xác định kết quả sinh lịch. Nội dung đã gửi được giữ nguyên.</p>
-            <button type="button" disabled={busy} onClick={() => void recover()}>
-              Kiểm tra kết quả sinh lịch
-            </button>
-            <button type="button" disabled={busy} onClick={() => void generate()}>
-              Thử lại đúng nội dung
-            </button>
+            <div className={css.recoveryActions}>
+              <button type="button" disabled={busy} onClick={() => void recover()}>
+                Kiểm tra kết quả sinh lịch
+              </button>
+              <button type="button" disabled={busy} onClick={() => void generate()}>
+                Thử lại đúng nội dung
+              </button>
+            </div>
           </section>
         )}
         {conflict && (

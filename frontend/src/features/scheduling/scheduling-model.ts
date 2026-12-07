@@ -164,3 +164,11 @@ export function formatScheduleInstant(value: string | null): string {
   const time = seconds.length === 8 && seconds.endsWith(':00') ? seconds.slice(0, 5) : seconds;
   return `${day}/${month}/${year} ${time}`;
 }
+/** Ordinary operational timestamps (created/submitted/decided/audit) use DD/MM/YYYY HH:mm without raw ms noise. */
+export function formatOperationalTimestamp(value: string | null | undefined): string {
+  const input = utcInstantToHcmInput(value ?? null);
+  if (!input) return '—';
+  const [date, clock] = input.split('T');
+  const [year, month, day] = date.split('-');
+  return `${day}/${month}/${year} ${clock.slice(0, 5)}`;
+}

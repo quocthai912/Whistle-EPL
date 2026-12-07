@@ -42,7 +42,7 @@ test('Slice 1: published schedule distinguishes postponed historical time, creat
   expect(screen.queryByLabelText(/Giờ đề xuất/)).not.toBeInTheDocument();
   expect(screen.queryByLabelText(/Sân đề xuất/)).not.toBeInTheDocument();
 
-  fireEvent.change(screen.getByRole('textbox', { name: 'Lý do điều chỉnh' }), {
+  fireEvent.change(screen.getByRole('textbox', { name: 'Lý do hoãn trận' }), {
     target: { value: 'Hoãn trận do thời tiết xấu' },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Lưu bản nháp' }));
@@ -162,7 +162,7 @@ test('Slice 2b: unknown save outcome reconciliation works for POSTPONE draft cre
   const table = await screen.findByRole('table', { name: 'Lịch chính thức' });
   fireEvent.click(within(table).getAllByRole('checkbox')[0]);
   fireEvent.click(screen.getByRole('button', { name: 'Đề nghị hoãn 1 trận' }));
-  fireEvent.change(await screen.findByRole('textbox', { name: 'Lý do điều chỉnh' }), {
+  fireEvent.change(await screen.findByRole('textbox', { name: 'Lý do hoãn trận' }), {
     target: { value: 'Hoãn trận khi mạng chập chờn' },
   });
   // First click fails with unknown network outcome before server writes; simulate server having written on retry
@@ -291,7 +291,7 @@ test('Slice 3b: returned POSTPONE successor preserves action and lost-response r
   const table = await screen.findByRole('table', { name: 'Lịch chính thức' });
   fireEvent.click(within(table).getAllByRole('checkbox')[0]);
   fireEvent.click(screen.getByRole('button', { name: 'Đề nghị hoãn 1 trận' }));
-  fireEvent.change(await screen.findByRole('textbox', { name: 'Lý do điều chỉnh' }), {
+  fireEvent.change(await screen.findByRole('textbox', { name: 'Lý do hoãn trận' }), {
     target: { value: 'Hoãn trận đã ghi nhận phía máy chủ' },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Lưu bản nháp' }));
@@ -311,7 +311,7 @@ test('Slice 3b: returned POSTPONE successor preserves action and lost-response r
   fireEvent.click(nextDraftBtn);
   expect(screen.getByText(/Bản nháp kế tiếp dùng lịch hiện tại/)).toBeInTheDocument();
   expect(screen.queryByLabelText(/Giờ đề xuất/)).not.toBeInTheDocument();
-  fireEvent.change(screen.getByRole('textbox', { name: 'Lý do điều chỉnh' }), {
+  fireEvent.change(screen.getByRole('textbox', { name: 'Lý do hoãn trận' }), {
     target: { value: 'Bổ sung lý do hoãn trận cho phiên bản 2' },
   });
   fireEvent.click(screen.getByRole('button', { name: 'Lưu bản nháp' }));

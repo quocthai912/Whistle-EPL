@@ -47,6 +47,7 @@ export function ScheduleChangeReview({
   onGuardChange,
   onAccessLost,
   onUpdated,
+  inlineActions = false,
 }: {
   detail: ChangeDetail;
   seasonName: string;
@@ -54,6 +55,7 @@ export function ScheduleChangeReview({
   onGuardChange: (g: SchedulingGuard) => void;
   onAccessLost: () => void;
   onUpdated: (d: ChangeDetail) => void;
+  inlineActions?: boolean;
 }) {
   const { client, epoch, session } = useSession();
   const v = detail.version;
@@ -317,18 +319,21 @@ export function ScheduleChangeReview({
   if (v.capabilities.canApprove) allowed.push('return', 'reject', 'approve');
   return (
     <>
-      <div className={css.commandRow}>
-        {allowed.map((a) => (
-          <button
-            key={a}
-            data-primary={a === 'approve' || a === 'submit' || undefined}
-            disabled={editorGuard.dirty || editorGuard.locked || busy}
-            onClick={() => void open(a, Date.now())}
-          >
-            {isPostpone && a === 'approve' ? 'Phê duyệt hoãn toàn bộ nhóm' : actions[a].label}
-          </button>
-        ))}
-      </div>
+      {allowed.length > 0 && (
+        <div className={inlineActions ? css.inlineButtons : css.commandRow}>
+          {allowed.map((a) => (
+            <button
+              key={a}
+              type="button"
+              data-primary={a === 'approve' || a === 'submit' || undefined}
+              disabled={editorGuard.dirty || editorGuard.locked || busy}
+              onClick={() => void open(a, Date.now())}
+            >
+              {isPostpone && a === 'approve' ? 'Phê duyệt hoãn toàn bộ nhóm' : actions[a].label}
+            </button>
+          ))}
+        </div>
+      )}
       <WorkspaceDialog
         open={!!reviewed}
         width={760}
@@ -462,18 +467,20 @@ export function ScheduleChangeReview({
                     ? 'Đã ghi nhận kết quả, cần tải lại đề nghị'
                     : 'Căn cứ hiện tại đã thay đổi'}
               </h3>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() => void (recovery === 'unknown' ? execute() : refresh())}
-              >
-                {recovery === 'unknown' ? 'Xác minh lại kết quả' : 'Tải lại để xem xét'}
-              </button>
-              {recovery === 'unknown' && (
-                <button type="button" disabled={busy} onClick={() => void reconcile()}>
-                  Đối chiếu kết quả đã gửi
+              <div className={css.recoveryActions}>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() => void (recovery === 'unknown' ? execute() : refresh())}
+                >
+                  {recovery === 'unknown' ? 'Xác minh lại kết quả' : 'Tải lại để xem xét'}
                 </button>
-              )}
+                {recovery === 'unknown' && (
+                  <button type="button" disabled={busy} onClick={() => void reconcile()}>
+                    Đối chiếu kết quả đã gửi
+                  </button>
+                )}
+              </div>
               {comparison && reviewed && (
                 <>
                   <ScheduleChangeComparison reviewed={reviewed} current={comparison} />

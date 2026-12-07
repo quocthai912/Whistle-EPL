@@ -40,6 +40,7 @@ export function ScheduleDraftEditor({
   onRegenerate,
   externalLocked = false,
   history,
+  footerActions,
   onAccessLost,
 }: {
   detail: ScheduleDetail;
@@ -49,6 +50,7 @@ export function ScheduleDraftEditor({
   onRegenerate: () => void;
   externalLocked?: boolean;
   history?: ReactNode;
+  footerActions?: ReactNode;
   onAccessLost?: () => void;
 }) {
   const { client } = useSession();
@@ -296,8 +298,12 @@ export function ScheduleDraftEditor({
             </button>
           )}
         </div>
-        <p className={css.zone}>Giờ thi đấu: Asia/Ho_Chi_Minh (UTC+07:00)</p>
-        {dirty && <p role="status">{Object.keys(edits).length} trận có thay đổi chưa lưu</p>}
+        {tab !== 'history' && <p className={css.zone}>Giờ thi đấu: Asia/Ho_Chi_Minh (UTC+07:00)</p>}
+        {dirty && (
+          <p role="status" className={css.dirtyNotice}>
+            {Object.keys(edits).length} trận có thay đổi chưa lưu
+          </p>
+        )}
         {notice && <p role="status">{notice}</p>}
         {error && (
           <p className={css.error} role="alert">
@@ -561,15 +567,23 @@ export function ScheduleDraftEditor({
                               )}
                             </td>
                             <td>
-                              <span className={css.badge}>
-                                {changed
+                              {(() => {
+                                const badgeClass = changed
+                                  ? `${css.badge} ${css.badgeWarn}`
+                                  : !item.scheduledAt || !item.stadiumId
+                                    ? `${css.badge} ${css.badgeDanger}`
+                                    : `${css.badge} ${css.badgeSuccess}`;
+                                const label = changed
                                   ? 'Chưa lưu'
                                   : !item.scheduledAt
                                     ? 'Thiếu giờ'
                                     : !item.stadiumId
                                       ? 'Thiếu sân'
-                                      : 'Đã lưu'}
-                              </span>
+                                      : detail.state === 'APPROVED'
+                                        ? 'Đã duyệt'
+                                        : 'Đã lưu';
+                                return <span className={badgeClass}>{label}</span>;
+                              })()}
                             </td>
                           </tr>
                         );
@@ -679,7 +693,13 @@ export function ScheduleDraftEditor({
                               .filter((x) => !severity || x.severity === severity)
                               .map((finding, i) => (
                                 <div className={css.finding} key={i}>
-                                  <strong>
+                                  <strong
+                                    className={
+                                      finding.severity === 'ERROR'
+                                        ? css.findingError
+                                        : css.findingWarning
+                                    }
+                                  >
                                     {finding.severity === 'ERROR' ? 'Lỗi' : 'Cảnh báo'}
                                   </strong>
                                   <p>{finding.message}</p>
@@ -758,6 +778,7 @@ export function ScheduleDraftEditor({
             Lưu bản nháp
           </button>
         )}
+        {footerActions}
       </div>
       <WorkspaceDialog
         open={confirmValidation}
