@@ -101,6 +101,22 @@ export function ScheduleChangesPage({
         if (active) {
           loadedScheduleSeason.current = season.id;
           setMatches(data);
+          setSelection((previous) => {
+            if (previous.size === 0) return previous;
+            const refreshedById = new Map(data.map((match) => [match.id, match]));
+            const next = new Map<string, PublishedMatch>();
+            for (const [id, match] of previous) {
+              const refreshed = refreshedById.get(id);
+              if (
+                refreshed &&
+                refreshed.revision === match.revision &&
+                refreshed.scheduleRevisionId === match.scheduleRevisionId
+              ) {
+                next.set(id, refreshed);
+              }
+            }
+            return next;
+          });
           setError(undefined);
         }
       })
