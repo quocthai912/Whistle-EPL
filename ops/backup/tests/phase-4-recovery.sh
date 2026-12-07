@@ -10,8 +10,8 @@ expected_audits=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1])
 [[ $asset =~ ^[0-9a-f-]{36}\.webp$ ]]
 
 # 1. Create and verify primary & alternate same-set DB+media backup sets
-bash "$OPS_SCRIPT_DIR/backup.sh" 'T038 isolated Phase 4 scheduling backup'
-set_id=$(find "$OPS_BACKUP_DIR" -mindepth 1 -maxdepth 1 -type d ! -name '.*' -printf '%f\n' | sort | tail -1)
+set_id=$(bash "$OPS_SCRIPT_DIR/backup.sh" 'T038 isolated Phase 4 scheduling backup' | tail -1)
+[[ $set_id =~ ^[0-9]{8}T[0-9]{6}Z-[0-9a-f-]{36}$ ]]
 bash "$OPS_SCRIPT_DIR/verify-set.sh" "$set_id"
 alternate_set=$(bash "$OPS_SCRIPT_DIR/backup.sh" 'T038 alternate complete set' | tail -1)
 [[ $alternate_set != "$set_id" && $alternate_set =~ ^[0-9]{8}T[0-9]{6}Z-[0-9a-f-]{36}$ ]]
@@ -48,9 +48,18 @@ for failure in ('incomplete', 'corrupt', 'wrong-profile'):
 PY
 
 # 3. Simulate post-backup mutation & forced interrupted restore (symlink at media destination)
+drill_symlink="$OPS_MEDIA_ROOT/$asset"
+drill_symlink_created=0
+cleanup_drill_symlink() {
+  if [[ $drill_symlink_created -eq 1 && -L $drill_symlink && $(readlink "$drill_symlink") == '/dev/null' ]]; then
+    rm -f -- "$drill_symlink"
+  fi
+}
+trap cleanup_drill_symlink EXIT
 psql -Xv ON_ERROR_STOP=1 -qc "UPDATE match SET state='POSTPONED' WHERE id='${adjusted_match}'"
-unlink "$OPS_MEDIA_ROOT/$asset"
-ln -s /dev/null "$OPS_MEDIA_ROOT/$asset"
+unlink "$drill_symlink"
+ln -s /dev/null "$drill_symlink"
+drill_symlink_created=1
 if bash "$OPS_SCRIPT_DIR/restore.sh" "$set_id" "RESTORE:$OPS_DB_NAME:$set_id"; then
   echo 'Unsafe media destination was accepted.' >&2; exit 1
 fi
@@ -64,7 +73,8 @@ if bash "$OPS_SCRIPT_DIR/restore.sh" "$alternate_set" "RESTORE:$OPS_DB_NAME:$alt
 [[ $(psql -XAtqc 'SELECT closed FROM maintenance_state WHERE singleton_id=1') = t ]]
 
 # 5. Clear unsafe symlink and complete same-set --resume
-unlink "$OPS_MEDIA_ROOT/$asset"
+unlink "$drill_symlink"
+drill_symlink_created=0
 bash "$OPS_SCRIPT_DIR/restore.sh" "$set_id" "RESTORE:$OPS_DB_NAME:$set_id" --resume
 cmp -- "$OPS_BACKUP_DIR/$set_id/media/$asset" "$OPS_MEDIA_ROOT/$asset"
 [[ $(psql -XAtqc 'SELECT count(*) FROM session WHERE revoked_at IS NULL') = 0 ]]

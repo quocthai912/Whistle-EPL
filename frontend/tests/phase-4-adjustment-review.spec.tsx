@@ -927,3 +927,35 @@ test('reloading a saved Draft disables the reload button while pending so duplic
     'Lưu thành công nhưng lỗi tải lại.',
   );
 });
+
+test('entering the changes view refreshes adjustment proposals without reload or redundant requests', async () => {
+  const h = adjustmentFixture({ actor: 'delegate', state: 'PENDING', create: true });
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Lịch chính thức' }, { timeout: 10000 }),
+  );
+  await screen.findByRole('table', { name: 'Lịch chính thức' });
+  const listCalls = () =>
+    h.fetcher.mock.calls.filter(([url, init]) => {
+      const path = new URL(String(url), 'https://whistle.test').pathname;
+      return path.endsWith('/schedule-adjustment-requests') && (init?.method ?? 'GET') === 'GET';
+    }).length;
+  await waitFor(() => expect(listCalls()).toBe(1));
+
+  // Simulate another officer submitting a proposal while reviewer is on Lịch chính thức.
+  h.options.create = false;
+  fireEvent.click(screen.getByRole('button', { name: 'Đề nghị điều chỉnh' }));
+  await screen.findByRole('heading', { name: 'Chờ duyệt · Phiên bản 2' });
+  expect(listCalls()).toBe(2);
+
+  // Switch back to current, then return when the list becomes empty.
+  fireEvent.click(screen.getByRole('button', { name: 'Lịch chính thức' }));
+  await screen.findByRole('table', { name: 'Lịch chính thức' });
+  h.options.create = true;
+  fireEvent.click(screen.getByRole('button', { name: 'Đề nghị điều chỉnh' }));
+  await waitFor(() => expect(listCalls()).toBe(3));
+  await waitFor(() =>
+    expect(
+      screen.queryByRole('heading', { name: 'Chờ duyệt · Phiên bản 2' }),
+    ).not.toBeInTheDocument(),
+  );
+});

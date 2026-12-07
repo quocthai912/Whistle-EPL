@@ -30,7 +30,14 @@ if (
   !fixture.seasonId ||
   !fixture.scheduleVersionId ||
   !fixture.targetClubId ||
-  !fixture.targetChangeCaseId
+  !fixture.targetChangeCaseId ||
+  !fixture.targetAdjustedMatchId ||
+  !fixture.targetBeforeRevisionId ||
+  !fixture.targetAfterRevisionId ||
+  !Array.isArray(fixture.matchSampleIds) ||
+  fixture.matchSampleIds.length !== 40 ||
+  !Array.isArray(fixture.draftItemSampleIds) ||
+  fixture.draftItemSampleIds.length !== 40
 ) {
   throw new Error(
     'Use the declared 20-user, 20-club, 600-player, 380-fixture isolated Phase 4 scheduling fixture.',
@@ -134,6 +141,15 @@ function listData(response) {
     : null;
 }
 
+function sameIds(actual, expected) {
+  return (
+    Array.isArray(actual) &&
+    Array.isArray(expected) &&
+    actual.length === expected.length &&
+    actual.every((id, index) => id === expected[index])
+  );
+}
+
 export function setup() {
   const ready = http.get(origin + '/ready', { timeout: '10s' });
   if (ready.status !== 200) throw new Error('Isolated Phase 4 scheduling backend is not ready.');
@@ -177,7 +193,9 @@ function executeSchedulingLookup(measure) {
     sp2?.total === 380 &&
     sp1.ids.length === 20 &&
     sp2.ids.length === 20 &&
-    new Set([...sp1.ids, ...sp2.ids]).size === 40;
+    new Set([...sp1.ids, ...sp2.ids]).size === 40 &&
+    sameIds(sp1.ids, fixture.matchSampleIds.slice(0, 20)) &&
+    sameIds(sp2.ids, fixture.matchSampleIds.slice(20, 40));
 
   // Group 2: Schedule items round & club filtering (10 per round, 38 per club)
   const g2Start = Date.now();
@@ -206,7 +224,10 @@ function executeSchedulingLookup(measure) {
   const vd = payload(vDetail)?.data;
   const vh = payload(vHist)?.data;
   const validG3 =
-    vl?.total >= 1 && vd?.id === fixture.scheduleVersionId && Array.isArray(vh) && vh.length >= 1;
+    vl?.total >= 1 &&
+    vd?.id === fixture.scheduleVersionId &&
+    Array.isArray(vh) &&
+    vh.some((event) => event.actionCode === 'SCHEDULE_INITIAL_APPROVED');
 
   // Group 4: Draft items >20 pagination (380 fixtures)
   const g4Start = Date.now();
@@ -224,7 +245,9 @@ function executeSchedulingLookup(measure) {
     dp2?.total === 380 &&
     dp1.ids.length === 20 &&
     dp2.ids.length === 20 &&
-    new Set([...dp1.ids, ...dp2.ids]).size === 40;
+    new Set([...dp1.ids, ...dp2.ids]).size === 40 &&
+    sameIds(dp1.ids, fixture.draftItemSampleIds.slice(0, 20)) &&
+    sameIds(dp2.ids, fixture.draftItemSampleIds.slice(20, 40));
 
   // Group 5: Schedule adjustment requests >20 pagination (25 requests: 20 + 5)
   const g5Start = Date.now();
@@ -260,7 +283,17 @@ function executeSchedulingLookup(measure) {
   const validG6 =
     cd?.id === fixture.targetChangeCaseId &&
     Array.isArray(ch) &&
-    ch.length >= 1 &&
+    ch.some(
+      (event) =>
+        event.actionCode === 'SCHEDULE_CHANGE_APPROVED' &&
+        Array.isArray(event.allocations) &&
+        event.allocations.some(
+          (allocation) =>
+            allocation.matchId === fixture.targetAdjustedMatchId &&
+            allocation.before?.scheduleRevisionId === fixture.targetBeforeRevisionId &&
+            allocation.after?.scheduleRevisionId === fixture.targetAfterRevisionId,
+        ),
+    ) &&
     Array.isArray(rf?.stadiums) &&
     rf.stadiums.length === 20;
 

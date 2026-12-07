@@ -365,3 +365,21 @@ test('approval acknowledges off-page current deviations and recovers the exact s
   expect(h.commands[1]).toEqual(h.commands[0]);
   await waitFor(() => expect(screen.getByRole('combobox', { name: 'Mùa giải' })).toBeEnabled());
 });
+
+test('conflict comparison shows explicit not-evaluated basis state when terminal version has null currentBasisDigest', async () => {
+  reviewFixture({ fail: 409, conflictAdvance: true, nullBasisOnTerminal: true });
+  await screen.findByRole('heading', { name: 'Chờ duyệt · Phiên bản 2' }, { timeout: 10000 });
+  fireEvent.click(screen.getByRole('button', { name: 'Trả lại bổ sung' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Trả lại lịch để bổ sung?' });
+  const reason = within(dialog).getByRole('textbox', { name: 'Lý do' });
+  await waitFor(() => expect(reason).toBeEnabled());
+  fireEvent.change(reason, { target: { value: 'Kiểm tra căn cứ null.' } });
+  const confirm = within(dialog).getByRole('button', { name: 'Trả lại bổ sung' });
+  await waitFor(() => expect(confirm).toBeEnabled());
+  fireEvent.click(confirm);
+  await within(dialog).findByText('Căn cứ hiện tại đã thay đổi');
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Tải lại để xem xét' }));
+  const comparison = await within(dialog).findByRole('table', { name: 'Đã xem và hiện tại' });
+  const basisRow = within(comparison).getByRole('row', { name: /Căn cứ/ });
+  expect(within(basisRow).getByText('Chưa đối chiếu')).toBeInTheDocument();
+});

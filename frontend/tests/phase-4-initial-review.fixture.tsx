@@ -25,6 +25,7 @@ export function reviewFixture(
     conflictAdvance?: boolean;
     historyAllocation?: boolean;
     forbiddenAfterDeniedCommand?: boolean;
+    nullBasisOnTerminal?: boolean;
   } = {},
 ) {
   let state = options.state ?? 'PENDING',
@@ -122,7 +123,8 @@ export function reviewFixture(
   const detail = () => ({
     ...summary(),
     reviewedContentDigest: digest,
-    currentBasisDigest: 'b'.repeat(64),
+    currentBasisDigest:
+      options.nullBasisOnTerminal && !['DRAFT', 'PENDING'].includes(state) ? null : 'b'.repeat(64),
     preparedByPerson: { id: id(3), fullName: 'Trần Quốc Bảo', personnelCode: 'NV020' },
     contributors: [
       { id: id(3), fullName: 'Trần Quốc Bảo', personnelCode: 'NV020' },

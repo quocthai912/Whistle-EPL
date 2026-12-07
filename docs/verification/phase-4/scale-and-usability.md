@@ -1,15 +1,16 @@
 # PHASE 4 T037 — Scheduling Scale Fixture, HQ-01 Load & Usability Verification
 
-Date: `2026-12-07` (Asia/Bangkok). Review baseline: `ebc5fbe` (`Merge pull request #205 from quocthai912/refactor/phase-4-ui-polish`). Task: **T037** (Issue `#185`). Trace: `FR-035`, `FR-036`, `FR-037`, `FR-038`, `SC-009`, `SC-010`, `SC-011`.
+Date: `2026-12-07` (Asia/Bangkok). Review baseline: `ebc5fbe` (`Merge pull request #205 from quocthai912/refactor/phase-4-ui-polish`); PR #206 reviewed commit `ac5aed4` + local PR #206 remediation. Task: **T037** (Issue `#185` — implementation complete, verification gate **PENDING**). Trace: `FR-035`, `FR-036`, `FR-037`, `FR-038`, `SC-009`, `SC-010`, `SC-011`.
 
 ## 1. Guarded D090 / D097 scale fixture (`backend/scripts/prepare-phase4-scheduling.cjs`)
 
-- **Isolation guards**: Enforces `NODE_ENV=test`, loopback `TEST_DATABASE_URL` targeting dedicated empty database `/whistle_test_phase4_scheduling` (distinct from `DATABASE_URL`), canonical empty isolated `MEDIA_ROOT` under `tmpdir()` or `.verification`, `MEDIA_STORAGE_PROFILE=local`, exclusive manifest creation (`O_EXCL`, mode `0600`), and rollback cleanup of created manifest/media on failure.
+- **Isolation guards**: Enforces `NODE_ENV=test`, loopback `TEST_DATABASE_URL` targeting dedicated empty database `/whistle_test_phase4_scheduling` (distinct from `DATABASE_URL`), canonical empty isolated `MEDIA_ROOT` under `tmpdir()` or `.verification` (with filesystem-appropriate case sensitivity), `MEDIA_STORAGE_PROFILE=local`, exclusive manifest creation (`O_EXCL`, mode `0600`), durable manifest write/fsync prior to DB commit, pre-write logo key tracking, and uncertain-commit persistence check before media/manifest cleanup.
 - **D090 full-season dataset prepared and verified**:
   - **20 synthetic users** (`p4.load.01`..`p4.load.20`) with `SCHEDULING_OFFICER` + `SEASON_MANAGER` roles on `EPL-TEST-2026`.
   - **1 `OPEN` season** `EPL-TEST-2026` (`2026-08-01`..`2027-05-31`) with approved `EFFECTIVE` regulation (`clubCount: 20`, `DOUBLE_ROUND_ROBIN`, `legs: 2`, `120/30/30` minutes, `25/17` squad limits, `u21Cutoff: 2005-01-01`).
   - **20 clubs + 20 managed WebP club logos** (`LocalMediaStore` with SHA-256 checksums), **20 stadiums**, **20 approved BM1 club applications** (30 proposed players each), **600 Player Profiles**, and **600 valid seasonal registrations** (30/club: 8 homegrown + 17 non-homegrown + 5 U21).
-  - **Approved initial schedule** generated via approved `generateFixtures` (`CIRCLE_V1`): **38 Rounds**, **380 `ScheduleDraftItem`s**, **380 official `Match` rows**, **380 initial `MatchScheduleRevision` rows** with schema-versioned `officialSnapshot`, plus **25 `ScheduleChangeCase` adjustment requests** (exercising `>20` pagination across 2 pages, including 1 approved revision #2) and scheduling `AuditRecord` entries.
+  - **Approved initial schedule** generated via approved `generateFixtures` (`CIRCLE_V1`): **38 Rounds**, **380 `ScheduleDraftItem`s**, **380 official `Match` rows**, **380 initial `MatchScheduleRevision` rows** with schema-versioned `officialSnapshot`, plus **25 `ScheduleChangeCase` adjustment requests** (exercising `>20` pagination across 2 pages, including 1 approved revision #2) and scheduling `AuditRecord` entries (`objectKind: 'ScheduleVersion'` and `'ScheduleChangeCase'` with `afterData.versionId` exposing revision 1 → 2 allocation history).
+  - **Server-ordered sample IDs**: `matchSampleIds` and `draftItemSampleIds` are queried using the exact API default `orderBy` (`roundNumber ASC, homeClub.code ASC, id ASC`) so `k6` verifies exact ordered page slices.
 - **Actual execution**: Passed on both Windows host (`whistle_test_phase4_scheduling` on `127.0.0.1:55444`) and isolated Linux container (`whistle-phase4-t037-pg`, PostgreSQL `17.11-bookworm`):
   `Prepared 20 synthetic users, 1 season (EPL-TEST-2026), 20 clubs + 20 logos, 600 players/registrations, 380 official matches and 25 adjustment requests.`
 
@@ -20,22 +21,69 @@ Date: `2026-12-07` (Asia/Bangkok). Review baseline: `ebc5fbe` (`Merge pull reque
   - `whistle-phase4-t037-backend`: `NanoCpus=1500000000` (`1.5 vCPU`), `Memory=3221225472` (`3.0 GiB`)
   - `whistle-phase4-t037-caddy`: `NanoCpus=500000000` (`0.5 vCPU`), `Memory=1073741824` (`1.0 GiB`)
   - `grafana/k6:1.6.1` with strict TLS verification (`SSL_CERT_FILE` pointing to Caddy's local root CA), **20 concurrent VUs**, **1-minute warm-up** + **10-minute measured window**, measuring **6 independent scheduling list/detail groups** (`>=95% <=2s` each):
-    1. `p4_published_schedule_paging_ms` (`GET /seasons/:seasonId/schedule` p1 + p2 of 380, 40 unique IDs)
+    1. `p4_published_schedule_paging_ms` (`GET /seasons/:seasonId/schedule` p1 + p2 of 380, exact ordered slice match + 40 unique IDs)
     2. `p4_schedule_items_filter_ms` (`GET /schedule-versions/:versionId/items?round=1` [10] + `?clubId=...` [38])
-    3. `p4_schedule_versions_detail_ms` (`GET /schedule-versions` list + detail + history)
-    4. `p4_draft_items_paging_ms` (`GET /schedule-versions/:versionId/items` p1 + p2 of 380, 40 unique IDs)
+    3. `p4_schedule_versions_detail_ms` (`GET /schedule-versions` list + detail + `ScheduleVersion` history with `SCHEDULE_INITIAL_APPROVED`)
+    4. `p4_draft_items_paging_ms` (`GET /schedule-versions/:versionId/items` p1 + p2 of 380, exact ordered slice match + 40 unique IDs)
     5. `p4_change_requests_paging_ms` (`GET /schedule-adjustment-requests` p1 [20] + p2 [5] = 25 unique IDs)
-    6. `p4_change_request_detail_refs_ms` (`GET /schedule-adjustment-requests/:id` + history + `schedule-references`)
+    6. `p4_change_request_detail_refs_ms` (`GET /schedule-adjustment-requests/:id` + `ScheduleChangeCase` history verifying rev 1 → 2 allocation + `schedule-references`)
 - **Real performance defect diagnosed and remediated during initial 4vCPU/8GiB benchmark**:
   - Initial 20-VU run saturated `whistle-phase4-t037-backend` CPU at `103.35%` and caused warmup iteration interruptions because:
     1. `SchedulesService.detail()` invoked full 380-fixture conflict validation (`this.validation(...)`) even on terminal/immutable `APPROVED` schedule versions.
     2. `SchedulesService.items()` loaded all 380 `draftItems` and nested relations into Node memory before slicing 20 rows even when `validationState` filtering was not requested.
   - **Remediation in `backend/src/scheduling/schedules.service.ts`**:
-    1. `detail()` skips `this.validation()` on terminal states (`state !== 'DRAFT' && state !== 'PENDING'`).
+    1. `detail()` skips `this.validation()` on terminal states (`state !== 'DRAFT' && state !== 'PENDING'`), returning `currentBasisDigest: null` (handled explicitly as `Chưa đối chiếu` in `InitialScheduleReview.tsx`).
     2. `items()` uses indexed SQL `count()` + `findMany({ where, skip, take })` directly in PostgreSQL when `validationState` is absent.
-  - Full 11-minute re-execution of `tests/performance/phase-4-scheduling.js` plus negative fault probes on the optimized build is deferred to the T039 final verification pass (no unexecuted throughput numbers are claimed here).
+  - **Benchmark status: PENDING** — Full 11-minute post-optimization execution of `tests/performance/phase-4-scheduling.js` (and negative fault probes) has **not** yet been run; no unexecuted throughput numbers are claimed and **T037 remains incomplete (`[ ]`)** until qualifying 10-minute measured evidence exists.
 
-## 3. Separate UI scale & TD-01 usability gate
+## 3. Reproducible execution commands (redacted)
+
+### Environment variable contract
+
+- `PHASE4_SCHEDULING_FIXTURE`: Absolute host path where `backend/scripts/prepare-phase4-scheduling.cjs` exclusively writes the isolated fixture manifest (`mode 0600`).
+- `PHASE4_FIXTURE`: Path read by `tests/performance/phase-4-scheduling.js` inside the `k6` runtime — either the same path (local `k6`) or its read-only bind-mount path inside the `k6` container (e.g., `/fixtures/phase4-scheduling.json` mounted from `PHASE4_SCHEDULING_FIXTURE`).
+- `PHASE4_ORIGIN`: Explicit isolated HTTPS loopback origin (`https://localhost:<port>` or `https://127.0.0.1:<port>`) terminated by the local Caddy TLS proxy.
+- `PHASE4_ISOLATED`: Explicit opt-in guard; must equal `ISOLATED_PHASE4_SCHEDULING`.
+
+### Redacted runnable sequence (bash / Docker 4.0 vCPU / 8.0 GiB stack)
+
+```bash
+# 1. Start isolated PostgreSQL 17 (2.0 vCPU / 4.0 GiB) and create empty whistle_test_phase4_scheduling
+docker run -d --name whistle-phase4-t037-pg --cpus=2.0 --memory=4g \
+  -e POSTGRES_USER=whistle_test -e POSTGRES_PASSWORD='<REDACTED_TEST_DB_PASS>' \
+  -e POSTGRES_DB=whistle_test_phase4_scheduling -p 127.0.0.1:55446:5432 postgres:17.11-bookworm
+
+# 2. Apply Prisma migrations and prepare the D090 20-club / 600-player / 380-match fixture
+export NODE_ENV=test
+export TEST_DATABASE_URL='postgresql://whistle_test:<REDACTED_TEST_DB_PASS>@127.0.0.1:55446/whistle_test_phase4_scheduling'
+export MEDIA_STORAGE_PROFILE=local
+export MEDIA_ROOT="$(mktemp -d)"
+export PHASE4_SCHEDULING_FIXTURE="$(mktemp -u /tmp/phase4-scheduling-XXXXXX.json)"
+DATABASE_URL="$TEST_DATABASE_URL" pnpm --filter @whistle-epl/backend exec prisma migrate deploy
+pnpm --filter @whistle-epl/backend build
+node backend/scripts/prepare-phase4-scheduling.cjs
+
+# 3. Start backend (1.5 vCPU / 3.0 GiB) and Caddy TLS proxy (0.5 vCPU / 1.0 GiB) on isolated network
+#    Backend: NODE_ENV=test, DATABASE_URL=<container-pg-url>, MEDIA_STORAGE_PROFILE=local,
+#             MEDIA_ROOT=/var/tmp/phase4-media, AUTH_ORIGIN=https://localhost:8443
+#    Caddy:   reverse_proxy to backend:3000 with `tls internal` on :8443
+
+# 4. Export Caddy local root CA for strict TLS verification (never --insecure-skip-tls-verify)
+docker cp whistle-phase4-t037-caddy:/data/caddy/pki/authorities/local/root.crt /tmp/whistle-p4-ca.crt
+
+# 5. Run k6 20-VU HQ-01 benchmark (1m warm-up + 10m measured)
+docker run --rm --network host \
+  -v "$PHASE4_SCHEDULING_FIXTURE:/fixtures/phase4-scheduling.json:ro" \
+  -v /tmp/whistle-p4-ca.crt:/certs/root.crt:ro \
+  -v "$(pwd)/tests/performance:/scripts:ro" \
+  -e SSL_CERT_FILE=/certs/root.crt \
+  -e PHASE4_ISOLATED=ISOLATED_PHASE4_SCHEDULING \
+  -e PHASE4_ORIGIN=https://localhost:8443 \
+  -e PHASE4_FIXTURE=/fixtures/phase4-scheduling.json \
+  grafana/k6:1.6.1 run /scripts/phase-4-scheduling.js
+```
+
+## 4. Separate UI scale & TD-01 usability gate
 
 - **UI scale evidence (separate from API)**: Real Chrome `158.0.8127.108` and Edge `158.0.4370.61` 380-fixture workspace scale, 19/19 validation-page traversal (`380/380` findings), `>20` pagination (`100+100+100+80=380` and `pageSize=20`), HCM timezone conversion, and all three viewports (`1366x768`, `768x1024`, `360x800`) were verified in [browser-workflows.md](browser-workflows.md) (**2/2 PASS**).
 - **TD-01 live human usability gate**: Retained open for live 5-human-participant × 4-task observation (`>=80%` within `30 s` and `<=3` navigation actions). Automated browser runs do not substitute for live human usability evidence.

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { BusinessExecutionService } from '../../src/platform/business-execution';
 import { readPublicSeasonSchedule } from '../../src/scheduling/schedule-projection';
 import { SeasonDependenciesService } from '../../src/season-regulations/season-dependencies.service';
 import { phase3Workflows } from '../fixtures/phase-3-workflows';
@@ -287,8 +288,15 @@ describe('PHASE 4 T036 — Real upstream BM1/D100-to-schedule integration and ra
         .expect(200)
     ).body.data as PublishedMatch[];
     const club1HomeAfterD100 = afterPostD100.filter((m) => m.homeClub.id === club1.clubId);
-    expect(club1HomeAfterD100.map((m) => [m.id, m.scheduleRevisionId, m.stadium.id])).toEqual(
-      club1HomeMatchesBefore.map((m) => [m.id, m.scheduleRevisionId, preD100Stadium.id]),
+    expect(
+      club1HomeAfterD100.map((m) => [m.id, m.scheduleRevisionId, m.stadium.id, m.stadium.name]),
+    ).toEqual(
+      club1HomeMatchesBefore.map((m) => [
+        m.id,
+        m.scheduleRevisionId,
+        preD100Stadium.id,
+        'Sân Đính Chính Trước Duyệt Lịch',
+      ]),
     );
 
     // Explicit UC14 adjustment can move a match to postD100Stadium while preserving Match.id and history.
@@ -331,11 +339,43 @@ describe('PHASE 4 T036 — Real upstream BM1/D100-to-schedule integration and ra
     const initHistory = await fixture
       .apiRequest(published.manager, 'get', `${published.path}/history`)
       .expect(200);
-    expect(initHistory.body.data.length).toBeGreaterThanOrEqual(1);
+    const initApprovalEvent = (
+      initHistory.body.data as { actionCode: string; objectId: string; outcome: string }[]
+    ).find((event) => event.actionCode === 'SCHEDULE_INITIAL_APPROVED');
+    expect(initApprovalEvent).toMatchObject({
+      actionCode: 'SCHEDULE_INITIAL_APPROVED',
+      objectId: published.versionId,
+      outcome: 'SUCCESS',
+    });
     const adjHistory = await fixture
       .apiRequest(published.manager, 'get', `${proposal.path}/history`)
       .expect(200);
-    expect(adjHistory.body.data.length).toBeGreaterThanOrEqual(1);
+    const adjApprovalEvent = (
+      adjHistory.body.data as {
+        actionCode: string;
+        outcome: string;
+        allocations?: {
+          matchId: string;
+          before: { officialSnapshot: { stadium: { id: string; name: string } | null } };
+          after: { officialSnapshot: { stadium: { id: string; name: string } | null } };
+        }[];
+      }[]
+    ).find((event) => event.actionCode === 'SCHEDULE_CHANGE_APPROVED');
+    expect(adjApprovalEvent).toMatchObject({
+      actionCode: 'SCHEDULE_CHANGE_APPROVED',
+      outcome: 'SUCCESS',
+    });
+    const targetAllocation = adjApprovalEvent?.allocations?.find(
+      (a) => a.matchId === targetMatch.id,
+    );
+    expect(targetAllocation?.before.officialSnapshot.stadium).toMatchObject({
+      id: preD100Stadium.id,
+      name: 'Sân Đính Chính Trước Duyệt Lịch',
+    });
+    expect(targetAllocation?.after.officialSnapshot.stadium).toMatchObject({
+      id: postD100Stadium.id,
+      name: 'Sân Đính Chính Sau Công Bố',
+    });
 
     // Public projection contains only safe fields and reflects current revision truth.
     const publicSchedule = await readPublicSeasonSchedule(fixture.database.client, season.seasonId);
@@ -442,21 +482,85 @@ describe('PHASE 4 T036 — Real upstream BM1/D100-to-schedule integration and ra
       ],
     });
 
-    // Revoke delegation via real HTTP before delegated approver acts.
-    await fixture
+    // Deterministic in-flight delegation revocation race (M02):
+    // Pause delegated approval after its initial HTTP session/CSRF check (HttpBusinessExecutionService.resolve)
+    // and right before BusinessExecutionService.executeCritical acquires locks, commit revocation via real HTTP,
+    // release the paused approval, and verify rejection + no new match revision.
+    let unlockRace!: () => void;
+    let pausedRace!: () => void;
+    const racePaused = new Promise<void>((resolve) => {
+      pausedRace = resolve;
+    });
+    const raceRelease = new Promise<void>((resolve) => {
+      unlockRace = resolve;
+    });
+    const originalExecuteCritical = BusinessExecutionService.prototype.executeCritical;
+    let pausedCalls = 0;
+    const executeSpy = jest
+      .spyOn(BusinessExecutionService.prototype, 'executeCritical')
+      .mockImplementation(async function (this: BusinessExecutionService, ...args) {
+        const commandArg = args[1];
+        if (
+          pausedCalls === 0 &&
+          typeof commandArg === 'object' &&
+          commandArg !== null &&
+          'action' in commandArg &&
+          commandArg.action === 'SCHEDULE_CHANGE_APPROVED'
+        ) {
+          pausedCalls += 1;
+          pausedRace();
+          await raceRelease;
+        }
+        return originalExecuteCritical.apply(this, args);
+      });
+    const inFlightApproval = fixture
       .apiRequest(
-        admin,
+        delegateAuth,
         'post',
-        `/delegation-grants/${delegationGrantId}/revoke`,
-        {
-          expectedRevision: delGranted.revision,
-          reason: 'Thu hồi ủy quyền trước khi phê duyệt.',
-        },
+        `${raceProposal.path}/approve`,
+        raceProposal.approveBody,
         randomUUID(),
       )
-      .expect(200);
+      .then((r) => r);
+    try {
+      await Promise.race([
+        racePaused,
+        new Promise<never>((_, reject) =>
+          setTimeout(
+            () => reject(new Error('Timed out waiting for in-flight approval pause')),
+            5_000,
+          ),
+        ),
+      ]);
+      expect(pausedCalls).toBe(1);
 
-    // Existing session is immediately invalidated on delegation revocation (D080 -> 401),
+      // Commit delegation revocation via real HTTP while delegated approval is paused in-flight.
+      await fixture
+        .apiRequest(
+          admin,
+          'post',
+          `/delegation-grants/${delegationGrantId}/revoke`,
+          {
+            expectedRevision: delGranted.revision,
+            reason: 'Thu hồi ủy quyền trong lúc yêu cầu phê duyệt đang xử lý.',
+          },
+          randomUUID(),
+        )
+        .expect(200);
+    } finally {
+      unlockRace();
+      executeSpy.mockRestore();
+    }
+
+    const inFlightRes = await inFlightApproval;
+    expect([401, 403]).toContain(inFlightRes.status);
+    expect(
+      await fixture.database.client.matchScheduleRevision.count({
+        where: { matchId: targetMatch.id },
+      }),
+    ).toBe(1);
+
+    // Post-revocation denial checks: existing session invalidated (D080 -> 401),
     // and a fresh session still lacks approval authority (403).
     await fixture
       .apiRequest(
@@ -555,6 +659,9 @@ describe('PHASE 4 T036 — Real upstream BM1/D100-to-schedule integration and ra
           .expect(200)
       ).body.data as PublishedMatch[]
     ).find((m) => m.id === venueMatch.id)!;
+    expect(afterTimeOnly.scheduledAt).toBe('2026-09-22T12:00:00.000Z');
+    expect(afterTimeOnly.stadium.id).toBe(venueMatch.stadium.id);
+    expect(afterTimeOnly.allocationState).toBe('ALLOCATED');
     const postponeProposal = await submitAdjustment(published.officer, season.seasonId, {
       action: 'POSTPONE',
       reason: 'Hoãn trận do điều kiện thời tiết.',
@@ -609,6 +716,29 @@ describe('PHASE 4 T036 — Real upstream BM1/D100-to-schedule integration and ra
         )
         .expect(201)
     ).body.data;
+    const invalidValidation = (
+      await fixture
+        .apiRequest(
+          published.officer,
+          'post',
+          `/schedule-adjustment-requests/${invalidReturnDraft.id}/validate`,
+          {
+            versionId: invalidReturnDraft.relatedId,
+            expectedRevision: invalidReturnDraft.revision,
+          },
+        )
+        .expect(200)
+    ).body.data as {
+      isValid: boolean;
+      fixtures: { matchId: string; findings: { code: string }[] }[];
+    };
+    expect(invalidValidation.isValid).toBe(false);
+    const targetFindingCodes =
+      invalidValidation.fixtures
+        .find((f) => f.matchId === postponedMatch.id)
+        ?.findings.map((f) => f.code) ?? [];
+    expect(targetFindingCodes).toContain('MASTER_DISCONTINUED');
+
     const invalidSubmit = await fixture.apiRequest(
       published.officer,
       'post',
@@ -641,6 +771,21 @@ describe('PHASE 4 T036 — Real upstream BM1/D100-to-schedule integration and ra
       ).body.data as PublishedMatch[]
     ).find((m) => m.id === venueMatch.id)!;
     expect(stillPostponed.state).toBe('POSTPONED');
+    expect(stillPostponed.allocationState).toBe('RELEASED');
+    expect(stillPostponed.scheduleRevisionId).toBe(postponedMatch.scheduleRevisionId);
+
+    // Positive control: the exact same draft submits cleanly once the stadium is resumed.
+    await fixture
+      .apiRequest(
+        published.officer,
+        'post',
+        `/schedule-adjustment-requests/${invalidReturnDraft.id}/submit`,
+        {
+          versionId: invalidReturnDraft.relatedId,
+          expectedRevision: invalidReturnDraft.revision,
+        },
+      )
+      .expect(200);
 
     // 3. Role revocation race: revoke SCHEDULING_OFFICER role -> officer loses preparation authority.
     const roleAssignment = await fixture.database.client.seasonRoleAssignment.findFirstOrThrow({

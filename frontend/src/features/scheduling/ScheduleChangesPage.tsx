@@ -68,6 +68,13 @@ export function ScheduleChangesPage({
   const cases = useAdminList<ChangeSummary[], PageMeta>(
     `/seasons/${season.id}/schedule-adjustment-requests?page=${casesPage}&pageSize=20`,
   );
+  const { reload: reloadCases } = cases;
+  const previousView = useRef(view);
+  useEffect(() => {
+    const enteringChanges = view === 'changes' && previousView.current !== 'changes';
+    previousView.current = view;
+    if (enteringChanges) reloadCases();
+  }, [view, reloadCases]);
   const [selected, setSelected] = useState<string>(),
     [detail, setDetail] = useState<ChangeDetail>();
   const [selectedVersion, setSelectedVersion] = useState<string>();
@@ -534,7 +541,7 @@ export function ScheduleChangesPage({
               setDetail(next);
               setSelectedVersion(next.version.id);
               setEditorEpoch((n) => n + 1);
-              cases.reload();
+              if (view === 'changes') reloadCases();
               setAttempt((n) => n + 1);
             }}
           />

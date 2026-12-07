@@ -26,5 +26,6 @@ This verification extends the existing guarded backup/restore framework (`ops/ba
 
 ## Remaining operator drill gate
 
-- Full Linux container execution of `ops/backup/tests/phase-4-recovery.sh` reached `backup.sh` -> `media-cleanup.js recover` under non-root UID `1000` (`opsuser`) after passing `common.sh`, `verify-target.cjs`, and `phase-4-recovery-preflight.cjs`; completing the full end-to-end `phase-4-recovery.sh` run on a dedicated Linux operator host/container with matching `LocalMediaStore` directory ownership is tracked for the T039 verification pass.
+- **T038 verification status: PENDING** — Full Linux container execution of `ops/backup/tests/phase-4-recovery.sh` (same-set DB+media restore and safe failed/interrupted restore) has not yet completed end-to-end; **T038 remains incomplete (`[ ]`)** until executed restore-drill evidence exists.
+- PR #206 remediation aligned export/preflight isolated media-root acceptance (`tmpdir()` and `<app>/.verification`), captured primary `set_id` directly from `backup.sh`, set `MEDIA_STORAGE_PROFILE=local` before HTTP verifier initialization, and installed an `EXIT` trap reclaiming only the drill's `/dev/null` symlink while preserving closed maintenance state.
 - PHASE 4 remains `IN_PROGRESS`; no Phase acceptance checkbox is advanced.

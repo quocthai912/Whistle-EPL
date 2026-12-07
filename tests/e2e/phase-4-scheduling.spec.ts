@@ -357,9 +357,9 @@ test('real upstream BM1 and D100 ground corrections through initial approval, ad
   await login(managerPage, manager);
   await managerPage.goto(`/workspace/seasons/${season.id}/schedules`);
   await expect(managerPage.getByText(preD100StadiumName).first()).toBeVisible();
-  await managerPage.getByRole('button', { name: 'Phê duyệt & công bố lịch' }).click();
+  await managerPage.getByRole('button', { name: 'Duyệt và công bố' }).click();
   const approveInitDialog = managerPage.getByRole('dialog');
-  await approveInitDialog.getByRole('button', { name: /Xác nhận phê duyệt/ }).click();
+  await approveInitDialog.getByRole('button', { name: 'Duyệt và công bố' }).click();
   await expect(
     managerPage.getByRole('button', { name: 'Lịch chính thức', exact: true }),
   ).toBeVisible();
@@ -441,9 +441,13 @@ test('real upstream BM1 and D100 ground corrections through initial approval, ad
 
   const newKickoff = new Date(baseUtcDay + 40 * 86_400_000 + 13 * 3_600_000);
   await officerPage
-    .getByLabel(`Giờ đề xuất ${targetRowLabel}`)
+    .getByLabel(`Giờ đề xuất · ${targetRowLabel}`)
     .fill(formatHcmDateTimeInput(newKickoff));
-  await selectOption(officerPage, `Sân đề xuất ${targetRowLabel}`, postD100Stadium.name);
+  await selectOption(
+    officerPage,
+    `Sân đề xuất · ${targetRowLabel}`,
+    `${postD100Stadium.code} · ${postD100Stadium.name}`,
+  );
   await officerPage
     .getByRole('textbox', { name: 'Lý do điều chỉnh' })
     .fill('Điều chỉnh sân nhà theo hồ sơ BM1 đã đính chính sau công bố.');
@@ -458,16 +462,18 @@ test('real upstream BM1 and D100 ground corrections through initial approval, ad
   // 8. Independent Season Manager approves the UC14 adjustment in UI and verifies History & public projection
   await managerPage.getByRole('button', { name: 'Đề nghị điều chỉnh', exact: true }).click();
   await expect(managerPage.getByRole('heading', { name: 'Chờ duyệt · Phiên bản 1' })).toBeVisible();
-  await managerPage.getByRole('button', { name: 'Phê duyệt đề nghị' }).click();
+  await managerPage.getByRole('button', { name: 'Phê duyệt toàn bộ nhóm' }).click();
   const approveAdjDialog = managerPage.getByRole('dialog');
   await approveAdjDialog.getByRole('button', { name: /Xác nhận phê duyệt/ }).click();
   await expect(managerPage.getByRole('heading', { name: 'Đã duyệt · Phiên bản 1' })).toBeVisible();
 
+  await managerPage.getByRole('button', { name: 'Lịch sử thao tác', exact: true }).click();
+  const adjHistory = managerPage.getByRole('region', { name: 'Lịch sử thao tác đề nghị' });
+  await expect(adjHistory).toBeVisible();
+  await expect(adjHistory.getByText('Phê duyệt điều chỉnh lịch')).toBeVisible();
+
   await managerPage.getByRole('button', { name: 'Lịch chính thức', exact: true }).click();
   await expect(officialTable.getByText(postD100Stadium.name).first()).toBeVisible();
-
-  await managerPage.getByRole('button', { name: 'Lịch sử', exact: true }).click();
-  await expect(managerPage.getByRole('heading', { name: /Lịch sử/ }).first()).toBeVisible();
 
   const dbFinal = new DatabaseService(dbUrl);
   try {

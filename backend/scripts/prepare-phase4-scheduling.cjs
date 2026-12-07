@@ -1,6 +1,7 @@
 const { randomUUID } = require('node:crypto');
 const {
   closeSync,
+  existsSync,
   fsyncSync,
   lstatSync,
   openSync,
@@ -30,8 +31,12 @@ const TOTAL_ROUNDS = 38;
 const TOTAL_FIXTURES = 380;
 const TOTAL_CHANGE_REQUESTS = 25;
 
+function normalizeFsPath(value) {
+  return process.platform === 'win32' ? value.toLowerCase() : value;
+}
+
 function isPathWithin(parent, child) {
-  const rel = relative(parent, child);
+  const rel = relative(normalizeFsPath(parent), normalizeFsPath(child));
   return rel === '' || (!rel.startsWith('..') && !isAbsolute(rel));
 }
 
@@ -85,24 +90,24 @@ function validateTargets() {
   const resolvedMedia = resolve(mediaRoot);
   const canonicalMedia = realpathSync(resolvedMedia);
   const mediaStat = lstatSync(resolvedMedia);
-  const sameMedia =
-    process.platform === 'win32'
-      ? canonicalMedia.toLowerCase() === resolvedMedia.toLowerCase()
-      : canonicalMedia === resolvedMedia;
-  const repoVerification = resolve(
+  const sameMedia = normalizeFsPath(canonicalMedia) === normalizeFsPath(resolvedMedia);
+  const resolvedRepoVerification = resolve(
     require.resolve('../package.json'),
     '../..',
     '.verification',
-  ).toLowerCase();
-  const allowedTmp = resolve(tmpdir()).toLowerCase();
-  const lowerMedia = resolvedMedia.toLowerCase();
+  );
+  const canonicalRepoVerification = existsSync(resolvedRepoVerification)
+    ? realpathSync(resolvedRepoVerification)
+    : resolvedRepoVerification;
+  const canonicalTmp = realpathSync(resolve(tmpdir()));
+  const mediaPosixLower = canonicalMedia.replace(/\\/g, '/').toLowerCase();
   if (
     !sameMedia ||
     !mediaStat.isDirectory() ||
     mediaStat.isSymbolicLink() ||
-    lowerMedia.includes('/var/lib/whistle') ||
-    lowerMedia.includes('var\\lib\\whistle') ||
-    (!isPathWithin(allowedTmp, lowerMedia) && !isPathWithin(repoVerification, lowerMedia))
+    mediaPosixLower.includes('/var/lib/whistle') ||
+    (!isPathWithin(canonicalTmp, canonicalMedia) &&
+      !isPathWithin(canonicalRepoVerification, canonicalMedia))
   ) {
     throw new Error('MEDIA_ROOT must be a real isolated directory under temp or .verification.');
   }
@@ -138,6 +143,7 @@ async function prepare() {
   let owned = false;
   let databaseCloseAttempted = false;
   let complete = false;
+  let retainArtifacts = false;
 
   try {
     reservation = openSync(destination, 'wx', 0o600);
@@ -227,8 +233,8 @@ async function prepare() {
       const assetId = randomUUID();
       const objectKey = `${assetId}.webp`;
       const logo = await generateSyntheticLogoWebp(i);
-      await storage.put(objectKey, logo.bytes);
       createdFiles.push(objectKey);
+      await storage.put(objectKey, logo.bytes);
       logoAssets.push({
         id: assetId,
         clubId: clubs[i].id,
@@ -476,528 +482,571 @@ async function prepare() {
       }
     }
 
-    await db.client.$transaction(
-      async (tx) => {
-        await tx.account.createMany({ data: accounts });
-        await tx.season.create({
-          data: {
-            id: seasonId,
-            code: 'EPL-TEST-2026',
-            name: 'Giải Ngoại hạng Kiểm thử Quy mô Lịch 2026',
-            competitionName: 'English Premier League (Test)',
-            startDate: new Date('2026-08-01T00:00:00.000Z'),
-            endDate: new Date('2027-05-31T00:00:00.000Z'),
-            state: 'OPEN',
-          },
-        });
-        await tx.seasonRoleAssignment.createMany({
-          data: accounts.flatMap((acc) => [
-            {
-              accountId: acc.id,
-              seasonId,
-              roleCode: 'SCHEDULING_OFFICER',
-              grantedBy: preparerId,
-              grantedAt: now,
-            },
-            {
-              accountId: acc.id,
-              seasonId,
-              roleCode: 'SEASON_MANAGER',
-              grantedBy: preparerId,
-              grantedAt: now,
-            },
-          ]),
-        });
-        await tx.regulationCase.create({
-          data: { id: regCaseId, seasonId, revision: 2n, createdAt: now, updatedAt: now },
-        });
-        await tx.regulationVersion.create({
-          data: {
-            id: regVersionId,
-            seasonId,
-            caseId: regCaseId,
-            versionNumber: 1,
-            preparedBy: preparerId,
-            state: 'DRAFT',
-            effectiveMode: 'IMMEDIATE',
-            squadLimit: 25,
-            nonHomegrownLimit: 17,
-            homegrownSeasons: 3,
-            homegrownMonths: 36,
-            homegrownAgeStart: 15,
-            homegrownAgeEnd: 21,
-            u21Cutoff: new Date('2005-01-01T00:00:00.000Z'),
-            clubCount: TOTAL_CLUBS,
-            formatCode: 'DOUBLE_ROUND_ROBIN',
-            legs: 2,
-            plannedMinutes: 120,
-            preparationMinutes: 30,
-            releaseMinutes: 30,
-            winPoints: 3,
-            drawPoints: 1,
-            lossPoints: 0,
-            qualificationCount: 4,
-            relegationCount: 3,
-            createdAt: now,
-          },
-        });
-        await tx.registrationWindow.createMany({
-          data: [
-            {
-              id: clubWindowId,
-              regulationVersionId: regVersionId,
-              intakeKind: 'CLUB_APPLICATION',
-              opensAt: new Date('2026-05-31T17:00:00.000Z'),
-              closesAt: new Date('2026-07-31T17:00:00.000Z'),
-            },
-            {
-              id: playerWindow1Id,
-              regulationVersionId: regVersionId,
-              intakeKind: 'PLAYER_CHANGE',
-              opensAt: new Date('2026-05-31T17:00:00.000Z'),
-              closesAt: new Date('2026-08-31T17:00:00.000Z'),
-            },
-            {
-              id: playerWindow2Id,
-              regulationVersionId: regVersionId,
-              intakeKind: 'PLAYER_CHANGE',
-              opensAt: new Date('2026-12-31T17:00:00.000Z'),
-              closesAt: new Date('2027-01-31T17:00:00.000Z'),
-            },
-          ],
-        });
-        await tx.rankingPriority.createMany({
-          data: [
-            { versionId: regVersionId, position: 1, criterionCode: 'POINTS' },
-            { versionId: regVersionId, position: 2, criterionCode: 'GOAL_DIFFERENCE' },
-            { versionId: regVersionId, position: 3, criterionCode: 'GOALS_FOR' },
-          ],
-        });
-        await tx.goalType.createMany({
-          data: [
-            {
-              regulationVersionId: regVersionId,
-              code: 'NORMAL',
-              name: 'Bàn thắng',
-              isOwnGoal: false,
-              enabled: true,
-            },
-            {
-              regulationVersionId: regVersionId,
-              code: 'OWN',
-              name: 'Phản lưới',
-              isOwnGoal: true,
-              enabled: true,
-            },
-          ],
-        });
-        await tx.cardType.createMany({
-          data: [
-            {
-              regulationVersionId: regVersionId,
-              code: 'Y',
-              name: 'Thẻ vàng',
-              meaning: 'YELLOW',
-              enabled: true,
-            },
-            {
-              regulationVersionId: regVersionId,
-              code: 'R',
-              name: 'Thẻ đỏ',
-              meaning: 'RED',
-              enabled: true,
-            },
-          ],
-        });
-        await tx.regulationVersion.update({
-          where: { id: regVersionId },
-          data: {
-            state: 'EFFECTIVE',
-            submittedAt: now,
-            approvedAt: now,
-            decidedAt: now,
-            decidedBy: approverId,
-            decisionReason: 'Quy định kiểm thử D090/D097 cô lập PHASE 4.',
-            activeFrom: now,
-            activationProcessedAt: now,
-          },
-        });
-        await tx.season.update({
-          where: { id: seasonId },
-          data: { currentRegulationVersionId: regVersionId, updatedAt: now },
-        });
-
-        await tx.club.createMany({ data: clubs });
-        await tx.stadium.createMany({ data: stadiums });
-        await tx.mediaAsset.createMany({ data: logoAssets });
-        for (const asset of logoAssets) {
-          await tx.club.update({
-            where: { id: asset.clubId },
-            data: { currentLogoId: asset.id },
-          });
-        }
-
-        await tx.player.createMany({
-          data: players.map((p) => ({
-            id: p.id,
-            code: p.code,
-            fullName: p.fullName,
-            birthDate: p.birthDate,
-            nationalityCode: p.nationalityCode,
-            positionCode: p.positionCode,
-            createdAt: now,
-            updatedAt: now,
-          })),
-        });
-
-        // 20 approved BM1 club applications
-        const bm1ReceivedAt = new Date('2026-06-15T08:00:00.000Z');
-        const clubApps = clubs.map((club, idx) => ({
-          caseId: randomUUID(),
-          versionId: randomUUID(),
-          clubId: club.id,
-          club,
-          stadium: stadiums[idx],
-          homeStadiumId: stadiums[idx].id,
-          clubPlayers: players.filter((p) => p.clubIdx === idx),
-        }));
-        await tx.clubApplication.createMany({
-          data: clubApps.map((a) => ({
-            id: a.caseId,
-            seasonId,
-            clubId: a.clubId,
-            revision: 2n,
-            createdAt: bm1ReceivedAt,
-            updatedAt: bm1ReceivedAt,
-          })),
-        });
-        await tx.clubApplicationVersion.createMany({
-          data: clubApps.map((a, idx) => ({
-            id: a.versionId,
-            seasonId,
-            caseId: a.caseId,
-            versionNumber: 1,
-            versionKind: 'INITIAL',
-            preparedBy: preparerId,
-            state: 'DRAFT',
-            homeStadiumId: a.homeStadiumId,
-            coachName: `Huấn luyện viên ${String(idx + 1).padStart(2, '0')}`,
-            representativeName: `Đại diện CLB ${String(idx + 1).padStart(2, '0')}`,
-            representativePhone: '0901234567',
-            contactAddress: `Số ${idx + 1} Đường Ngoại Hạng`,
-            createdAt: bm1ReceivedAt,
-          })),
-        });
-        await tx.proposedPlayerItem.createMany({
-          data: clubApps.flatMap((a) =>
-            a.clubPlayers.map((player, orderIndex) => ({
-              id: randomUUID(),
-              applicationVersionId: a.versionId,
-              playerId: player.id,
-              positionOrder: orderIndex + 1,
-              shirtNumber: player.slot + 1,
-            })),
-          ),
-        });
-        for (const [idx, a] of clubApps.entries()) {
-          const coachName = `Huấn luyện viên ${String(idx + 1).padStart(2, '0')}`;
-          await tx.clubApplicationVersion.update({
-            where: { id: a.versionId },
+    let manifestPrepared = false;
+    try {
+      await db.client.$transaction(
+        async (tx) => {
+          await tx.account.createMany({ data: accounts });
+          await tx.season.create({
             data: {
-              state: 'APPROVED',
-              receivedAt: bm1ReceivedAt,
-              submittedAt: bm1ReceivedAt,
+              id: seasonId,
+              code: 'EPL-TEST-2026',
+              name: 'Giải Ngoại hạng Kiểm thử Quy mô Lịch 2026',
+              competitionName: 'English Premier League (Test)',
+              startDate: new Date('2026-08-01T00:00:00.000Z'),
+              endDate: new Date('2027-05-31T00:00:00.000Z'),
+              state: 'OPEN',
+            },
+          });
+          await tx.seasonRoleAssignment.createMany({
+            data: accounts.flatMap((acc) => [
+              {
+                accountId: acc.id,
+                seasonId,
+                roleCode: 'SCHEDULING_OFFICER',
+                grantedBy: preparerId,
+                grantedAt: now,
+              },
+              {
+                accountId: acc.id,
+                seasonId,
+                roleCode: 'SEASON_MANAGER',
+                grantedBy: preparerId,
+                grantedAt: now,
+              },
+            ]),
+          });
+          await tx.regulationCase.create({
+            data: { id: regCaseId, seasonId, revision: 2n, createdAt: now, updatedAt: now },
+          });
+          await tx.regulationVersion.create({
+            data: {
+              id: regVersionId,
+              seasonId,
+              caseId: regCaseId,
+              versionNumber: 1,
+              preparedBy: preparerId,
+              state: 'DRAFT',
+              effectiveMode: 'IMMEDIATE',
+              squadLimit: 25,
+              nonHomegrownLimit: 17,
+              homegrownSeasons: 3,
+              homegrownMonths: 36,
+              homegrownAgeStart: 15,
+              homegrownAgeEnd: 21,
+              u21Cutoff: new Date('2005-01-01T00:00:00.000Z'),
+              clubCount: TOTAL_CLUBS,
+              formatCode: 'DOUBLE_ROUND_ROBIN',
+              legs: 2,
+              plannedMinutes: 120,
+              preparationMinutes: 30,
+              releaseMinutes: 30,
+              winPoints: 3,
+              drawPoints: 1,
+              lossPoints: 0,
+              qualificationCount: 4,
+              relegationCount: 3,
+              createdAt: now,
+            },
+          });
+          await tx.registrationWindow.createMany({
+            data: [
+              {
+                id: clubWindowId,
+                regulationVersionId: regVersionId,
+                intakeKind: 'CLUB_APPLICATION',
+                opensAt: new Date('2026-05-31T17:00:00.000Z'),
+                closesAt: new Date('2026-07-31T17:00:00.000Z'),
+              },
+              {
+                id: playerWindow1Id,
+                regulationVersionId: regVersionId,
+                intakeKind: 'PLAYER_CHANGE',
+                opensAt: new Date('2026-05-31T17:00:00.000Z'),
+                closesAt: new Date('2026-08-31T17:00:00.000Z'),
+              },
+              {
+                id: playerWindow2Id,
+                regulationVersionId: regVersionId,
+                intakeKind: 'PLAYER_CHANGE',
+                opensAt: new Date('2026-12-31T17:00:00.000Z'),
+                closesAt: new Date('2027-01-31T17:00:00.000Z'),
+              },
+            ],
+          });
+          await tx.rankingPriority.createMany({
+            data: [
+              { versionId: regVersionId, position: 1, criterionCode: 'POINTS' },
+              { versionId: regVersionId, position: 2, criterionCode: 'GOAL_DIFFERENCE' },
+              { versionId: regVersionId, position: 3, criterionCode: 'GOALS_FOR' },
+            ],
+          });
+          await tx.goalType.createMany({
+            data: [
+              {
+                regulationVersionId: regVersionId,
+                code: 'NORMAL',
+                name: 'Bàn thắng',
+                isOwnGoal: false,
+                enabled: true,
+              },
+              {
+                regulationVersionId: regVersionId,
+                code: 'OWN',
+                name: 'Phản lưới',
+                isOwnGoal: true,
+                enabled: true,
+              },
+            ],
+          });
+          await tx.cardType.createMany({
+            data: [
+              {
+                regulationVersionId: regVersionId,
+                code: 'Y',
+                name: 'Thẻ vàng',
+                meaning: 'YELLOW',
+                enabled: true,
+              },
+              {
+                regulationVersionId: regVersionId,
+                code: 'R',
+                name: 'Thẻ đỏ',
+                meaning: 'RED',
+                enabled: true,
+              },
+            ],
+          });
+          await tx.regulationVersion.update({
+            where: { id: regVersionId },
+            data: {
+              state: 'EFFECTIVE',
+              submittedAt: now,
+              approvedAt: now,
               decidedAt: now,
               decidedBy: approverId,
-              decisionReason: 'Phê duyệt hồ sơ tham dự D090.',
+              decisionReason: 'Quy định kiểm thử D090/D097 cô lập PHASE 4.',
+              activeFrom: now,
+              activationProcessedAt: now,
+            },
+          });
+          await tx.season.update({
+            where: { id: seasonId },
+            data: { currentRegulationVersionId: regVersionId, updatedAt: now },
+          });
+
+          await tx.club.createMany({ data: clubs });
+          await tx.stadium.createMany({ data: stadiums });
+          await tx.mediaAsset.createMany({ data: logoAssets });
+          for (const asset of logoAssets) {
+            await tx.club.update({
+              where: { id: asset.clubId },
+              data: { currentLogoId: asset.id },
+            });
+          }
+
+          await tx.player.createMany({
+            data: players.map((p) => ({
+              id: p.id,
+              code: p.code,
+              fullName: p.fullName,
+              birthDate: p.birthDate,
+              nationalityCode: p.nationalityCode,
+              positionCode: p.positionCode,
+              createdAt: now,
+              updatedAt: now,
+            })),
+          });
+
+          // 20 approved BM1 club applications
+          const bm1ReceivedAt = new Date('2026-06-15T08:00:00.000Z');
+          const clubApps = clubs.map((club, idx) => ({
+            caseId: randomUUID(),
+            versionId: randomUUID(),
+            clubId: club.id,
+            club,
+            stadium: stadiums[idx],
+            homeStadiumId: stadiums[idx].id,
+            clubPlayers: players.filter((p) => p.clubIdx === idx),
+          }));
+          await tx.clubApplication.createMany({
+            data: clubApps.map((a) => ({
+              id: a.caseId,
+              seasonId,
+              clubId: a.clubId,
+              revision: 2n,
+              createdAt: bm1ReceivedAt,
+              updatedAt: bm1ReceivedAt,
+            })),
+          });
+          await tx.clubApplicationVersion.createMany({
+            data: clubApps.map((a, idx) => ({
+              id: a.versionId,
+              seasonId,
+              caseId: a.caseId,
+              versionNumber: 1,
+              versionKind: 'INITIAL',
+              preparedBy: preparerId,
+              state: 'DRAFT',
+              homeStadiumId: a.homeStadiumId,
+              coachName: `Huấn luyện viên ${String(idx + 1).padStart(2, '0')}`,
+              representativeName: `Đại diện CLB ${String(idx + 1).padStart(2, '0')}`,
+              representativePhone: '0901234567',
+              contactAddress: `Số ${idx + 1} Đường Ngoại Hạng`,
+              createdAt: bm1ReceivedAt,
+            })),
+          });
+          await tx.proposedPlayerItem.createMany({
+            data: clubApps.flatMap((a) =>
+              a.clubPlayers.map((player, orderIndex) => ({
+                id: randomUUID(),
+                applicationVersionId: a.versionId,
+                playerId: player.id,
+                positionOrder: orderIndex + 1,
+                shirtNumber: player.slot + 1,
+              })),
+            ),
+          });
+          for (const [idx, a] of clubApps.entries()) {
+            const coachName = `Huấn luyện viên ${String(idx + 1).padStart(2, '0')}`;
+            await tx.clubApplicationVersion.update({
+              where: { id: a.versionId },
+              data: {
+                state: 'APPROVED',
+                receivedAt: bm1ReceivedAt,
+                submittedAt: bm1ReceivedAt,
+                decidedAt: now,
+                decidedBy: approverId,
+                decisionReason: 'Phê duyệt hồ sơ tham dự D090.',
+                receiptRegulationVersionId: regVersionId,
+                receiptTimingStatus: 'ON_TIME',
+                receiptWindowId: clubWindowId,
+                approvalRegulationVersionId: regVersionId,
+                officialSnapshot: {
+                  club: { code: a.club.code, name: a.club.name },
+                  homeStadium: { code: a.stadium.code, name: a.stadium.name },
+                  coachName,
+                  proposedPlayerCount: PLAYERS_PER_CLUB,
+                },
+              },
+            });
+            await tx.clubApplication.update({
+              where: { id: a.caseId },
+              data: { currentAcceptedVersionId: a.versionId },
+            });
+          }
+
+          // 600 valid seasonal player registrations (D090 prerequisite)
+          const registrations = players.map((p) => ({
+            caseId: randomUUID(),
+            versionId: randomUUID(),
+            clubId: clubs[p.clubIdx].id,
+            playerId: p.id,
+            shirtNumber: p.slot + 1,
+            isHomegrown: p.isHomegrown,
+            isU21: p.isU21,
+          }));
+          await tx.playerRegistration.createMany({
+            data: registrations.map((r) => ({
+              id: r.caseId,
+              seasonId,
+              clubId: r.clubId,
+              playerId: r.playerId,
+              revision: 2n,
+              createdAt: now,
+              updatedAt: now,
+            })),
+          });
+          await tx.registrationVersion.createMany({
+            data: registrations.map((r) => ({
+              id: r.versionId,
+              seasonId,
+              caseId: r.caseId,
+              versionNumber: 1,
+              preparedBy: preparerId,
+              state: 'VALID',
+              receivedAt: now,
+              decidedAt: now,
+              decidedBy: preparerId,
+              decisionReason: 'Xác nhận đăng ký D090.',
+              shirtNumber: r.shirtNumber,
+              playingStart: now,
+              playingEnd: null,
+              u21Finding: r.isU21,
+              homegrownFinding: r.isHomegrown,
+              nonHomegrownOptIn: !r.isHomegrown && !r.isU21,
               receiptRegulationVersionId: regVersionId,
               receiptTimingStatus: 'ON_TIME',
-              receiptWindowId: clubWindowId,
-              approvalRegulationVersionId: regVersionId,
+              receiptWindowId: playerWindow1Id,
+              decisionRegulationVersionId: regVersionId,
+              playingDisposition: 'ACTIVE',
+              createdAt: now,
+            })),
+          });
+          for (const r of registrations) {
+            await tx.playerRegistration.update({
+              where: { id: r.caseId },
+              data: { currentValidatedVersionId: r.versionId },
+            });
+          }
+
+          // Approved initial ScheduleCase, ScheduleVersion, ParticipationBasis, 38 Rounds, 380 DraftItems
+          await tx.scheduleCase.create({
+            data: { id: scheduleCaseId, seasonId, revision: 2n, createdAt: now, updatedAt: now },
+          });
+          await tx.scheduleVersion.create({
+            data: {
+              id: scheduleVersionId,
+              seasonId,
+              caseId: scheduleCaseId,
+              versionNumber: 1,
+              preparedBy: preparerId,
+              revision: 1n,
+              state: 'DRAFT',
+              regulationVersionId: regVersionId,
+              algorithmVersion: 'CIRCLE_V1',
+              inputOrderSnapshot: clubs.map((c) => c.code),
+              createdAt: now,
+            },
+          });
+          await tx.scheduleVersionParticipationBasis.createMany({
+            data: clubApps.map((a) => ({
+              seasonId,
+              scheduleVersionId,
+              clubId: a.clubId,
+              clubApplicationId: a.caseId,
+              approvedApplicationVersionId: a.versionId,
+              homeStadiumId: a.homeStadiumId,
+              createdAt: now,
+            })),
+          });
+          await tx.scheduleDraftItem.createMany({ data: draftItems });
+          await tx.scheduleVersion.update({
+            where: { id: scheduleVersionId },
+            data: {
+              state: 'APPROVED',
+              revision: 2n,
+              submittedAt: now,
+              decidedAt: now,
+              decidedBy: approverId,
+              decisionReason: 'Phê duyệt lịch thi đấu chính thức D090.',
               officialSnapshot: {
-                club: { code: a.club.code, name: a.club.name },
-                homeStadium: { code: a.stadium.code, name: a.stadium.name },
-                coachName,
-                proposedPlayerCount: PLAYERS_PER_CLUB,
+                schemaVersion: 1,
+                source: { scheduleVersionId, regulationVersionId: regVersionId },
+                participationBasis: clubApps.map((a) => ({
+                  club: {
+                    id: a.club.id,
+                    name: a.club.name,
+                    abbreviation: a.club.abbreviation,
+                  },
+                  clubApplicationId: a.caseId,
+                  approvedApplicationVersionId: a.versionId,
+                  homeStadiumId: a.homeStadiumId,
+                })),
+                stadiums: stadiums.map((s) => ({
+                  id: s.id,
+                  code: s.code,
+                  name: s.name,
+                })),
               },
             },
           });
-          await tx.clubApplication.update({
-            where: { id: a.caseId },
-            data: { currentAcceptedVersionId: a.versionId },
+          await tx.scheduleCase.update({
+            where: { id: scheduleCaseId },
+            data: { currentApprovedVersionId: scheduleVersionId },
           });
-        }
 
-        // 600 valid seasonal player registrations (D090 prerequisite)
-        const registrations = players.map((p) => ({
-          caseId: randomUUID(),
-          versionId: randomUUID(),
-          clubId: clubs[p.clubIdx].id,
-          playerId: p.id,
-          shirtNumber: p.slot + 1,
-          isHomegrown: p.isHomegrown,
-          isU21: p.isU21,
-        }));
-        await tx.playerRegistration.createMany({
-          data: registrations.map((r) => ({
-            id: r.caseId,
-            seasonId,
-            clubId: r.clubId,
-            playerId: r.playerId,
-            revision: 2n,
-            createdAt: now,
-            updatedAt: now,
-          })),
-        });
-        await tx.registrationVersion.createMany({
-          data: registrations.map((r) => ({
-            id: r.versionId,
-            seasonId,
-            caseId: r.caseId,
-            versionNumber: 1,
-            preparedBy: preparerId,
-            state: 'VALID',
-            receivedAt: now,
-            decidedAt: now,
-            decidedBy: preparerId,
-            decisionReason: 'Xác nhận đăng ký D090.',
-            shirtNumber: r.shirtNumber,
-            playingStart: now,
-            playingEnd: null,
-            u21Finding: r.isU21,
-            homegrownFinding: r.isHomegrown,
-            nonHomegrownOptIn: !r.isHomegrown && !r.isU21,
-            receiptRegulationVersionId: regVersionId,
-            receiptTimingStatus: 'ON_TIME',
-            receiptWindowId: playerWindow1Id,
-            decisionRegulationVersionId: regVersionId,
-            playingDisposition: 'ACTIVE',
-            createdAt: now,
-          })),
-        });
-        for (const r of registrations) {
-          await tx.playerRegistration.update({
-            where: { id: r.caseId },
-            data: { currentValidatedVersionId: r.versionId },
+          await tx.round.createMany({ data: rounds });
+          await tx.match.createMany({
+            data: matches.map((m) => ({
+              id: m.id,
+              seasonId: m.seasonId,
+              roundId: m.roundId,
+              homeClubId: m.homeClubId,
+              awayClubId: m.awayClubId,
+              approvedDraftItemId: m.approvedDraftItemId,
+              initialVersionId: m.initialVersionId,
+              state: m.state,
+              currentScheduleRevisionId: null,
+              revision: m.revision,
+              createdAt: m.createdAt,
+              updatedAt: m.updatedAt,
+            })),
           });
-        }
+          await tx.matchScheduleRevision.createMany({ data: matchRevisions });
+          for (const m of matches) {
+            await tx.match.update({
+              where: { id: m.id },
+              data: { currentScheduleRevisionId: m._initialRevId },
+            });
+          }
 
-        // Approved initial ScheduleCase, ScheduleVersion, ParticipationBasis, 38 Rounds, 380 DraftItems
-        await tx.scheduleCase.create({
-          data: { id: scheduleCaseId, seasonId, revision: 2n, createdAt: now, updatedAt: now },
-        });
-        await tx.scheduleVersion.create({
-          data: {
-            id: scheduleVersionId,
-            seasonId,
-            caseId: scheduleCaseId,
-            versionNumber: 1,
-            preparedBy: preparerId,
-            revision: 1n,
-            state: 'DRAFT',
-            regulationVersionId: regVersionId,
-            algorithmVersion: 'CIRCLE_V1',
-            inputOrderSnapshot: clubs.map((c) => c.code),
-            createdAt: now,
-          },
-        });
-        await tx.scheduleVersionParticipationBasis.createMany({
-          data: clubApps.map((a) => ({
-            seasonId,
-            scheduleVersionId,
-            clubId: a.clubId,
-            clubApplicationId: a.caseId,
-            approvedApplicationVersionId: a.versionId,
-            homeStadiumId: a.homeStadiumId,
-            createdAt: now,
-          })),
-        });
-        await tx.scheduleDraftItem.createMany({ data: draftItems });
-        await tx.scheduleVersion.update({
-          where: { id: scheduleVersionId },
-          data: {
-            state: 'APPROVED',
-            revision: 2n,
-            submittedAt: now,
-            decidedAt: now,
-            decidedBy: approverId,
-            decisionReason: 'Phê duyệt lịch thi đấu chính thức D090.',
-            officialSnapshot: {
-              schemaVersion: 1,
-              source: { scheduleVersionId, regulationVersionId: regVersionId },
-              participationBasis: clubApps.map((a) => ({
-                club: {
-                  id: a.club.id,
-                  name: a.club.name,
-                  abbreviation: a.club.abbreviation,
-                },
-                clubApplicationId: a.caseId,
-                approvedApplicationVersionId: a.versionId,
-                homeStadiumId: a.homeStadiumId,
-              })),
-              stadiums: stadiums.map((s) => ({
-                id: s.id,
-                code: s.code,
-                name: s.name,
-              })),
-            },
-          },
-        });
-        await tx.scheduleCase.update({
-          where: { id: scheduleCaseId },
-          data: { currentApprovedVersionId: scheduleVersionId },
-        });
+          // 25 ScheduleChangeCases + Versions + Items + revision 2 for approved case[0]
+          await tx.scheduleChangeCase.createMany({
+            data: changeCases.map((c) => ({
+              id: c.id,
+              seasonId: c.seasonId,
+              revision: c.revision,
+              createdAt: c.createdAt,
+              updatedAt: c.updatedAt,
+            })),
+          });
+          await tx.scheduleChangeVersion.createMany({
+            data: changeVersions.map((v) => ({
+              id: v.id,
+              seasonId: v.seasonId,
+              caseId: v.caseId,
+              versionNumber: v.versionNumber,
+              preparedBy: v.preparedBy,
+              revision: 1n,
+              state: 'DRAFT',
+              action: v.action,
+              reason: v.reason,
+              supportingBasis: v.supportingBasis,
+              createdAt: v.createdAt,
+            })),
+          });
+          await tx.scheduleChangeItem.createMany({ data: changeItems });
+          for (const v of changeVersions) {
+            await tx.scheduleChangeVersion.update({
+              where: { id: v.id },
+              data: {
+                state: v.state,
+                revision: v.revision,
+                submittedAt: v.submittedAt,
+                decidedAt: v.decidedAt,
+                decidedBy: v.decidedBy,
+                decisionReason: v.decisionReason,
+              },
+            });
+          }
+          await tx.matchScheduleRevision.createMany({ data: extraRevisions });
 
-        await tx.round.createMany({ data: rounds });
-        await tx.match.createMany({
-          data: matches.map((m) => ({
-            id: m.id,
-            seasonId: m.seasonId,
-            roundId: m.roundId,
-            homeClubId: m.homeClubId,
-            awayClubId: m.awayClubId,
-            approvedDraftItemId: m.approvedDraftItemId,
-            initialVersionId: m.initialVersionId,
-            state: m.state,
-            currentScheduleRevisionId: null,
-            revision: m.revision,
-            createdAt: m.createdAt,
-            updatedAt: m.updatedAt,
-          })),
-        });
-        await tx.matchScheduleRevision.createMany({ data: matchRevisions });
-        for (const m of matches) {
+          for (const c of changeCases) {
+            await tx.scheduleChangeCase.update({
+              where: { id: c.id },
+              data: c._isApproved
+                ? { currentAcceptedVersionId: c._versionId }
+                : { currentDraftVersionId: c._versionId },
+            });
+          }
           await tx.match.update({
-            where: { id: m.id },
-            data: { currentScheduleRevisionId: m._initialRevId },
+            where: { id: matches[0].id },
+            data: { currentScheduleRevisionId: matches[0]._currentRevId, revision: 2n },
           });
-        }
 
-        // 25 ScheduleChangeCases + Versions + Items + revision 2 for approved case[0]
-        await tx.scheduleChangeCase.createMany({
-          data: changeCases.map((c) => ({
-            id: c.id,
-            seasonId: c.seasonId,
-            revision: c.revision,
-            createdAt: c.createdAt,
-            updatedAt: c.updatedAt,
-          })),
-        });
-        await tx.scheduleChangeVersion.createMany({
-          data: changeVersions.map((v) => ({
-            id: v.id,
-            seasonId: v.seasonId,
-            caseId: v.caseId,
-            versionNumber: v.versionNumber,
-            preparedBy: v.preparedBy,
-            revision: 1n,
-            state: 'DRAFT',
-            action: v.action,
-            reason: v.reason,
-            supportingBasis: v.supportingBasis,
-            createdAt: v.createdAt,
-          })),
-        });
-        await tx.scheduleChangeItem.createMany({ data: changeItems });
-        for (const v of changeVersions) {
-          await tx.scheduleChangeVersion.update({
-            where: { id: v.id },
-            data: {
-              state: v.state,
-              revision: v.revision,
-              submittedAt: v.submittedAt,
-              decidedAt: v.decidedAt,
-              decidedBy: v.decidedBy,
-              decisionReason: v.decisionReason,
-            },
+          await tx.auditRecord.createMany({
+            data: [
+              {
+                actorId: approverId,
+                actorKind: 'ACCOUNT',
+                occurredAt: now,
+                actionCode: 'SCHEDULE_INITIAL_APPROVED',
+                objectKind: 'ScheduleVersion',
+                objectId: scheduleVersionId,
+                seasonId,
+                outcome: 'SUCCESS',
+                reason: 'Phê duyệt lịch thi đấu chính thức D090.',
+              },
+              {
+                actorId: approverId,
+                actorKind: 'ACCOUNT',
+                occurredAt: changeCases[0].createdAt,
+                actionCode: 'SCHEDULE_CHANGE_APPROVED',
+                objectKind: 'ScheduleChangeCase',
+                objectId: changeCases[0].id,
+                seasonId,
+                outcome: 'SUCCESS',
+                reason: 'Phê duyệt điều chỉnh kiểm thử tải T037.',
+                afterData: {
+                  versionId: changeCases[0]._versionId,
+                  state: 'APPROVED',
+                  revision: '2',
+                },
+              },
+            ],
           });
-        }
-        await tx.matchScheduleRevision.createMany({ data: extraRevisions });
 
-        for (const c of changeCases) {
-          await tx.scheduleChangeCase.update({
-            where: { id: c.id },
-            data: c._isApproved
-              ? { currentAcceptedVersionId: c._versionId }
-              : { currentDraftVersionId: c._versionId },
+          // Query exact server-ordered page IDs before commit so manifest is durable before COMMIT.
+          const orderedMatches = await tx.match.findMany({
+            where: { seasonId },
+            select: { id: true },
+            orderBy: [
+              { round: { number: 'asc' } },
+              { approvedDraftItem: { homeBasis: { club: { code: 'asc' } } } },
+              { id: 'asc' },
+            ],
+            take: 40,
           });
-        }
-        await tx.match.update({
-          where: { id: matches[0].id },
-          data: { currentScheduleRevisionId: matches[0]._currentRevId, revision: 2n },
-        });
+          const orderedDraftItems = await tx.scheduleDraftItem.findMany({
+            where: { scheduleVersionId },
+            select: { id: true },
+            orderBy: [
+              { roundNumber: 'asc' },
+              { homeBasis: { club: { code: 'asc' } } },
+              { id: 'asc' },
+            ],
+            take: 40,
+          });
 
-        await tx.auditRecord.createMany({
-          data: [
-            {
-              actorId: approverId,
-              actorKind: 'ACCOUNT',
-              occurredAt: now,
-              actionCode: 'SCHEDULE_INITIAL_APPROVED',
-              objectKind: 'SCHEDULE_VERSION',
-              objectId: scheduleVersionId,
+          writeFileSync(
+            reservation,
+            JSON.stringify({
+              evidenceKind: 'ISOLATED_TEST_FIXTURE',
               seasonId,
-              outcome: 'SUCCESS',
-              reason: 'Phê duyệt lịch thi đấu chính thức D090.',
-            },
-            {
-              actorId: approverId,
-              actorKind: 'ACCOUNT',
-              occurredAt: changeCases[0].createdAt,
-              actionCode: 'SCHEDULE_CHANGE_APPROVED',
-              objectKind: 'SCHEDULE_CHANGE_CASE',
-              objectId: changeCases[0].id,
-              seasonId,
-              outcome: 'SUCCESS',
-              reason: 'Phê duyệt điều chỉnh kiểm thử tải T037.',
-            },
-          ],
-        });
-      },
-      { timeout: 60_000 },
-    );
-
-    // Query exact server-ordered page IDs so k6 validates non-vacuous order & pagination completeness.
-    const orderedMatches = await db.client.match.findMany({
-      where: { seasonId },
-      include: { round: true },
-      orderBy: [{ round: { number: 'asc' } }, { id: 'asc' }],
-      take: 40,
-    });
-    const orderedDraftItems = await db.client.scheduleDraftItem.findMany({
-      where: { scheduleVersionId },
-      orderBy: [{ roundNumber: 'asc' }, { id: 'asc' }],
-      take: 40,
-    });
-
-    writeFileSync(
-      reservation,
-      JSON.stringify({
-        evidenceKind: 'ISOLATED_TEST_FIXTURE',
-        seasonId,
-        seasonCode: 'EPL-TEST-2026',
-        scheduleVersionId,
-        targetClubId: clubs[0].id,
-        targetChangeCaseId: changeCases[0].id,
-        accounts: accounts.map(({ username }) => ({ username, password })),
-        totals: {
-          clubs: TOTAL_CLUBS,
-          players: TOTAL_PLAYERS,
-          registrations: TOTAL_PLAYERS,
-          rounds: TOTAL_ROUNDS,
-          fixtures: TOTAL_FIXTURES,
-          matches: TOTAL_FIXTURES,
-          changeRequests: TOTAL_CHANGE_REQUESTS,
-          logos: logoAssets.length,
+              seasonCode: 'EPL-TEST-2026',
+              scheduleVersionId,
+              targetClubId: clubs[0].id,
+              targetChangeCaseId: changeCases[0].id,
+              targetChangeVersionId: changeCases[0]._versionId,
+              targetAdjustedMatchId: matches[0].id,
+              targetBeforeRevisionId: matches[0]._initialRevId,
+              targetAfterRevisionId: matches[0]._currentRevId,
+              accounts: accounts.map(({ username }) => ({ username, password })),
+              totals: {
+                clubs: TOTAL_CLUBS,
+                players: TOTAL_PLAYERS,
+                registrations: TOTAL_PLAYERS,
+                rounds: TOTAL_ROUNDS,
+                fixtures: TOTAL_FIXTURES,
+                matches: TOTAL_FIXTURES,
+                changeRequests: TOTAL_CHANGE_REQUESTS,
+                logos: logoAssets.length,
+              },
+              matchSampleIds: orderedMatches.map((m) => m.id),
+              draftItemSampleIds: orderedDraftItems.map((d) => d.id),
+            }),
+          );
+          fsyncSync(reservation);
+          const descriptor = reservation;
+          reservation = undefined;
+          closeSync(descriptor);
+          manifestPrepared = true;
         },
-        matchSampleIds: orderedMatches.map((m) => m.id),
-        draftItemSampleIds: orderedDraftItems.map((d) => d.id),
-      }),
-    );
-    fsyncSync(reservation);
-    const descriptor = reservation;
-    reservation = undefined;
-    closeSync(descriptor);
+        { timeout: 60_000 },
+      );
+    } catch (txError) {
+      if (manifestPrepared) {
+        let persisted;
+        try {
+          persisted = Boolean(
+            await db.client.season.findUnique({ where: { id: seasonId }, select: { id: true } }),
+          );
+        } catch {
+          retainArtifacts = true;
+          throw new Error(
+            'Database commit outcome is uncertain; retaining manifest and media to prevent orphaned rows. Operator must inspect or reset the isolated target.',
+          );
+        }
+        if (persisted) {
+          retainArtifacts = true;
+          throw new Error(
+            'Database commit persisted despite error; retaining manifest and media for operator recovery.',
+          );
+        }
+      }
+      throw txError;
+    }
     complete = true;
     databaseCloseAttempted = true;
     try {
@@ -1015,13 +1064,27 @@ async function prepare() {
       if (reservation !== undefined) closeSync(reservation);
     } finally {
       try {
-        if (owned && !complete) unlinkSync(destination);
-        if (!complete) {
+        if (owned && !complete && !retainArtifacts) {
+          try {
+            unlinkSync(destination);
+          } catch (unlinkErr) {
+            if (unlinkErr?.code !== 'ENOENT') {
+              process.stderr.write(
+                `Cleanup warning: unable to remove manifest ${destination}: ${unlinkErr?.message ?? unlinkErr}\n`,
+              );
+            }
+          }
+        }
+        if (!complete && !retainArtifacts) {
           for (const key of createdFiles) {
             try {
               unlinkSync(join(mediaRoot, key));
-            } catch {
-              // ignore cleanup errors on rollback
+            } catch (unlinkErr) {
+              if (unlinkErr?.code !== 'ENOENT') {
+                process.stderr.write(
+                  `Cleanup warning: unable to remove media file ${key}: ${unlinkErr?.message ?? unlinkErr}\n`,
+                );
+              }
             }
           }
         }

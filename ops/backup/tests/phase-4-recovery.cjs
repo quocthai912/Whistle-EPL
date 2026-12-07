@@ -32,6 +32,7 @@ async function loginAs(call, origin, account) {
   const backend = createRequire(process.env.OPS_APP_DIR + '/backend/package.json');
   const { createApplication } = backend('./dist/main');
   process.env.AUTH_ORIGIN = 'https://whistle-phase4-recovery.test';
+  process.env.MEDIA_STORAGE_PROFILE = 'local';
   const app = await createApplication();
   try {
     await app.listen(0, '127.0.0.1');

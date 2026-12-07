@@ -1,11 +1,20 @@
 const assert = require('node:assert/strict');
 const { URL } = require('node:url');
-const { readFile, realpath } = require('node:fs/promises');
+const { access, readFile, realpath } = require('node:fs/promises');
 const { isAbsolute, join, relative, resolve } = require('node:path');
 const { tmpdir } = require('node:os');
 const { execFileSync } = require('node:child_process');
 
 const UUID_V4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+
+function normalizeFsPath(value) {
+  return process.platform === 'win32' ? value.toLowerCase() : value;
+}
+
+function isWithin(parent, child) {
+  const rel = relative(normalizeFsPath(parent), normalizeFsPath(child));
+  return Boolean(rel && !rel.startsWith('..') && !isAbsolute(rel));
+}
 
 async function preflight() {
   const target = new URL(process.env.DATABASE_URL);
@@ -19,9 +28,17 @@ async function preflight() {
   assert.ok(target.port && !target.search && !target.hash);
   assert.equal(process.env.MEDIA_ROOT, process.env.OPS_MEDIA_ROOT);
   const mediaRoot = await realpath(process.env.OPS_MEDIA_ROOT);
-  assert.equal(mediaRoot, resolve(process.env.OPS_MEDIA_ROOT));
-  const mediaRelative = relative(tmpdir(), mediaRoot);
-  assert.ok(mediaRelative && !mediaRelative.startsWith('..') && !isAbsolute(mediaRelative));
+  assert.equal(normalizeFsPath(mediaRoot), normalizeFsPath(resolve(process.env.OPS_MEDIA_ROOT)));
+  assert.ok(!mediaRoot.replace(/\\/g, '/').toLowerCase().includes('/var/lib/whistle'));
+  const allowedRoots = [await realpath(tmpdir())];
+  const verificationRoot = join(process.env.OPS_APP_DIR, '.verification');
+  try {
+    await access(verificationRoot);
+    allowedRoots.push(await realpath(verificationRoot));
+  } catch {
+    // .verification root is optional when using tmpdir
+  }
+  assert.ok(allowedRoots.some((root) => isWithin(root, mediaRoot)));
   execFileSync(
     process.execPath,
     [join(process.env.OPS_APP_DIR, 'ops/backup/verify-target.cjs'), 'isolated'],

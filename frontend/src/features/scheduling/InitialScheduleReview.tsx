@@ -618,9 +618,12 @@ export function InitialScheduleReview({
                           <th>Căn cứ</th>
                           <td>Bản đã xem</td>
                           <td>
-                            {comparison.currentBasisDigest === reviewed.currentBasisDigest
-                              ? 'Không thay đổi'
-                              : 'Đã thay đổi'}
+                            {comparison.currentBasisDigest == null ||
+                            reviewed.currentBasisDigest == null
+                              ? 'Chưa đối chiếu'
+                              : comparison.currentBasisDigest === reviewed.currentBasisDigest
+                                ? 'Không thay đổi'
+                                : 'Đã thay đổi'}
                           </td>
                         </tr>
                       </tbody>

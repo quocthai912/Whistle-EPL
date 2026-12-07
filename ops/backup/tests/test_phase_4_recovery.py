@@ -94,6 +94,45 @@ class Phase4SchedulingRecoverySets(unittest.TestCase):
                     self.assertNotIn('synthetic', result.stderr)
                     self.assertEqual(sentinel.read_bytes(), b'protected sentinel')
 
+    def test_phase4_recovery_preflight_accepts_verification_media_root(self):
+        script = Path(__file__).with_name('phase-4-recovery-preflight.cjs')
+        with phase4_recovery_fixture() as (environment, _sentinel):
+            ver_media = Path(environment['OPS_APP_DIR']) / '.verification' / 'p4-rec'
+            ver_media.mkdir(parents=True)
+            result = subprocess.run(
+                ['node', str(script)],
+                env={**environment, 'OPS_MEDIA_ROOT': str(ver_media), 'MEDIA_ROOT': str(ver_media)},
+                capture_output=True, text=True, timeout=10,
+            )
+            self.assertEqual(result.returncode, 0, result.stderr)
+
+    def test_phase4_recovery_verifier_sets_local_media_profile_before_init(self):
+        script = Path(__file__).with_name('phase-4-recovery.cjs')
+        with phase4_recovery_fixture() as (environment, _sentinel):
+            app = Path(environment['OPS_APP_DIR'])
+            (app / 'backend/dist/main.js').write_text(
+                "module.exports = { createApplication: async () => {\n"
+                "  require('node:fs').writeFileSync(process.env.RECOVERY_APPLICATION_PROBE, process.env.MEDIA_STORAGE_PROFILE || 'missing');\n"
+                "  process.exit(0);\n"
+                "} };\n"
+            )
+            env = {k: v for k, v in environment.items() if k != 'MEDIA_STORAGE_PROFILE'}
+            result = subprocess.run(['node', str(script)], env=env, capture_output=True, text=True, timeout=10)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(Path(environment['RECOVERY_APPLICATION_PROBE']).read_text(), 'local')
+
+    def test_phase4_recovery_script_captures_primary_set_and_installs_symlink_cleanup_trap(self):
+        script_text = Path(__file__).with_name('phase-4-recovery.sh').read_text(encoding='utf-8')
+        self.assertIn("set_id=$(bash \"$OPS_SCRIPT_DIR/backup.sh\" 'T038 isolated Phase 4 scheduling backup' | tail -1)", script_text)
+        self.assertNotIn('find "$OPS_BACKUP_DIR"', script_text)
+        trap_pos = script_text.index('trap cleanup_drill_symlink EXIT')
+        unlink_pos = script_text.index('unlink "$drill_symlink"')
+        ln_pos = script_text.index('ln -s /dev/null "$drill_symlink"')
+        self.assertLess(trap_pos, unlink_pos)
+        self.assertLess(unlink_pos, ln_pos)
+        self.assertIn("$(readlink \"$drill_symlink\") == '/dev/null'", script_text)
+        self.assertNotIn('rm -f -- "$OPS_STATE_DIR/maintenance.json"', script_text)
+
 
 if __name__ == '__main__':
     unittest.main()
