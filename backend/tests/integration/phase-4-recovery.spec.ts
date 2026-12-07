@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { copyFile, lstat, mkdir, realpath, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { isAbsolute, join, relative, resolve } from 'node:path';
+import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { SESSION_COOKIE } from '../../src/identity-access/csrf.service';
 import { readPublicSeasonSchedule } from '../../src/scheduling/schedule-projection';
 import { prepareInitialSchedule } from '../fixtures/phase-4-initial-schedule';
@@ -253,29 +253,54 @@ describe('PHASE 4 T038 — Scheduling rows, descriptors, pointers, audit and med
         throw new Error('PHASE4_RECOVERY_ROOT must be an absolute isolated temp directory.');
       }
       const resolvedRoot = resolve(rawRoot);
-      await mkdir(resolvedRoot, { recursive: true, mode: 0o700 });
-      const rootStat = await lstat(resolvedRoot);
-      const canonicalRoot = await realpath(resolvedRoot);
       const canonicalTmp = await realpath(tmpdir());
       const canonicalRepo = await realpath(resolve(__dirname, '../../..'));
       const norm = (p: string) => (process.platform === 'win32' ? p.toLowerCase() : p);
-      const relTmp = relative(norm(canonicalTmp), norm(canonicalRoot));
-      const relRepo = relative(norm(canonicalRepo), norm(canonicalRoot));
-      const insideTmp = Boolean(relTmp && !relTmp.startsWith('..') && !isAbsolute(relTmp));
-      const overlapsRepo =
-        norm(canonicalRoot) === norm(canonicalRepo) ||
-        (!relRepo.startsWith('..') && !isAbsolute(relRepo));
+      const pathError = () =>
+        new Error(
+          'PHASE4_RECOVERY_ROOT must be a canonical temporary directory outside the application root.',
+        );
+      const assertIsolatedPath = (path: string, allowTmpRoot = false) => {
+        const relTmp = relative(norm(canonicalTmp), norm(path));
+        const relRepo = relative(norm(canonicalRepo), norm(path));
+        if (
+          (!relTmp && !allowTmpRoot) ||
+          relTmp.startsWith('..') ||
+          isAbsolute(relTmp) ||
+          (!relRepo.startsWith('..') && !isAbsolute(relRepo)) ||
+          path.replace(/\\/g, '/').toLowerCase().includes('/var/lib/whistle')
+        ) {
+          throw pathError();
+        }
+      };
+
+      assertIsolatedPath(resolvedRoot);
+      let ancestor = resolvedRoot;
+      while (true) {
+        const stat = await lstat(ancestor).catch((error: NodeJS.ErrnoException) => {
+          if (error.code !== 'ENOENT') throw error;
+          return undefined;
+        });
+        if (stat) {
+          if (!stat.isDirectory() || stat.isSymbolicLink()) throw pathError();
+          const canonicalAncestor = await realpath(ancestor);
+          assertIsolatedPath(canonicalAncestor, true);
+          if (norm(canonicalAncestor) !== norm(ancestor)) throw pathError();
+          break;
+        }
+        ancestor = dirname(ancestor);
+        assertIsolatedPath(ancestor, true);
+      }
+      await mkdir(resolvedRoot, { recursive: true, mode: 0o700 });
+      const rootStat = await lstat(resolvedRoot);
+      const canonicalRoot = await realpath(resolvedRoot);
+      assertIsolatedPath(canonicalRoot);
       if (
         !rootStat.isDirectory() ||
         rootStat.isSymbolicLink() ||
-        norm(canonicalRoot) !== norm(resolvedRoot) ||
-        !insideTmp ||
-        overlapsRepo ||
-        canonicalRoot.replace(/\\/g, '/').toLowerCase().includes('/var/lib/whistle')
+        norm(canonicalRoot) !== norm(resolvedRoot)
       ) {
-        throw new Error(
-          'PHASE4_RECOVERY_ROOT must be a canonical temporary directory outside the application root.',
-        );
+        throw pathError();
       }
       const root = canonicalRoot;
       await mkdir(join(root, 'media'), { recursive: true, mode: 0o700 });

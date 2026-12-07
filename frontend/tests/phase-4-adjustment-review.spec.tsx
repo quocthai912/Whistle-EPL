@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
 import { afterEach, expect, test, vi } from 'vitest';
-import { fireEvent, screen, within, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, within, waitFor } from '@testing-library/react';
 import { adjustmentFixture, id } from './phase-4-adjustment-review.fixture';
 import { savedContentDigest } from '../src/features/scheduling/schedule-change-model';
 afterEach(() => vi.unstubAllGlobals());
@@ -960,7 +960,7 @@ test('entering the changes view refreshes adjustment proposals without reload or
   );
 });
 
-test('returning to the changes view reloads the selected proposal detail without losing stale-revision protection', async () => {
+test('returning to the changes view refreshes the selected proposal state', async () => {
   const h = adjustmentFixture({ actor: 'delegate', state: 'PENDING' });
   await openChanges();
   await screen.findByRole('heading', { name: 'Chờ duyệt · Phiên bản 2' });
@@ -977,9 +977,44 @@ test('returning to the changes view reloads the selected proposal detail without
   // Switch away to Lịch chính thức, then simulate another actor updating the same proposal on the server.
   fireEvent.click(screen.getByRole('button', { name: 'Lịch chính thức' }));
   await screen.findByRole('table', { name: 'Lịch chính thức' });
-  h.options.state = 'APPROVED';
+  h.setState('APPROVED');
 
   // Returning to Đề nghị điều chỉnh refreshes both list and selected detail.
   fireEvent.click(screen.getByRole('button', { name: 'Đề nghị điều chỉnh' }));
-  await waitFor(() => expect(detailCalls()).toBe(2));
+  await screen.findByRole('heading', { name: 'Đã duyệt · Phiên bản 2' });
+  expect(detailCalls()).toBe(2);
+});
+
+test('a pending entry refresh cannot replace the detail installed by approval', async () => {
+  const h = adjustmentFixture({ actor: 'delegate', state: 'PENDING' });
+  await openChanges();
+  await screen.findByRole('heading', { name: 'Chờ duyệt · Phiên bản 2' });
+  fireEvent.click(screen.getByRole('button', { name: 'Lịch chính thức' }));
+  await screen.findByRole('table', { name: 'Lịch chính thức' });
+
+  const release = h.holdNextDetail();
+  const refreshCallIndex = h.fetcher.mock.calls.length;
+  fireEvent.click(screen.getByRole('button', { name: 'Đề nghị điều chỉnh' }));
+  await waitFor(() =>
+    expect(
+      h.fetcher.mock.calls
+        .slice(refreshCallIndex)
+        .some(
+          ([url, init]) =>
+            new URL(String(url), 'https://whistle.test').pathname ===
+              `/api/v1/schedule-adjustment-requests/${id(2)}` && (init?.method ?? 'GET') === 'GET',
+        ),
+    ).toBe(true),
+  );
+
+  fireEvent.click(screen.getByRole('button', { name: 'Phê duyệt toàn bộ nhóm' }));
+  const dialog = await screen.findByRole('dialog', { name: 'Phê duyệt toàn bộ nhóm?' });
+  const confirm = within(dialog).getByRole('button', { name: 'Xác nhận phê duyệt' });
+  await waitFor(() => expect(confirm).toBeEnabled());
+  fireEvent.click(confirm);
+  await screen.findByRole('heading', { name: 'Đã duyệt · Phiên bản 2' });
+
+  await act(async () => release());
+  expect(screen.getByRole('heading', { name: 'Đã duyệt · Phiên bản 2' })).toBeInTheDocument();
+  expect(screen.queryByRole('button', { name: 'Phê duyệt toàn bộ nhóm' })).not.toBeInTheDocument();
 });

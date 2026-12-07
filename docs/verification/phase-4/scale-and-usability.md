@@ -83,7 +83,7 @@ node backend/scripts/prepare-phase4-scheduling.cjs
 docker run -d --name whistle-phase4-t037-backend --network whistle-phase4-t037-net \
   --cpus=1.5 --memory=3g --workdir /app/backend \
   -v "$(pwd):/app:ro" -v "$MEDIA_ROOT:/var/tmp/phase4-media" \
-  -e NODE_ENV=test -e PORT=3000 -e TRUST_PROXY=1 \
+  -e NODE_ENV=test -e PORT=3000 -e HOST=0.0.0.0 -e TRUST_PROXY=1 \
   -e DATABASE_URL='postgresql://whistle_test:<REDACTED_TEST_DB_PASS>@whistle-phase4-t037-pg:5432/whistle_test_phase4_scheduling' \
   -e MEDIA_STORAGE_PROFILE=local -e MEDIA_ROOT=/var/tmp/phase4-media \
   -e AUTH_ORIGIN=https://localhost:8443 \

@@ -1007,7 +1007,7 @@ describe('PHASE 4 T036 — Real upstream BM1/D100-to-schedule integration and ra
     ).toBe(1);
 
     // Positive control: grant a fresh active delegation via real HTTP (delegation history is immutable),
-    // then approve the same proposal with the same delegate session and no mid-flight revocation -> 200.
+    // then approve the same proposal with a new session for the same delegate and no mid-flight revocation -> 200.
     const controlCreated = (
       await fixture
         .apiRequest(managerA, 'post', '/delegation-proposals', {

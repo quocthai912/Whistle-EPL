@@ -95,9 +95,11 @@ function validateTargets() {
   const mediaStat = lstatSync(resolvedMedia);
   const sameMedia = normalizeFsPath(canonicalMedia) === normalizeFsPath(resolvedMedia);
   const repoRoot = realpathSync(resolve(require.resolve('../package.json'), '../..'));
+  const canonicalTmp = realpathSync(resolve(tmpdir()));
+  const insideTmp = isPathWithin(canonicalTmp, canonicalMedia);
   const expectedVerification = join(repoRoot, '.verification');
   let allowedVerification = null;
-  if (existsSync(expectedVerification)) {
+  if (!insideTmp && existsSync(expectedVerification)) {
     const verStat = lstatSync(expectedVerification);
     if (verStat.isSymbolicLink() || !verStat.isDirectory()) {
       throw new Error('Redirected or symlinked .verification root is not allowed.');
@@ -108,15 +110,13 @@ function validateTargets() {
     }
     allowedVerification = canonicalVer;
   }
-  const canonicalTmp = realpathSync(resolve(tmpdir()));
   const mediaPosixLower = canonicalMedia.replace(/\\/g, '/').toLowerCase();
   if (
     !sameMedia ||
     !mediaStat.isDirectory() ||
     mediaStat.isSymbolicLink() ||
     mediaPosixLower.includes('/var/lib/whistle') ||
-    (!isPathWithin(canonicalTmp, canonicalMedia) &&
-      (!allowedVerification || !isPathWithin(allowedVerification, canonicalMedia)))
+    (!insideTmp && (!allowedVerification || !isPathWithin(allowedVerification, canonicalMedia)))
   ) {
     throw new Error('MEDIA_ROOT must be a real isolated directory under temp or .verification.');
   }

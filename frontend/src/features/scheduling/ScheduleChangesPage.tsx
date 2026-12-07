@@ -81,6 +81,7 @@ export function ScheduleChangesPage({
   const [detailError, setDetailError] = useState<string>(),
     [detailAttempt, setDetailAttempt] = useState(0);
   const target = selected ?? cases.data?.[0]?.id;
+  const detailGeneration = useRef(0);
   const dirtyRef = useRef(guard.dirty);
   useEffect(() => {
     dirtyRef.current = guard.dirty;
@@ -146,10 +147,11 @@ export function ScheduleChangesPage({
   useEffect(() => {
     if (!target) return;
     let active = true;
+    const generation = detailGeneration.current;
     void client
       .request<ChangeDetail>(`/schedule-adjustment-requests/${target}`)
       .then((r) => {
-        if (active) {
+        if (active && generation === detailGeneration.current) {
           if (r.data.id !== target || r.data.seasonId !== season.id)
             throw new Error('Nội dung đề nghị không khớp.');
           setDetail((current) =>
@@ -159,7 +161,7 @@ export function ScheduleChangesPage({
         }
       })
       .catch((e: unknown) => {
-        if (!active) return;
+        if (!active || generation !== detailGeneration.current) return;
         if (isSchedulingReadLoss(e)) onAccessLost();
         else setDetailError(e instanceof Error ? e.message : 'Không thể tải đề nghị.');
       });
@@ -541,6 +543,8 @@ export function ScheduleChangesPage({
               })
             }
             onSaved={(next) => {
+              detailGeneration.current += 1;
+              setDetailError(undefined);
               onGuardChange({ dirty: false, locked: false });
               onViewChange();
               setCreating(undefined);
