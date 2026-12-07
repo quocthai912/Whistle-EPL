@@ -4,6 +4,7 @@ import { useDialogFeedback } from '../accounts/use-dialog-feedback';
 import { useSession } from '../../shared/http/use-session';
 import { HttpFailure } from '../../shared/http/client';
 import {
+  formatOperationalTimestamp,
   formatScheduleInstant,
   scheduleStateLabels,
   type ScheduleDetail,
@@ -56,9 +57,11 @@ type Command = {
   accountId: string;
 };
 export function InitialScheduleFacts({ detail }: { detail: ScheduleDetail }) {
+  const heading =
+    detail.state === 'DRAFT' && !detail.submittedAt ? 'Thông tin phiên bản' : 'Căn cứ duyệt';
   return (
-    <section className={css.reviewFacts} aria-label="Căn cứ duyệt">
-      <h3>Căn cứ duyệt</h3>
+    <section className={css.reviewFacts} aria-label={heading}>
+      <h3>{heading}</h3>
       <dl>
         <div>
           <dt>Người chuẩn bị</dt>
@@ -78,13 +81,13 @@ export function InitialScheduleFacts({ detail }: { detail: ScheduleDetail }) {
         {detail.submittedAt && (
           <div>
             <dt>Đã nộp lúc</dt>
-            <dd>{formatScheduleInstant(detail.submittedAt)}</dd>
+            <dd>{formatOperationalTimestamp(detail.submittedAt)}</dd>
           </div>
         )}
         {detail.decidedAt && (
           <div>
             <dt>Quyết định lúc</dt>
-            <dd>{formatScheduleInstant(detail.decidedAt)}</dd>
+            <dd>{formatOperationalTimestamp(detail.decidedAt)}</dd>
           </div>
         )}
         <div>
@@ -107,6 +110,7 @@ export function InitialScheduleReview({
   onGuardChange,
   onUpdated,
   onAccessLost,
+  inlineActions = false,
 }: {
   detail: ScheduleDetail;
   seasonName: string;
@@ -114,6 +118,7 @@ export function InitialScheduleReview({
   onGuardChange: (guard: SchedulingGuard) => void;
   onUpdated: (detail: ScheduleDetail) => void;
   onAccessLost: () => void;
+  inlineActions?: boolean;
 }) {
   const { client, session, epoch, store } = useSession();
   const [reviewed, setReviewed] = useState<ScheduleDetail>();
@@ -417,26 +422,31 @@ export function InitialScheduleReview({
     !recovery;
   return (
     <>
-      <div className={css.commandRow}>
-        {(['submit', 'withdraw', 'return', 'reject', 'approve'] as const)
-          .filter((a) => detail.capabilities[actions[a].capability])
-          .map((a) => (
-            <button
-              key={a}
-              data-primary={a === 'submit' || a === 'approve' || undefined}
-              disabled={
-                editorGuard.dirty ||
-                editorGuard.locked ||
-                locked ||
-                !detail.reviewedContentDigest ||
-                !detail.currentBasisDigest
-              }
-              onClick={() => void open(a)}
-            >
-              {actions[a].label}
-            </button>
-          ))}
-      </div>
+      {(['submit', 'withdraw', 'return', 'reject', 'approve'] as const).some(
+        (a) => detail.capabilities[actions[a].capability],
+      ) && (
+        <div className={inlineActions ? css.inlineButtons : css.commandRow}>
+          {(['submit', 'withdraw', 'return', 'reject', 'approve'] as const)
+            .filter((a) => detail.capabilities[actions[a].capability])
+            .map((a) => (
+              <button
+                key={a}
+                type="button"
+                data-primary={a === 'submit' || a === 'approve' || undefined}
+                disabled={
+                  editorGuard.dirty ||
+                  editorGuard.locked ||
+                  locked ||
+                  !detail.reviewedContentDigest ||
+                  !detail.currentBasisDigest
+                }
+                onClick={() => void open(a)}
+              >
+                {actions[a].label}
+              </button>
+            ))}
+        </div>
+      )}
       <WorkspaceDialog
         open={!!reviewed}
         title={actions[action].title}
@@ -536,26 +546,28 @@ export function InitialScheduleReview({
                 Giữ nguyên phiên bản {reviewed?.versionNumber} đã xem để xác minh trước khi tiếp
                 tục.
               </p>
-              <button
-                type="button"
-                disabled={busy}
-                onClick={() =>
-                  void (recovery === 'unknown' || recovery === 'retry'
-                    ? executeCommand()
-                    : reload())
-                }
-              >
-                {recovery === 'unknown'
-                  ? 'Xác minh lại kết quả'
-                  : recovery === 'retry'
-                    ? 'Thử lại yêu cầu'
-                    : 'Tải lại để xem xét'}
-              </button>
-              {recovery === 'unknown' && (
-                <button type="button" disabled={busy} onClick={() => void resolveSubmitted()}>
-                  Đối chiếu kết quả đã gửi
+              <div className={css.recoveryActions}>
+                <button
+                  type="button"
+                  disabled={busy}
+                  onClick={() =>
+                    void (recovery === 'unknown' || recovery === 'retry'
+                      ? executeCommand()
+                      : reload())
+                  }
+                >
+                  {recovery === 'unknown'
+                    ? 'Xác minh lại kết quả'
+                    : recovery === 'retry'
+                      ? 'Thử lại yêu cầu'
+                      : 'Tải lại để xem xét'}
                 </button>
-              )}
+                {recovery === 'unknown' && (
+                  <button type="button" disabled={busy} onClick={() => void resolveSubmitted()}>
+                    Đối chiếu kết quả đã gửi
+                  </button>
+                )}
+              </div>
               {comparison && reviewed && (
                 <>
                   <div

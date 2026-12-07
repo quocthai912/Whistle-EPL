@@ -392,7 +392,7 @@ test('postponement, cancelled decision, unavailable venue, valid return, and pub
 
   await expect(officerPage.getByRole('heading', { name: 'Đề nghị hoãn trận mới' })).toBeVisible();
   await expect(officerPage.getByLabel(/Giờ đề xuất/)).toHaveCount(0);
-  await officerPage.getByRole('textbox', { name: 'Lý do điều chỉnh' }).fill(internalReasonPostpone);
+  await officerPage.getByRole('textbox', { name: 'Lý do hoãn trận' }).fill(internalReasonPostpone);
   await officerPage
     .getByRole('textbox', { name: 'Căn cứ đề nghị (không bắt buộc)' })
     .fill(internalBasisPostpone);

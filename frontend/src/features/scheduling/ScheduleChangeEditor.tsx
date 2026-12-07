@@ -6,6 +6,7 @@ import { AdminSelect } from '../accounts/AdminSelect';
 import { Pagination } from '../accounts/AdminLists';
 import { isSchedulingReadLoss } from './scheduling-access';
 import {
+  formatOperationalTimestamp,
   formatScheduleInstant,
   hcmInputToUtcInstant,
   utcInstantToHcmInput,
@@ -653,8 +654,8 @@ export function ScheduleChangeEditor({
                   : 'Đề nghị điều chỉnh mới'}
           </h2>
           <p>
-            {changeActionLabel(action)} · {items.length} trận cùng mùa giải ·{' '}
-            {dirty ? 'Có thay đổi chưa lưu' : 'Nội dung đã lưu'}
+            {changeActionLabel(action)} · {items.length} trận cùng mùa giải
+            {!dirty ? ' · Nội dung đã lưu' : ''}
           </p>
         </div>
       </header>
@@ -687,7 +688,11 @@ export function ScheduleChangeEditor({
           />
         ) : (
           <>
-            {editable && dirty && <p role="status">Có thay đổi chưa lưu trong đề nghị này.</p>}
+            {editable && dirty && (
+              <p role="status" className={css.dirtyNotice}>
+                Có thay đổi chưa lưu trong đề nghị này.
+              </p>
+            )}
             {version?.state === 'PENDING' && (
               <p className={css.warning}>
                 {isPostpone
@@ -707,13 +712,16 @@ export function ScheduleChangeEditor({
                 được giữ nguyên.
               </p>
             )}
-            {version?.preparedByPerson && (
-              <p>
-                {version.preparedByPerson.fullName} · {version.preparedByPerson.personnelCode}
-              </p>
-            )}
             {version && (
               <dl className={css.changeFacts}>
+                {version.preparedByPerson && (
+                  <div>
+                    <dt>Người chuẩn bị</dt>
+                    <dd>
+                      {version.preparedByPerson.fullName} · {version.preparedByPerson.personnelCode}
+                    </dd>
+                  </div>
+                )}
                 <div>
                   <dt>Người tham gia chỉnh sửa</dt>
                   <dd>
@@ -724,19 +732,31 @@ export function ScheduleChangeEditor({
                 {version.submittedAt && (
                   <div>
                     <dt>Nộp ngày</dt>
-                    <dd>{formatScheduleInstant(version.submittedAt)}</dd>
+                    <dd>{formatOperationalTimestamp(version.submittedAt)}</dd>
                   </div>
                 )}
                 {version.decidedAt && (
                   <div>
                     <dt>Quyết định ngày</dt>
-                    <dd>{formatScheduleInstant(version.decidedAt)}</dd>
+                    <dd>{formatOperationalTimestamp(version.decidedAt)}</dd>
                   </div>
                 )}
                 {version.decisionReason && (
-                  <div>
+                  <div className={css.changeFactWide}>
                     <dt>Lý do quyết định</dt>
                     <dd>{version.decisionReason}</dd>
+                  </div>
+                )}
+                {!editable && (
+                  <div className={css.changeFactWide}>
+                    <dt>{isPostpone ? 'Lý do hoãn trận:' : 'Lý do điều chỉnh:'}</dt>
+                    <dd>{reason}</dd>
+                  </div>
+                )}
+                {!editable && basis && (
+                  <div className={css.changeFactWide}>
+                    <dt>Căn cứ đề nghị</dt>
+                    <dd>{basis}</dd>
                   </div>
                 )}
               </dl>
@@ -750,7 +770,9 @@ export function ScheduleChangeEditor({
                     <article key={ev.matchId} className={css.historyEvent}>
                       <div>
                         <strong>{matchedItem?.label ?? 'Trận đấu trong đề nghị'}</strong>
-                        <time dateTime={ev.checkedAt}>{formatScheduleInstant(ev.checkedAt)}</time>
+                        <time dateTime={ev.checkedAt}>
+                          {formatOperationalTimestamp(ev.checkedAt)}
+                        </time>
                       </div>
                       <p>{ev.summary}</p>
                       {ev.reference && <p>Tham chiếu: {ev.reference}</p>}
@@ -759,10 +781,10 @@ export function ScheduleChangeEditor({
                 })}
               </section>
             )}
-            {editable ? (
+            {editable && (
               <>
                 <label className={css.changeField}>
-                  Lý do điều chỉnh
+                  {isPostpone ? 'Lý do hoãn trận' : 'Lý do điều chỉnh'}
                   <textarea
                     value={reason}
                     disabled={formDisabled}
@@ -784,15 +806,8 @@ export function ScheduleChangeEditor({
                   />
                 </label>
               </>
-            ) : (
-              <>
-                <p>
-                  <strong>Lý do điều chỉnh:</strong> {reason}
-                </p>
-                {basis && <p>Căn cứ đề nghị: {basis}</p>}
-              </>
             )}
-            <p className={css.zone}>Giờ Việt Nam (Asia/Ho_Chi_Minh)</p>
+            <p className={css.zone}>Giờ thi đấu: Asia/Ho_Chi_Minh (UTC+07:00)</p>
             <div
               className={css.tableScroll}
               tabIndex={0}
@@ -907,19 +922,22 @@ export function ScheduleChangeEditor({
               />
             )}
             {detail && (
-              <button
-                disabled={
-                  busy ||
-                  validating ||
-                  unknown ||
-                  !!savedTarget ||
-                  reviewGuard.locked ||
-                  !!laterEdits
-                }
-                onClick={() => void validateSaved()}
-              >
-                Kiểm tra toàn bộ bản đã lưu
-              </button>
+              <div className={css.inlineActions}>
+                <button
+                  type="button"
+                  disabled={
+                    busy ||
+                    validating ||
+                    unknown ||
+                    !!savedTarget ||
+                    reviewGuard.locked ||
+                    !!laterEdits
+                  }
+                  onClick={() => void validateSaved()}
+                >
+                  Kiểm tra toàn bộ bản đã lưu
+                </button>
+              </div>
             )}
             {validation && (
               <>
@@ -1031,38 +1049,43 @@ export function ScheduleChangeEditor({
               </div>
             )}
             {savedTarget && (
-              <button type="button" disabled={busy} onClick={() => void retryReadSaved()}>
-                Tải lại bản đã lưu
-              </button>
+              <div className={css.inlineActions}>
+                <button type="button" disabled={busy} onClick={() => void retryReadSaved()}>
+                  Tải lại bản đã lưu
+                </button>
+              </div>
             )}
           </>
         )}
       </div>
-      {editable && tab === 'content' && (
-        <footer className={css.commandRow}>
-          <button type="button" disabled={busy || unknown || !!savedTarget} onClick={onCancel}>
-            Hủy chỉnh sửa
-          </button>
-          <button
-            type="button"
-            data-primary
-            disabled={!dirty || busy || unknown || !!savedTarget || conflict || !!laterEdits}
-            onClick={() => void save()}
-          >
-            Lưu bản nháp
-          </button>
-        </footer>
-      )}
-      {detail && !successor && (
-        <ScheduleChangeReview
-          detail={detail}
-          seasonName={season.name}
-          editorGuard={{ dirty, locked: busy || unknown || !!savedTarget || !!laterEdits }}
-          onGuardChange={setReviewGuard}
-          onAccessLost={onAccessLost}
-          onUpdated={onSaved}
-        />
-      )}
+      <footer className={css.commandRow}>
+        {editable && tab === 'content' && (
+          <>
+            <button type="button" disabled={busy || unknown || !!savedTarget} onClick={onCancel}>
+              Hủy chỉnh sửa
+            </button>
+            <button
+              type="button"
+              data-primary
+              disabled={!dirty || busy || unknown || !!savedTarget || conflict || !!laterEdits}
+              onClick={() => void save()}
+            >
+              Lưu bản nháp
+            </button>
+          </>
+        )}
+        {detail && !successor && (
+          <ScheduleChangeReview
+            inlineActions
+            detail={detail}
+            seasonName={season.name}
+            editorGuard={{ dirty, locked: busy || unknown || !!savedTarget || !!laterEdits }}
+            onGuardChange={setReviewGuard}
+            onAccessLost={onAccessLost}
+            onUpdated={onSaved}
+          />
+        )}
+      </footer>
     </section>
   );
 }

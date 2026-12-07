@@ -3,6 +3,7 @@ import { ListFeedback, Pagination } from '../accounts/AdminLists';
 import { useAdminList } from '../accounts/use-admin-list';
 import { actions } from '../audit/audit-filters';
 import {
+  formatOperationalTimestamp,
   formatScheduleInstant,
   scheduleStateLabels,
   type PageMeta,
@@ -138,15 +139,20 @@ export function ScheduleHistory({
         empty={rows?.length === 0}
         onRetry={history.reload}
       />
+      {rows && rows.length > 0 && (
+        <p className={css.zone}>Múi giờ hiển thị: Asia/Ho_Chi_Minh (UTC+07:00)</p>
+      )}
       {rows?.map((event) => {
         const context = eventContext(event, versions);
         return (
           <article key={event.id} className={css.historyEvent}>
             <div>
               <strong>{actions[event.actionCode] ?? config.fallbackAction}</strong>
-              <time dateTime={event.occurredAt}>{formatScheduleInstant(event.occurredAt)}</time>
+              <time dateTime={event.occurredAt}>
+                {formatOperationalTimestamp(event.occurredAt)}
+              </time>
             </div>
-            {context && <p>{context}</p>}
+            {context && <p className={css.historyMeta}>{context}</p>}
             <p>
               {event.actorName ?? 'Chưa có thông tin người thực hiện'} ·{' '}
               {outcomeLabel(event.outcome)}
@@ -178,7 +184,7 @@ export function ScheduleHistory({
               </p>
             )}
             {event.allocations?.map((allocation) => (
-              <div key={allocation.matchId} className={css.finding}>
+              <div key={allocation.matchId} className={css.historyAllocation}>
                 <strong>{fixtureLabel(allocation)}</strong>
                 <p>Trước: {allocationSummary(allocation.before)}</p>
                 <p>Sau: {allocationSummary(allocation.after)}</p>

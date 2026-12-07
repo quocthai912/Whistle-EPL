@@ -15,14 +15,17 @@ export function ScheduleChangeValidation({
   const page = Math.min(requestedPage, Math.max(1, Math.ceil(findings.length / 20)));
   return (
     <section aria-label="Kết quả kiểm tra đề nghị" className={css.changeSection}>
-      <h3>Kiểm tra toàn bộ bản đã lưu</h3>
+      <h3>Kết quả kiểm tra</h3>
       <p className={result.errorCount ? css.error : css.validationSummary}>
         {result.errorCount} lỗi · {result.warningCount} cảnh báo · Đã kiểm tra{' '}
         {result.fixtures.length} / {result.totalFixtures} trận
       </p>
       {result.generalFindings.map((f, n) => (
         <p key={n} role={f.severity === 'ERROR' ? 'alert' : undefined}>
-          {f.severity === 'ERROR' ? 'Lỗi' : 'Cảnh báo'}: {f.message}
+          <strong className={f.severity === 'ERROR' ? css.findingError : css.findingWarning}>
+            {f.severity === 'ERROR' ? 'Lỗi' : 'Cảnh báo'}:
+          </strong>{' '}
+          {f.message}
         </p>
       ))}
       {findings.slice((page - 1) * 20, page * 20).map((f) => (
@@ -30,13 +33,20 @@ export function ScheduleChangeValidation({
           <strong>{f.label}</strong>
           {f.findings.map((finding, n) => (
             <p key={n}>
-              {finding.severity === 'ERROR' ? 'Lỗi' : 'Cảnh báo'}: {finding.message}
+              <strong
+                className={finding.severity === 'ERROR' ? css.findingError : css.findingWarning}
+              >
+                {finding.severity === 'ERROR' ? 'Lỗi' : 'Cảnh báo'}:
+              </strong>{' '}
+              {finding.message}
             </p>
           ))}
           {onLocate && (
-            <button type="button" onClick={() => onLocate(f.id)}>
-              Đến trận đấu
-            </button>
+            <div className={css.inlineActions}>
+              <button type="button" onClick={() => onLocate(f.id)}>
+                Đến trận đấu
+              </button>
+            </div>
           )}
         </article>
       ))}
