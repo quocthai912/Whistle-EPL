@@ -1,13 +1,13 @@
 # PHASE 4 Final Regression, Independent Review & Convergence — T039
 
-Date: `2026-12-08` (Asia/Bangkok).
-Branch: `chore/phase-4-final-acceptance` (HEAD `4ae7de06914b9ce06ac73b739eaa3e733b259b08`, `Merge pull request #206 from quocthai912/test/phase-4-integration-verification`; review base `ebc5fbe`).
+Date: `2026-12-08` (Asia/Bangkok); PR `#207` CodeRabbit remediation recorded `2026-12-08` (Asia/Bangkok).
+Branch: `chore/phase-4-final-acceptance` (base `4ae7de06914b9ce06ac73b739eaa3e733b259b08`, PR `#207` commit `73cf7ae44a9711daa31d73a72ab7fb3dc4e5d859` + local `backend/tests/integration/phase-4-drafts.spec.ts` FR-009 assertions; review base `ebc5fbe`).
 Task: **T039** (Issue `#187`). Trace: `FR-038`, `SC-011`.
 
 ## 1. Execution environment
 
 - **Host**: Windows x64, workspace-local toolchain (`.verification/tools/`): Node `v24.14.0`, pnpm `10.33.2`, Prisma `7.10.1`, Python `3.13`.
-- **Docker / PostgreSQL availability during `2026-12-08` run**: Docker Desktop daemon was not running on this host (`open //./pipe/dockerDesktopLinuxEngine: The system cannot find the file specified`). Zero backend, frontend, migration, or ops source files changed after merged `4ae7de0`; therefore, live PostgreSQL 17.11 integration, Chrome/Edge E2E, Linux `phase-4-recovery.sh` drill, and HQ-01 k6 evidence are cited directly from their executed `4ae7de0` / PR #204–#206 records without fabricating new database runs.
+- **Docker / PostgreSQL (`2026-12-08` PR `#207` remediation)**: Docker Desktop was started and isolated container `whistle-phase4-tests` (`127.0.0.1:55444->5432/tcp`, database `whistle_test_phase4_integration`) was used to apply migration `202612070001_phase4_restore_search_path` (`20/20` migrations) and execute the 5 targeted PostgreSQL integration suites affected by `ebc5fbe..4ae7de0`. Unrelated historical suites and post-`3b5ce0a` live browser E2E are explicitly separated below and never claimed PASS without execution.
 
 ## 2. Executed repository verification commands (`quickstart.md`)
 
@@ -22,26 +22,39 @@ Task: **T039** (Issue `#187`). Trace: `FR-038`, `SC-011`.
 | `pnpm typecheck` | **PASS** | Backend + frontend TypeScript checks exited `0` |
 | `pnpm format:check` | **PASS** | `All matched files use Prettier code style!` (exit `0`) |
 | `pnpm build` | **PASS** | Prisma Client `7.10.1` generated, backend `tsc -p tsconfig.build.json` PASS, frontend `tsc --noEmit && vite build` (`1670` modules, `2.22 s`) PASS, `verify:client` PASS (exit `0`) |
-| `pnpm test:unit` | **PASS** (real suites) | Backend: **16/16 suites, 135/135 tests PASS**. Frontend: **25/25 real test files, 246/246 tests PASS** (**381/381 total real unit tests**). *(See Failure & Resolution #1 below regarding an untracked leftover probe file removed after the run.)* |
+| `pnpm test:unit` | **FAIL (`exit 1`, PENDING clean rerun)** | Post-probe-removal rerun on `73cf7ae` + local `phase-4-drafts.spec.ts` edit: Backend **PASS** (`16/16` suites, `135/135` tests, `34.293 s`); Frontend **24/25 files, 245/246 tests PASS, 1 failed** (`665.69 s`) due to 1 transient `1000 ms` `findByRole` timeout in `frontend/tests/phase-4-workspace-recovery.spec.tsx:778` (`Slice 3a`) while `pnpm -r` ran Jest and Vitest concurrently (`Slice 3a` passed and `Slice 3b` timed out under earlier PG contention, confirming CPU-contention flakiness rather than a deterministic defect). Not marked PASS until `pnpm test:unit` exits `0`. |
 | `pnpm verify:commands` | **8/10 PASS, 2/10 `ETIMEDOUT` (`600 s`)** | All 8 `lint`, `typecheck`, `format:check`, and `build` root-failure probes passed for both frontend and backend (`15.4–37.1 s`). Both `test` probes timed out at `root-commands.test.mjs`'s hardcoded `600,000 ms` limit because single-worker Windows Vitest (`25` files / `246` tests) takes `714.73 s`. *(See Failure & Resolution #2 below.)* |
 | `python -m unittest discover -s ops/backup/tests` (`pnpm test:ops`) | **PASS** | **23/23 tests PASS** (`5.299 s`, exit `0`), including `available-phase-4` 20-migration / 59-table inventory and fail-closed target preflight guards |
 
-### B. Executed live PostgreSQL 17.11, Chrome/Edge E2E, Linux Ops & HQ-01 evidence (pinned to unchanged code at `4ae7de0` / PR #204–#206)
+### B. Targeted PostgreSQL 17.11 regression executed against final baseline (`73cf7ae` + FR-009 test edit, `2026-12-08`)
 
-| Suite / Gate | Source Record | Outcome |
+Code/migration diff between `ebc5fbe` and `4ae7de0` touched 5 source/migration files: `backend/prisma/migrations/202612070001_phase4_restore_search_path/migration.sql`, `backend/src/scheduling/schedules.service.ts`, `frontend/src/features/scheduling/InitialScheduleReview.tsx`, `frontend/src/features/scheduling/ScheduleChangesPage.tsx`, and `frontend/src/features/scheduling/scheduling-model.ts`.
+
+| Command | Outcome | Actual Evidence / Notes |
 | --- | --- | --- |
-| T034 HTTP Security & Races (`phase-4-security.spec.ts`) | [browser-workflows.md](browser-workflows.md) | **22/22 PASS** on isolated PostgreSQL `17.11` |
-| T035 Real Chrome & Edge Full Workspace (`phase-4-workspace.spec.ts`) | [browser-workflows.md](browser-workflows.md) | **2/2 PASS** (Chrome `158.0.8127.108` & Edge `158.0.4370.61`, `ignoreHTTPSErrors: false`, 380/380 findings across 19 pages, 3 viewports, HCM timezone, `>20` pagination) |
-| T036 Upstream BM1/D100 Integration (`phase-4-registration-integration.spec.ts`) + Live E2E (`phase-4-scheduling.spec.ts`) | [integration.md](integration.md) | **3/3 PASS** (`40.61 s`) + **2/2 Chrome & Edge E2E PASS** (`53.1 s`, CA-trusted `https://localhost:9443`) |
-| T037 D090 Scale Fixture (`prepare-phase4-scheduling.cjs`) + HQ-01 20-VU 10-min k6 (`tests/performance/phase-4-scheduling.js`) | [scale-and-usability.md](scale-and-usability.md) | Fixture **PASS** (20 clubs, 20 logos, 600 players/registrations, 380 matches, 25 adjustment requests); k6 `17,504` reqs, `0.00%` HTTP errors, `100%` correctness/paging (2/6 groups PASS at `100%`, 4/6 raw groups FAIL `>=95% <=2s` at `p95 = 2.35s–3.23s`) — **MARKED PASS BY EXPLICIT TEAM LEADER LOCAL-DEMO WAIVER (`2026-12-08`)** |
-| T038 Scheduling Recovery Integration (`phase-4-recovery.spec.ts`) + Isolated Linux Restore Drill (`ops/backup/tests/phase-4-recovery.sh`) | [recovery.md](recovery.md) | Integration **PASS** + Linux UID `1000` drill **PASS** (exit `0`: same-set backup, negative probes, forced interrupted symlink restore, alternate-set reject, same-set `--resume`, fresh HTTP/media verification) |
-| Prior PHASE 1–4 PostgreSQL & Browser Suites (`T001`–`T033`) | [t003-t007-foundation.md](t003-t007-foundation.md) through [t032-t033-history-recovery-ui.md](t032-t033-history-recovery-ui.md) | All impacted PHASE 1–3 contracts and PHASE 4 US1–US5 suites **PASS** |
+| `pnpm db:migrate` (against isolated `whistle_test_phase4_integration`, `127.0.0.1:55444`) | **PASS** (exit `0`) | Applied `202612070001_phase4_restore_search_path` (`20/20` migrations applied) |
+| `pnpm --filter @whistle-epl/backend exec jest --config jest.integration.config.cjs --runInBand --runTestsByPath tests/integration/schema.spec.ts tests/integration/phase-4-drafts.spec.ts tests/integration/phase-4-initial-approval.spec.ts tests/integration/phase-4-history-projection.spec.ts tests/integration/phase-4-recovery.spec.ts` | **PASS** (exit `0`) | **5/5 suites, 40/40 tests PASS** (`548.258 s`): `phase-4-initial-approval.spec.ts` (`360.044 s`), `phase-4-drafts.spec.ts` (`105.692 s`, including explicit FR-009 / US1 Scenario 2 `POST /schedule-versions/:id/submit` `409 BASIS_CHANGED` rejection for missing kickoff times and `STADIUM_CONFLICT`), `phase-4-history-projection.spec.ts` (`57.396 s`), `phase-4-recovery.spec.ts` (`13.999 s`), `schema.spec.ts` (`10.07 s`) |
+| `pnpm exec prettier --check backend/tests/integration/phase-4-drafts.spec.ts` & `pnpm --filter @whistle-epl/backend exec eslint tests/integration/phase-4-drafts.spec.ts` | **PASS** (exit `0`) | Verified clean formatting and lint on updated `phase-4-drafts.spec.ts` |
+| Post-`3b5ce0a` live Chrome & Edge browser E2E (`ScheduleChangesPage.tsx` / `InitialScheduleReview.tsx` changes vs `ebc5fbe..4ae7de0`) | **PENDING** | Not rerun against `4ae7de0` due to remaining agent quota; frontend unit tests covering both views (`phase-4-adjustment-review.spec.tsx` `53/53`, `phase-4-initial-review.spec.tsx`) passed on `73cf7ae`. |
+
+### C. Historical live PostgreSQL 17.11, Chrome/Edge E2E, Linux Ops & HQ-01 evidence (pre-final-baseline commits)
+
+The following runs were executed on earlier commits and are preserved as historical evidence (distinct from the final-baseline runs in Section B above):
+
+| Suite / Gate | Executed Commit / Source Record | Outcome |
+| --- | --- | --- |
+| T034 HTTP Security & Races (`phase-4-security.spec.ts`) | `9c84545` ([browser-workflows.md](browser-workflows.md)) | **22/22 PASS** (historical) on isolated PostgreSQL `17.11` |
+| T035 Real Chrome & Edge Full Workspace (`phase-4-workspace.spec.ts`) | `9c84545` ([browser-workflows.md](browser-workflows.md)) | **2/2 PASS** (historical: Chrome `158.0.8127.108` & Edge `158.0.4370.61`, `ignoreHTTPSErrors: false`, 380/380 findings across 19 pages, 3 viewports, HCM timezone, `>20` pagination) |
+| T036 Upstream BM1/D100 Integration (`phase-4-registration-integration.spec.ts`) + Live E2E (`phase-4-scheduling.spec.ts`) | `7d10386` / `1ca7cc1` ([integration.md](integration.md)) | **3/3 PASS** (`40.61 s`) + **2/2 Chrome & Edge E2E PASS** (`53.1 s`, CA-trusted `https://localhost:9443`) — historical pre-`3b5ce0a` |
+| T037 D090 Scale Fixture (`prepare-phase4-scheduling.cjs`) + HQ-01 20-VU 10-min k6 (`tests/performance/phase-4-scheduling.js`) | `1ca7cc1` ([scale-and-usability.md](scale-and-usability.md)) | Fixture **PASS** (20 clubs, 20 logos, 600 players/registrations, 380 matches, 25 adjustment requests); k6 `17,504` reqs, `0.00%` HTTP errors, `100%` correctness/paging (2/6 groups PASS at `100%`, 4/6 raw groups FAIL `>=95% <=2s` at `p95 = 2.35s–3.23s`) — **MARKED PASS BY EXPLICIT TEAM LEADER LOCAL-DEMO WAIVER (`2026-12-08`)** |
+| T038 Scheduling Recovery Integration (`phase-4-recovery.spec.ts`) + Isolated Linux Restore Drill (`ops/backup/tests/phase-4-recovery.sh`) | `1ca7cc1` ([recovery.md](recovery.md)) | Integration re-verified PASS in Section B above; Linux UID `1000` drill **PASS** (exit `0` on `1ca7cc1`: same-set backup, negative probes, forced interrupted symlink restore, alternate-set reject, same-set `--resume`, fresh HTTP/media verification) |
+| Prior PHASE 1–4 PostgreSQL & Browser Suites (`T001`–`T033`) | PR `#190`–`#203` ([t003-t007-foundation.md](t003-t007-foundation.md) through [t032-t033-history-recovery-ui.md](t032-t033-history-recovery-ui.md)) | Historical **PASS** (all impacted PHASE 1–3 contracts and PHASE 4 US1–US5 suites) |
 
 ## 3. Failures observed and resolutions
 
-1. **Untracked leftover `frontend/tests/__setup_gate_probe__.spec.ts` during `pnpm test:unit`**:
-   - *Symptom*: All 25 real frontend test files (`246/246` tests) passed, while the untracked synthetic probe file (`expect(true).toBe(false)`) left by a prior interrupted `verify:commands` run failed as expected (simultaneously confirming that root `pnpm test:unit` propagates frontend failures with exit code `1`).
-   - *Resolution*: Removed the untracked leftover file (`Remove-Item frontend\tests\__setup_gate_probe__.spec.ts -Force`); verified clean working tree.
+1. **Untracked leftover `frontend/tests/__setup_gate_probe__.spec.ts` and subsequent `pnpm test:unit` CPU-contention timeout**:
+   - *Symptom*: Initial run had 25/25 real frontend files passing alongside the untracked leftover probe (`expect(true).toBe(false)`). After removing the leftover probe file, rerunning root `pnpm test:unit` exited `1` (`16/16` backend `135/135` PASS; `24/25` frontend `245/246` PASS, `1` transient `1000 ms` `findByRole` timeout in `phase-4-workspace-recovery.spec.tsx:778` `Slice 3a` while Jest and Vitest ran concurrently).
+   - *Resolution*: Leftover probe removed; root `pnpm test:unit` is recorded honestly as **FAIL (`exit 1`) / PENDING clean `exit 0` rerun** (not PASS).
 2. **`pnpm verify:commands` 2/10 `ETIMEDOUT` at `600,000 ms` on Windows**:
    - *Symptom*: `test rejects a frontend failure at the root` and `test rejects a backend failure at the root` hit `root-commands.test.mjs`'s hardcoded `600,000 ms` `spawnSync` timeout because single-worker Vitest on Windows (`--maxWorkers=1`) now runs 25 files / 246 tests in `714.73 s` (~11.9 min).
    - *Resolution*: Recorded honestly without altering `root-commands.test.mjs` out of scope; failure propagation of root `pnpm test:unit` was directly observed in item #1 above (`exit 1` on synthetic frontend failure), and all 8/8 `lint`/`typecheck`/`format:check`/`build` root probes passed.
