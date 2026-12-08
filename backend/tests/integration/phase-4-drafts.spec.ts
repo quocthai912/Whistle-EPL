@@ -470,10 +470,42 @@ describe('PHASE 4 initial schedule Draft HTTP interface', () => {
     expect(
       validation.body.data.fixtures[0].findings.map((f: { code: string }) => f.code),
     ).toContain('STADIUM_CONFLICT');
+    const blockedIncompleteSubmit = await fixture.apiRequest(f.officer, 'post', `${path}/submit`, {
+      expectedRevision: '2',
+    });
+    expect(blockedIncompleteSubmit.status).toBe(409);
+    expect(blockedIncompleteSubmit.body.error.code).toBe('BASIS_CHANGED');
+    expect((await fixture.apiRequest(f.officer, 'get', path)).body.data).toMatchObject({
+      state: 'DRAFT',
+      revision: '2',
+      submittedAt: null,
+    });
+    const allFilledWithConflict = await fixture.apiRequest(f.officer, 'patch', path, {
+      expectedRevision: '2',
+      items: items.slice(2).map((item: { id: string }, index: number) => ({
+        itemId: item.id,
+        scheduledAt: new Date(Date.UTC(2026, 7, 22 + index, 10, 0, 0)).toISOString(),
+      })),
+    });
+    expect(allFilledWithConflict.status).toBe(200);
+    const conflictValidation = await fixture.apiRequest(manager, 'post', `${path}/validate`, {
+      expectedRevision: '3',
+    });
+    expect(conflictValidation.body.data).toMatchObject({ isComplete: true, isValid: false });
+    const blockedConflictSubmit = await fixture.apiRequest(f.officer, 'post', `${path}/submit`, {
+      expectedRevision: '3',
+    });
+    expect(blockedConflictSubmit.status).toBe(409);
+    expect(blockedConflictSubmit.body.error.code).toBe('BASIS_CHANGED');
+    expect((await fixture.apiRequest(f.officer, 'get', path)).body.data).toMatchObject({
+      state: 'DRAFT',
+      revision: '3',
+      submittedAt: null,
+    });
     expect(
       (
         await fixture.apiRequest(manager, 'patch', path, {
-          expectedRevision: '2',
+          expectedRevision: '3',
           items: [{ itemId: items[0].id, stadiumId: null }],
         })
       ).status,
