@@ -1,6 +1,6 @@
 # PHASE 4 T037 — Scheduling Scale Fixture, HQ-01 Load & Usability Verification
 
-Date: `2026-12-07` (Asia/Bangkok). Review baseline: `ebc5fbe` (`Merge pull request #205 from quocthai912/refactor/phase-4-ui-polish`); PR #206 reviewed commit `ac5aed4` + local PR #206 remediation. Task: **T037** (Issue `#185` — implementation complete, verification gate **PENDING**). Trace: `FR-035`, `FR-036`, `FR-037`, `FR-038`, `SC-009`, `SC-010`, `SC-011`.
+Date: `2026-12-07` (Asia/Bangkok); local-demo waiver recorded `2026-12-08` (Asia/Bangkok). Review baseline: `ebc5fbe` (`Merge pull request #205 from quocthai912/refactor/phase-4-ui-polish`); PR #206 reviewed commit `ac5aed4` + local PR #206 remediation + merged `4ae7de0`. Task: **T037** (Issue `#185` — **PASS with explicit Team Leader local-demo waiver** for the 20-VU `<=2s` throughput threshold). Trace: `FR-035`, `FR-036`, `FR-037`, `FR-038`, `SC-009`, `SC-010`, `SC-011`.
 
 ## 1. Guarded D090 / D097 scale fixture (`backend/scripts/prepare-phase4-scheduling.cjs`)
 
@@ -47,7 +47,7 @@ Date: `2026-12-07` (Asia/Bangkok). Review baseline: `ebc5fbe` (`Merge pull reque
       | `p4_change_request_detail_refs_ms` (3 reqs) | `1.86 s` | `2.28 s` | `2.41 s` | `2.90 s` | **69.56%** (`784/1127`) | **FAIL** |
       | `p4_draft_items_paging_ms` (2 reqs) | `1.97 s` | `2.32 s` | `2.45 s` | `2.83 s` | **53.50%** (`603/1127`) | **FAIL** |
       | `p4_schedule_versions_detail_ms` (3 reqs) | `2.68 s` | `3.09 s` | `3.23 s` | `3.62 s` | **1.24%** (`14/1127`) | **FAIL** |
-  - **Benchmark status: FAIL (4/6 groups crossed 2.0 s cumulative threshold)** — Per-request latency averages `~745 ms` under 20 concurrent VUs on 1.5 vCPU due to per-GET transactional `FOR SHARE` locking and session touch in `HttpBusinessExecutionService.read()`, causing 2–3 sequential calls per group to exceed 2.0 s. **T037 remains incomplete (`[ ]`)** pending read-path latency optimization and a passing rerun.
+  - **Benchmark status: RAW BENCHMARK 2/6 PASS, 4/6 FAIL `>=95% <= 2.0 s` — MARKED PASS BY EXPLICIT TEAM LEADER LOCAL-DEMO WAIVER (`2026-12-08`, Asia/Bangkok)** — Per-request latency averages `~745 ms` under 20 concurrent VUs on 1.5 vCPU due to per-GET transactional `FOR SHARE` locking and session touch in `HttpBusinessExecutionService.read()`, causing 2–3 sequential calls per group to exceed 2.0 s (`p95 = 2.35 s–3.23 s`), while HTTP errors remain `0.00%` (`0/17,504`) and correctness/paging checks remain `100.00%`. On `2026-12-08 (Asia/Bangkok)`, the Team Leader explicitly waived the 20-user `<= 2.0 s` concurrent-load gate for local demonstration scope and directed T037 to be marked **PASS** (*"Ở T037, phần nếu > 20 người dùng thì hệ thống phản hồi quá 2s, cái đấy chúng ta đã fail nhưng hãy đánh dấu pass đi, vì hệ thống này chỉ demo local thôi"*). The raw measured numbers above are preserved intact without alteration, and production/multi-user read-path optimization remains documented as a known local-demo trade-off.
 
 ## 3. Reproducible execution commands (redacted)
 
