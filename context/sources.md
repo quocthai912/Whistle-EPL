@@ -1,8 +1,28 @@
 # Sources, traceability and approval history
 
+**PHASE 4 software acceptance, 2026-12-09 (Asia/Bangkok):** The Team Leader explicitly approved the verified PHASE 4 scope in this chat (“Chính thức phê duyệt nghiệm thu PHASE 4 theo phạm vi trên”). The [acceptance record](../docs/verification/phase-4/acceptance.md) and [publication/review evidence](../docs/verification/phase-4/t039-t040-publication.md) retain the implementation revision, executed checks, local-demo waiver and operational/later-Phase limits. This software acceptance does not amend the original PDF, Context approval milestones or later-Phase requirements.
+
+
 Current owner documents incorporate approved refinements. The v1 review/migration notes below are historical evidence, not a claim that current files are unchanged source transcriptions. Current decisions are indexed in [design navigation](design/README.md); open-decisions contains unresolved work only.
 
 The [Q99-Q103 PHASE 1 preparation extension](README.md#phase-1-preparation-approval---q99-q103) was separately approved on 2026-10-28 (Asia/Bangkok), after Q98. [ADR 0025](../docs/adr/0025-required-ci-and-protected-branches.md#approval-evidence) records the actual confirmations and rationale for D098 and the foundation verification clarifications. Historical Q98 verification counts below describe that milestone, not the later extension or executable software evidence.
+
+## PHASE 4 preparation decisions - 2026-11-29
+
+Q107-A/Q108-A approve [D101](use-cases/scheduling.md#d101---schedule-date-boundaries-and-future-kickoff-validation),
+Q109-A approves [D102](use-cases/scheduling.md#d102---competing-pending-schedule-adjustment-proposals),
+and Q110-A approves [D103](use-cases/scheduling.md#d103---continuity-of-discontinued-stadium-allocations).
+Their source context is BM2/QĐ2.1-2.6 p.7, UC13 pp.100-103, UC14 pp.103-106,
+TH-04/TH-06 pp.13-14 and AT-04 p.32. Advisory Season dates, future new-kickoff gates,
+competing proposals and continuous-versus-released venue commitments are explicit
+Team Leader refinements, not claims that the PDF prescribed those choices.
+[The approval record](README.md#phase-4-preparation-decisions---q107-q110) and
+[ADR 0012](../docs/adr/0012-schedule-generation-scope-and-drafts.md#phase-4-preparation-extension---q107-q110)
+preserve the actual answers. [Q111](README.md#q111---final-shared-understanding),
+answered `Q111 - Đúng` on the same date, separately confirms final shared understanding
+after the three independent reviews and their reconciliation. The final readiness
+assessment is documentation preparation only; implementation/specification statuses
+and source thresholds are unchanged, and Spec Kit execution remains unauthorized.
 
 ## PHASE 3 preparation approval - 2026-11-11
 

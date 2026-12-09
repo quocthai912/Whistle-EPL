@@ -1,0 +1,201 @@
+{
+  "date": "2026-12-02",
+  "timezone": "Asia/Bangkok",
+  "reviewBase": "0d34515a5326f50d40069712cf39a3925864976e",
+  "branch": "feat/phase-4-scheduling-drafts",
+  "publication": "VERIFIED_REMOTE_FEATURE_BRANCH",
+  "tasks": [
+    "T008",
+    "T009",
+    "T010",
+    "T011",
+    "T012"
+  ],
+  "sourceFiles": [
+    {
+      "path": "backend/src/app.module.ts",
+      "sha256": "c585e9cbb44049a9fd1d116aa052ff7914519c4e1dee4ef47fc75f0a190e6c5f"
+    },
+    {
+      "path": "backend/src/audit/audit-payload.policy.ts",
+      "sha256": "03dd63f7d14b00fcd064c7a9d796e0c3760c3f92e005dec44e735a3d110170de"
+    },
+    {
+      "path": "backend/src/audit/business-history.service.ts",
+      "sha256": "edf370ff5aaf5410bb3df07978f3596bd53f7ffcf76441f8e7dea4f4d4584500"
+    },
+    {
+      "path": "backend/src/scheduling/fixture-generator.ts",
+      "sha256": "a760cecee8d9dd53be0a61f98dece5a25bcfa1e5ecbf8330c354ac24517c7d8b"
+    },
+    {
+      "path": "backend/src/scheduling/schedule-validation.ts",
+      "sha256": "e706bed2ddff8c8dbd7092b0e5d7170122ed2e0dcfe12ef68d0ee16d058fc564"
+    },
+    {
+      "path": "backend/src/scheduling/schedules.controller.ts",
+      "sha256": "1d759d55df6cb36da87c4f497bb1c72a33d2eb0922d8c331aa825f72da2e6be3"
+    },
+    {
+      "path": "backend/src/scheduling/schedules.dto.ts",
+      "sha256": "854659d77a0d4dfec144d36cf90b28827dfacf0476062a1890e66ffc3e13a617"
+    },
+    {
+      "path": "backend/src/scheduling/schedules.service.ts",
+      "sha256": "09910b566862d64720de3328cec4b6c94e65c140efa22ec9e605c5f188f23d4d"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-drafts.spec.ts",
+      "sha256": "c1d81e59dce63d750757b93df5ae53a0ad29af6fb1f41e007b2c4ffa21adf158"
+    },
+    {
+      "path": "backend/tests/unit/phase-4-fixture-generator.spec.ts",
+      "sha256": "5c971afa636a702dd6b54df4b492a155660ee36259b4d06393e136aa3e7854b4"
+    },
+    {
+      "path": "backend/tests/unit/phase-4-schedule-validation.spec.ts",
+      "sha256": "d0e3544bec112ce14e5dacaa8993e46baa3e05aadad5a6f1876857a9acd8fe5e"
+    }
+  ],
+  "runtime": {
+    "node": "v24.14.0",
+    "postgres": "PostgreSQL 17.11 (Debian 17.11-1.pgdg12+2) on x86_64-pc-linux-gnu, compiled by gcc (Debian 12.2.0-14+deb12u1) 12.2.0, 64-bit",
+    "host": "127.0.0.1",
+    "database": "whistle_test_phase4_review_938a1690"
+  },
+  "verification": {
+    "pure": {
+      "exitCode": 0,
+      "total": 39,
+      "passed": 39,
+      "suites": 2
+    },
+    "focusedDrafts": {
+      "exitCode": 0,
+      "durationSeconds": 97.487,
+      "total": 8,
+      "passed": 8,
+      "suites": 1
+    },
+    "fullIntegration": {
+      "passed": 303,
+      "suites": 46,
+      "exitCode": 0,
+      "durationSeconds": 718.619,
+      "total": 303,
+      "skipped": 0
+    },
+    "unit": {
+      "backend": 127,
+      "exitCode": 0,
+      "total": 238,
+      "frontend": 111
+    },
+    "qualityGates": {
+      "lint": 0,
+      "typecheck": 0,
+      "build": 0,
+      "db:validate": 0,
+      "format:check": 0,
+      "verify:native": 0,
+      "test:unit": 0
+    }
+  },
+  "review": {
+    "standardsOpenFindings": 0,
+    "specOpenFindings": 0,
+    "mode": "User-confirmed working-tree diff, including untracked source"
+  },
+  "convergence": {
+    "remainingFindings": 0,
+    "successCriteriaScoped": 3,
+    "constitutionPrinciplesChecked": 5,
+    "planDecisionsChecked": 7,
+    "tasksAppended": 0,
+    "tasksChecked": 5,
+    "scope": "T008–T012 only",
+    "us1ScenariosScoped": 5,
+    "functionalRequirementsInScope": 19
+  },
+  "logs": [
+    {
+      "path": ".verification/phase4-drafts/drafts-final.log",
+      "sha256": "c4c5d10dbe33ef218b1cbe1f25656f8e5dc05fc42bf274b83234089d41f9b792"
+    },
+    {
+      "path": ".verification/phase4-drafts/pure-final.log",
+      "sha256": "f71f33d77a42c0abaef88087b9bc8d7fdac7abaf66f89b9fd2c4bcbb6e137424"
+    },
+    {
+      "path": ".verification/phase4-drafts/full-integration.log",
+      "sha256": "733f62e1f1671c9d8eb0f8e453b21be6c2124f3e6778b868cfbeae4ec5c408e2"
+    },
+    {
+      "path": ".verification/phase4-drafts/lint.log",
+      "sha256": "6dbd4dc07d69c56775d1c1d92f4730a5662aa8b535227c22b0754a9e845d82d8"
+    },
+    {
+      "path": ".verification/phase4-drafts/typecheck.log",
+      "sha256": "fcb101f145307d7fc7e0e67adafa124de3dd58264335ca0c1c44391d3e415d6e"
+    },
+    {
+      "path": ".verification/phase4-drafts/build.log",
+      "sha256": "19773bef67d5b59cdef208722fe77914ae88987a77671847d74d5640178aaa21"
+    },
+    {
+      "path": ".verification/phase4-drafts/db-validate.log",
+      "sha256": "ad291b29727999f592705fbd579afa4b41974163e9900d3fb7e1dbc85ab13612"
+    },
+    {
+      "path": ".verification/phase4-drafts/format-check.log",
+      "sha256": "82beca0823ba8b94188abab54312bd731c739f3d1494784da6aa9b8e5031fd1d"
+    },
+    {
+      "path": ".verification/phase4-drafts/verify-native.log",
+      "sha256": "0bce4d03e7a345eee73a969817b473376095696f02203266d9919e07b6ebf087"
+    },
+    {
+      "path": ".verification/phase4-drafts/test-unit.log",
+      "sha256": "2a25851d698d961f728b3bce9951172925a12881492522b79fe88b036c396768"
+    },
+    {
+      "path": ".verification/phase4-drafts/environment.json",
+      "sha256": "ab51676260f20a8d5c58bf1efdc29b655ae1e0f18461c3f4d595859ec05cbd48"
+    }
+  ],
+  "limits": [
+    "Feature-branch publication does not establish merge/deployment/hosted CI",
+    "PHASE 4 remains IN_PROGRESS without human acceptance",
+    "Controlled terminal fixtures do not prove deferred T017 decisions",
+    "T013–T040 remain pending",
+    "New publication/tracker documentation edits are local until separately committed/pushed"
+  ],
+  "recordedAtUtc": "2026-12-02T07:30:06.0501885Z",
+  "testSnapshotPublication": "LOCAL_WORKING_TREE",
+  "testTimeLimits": [
+    "No commit/push/merge or hosted CI claim",
+    "No Issue mutation or PHASE acceptance",
+    "Controlled terminal fixtures do not prove deferred T017 decisions",
+    "T013–T040 remain pending"
+  ],
+  "publicationRecord": {
+    "implementationCommit": "556e5b28bb87c7a208b55daffdc6d9f648c30f69",
+    "liveRef": "refs/heads/feat/phase-4-scheduling-drafts",
+    "resolvedLiveSha": "556e5b28bb87c7a208b55daffdc6d9f648c30f69",
+    "verifiedDate": "2026-12-02",
+    "publishedBlobs": 16,
+    "matchingTestedSources": 11,
+    "trackerSynchronization": "VERIFIED_CLOSED_COMPLETED",
+    "publicationEvidence": "t008-t012-publication.json",
+    "documentationSynchronization": "LOCAL_UNCOMMITTED",
+    "issues": [
+      156,
+      157,
+      158,
+      159,
+      160
+    ],
+    "checkedCriteria": 6,
+    "verifiedEvidenceComments": 5
+  }
+}

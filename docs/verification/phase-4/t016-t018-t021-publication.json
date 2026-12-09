@@ -1,0 +1,420 @@
+{
+  "date": "2026-12-03",
+  "timezone": "Asia/Bangkok",
+  "repository": "quocthai912/Whistle-EPL",
+  "implementationCommit": "bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3",
+  "reviewBase": "78dacf3bbae5ef8aedcea0944194da81619a01ab",
+  "liveRef": "refs/heads/feat/phase-4-initial-approval",
+  "resolvedLiveSha": "bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3",
+  "originalTestManifest": "bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3:docs/verification/phase-4/t016-t018-t021-initial-approval.json",
+  "files": [
+    {
+      "path": "backend/src/audit/audit-payload.policy.ts",
+      "implementationBlob": "57ea34d7bdfb021073f3001e24876cc1d3fd9919",
+      "liveBlob": "57ea34d7bdfb021073f3001e24876cc1d3fd9919",
+      "matched": true
+    },
+    {
+      "path": "backend/src/scheduling/schedules.controller.ts",
+      "implementationBlob": "50239e8a575627f544cce1f432beff3c50344e2b",
+      "liveBlob": "50239e8a575627f544cce1f432beff3c50344e2b",
+      "matched": true
+    },
+    {
+      "path": "backend/src/scheduling/schedules.dto.ts",
+      "implementationBlob": "604df7593cd9cbe14a7dcea5a0a54b98374e21dc",
+      "liveBlob": "604df7593cd9cbe14a7dcea5a0a54b98374e21dc",
+      "matched": true
+    },
+    {
+      "path": "backend/src/scheduling/schedules.service.ts",
+      "implementationBlob": "a7fd4be199ca497a79bf2582fe0a6db710361c6c",
+      "liveBlob": "a7fd4be199ca497a79bf2582fe0a6db710361c6c",
+      "matched": true
+    },
+    {
+      "path": "backend/tests/fixtures/phase-4-initial-schedule.ts",
+      "implementationBlob": "9409084f97558b0f57be7c08e3bd8fdf1ab7aea7",
+      "liveBlob": "9409084f97558b0f57be7c08e3bd8fdf1ab7aea7",
+      "matched": true
+    },
+    {
+      "path": "backend/tests/integration/phase-4-initial-approval.spec.ts",
+      "implementationBlob": "1e058f699855609e35ff5f5d31b21dacf7e665e5",
+      "liveBlob": "1e058f699855609e35ff5f5d31b21dacf7e665e5",
+      "matched": true
+    },
+    {
+      "path": "backend/tests/integration/phase-4-season-integration.spec.ts",
+      "implementationBlob": "eb7fde90a6341427f41af1ff7cfd1908f075d7bc",
+      "liveBlob": "eb7fde90a6341427f41af1ff7cfd1908f075d7bc",
+      "matched": true
+    },
+    {
+      "path": "context/README.md",
+      "implementationBlob": "37897a032aa601adac7f668a917fd34df717e7f9",
+      "liveBlob": "37897a032aa601adac7f668a917fd34df717e7f9",
+      "matched": true
+    },
+    {
+      "path": "context/progress-checker.md",
+      "implementationBlob": "81ac0ad0ad17f16cd28ad1204bdc31d916570a1f",
+      "liveBlob": "81ac0ad0ad17f16cd28ad1204bdc31d916570a1f",
+      "matched": true
+    },
+    {
+      "path": "docs/verification/phase-4/t016-t018-t021-initial-approval.json",
+      "implementationBlob": "e97e5bb09b7cb356c03401b496f8d23b839e2a1a",
+      "liveBlob": "e97e5bb09b7cb356c03401b496f8d23b839e2a1a",
+      "matched": true
+    },
+    {
+      "path": "docs/verification/phase-4/t016-t018-t021-initial-approval.md",
+      "implementationBlob": "e399eb9ac6e18d2db8a5b638ca3daf21b6484742",
+      "liveBlob": "e399eb9ac6e18d2db8a5b638ca3daf21b6484742",
+      "matched": true
+    },
+    {
+      "path": "specs/004-phase-4-scheduling/tasks.md",
+      "implementationBlob": "3cd47a3c5b5924c0d9c466061886ce321e5b5887",
+      "liveBlob": "3cd47a3c5b5924c0d9c466061886ce321e5b5887",
+      "matched": true
+    },
+    {
+      "path": "specs/004-phase-4-scheduling/verification.md",
+      "implementationBlob": "6d3f719da07f46f29ad8dd03fdcde20ce4a06871",
+      "liveBlob": "6d3f719da07f46f29ad8dd03fdcde20ce4a06871",
+      "matched": true
+    }
+  ],
+  "testedSourceIdentities": [
+    {
+      "path": "backend/src/audit/audit-payload.policy.ts",
+      "sha256": "f7fd2478b50b2003496cd12557290607cc1b6ba390e33d521b28f5a830b87b09",
+      "liveTreeSha256": "f7fd2478b50b2003496cd12557290607cc1b6ba390e33d521b28f5a830b87b09",
+      "matched": true
+    },
+    {
+      "path": "backend/src/scheduling/schedules.controller.ts",
+      "sha256": "dcd34268ec6dfdc2b62163d2ac81382c61d1d7a6316ec1a112f4e74b7dfc38b9",
+      "liveTreeSha256": "dcd34268ec6dfdc2b62163d2ac81382c61d1d7a6316ec1a112f4e74b7dfc38b9",
+      "matched": true
+    },
+    {
+      "path": "backend/src/scheduling/schedules.dto.ts",
+      "sha256": "cf271a5baa598d7f6cfd1df046d47c7e96bcfe84d502ef214de2d7e02484305d",
+      "liveTreeSha256": "cf271a5baa598d7f6cfd1df046d47c7e96bcfe84d502ef214de2d7e02484305d",
+      "matched": true
+    },
+    {
+      "path": "backend/src/scheduling/schedules.service.ts",
+      "sha256": "53c98fbdf50e6004a7ee06a2fa702a7fba5449e083e280ba6f5f1d515afd259d",
+      "liveTreeSha256": "53c98fbdf50e6004a7ee06a2fa702a7fba5449e083e280ba6f5f1d515afd259d",
+      "matched": true
+    },
+    {
+      "path": "backend/tests/fixtures/phase-4-initial-schedule.ts",
+      "sha256": "7391d1acfda40919a3708cded8e69b677d1389539077227f99d8d378116ece48",
+      "liveTreeSha256": "7391d1acfda40919a3708cded8e69b677d1389539077227f99d8d378116ece48",
+      "matched": true
+    },
+    {
+      "path": "backend/tests/integration/phase-4-initial-approval.spec.ts",
+      "sha256": "395b67e0aa6675c629d818baf7394b1ecd746f3a960d9beaeefff0456e5387d6",
+      "liveTreeSha256": "395b67e0aa6675c629d818baf7394b1ecd746f3a960d9beaeefff0456e5387d6",
+      "matched": true
+    },
+    {
+      "path": "backend/tests/integration/phase-4-season-integration.spec.ts",
+      "sha256": "6a324293133da3d6743ea74259b4c4bfd372364aa5d6ba9f4132ef376eecf7f1",
+      "liveTreeSha256": "6a324293133da3d6743ea74259b4c4bfd372364aa5d6ba9f4132ef376eecf7f1",
+      "matched": true
+    }
+  ],
+  "criteria": [
+    {
+      "number": 164,
+      "task": "T016",
+      "title": "[PHASE 4][T016] Test independent initial approval and rollback",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/164",
+      "acceptanceSnapshot": "## Acceptance criteria\r\n\r\n- [ ] Write test-first decision/rollback/receipt/freeze cases in `backend/tests/integration/phase-4-initial-approval.spec.ts`, including all editor exclusion, nondelegable approval, full future revalidation after waits and initial source not frozen before approval.\r\n",
+      "criteria": [
+        {
+          "id": "T016/AC1",
+          "text": "Write test-first decision/rollback/receipt/freeze cases in `backend/tests/integration/phase-4-initial-approval.spec.ts`, including all editor exclusion, nondelegable approval, full future revalidation after waits and initial source not frozen before approval.",
+          "outcome": "satisfied",
+          "evidence": "13 initial-approval HTTP/PostgreSQL cases cover immutable Pending lifecycle, actual/inherited editor exclusion, valid delegated UC14 authority rejected for initial approval, same-key recovery/current-access/retention, equality after a real row-lock wait and five fault stages. Six Season cases verify pre-approval absence of freeze and due-rule crossing during validation. Full PostgreSQL 323/323 and unit 262/262 pass; both review axes and scoped convergence have zero remaining findings.",
+          "links": [
+            "https://github.com/quocthai912/Whistle-EPL/blob/bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3/backend/tests/integration/phase-4-initial-approval.spec.ts",
+            "https://github.com/quocthai912/Whistle-EPL/blob/bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3/backend/tests/integration/phase-4-season-integration.spec.ts",
+            "https://github.com/quocthai912/Whistle-EPL/blob/bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3/docs/verification/phase-4/t016-t018-t021-initial-approval.md",
+            "https://github.com/quocthai912/Whistle-EPL/blob/bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3/docs/verification/phase-4/t016-t018-t021-initial-approval.json"
+          ]
+        }
+      ],
+      "trackerStatus": "COMPLETED",
+      "checkedAcceptanceSnapshot": "## Acceptance criteria\r\n\r\n- [x] Write test-first decision/rollback/receipt/freeze cases in `backend/tests/integration/phase-4-initial-approval.spec.ts`, including all editor exclusion, nondelegable approval, full future revalidation after waits and initial source not frozen before approval.\r\n",
+      "observed": {
+        "number": 164,
+        "task": "T016",
+        "url": "https://github.com/quocthai912/Whistle-EPL/issues/164",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checked": 1,
+        "unchecked": 0,
+        "labels": [
+          "completed"
+        ],
+        "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/164#issuecomment-7376369680",
+        "completionCommentCount": 1,
+        "criteriaTextPreserved": true,
+        "outOfSectionTextPreserved": true,
+        "titlePreserved": true,
+        "assigneesPreserved": true,
+        "nativeDependencies": "No dependency mutation performed",
+        "liveSha": "bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3",
+        "verifiedAtUtc": "2026-12-03T11:12:19.657017+00:00",
+        "coordination": {
+          "status": "ACTIVE",
+          "issues": [
+            164,
+            165,
+            166,
+            169
+          ],
+          "confirmation": "Xác nhận, không ai khác sửa bốn Issues",
+          "date": "2026-12-03",
+          "scope": "Exclusive body-edit window until this workflow reports completion"
+        },
+        "finalReadBackAtUtc": "2026-12-03T11:16:06.243907+00:00",
+        "finalReadBackLiveSha": "bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3",
+        "outsideBeforeSha256": "2d21afaedf0c740a9110ded5c8264f98e284de256987e47721200e62c31132e5",
+        "outsideAfterSha256": "2d21afaedf0c740a9110ded5c8264f98e284de256987e47721200e62c31132e5"
+      }
+    },
+    {
+      "number": 165,
+      "task": "T017",
+      "title": "[PHASE 4][T017] Implement atomic initial approval and publication",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/165",
+      "acceptanceSnapshot": "## Acceptance criteria\r\n\r\n- [ ] Implement initial submit/withdraw/return/reject/approve in `backend/src/scheduling/schedules.service.ts`: explicit PENDING/terminal/successor lifecycle, complete source/resource guards, stable Match creation and per-revision snapshots/initial milestone/current pointer/audit/receipt one transaction.\r\n- [ ] Approval snapshot is processing metadata, not submitted-content mutation; pass T016.\r\n",
+      "criteria": [
+        {
+          "id": "T017/AC1",
+          "text": "Implement initial submit/withdraw/return/reject/approve in `backend/src/scheduling/schedules.service.ts`: explicit PENDING/terminal/successor lifecycle, complete source/resource guards, stable Match creation and per-revision snapshots/initial milestone/current pointer/audit/receipt one transaction.",
+          "outcome": "satisfied",
+          "evidence": "The published caller-owned transaction implements submit/withdraw/return/reject/approve, immutable Pending/terminal versions and contributor-preserving successors. All Round/Match/revision/snapshot/initial pointer/audit/receipt effects commit together; five intermediate fault cases roll back and same-key retries succeed. The independent reader sees all 380 published current allocations.",
+          "links": [
+            "https://github.com/quocthai912/Whistle-EPL/blob/bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3/backend/src/scheduling/schedules.service.ts",
+            "https://github.com/quocthai912/Whistle-EPL/blob/bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3/backend/tests/integration/phase-4-initial-approval.spec.ts",
+            "https://github.com/quocthai912/Whistle-EPL/blob/bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3/backend/tests/integration/phase-4-season-integration.spec.ts",
+            "https://github.com/quocthai912/Whistle-EPL/blob/bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3/docs/verification/phase-4/t016-t018-t021-initial-approval.md",
+            "https://github.com/quocthai912/Whistle-EPL/blob/bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3/docs/verification/phase-4/t016-t018-t021-initial-approval.json"
+          ]
+        },
+        {
+          "id": "T017/AC2",
+          "text": "Approval snapshot is processing metadata, not submitted-content mutation; pass T016.",
+          "outcome": "satisfied",
+          "evidence": "Approval records protected snapshots/actor/time without rewriting submitted structure/allocation/source references. The reviewed content digest remains identical after approval; typed snapshot/origin constraints remain enforced. All 13 T016 cases and the full 323-case PostgreSQL regression pass.",
+          "links": [
+            "https://github.com/quocthai912/Whistle-EPL/blob/bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3/backend/src/scheduling/schedules.service.ts",
+            "https://github.com/quocthai912/Whistle-EPL/blob/bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3/backend/tests/integration/phase-4-initial-approval.spec.ts",
+            "https://github.com/quocthai912/Whistle-EPL/blob/bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3/docs/verification/phase-4/t016-t018-t021-initial-approval.md",
+            "https://github.com/quocthai912/Whistle-EPL/blob/bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3/docs/verification/phase-4/t016-t018-t021-initial-approval.json"
+          ]
+        }
+      ],
+      "trackerStatus": "COMPLETED",
+      "checkedAcceptanceSnapshot": "## Acceptance criteria\r\n\r\n- [x] Implement initial submit/withdraw/return/reject/approve in `backend/src/scheduling/schedules.service.ts`: explicit PENDING/terminal/successor lifecycle, complete source/resource guards, stable Match creation and per-revision snapshots/initial milestone/current pointer/audit/receipt one transaction.\r\n- [x] Approval snapshot is processing metadata, not submitted-content mutation; pass T016.\r\n",
+      "observed": {
+        "number": 165,
+        "task": "T017",
+        "url": "https://github.com/quocthai912/Whistle-EPL/issues/165",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checked": 2,
+        "unchecked": 0,
+        "labels": [
+          "completed"
+        ],
+        "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/165#issuecomment-7376428934",
+        "completionCommentCount": 1,
+        "criteriaTextPreserved": true,
+        "outOfSectionTextPreserved": true,
+        "titlePreserved": true,
+        "assigneesPreserved": true,
+        "nativeDependencies": "No dependency mutation performed",
+        "liveSha": "bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3",
+        "verifiedAtUtc": "2026-12-03T11:13:19.880926+00:00",
+        "coordination": {
+          "status": "ACTIVE",
+          "issues": [
+            164,
+            165,
+            166,
+            169
+          ],
+          "confirmation": "Xác nhận, không ai khác sửa bốn Issues",
+          "date": "2026-12-03",
+          "scope": "Exclusive body-edit window until this workflow reports completion"
+        },
+        "finalReadBackAtUtc": "2026-12-03T11:16:07.256411+00:00",
+        "finalReadBackLiveSha": "bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3",
+        "outsideBeforeSha256": "99760559152757ada1646cb6dd7b45f44cfc9444cfbcf847e31124b9c1262ad1",
+        "outsideAfterSha256": "99760559152757ada1646cb6dd7b45f44cfc9444cfbcf847e31124b9c1262ad1"
+      }
+    },
+    {
+      "number": 166,
+      "task": "T018",
+      "title": "[PHASE 4][T018] Bind initial decision routes, authority and projections",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/166",
+      "acceptanceSnapshot": "## Acceptance criteria\r\n\r\n- [ ] Bind initial decision DTO/REST/authority/projections in `backend/src/scheduling/schedules.controller.ts` and `schedules.dto.ts`, with exact digests/revisions, out-of-Season acknowledgement and complete read-only validation access for authorized reviewers; reuse existing audit event allowlists.\r\n",
+      "criteria": [
+        {
+          "id": "T018/AC1",
+          "text": "Bind initial decision DTO/REST/authority/projections in `backend/src/scheduling/schedules.controller.ts` and `schedules.dto.ts`, with exact digests/revisions, out-of-Season acknowledgement and complete read-only validation access for authorized reviewers; reuse existing audit event allowlists.",
+          "outcome": "satisfied",
+          "evidence": "Explicit strict initial decision routes and DTOs enforce expected revision/submitted version/content/basis digests and exact out-of-Season acknowledgement. Shared direct independent-approver policy excludes every contributor; reviewers validate the entire saved schedule without edit/submit rights. Reviewed date/revision acknowledgements use protected audit allowlists; published reads order by round/home Club code/ID and validation excludes self-occupancy. Corresponding real PostgreSQL regressions pass.",
+          "links": [
+            "https://github.com/quocthai912/Whistle-EPL/blob/bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3/backend/src/scheduling/schedules.controller.ts",
+            "https://github.com/quocthai912/Whistle-EPL/blob/bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3/backend/src/scheduling/schedules.dto.ts",
+            "https://github.com/quocthai912/Whistle-EPL/blob/bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3/backend/src/scheduling/schedules.service.ts",
+            "https://github.com/quocthai912/Whistle-EPL/blob/bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3/backend/src/audit/audit-payload.policy.ts",
+            "https://github.com/quocthai912/Whistle-EPL/blob/bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3/backend/tests/integration/phase-4-initial-approval.spec.ts",
+            "https://github.com/quocthai912/Whistle-EPL/blob/bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3/docs/verification/phase-4/t016-t018-t021-initial-approval.md",
+            "https://github.com/quocthai912/Whistle-EPL/blob/bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3/docs/verification/phase-4/t016-t018-t021-initial-approval.json"
+          ]
+        }
+      ],
+      "trackerStatus": "COMPLETED",
+      "checkedAcceptanceSnapshot": "## Acceptance criteria\r\n\r\n- [x] Bind initial decision DTO/REST/authority/projections in `backend/src/scheduling/schedules.controller.ts` and `schedules.dto.ts`, with exact digests/revisions, out-of-Season acknowledgement and complete read-only validation access for authorized reviewers; reuse existing audit event allowlists.\r\n",
+      "observed": {
+        "number": 166,
+        "task": "T018",
+        "url": "https://github.com/quocthai912/Whistle-EPL/issues/166",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checked": 1,
+        "unchecked": 0,
+        "labels": [
+          "completed"
+        ],
+        "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/166#issuecomment-7376451258",
+        "completionCommentCount": 1,
+        "criteriaTextPreserved": true,
+        "outOfSectionTextPreserved": true,
+        "titlePreserved": true,
+        "assigneesPreserved": true,
+        "nativeDependencies": "No dependency mutation performed",
+        "liveSha": "bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3",
+        "verifiedAtUtc": "2026-12-03T11:14:17.340403+00:00",
+        "coordination": {
+          "status": "ACTIVE",
+          "issues": [
+            164,
+            165,
+            166,
+            169
+          ],
+          "confirmation": "Xác nhận, không ai khác sửa bốn Issues",
+          "date": "2026-12-03",
+          "scope": "Exclusive body-edit window until this workflow reports completion"
+        },
+        "finalReadBackAtUtc": "2026-12-03T11:16:08.301988+00:00",
+        "finalReadBackLiveSha": "bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3",
+        "outsideBeforeSha256": "246e0638868316ef46b3b9035dcf9e2937566dd628499133123f43ae98c8a76b",
+        "outsideAfterSha256": "246e0638868316ef46b3b9035dcf9e2937566dd628499133123f43ae98c8a76b"
+      }
+    },
+    {
+      "number": 169,
+      "task": "T021",
+      "title": "[PHASE 4][T021] Verify real schedule freeze and season integration",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/169",
+      "acceptanceSnapshot": "## Acceptance criteria\r\n\r\n- [ ] Verify real ScheduleFreeze and due-activation/reopen compatibility in `backend/tests/integration/phase-4-season-integration.spec.ts`, comparing exact frozen parameters, actual new table/source registration and independent read publication consistency.\r\n",
+      "criteria": [
+        {
+          "id": "T021/AC1",
+          "text": "Verify real ScheduleFreeze and due-activation/reopen compatibility in `backend/tests/integration/phase-4-season-integration.spec.ts`, comparing exact frozen parameters, actual new table/source registration and independent read publication consistency.",
+          "outcome": "satisfied",
+          "evidence": "Six real Season integration cases verify KNOWN/unfrozen Draft/Pending facts, exact approved structure and all three planning parameters, actual due activation/successor review, due crossing while submit/approve waits inside validation, compatible later regulations and independent real reopening, and all 380 Matches visible atomically to an independent HTTP reader. Actual source registration is used; Match alone still leaves Results VERIFIED_NOT_INTRODUCED. Closed-state preparation is an explicit isolated fixture, not proof of the deferred full closing-readiness workflow.",
+          "links": [
+            "https://github.com/quocthai912/Whistle-EPL/blob/bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3/backend/tests/integration/phase-4-season-integration.spec.ts",
+            "https://github.com/quocthai912/Whistle-EPL/blob/bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3/backend/src/scheduling/scheduling-dependency-facts.ts",
+            "https://github.com/quocthai912/Whistle-EPL/blob/bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3/docs/verification/phase-4/t016-t018-t021-initial-approval.md",
+            "https://github.com/quocthai912/Whistle-EPL/blob/bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3/docs/verification/phase-4/t016-t018-t021-initial-approval.json"
+          ]
+        }
+      ],
+      "trackerStatus": "COMPLETED",
+      "checkedAcceptanceSnapshot": "## Acceptance criteria\r\n\r\n- [x] Verify real ScheduleFreeze and due-activation/reopen compatibility in `backend/tests/integration/phase-4-season-integration.spec.ts`, comparing exact frozen parameters, actual new table/source registration and independent read publication consistency.\r\n",
+      "observed": {
+        "number": 169,
+        "task": "T021",
+        "url": "https://github.com/quocthai912/Whistle-EPL/issues/169",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checked": 1,
+        "unchecked": 0,
+        "labels": [
+          "completed"
+        ],
+        "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/169#issuecomment-7376479185",
+        "completionCommentCount": 1,
+        "criteriaTextPreserved": true,
+        "outOfSectionTextPreserved": true,
+        "titlePreserved": true,
+        "assigneesPreserved": true,
+        "nativeDependencies": "No dependency mutation performed",
+        "liveSha": "bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3",
+        "verifiedAtUtc": "2026-12-03T11:15:25.906485+00:00",
+        "coordination": {
+          "status": "ACTIVE",
+          "issues": [
+            164,
+            165,
+            166,
+            169
+          ],
+          "confirmation": "Xác nhận, không ai khác sửa bốn Issues",
+          "date": "2026-12-03",
+          "scope": "Exclusive body-edit window until this workflow reports completion"
+        },
+        "finalReadBackAtUtc": "2026-12-03T11:16:09.249334+00:00",
+        "finalReadBackLiveSha": "bcb5bc63c35b46f4def7cb3c17a28c55b204fdb3",
+        "outsideBeforeSha256": "07f162e8beca9204c55e4e1729ecf3cddbbe209be5c8e1ea684ae8d359adee8b",
+        "outsideAfterSha256": "07f162e8beca9204c55e4e1729ecf3cddbbe209be5c8e1ea684ae8d359adee8b"
+      }
+    }
+  ],
+  "trackerSynchronization": "COMPLETED",
+  "coordinatedBodyEditWindow": {
+    "status": "COMPLETED",
+    "issues": [
+      164,
+      165,
+      166,
+      169
+    ],
+    "confirmation": "Xác nhận, không ai khác sửa bốn Issues",
+    "date": "2026-12-03",
+    "scope": "Exclusive body-edit window until this workflow reports completion",
+    "completedAtUtc": "2026-12-03T11:16:09.958976+00:00"
+  },
+  "publishedTasks": 19,
+  "remainingTasks": 21,
+  "phaseStatus": "IN_PROGRESS",
+  "documentationSynchronization": "COMMITTED",
+  "documentationSynchronizationCommit": "af3e97f764079095b4cee9e2b32da24dcfb73f6a",
+  "finalVerifiedAtUtc": "2026-12-03T11:16:09.958416+00:00",
+  "validation": {
+    "relativeLinksChecked": 246,
+    "missingRelativeLinks": 0,
+    "pinnedSourcePathsVerified": 9,
+    "testedSourceIdentitiesMatched": 7,
+    "gitDiffCheck": "PASS",
+    "applicationSourceChangedByClosure": false
+  }
+}

@@ -1,0 +1,427 @@
+{
+  "baseline": "3702a8889b4037f40aeb78b824329f48e5fd19d5",
+  "date": "2026-12-05",
+  "timezone": "Asia/Bangkok",
+  "status": "PUBLISHED_SCOPED_VERIFIED_ISSUES_COMPLETED",
+  "branch": "feat/phase-4-schedule-adjustments-ui",
+  "scope": [
+    "T025",
+    "T026"
+  ],
+  "issues": [
+    173,
+    174
+  ],
+  "environment": {
+    "node": "v24.14.0",
+    "platform": "win32",
+    "database": {
+      "name": "whistle_test_phase4_integration",
+      "version": "17.11 (Debian 17.11-1.pgdg12+2)",
+      "host": "127.0.0.1",
+      "port": "55444"
+    },
+    "browsers": {
+      "chrome": "158.0.8127.108",
+      "msedge": "158.0.4370.61"
+    },
+    "recordedAt": "2026-12-05T16:15:56.98Z"
+  },
+  "pnpm": "10.33.2",
+  "sources": [
+    {
+      "path": "backend/src/scheduling/schedule-changes.dto.ts",
+      "sha256": "791691de788e98a36dc97bb51ccb5d0ee232d0b7f47f68e8ccc6019431ea621d"
+    },
+    {
+      "path": "backend/src/scheduling/schedule-changes.service.ts",
+      "sha256": "4c24f076e6d23a73adbcf1e29b714834e1ebf8b34e90473336be49238a53cc09"
+    },
+    {
+      "path": "backend/src/scheduling/schedules.service.ts",
+      "sha256": "a2d1be4a6b178def348bb0537d187cd8293dc6427a2d53e451a0e7631fa87b25"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-adjustments.spec.ts",
+      "sha256": "cdd1033d4fde7d2c9eed49b1d3bfa60a3f5805eeb277f2791459b93e7d677d17"
+    },
+    {
+      "path": "frontend/src/features/scheduling/schedule-change-model.ts",
+      "sha256": "ce998fef36b533998938fe341ad95700594e4164ffd794b16fcc8589af8b7d6c"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleChangeComparison.tsx",
+      "sha256": "b76f5eb16e992322326ca67e24d329d826bd515278ff64bbb2e1a24b1fe95142"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleChangeEditor.tsx",
+      "sha256": "b06c1e463ec5c32d462e1a620e75aabcad09380584d2d3fef2543680e6c421e2"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleChangeReview.tsx",
+      "sha256": "633973486d68f4f8d3f5e329b55c64a4345192180def7ec0558210b3e7b6098f"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleChangesPage.tsx",
+      "sha256": "deca716f59a4f3e667d07c53a91c4f2721eea4ae4b336d75f1a544f343a4be00"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleChangeValidation.tsx",
+      "sha256": "6aa88b897ef6bd266e6f70bfbcd916c3efed044fa306b97e1dc134c63c8713f8"
+    },
+    {
+      "path": "frontend/src/features/scheduling/scheduling-model.ts",
+      "sha256": "6cfe318d4d8f91fc47ff9938ef9110ba65f1c3cf2409932301ec8b24f94104db"
+    },
+    {
+      "path": "frontend/src/features/scheduling/Scheduling.module.css",
+      "sha256": "c7b322fbd6ea2b973fa20711526a3700b56e1ac237422e0336e492b590758b22"
+    },
+    {
+      "path": "frontend/src/features/scheduling/SchedulingWorkspace.tsx",
+      "sha256": "2594fe6cc38a2279877595889d30cba7922b9b731d85190d03ddac2e5d36bf7b"
+    },
+    {
+      "path": "frontend/src/shared/DatePickers.module.css",
+      "sha256": "f3547bf9ad63a1decccb8de5314f613a746c5097c62be64ca3d9ff00c0dea582"
+    },
+    {
+      "path": "frontend/src/shared/DatePickers.tsx",
+      "sha256": "68072f65c76ebf5872733abc281ca93c66b301df0ed76d43831e2a98ab25377f"
+    },
+    {
+      "path": "frontend/tests/phase-4-adjustment-review.fixture.tsx",
+      "sha256": "778d989aa2b438c69ef4b1655d01088936c679425b60c76b092bf1f139cef5e0"
+    },
+    {
+      "path": "frontend/tests/phase-4-adjustment-review.spec.tsx",
+      "sha256": "98576c92492263cb6f9bf54cbe747da7c70234ca030f9062805173bbfa5082b1"
+    },
+    {
+      "path": "specs/004-phase-4-scheduling/contracts/rest.md",
+      "sha256": "a63ad32f5ce4395063e91b36c6b5d0388916e37c613b7399b87c8b9b6b43e117"
+    }
+  ],
+  "configuration": [
+    {
+      "path": "package.json",
+      "sha256": "8626c148a9cf3be79d35c911ceb75314cb7885a17f60086c40837fce1bee3d20"
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "sha256": "91bcea47dca2dd170074d0cebae012ab55aba62243ad7f266d2bb18f7be7e33c"
+    },
+    {
+      "path": "frontend/package.json",
+      "sha256": "ddea8183497c1d46c1852677e4495e07b3d1c64c0e7eb7561f1a4d58a4f66536"
+    },
+    {
+      "path": "frontend/vitest.config.ts",
+      "sha256": "3f344cc9110bed6252514d66c775c36931981dffccb6d7dc4f1141063df65a30"
+    },
+    {
+      "path": "backend/package.json",
+      "sha256": "014873416637bd4b017e4486b3f86f10936fa16b15b98250f0842eafad609565"
+    },
+    {
+      "path": "backend/jest.integration.config.cjs",
+      "sha256": "1a6c7126430186351edf0870613bc370b04c8bce4782c43c8d9491597fafa74d"
+    },
+    {
+      "path": "playwright.config.ts",
+      "sha256": "b010b7c09eb24100c3d4f7d66e6fa5fe81b611cb7c206cad15dc27528375a2ea"
+    }
+  ],
+  "checks": [
+    {
+      "command": "pnpm lint",
+      "result": "PASS",
+      "log": "lint-verified-final.log",
+      "scope": "Root check; final frontend repeat in lint-complete-final.log"
+    },
+    {
+      "command": "pnpm typecheck",
+      "result": "PASS",
+      "log": "typecheck-verified-final.log",
+      "scope": "Root check; final frontend TypeScript also included in build-css-final.log"
+    },
+    {
+      "command": "pnpm build",
+      "result": "PASS",
+      "log": "build-verified-final.log",
+      "scope": "Root build/client verification; final CSS frontend rebuild PASS in build-css-final.log"
+    },
+    {
+      "command": "pnpm format:check",
+      "result": "PASS",
+      "log": "format-complete-final.log"
+    },
+    {
+      "command": "pnpm --filter @whistle-epl/frontend exec vitest run tests/phase-4-adjustment-review.spec.tsx --maxWorkers=1 --pool=threads",
+      "result": "PASS",
+      "passed": 30,
+      "total": 30,
+      "seconds": 98.7,
+      "log": "ui-complete-final.log",
+      "scope": "Final source identities; mocked HTTP route/user seam"
+    },
+    {
+      "command": "pnpm test:unit",
+      "result": "PASS",
+      "backend": 128,
+      "frontend": 200,
+      "total": 328,
+      "log": "unit-root-final.log",
+      "scope": "Earlier snapshot before final DateTimePicker adapter/raw-clock refinement. Later 30 Scheduling and focused caller checks cover that refinement. Not an exact-final-tree root claim."
+    },
+    {
+      "command": "pnpm test:integration --runTestsByPath tests/integration/phase-4-adjustments.spec.ts",
+      "result": "PASS_ISOLATED_REPEAT",
+      "passed": 28,
+      "total": 28,
+      "seconds": 380.109,
+      "log": "adjustments-isolated-final.log",
+      "scope": "Real isolated PostgreSQL/HTTP; unchanged 20-second budget and assertions"
+    },
+    {
+      "check": "Existing date-input callers",
+      "result": "PASS_FOCUSED_RECHECK",
+      "initialPassed": 4,
+      "initialTimeouts": 2,
+      "isolatedRecheckPassed": 2,
+      "logs": [
+        "calendar-callers-final.log",
+        "calendar-callers-isolated.log"
+      ],
+      "scope": "Skipped tests are not counted as passing; original budgets/assertions unchanged"
+    },
+    {
+      "command": "pnpm exec node .verification/phase-4-adjustment-design/browser.cjs",
+      "result": "PASS",
+      "passed": 8,
+      "total": 8,
+      "report": "browser-report.json",
+      "scope": "Chrome/Edge x 1600x1000,1366x768,768x1024,360x800. Native UI with simulated HTTP; timezone America/Los_Angeles."
+    },
+    {
+      "command": "pnpm exec node .verification/phase-4-adjustment-design/browser-actions.cjs",
+      "result": "PASS",
+      "passed": 8,
+      "total": 8,
+      "report": "browser-actions-report.json",
+      "scope": "Chrome/Edge x desktop/mobile x officer/delegate; Draft/current selection, invalid date, dirty discard and explicit stale comparison"
+    },
+    {
+      "command": "pnpm exec node .verification/phase-4-adjustment-design/browser-clock.cjs",
+      "result": "PASS",
+      "passed": 2,
+      "total": 2,
+      "report": "browser-clock-report.json",
+      "log": "browser-clock-locator-final.log",
+      "scope": "Final normal locator.click (no force), invalid clock retained after blur/save, clear, millisecond correction on Chrome/Edge at 1366x768"
+    }
+  ],
+  "retainedFailures": [
+    {
+      "log": "adjustments-final.log",
+      "passed": 24,
+      "total": 28,
+      "reason": "Four unchanged 20-second budgets exceeded during concurrent heavy checks; isolated repeat passed 28/28"
+    },
+    {
+      "log": "calendar-callers-final.log",
+      "passed": 4,
+      "failed": 2,
+      "skipped": 47,
+      "reason": "Two timeouts under concurrent load; isolated repeat passed 2/2, no timeout/assertion changes"
+    },
+    {
+      "log": "browser-clock-verified.log",
+      "reason": "Normal clear-icon click failed before final transform correction"
+    },
+    {
+      "log": "browser-clock-events.log",
+      "reason": "Native mousedown hit SVG; active button transform shifted icon and mouseup/click hit input parent. Final centering-transform override fixes the actual mouse path."
+    }
+  ],
+  "review": {
+    "standards": 0,
+    "spec": 0,
+    "comparison": "Baseline to working tree including new files; baseline..HEAD contains no new commit",
+    "finalClearCss": "Independent final-delta Standards and Spec rechecks both 0; native Chrome/Edge interaction passes; no public interface/callback change"
+  },
+  "convergence": {
+    "outcome": "converged",
+    "scoped": true,
+    "requirements": 9,
+    "scenarios": 6,
+    "tasks": 2,
+    "planDecisions": 5,
+    "constitutionPrinciples": 5,
+    "actionableFindings": 0,
+    "appendedTasks": 0,
+    "remainingTasks": "T027-T040"
+  },
+  "taskStatus": {
+    "implemented": 26,
+    "published": 26,
+    "total": 40,
+    "phase": "IN_PROGRESS",
+    "acceptanceCheckboxes": "unchanged",
+    "issueStates": "CLOSED_COMPLETED_173_174",
+    "commitPush": "Implementation committed/pushed by user; these documentation synchronization edits remain local/uncommitted"
+  },
+  "limitations": [
+    "Browser HTTP is simulated, not full backend E2E",
+    "No hosted CI, production environment, Phase acceptance",
+    "Earlier whole-root snapshot predates final input refinement; focused later checks are explicit",
+    "Build chunk warning and JSDOM pseudo-style diagnostics remain non-fatal"
+  ],
+  "localEvidence": [
+    {
+      "path": ".verification/phase-4-adjustment-design/lint-verified-final.log",
+      "sha256": "aa142940e11453ace9ff83b6c6e2b68cc61f6065c4124507ed2c1d165d43fd6e"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/typecheck-verified-final.log",
+      "sha256": "25108e9665da51465bcc491b98900e313ecd7a32f4326134eb1fafe7d5681dcf"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/build-verified-final.log",
+      "sha256": "2f98c128a46a80346f4ebbfa4fbef1f57cf0b604738626306052789d58fe8676"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/format-verified-final.log",
+      "sha256": "82beca0823ba8b94188abab54312bd731c739f3d1494784da6aa9b8e5031fd1d"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/ui-source-final.log",
+      "sha256": "01e7ba19eb83835bb8333bb0bc3e9d4462d722955a03a3b915f31ed5a101f3a0"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/ui-complete-final.log",
+      "sha256": "b83eac170e3fdb308d17942a827f58699ddd06fa93ffd7d1053b1bd47a3dd5ed"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/unit-root-final.log",
+      "sha256": "ba20a548a35b75aa896101ab9bc16bca778727c6d901424bf9ed6fa1af8ea22b"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/adjustments-final.log",
+      "sha256": "081dfe9cda7969106d0025c2640345dc74d51894ffdb46201c1e2031455c0d46"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/adjustments-isolated-final.log",
+      "sha256": "933071217bd8ba55ebc490a211f741ea2ae8d63f58b592bd48336b99f80d5e48"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/calendar-callers-final.log",
+      "sha256": "a5616961fe251f61afbc403177513ff1039890af601fd8bcc625ae8ec128ef61"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/calendar-callers-isolated.log",
+      "sha256": "0f2f202fcf8d6145cf654b9ec930cb46297a9ea86fa0cea524a13dce9244af1b"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/browser-final.log",
+      "sha256": "f7262b9c4be75df9555d53ea5b7ab8ade0f9cc4d36bb3ec7289ffba5b1f9f8b6"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/browser-report.json",
+      "sha256": "b5b901533eb9796b9d64010342016c89ac61185b27e106b539b8e594595d59dc"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/browser-actions-retained.log",
+      "sha256": "9710033fc57c2af4755cda98fbbe41e3e79dbb239faaf0c93115bf63ce4ddf49"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/browser-actions-report.json",
+      "sha256": "a115dcce2b0eab26db35a46ee70378f94b69f3568ec9e1bcd1269151f4541903"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/browser-clock-locator-final.log",
+      "sha256": "bad53268aa0373fadb63c6ad142fa89265ced393d51d10408929b433929e12d4"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/browser-clock-report.json",
+      "sha256": "c1d7392af713ad2a5adf7a9b3332362256c4a0e2df32cfd9385d9370566eae13"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/browser-clock-verified.log",
+      "sha256": "5993b0553e4a76ed138f60ab28ac957db5b37673306ae749e526be6b993366bc"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/browser-clock-events.log",
+      "sha256": "1e8c1f10f1f0659bbc639f7342d37f5e5f22293f058369ffa632d60043765273"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/build-css-final.log",
+      "sha256": "f8f7392d5435e4e0e1ca2400ad69672df81f4462975d4393fa55340c82202dec"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/format-complete-final.log",
+      "sha256": "82beca0823ba8b94188abab54312bd731c739f3d1494784da6aa9b8e5031fd1d"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/lint-complete-final.log",
+      "sha256": "a0c5c2f48f693e7fce26340774a8b52a2eae56625756b32f18e38e52b31fd87d"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/environment.json",
+      "sha256": "8730179fdf65a50ece97688b693e037a41ba3ab4c1db18e745c43b23fd7f4537"
+    }
+  ],
+  "publication": {
+    "implementationCommit": "24bca9d8fe7462b9df9f589068fd16fc5396a602",
+    "liveRef": "refs/heads/feat/phase-4-schedule-adjustments-ui",
+    "resolvedLiveSha": "24bca9d8fe7462b9df9f589068fd16fc5396a602",
+    "verifiedDate": "2026-12-05",
+    "report": "t025-t026-publication.md",
+    "trackerSynchronization": "VERIFIED_COMPLETED",
+    "originalTestManifest": "24bca9d8fe7462b9df9f589068fd16fc5396a602:docs/verification/phase-4/t025-t026-adjustment-ui.json",
+    "trackerOutcomes": [
+      {
+        "number": 173,
+        "task": "T025",
+        "url": "https://github.com/quocthai912/Whistle-EPL/issues/173",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checked": 1,
+        "unchecked": 0,
+        "labels": [
+          "completed"
+        ],
+        "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/173#issuecomment-7441563016",
+        "completionCommentCount": 1,
+        "criteriaTextPreserved": true,
+        "outOfSectionTextPreserved": true,
+        "titlePreserved": true,
+        "assigneesPreserved": true,
+        "nativeDependencies": "No mutation performed",
+        "liveSha": "24bca9d8fe7462b9df9f589068fd16fc5396a602",
+        "verifiedAtUtc": "2026-12-05T16:44:33.906345+00:00"
+      },
+      {
+        "number": 174,
+        "task": "T026",
+        "url": "https://github.com/quocthai912/Whistle-EPL/issues/174",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checked": 1,
+        "unchecked": 0,
+        "labels": [
+          "completed"
+        ],
+        "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/174#issuecomment-7441568033",
+        "completionCommentCount": 1,
+        "criteriaTextPreserved": true,
+        "outOfSectionTextPreserved": true,
+        "titlePreserved": true,
+        "assigneesPreserved": true,
+        "nativeDependencies": "No mutation performed",
+        "liveSha": "24bca9d8fe7462b9df9f589068fd16fc5396a602",
+        "verifiedAtUtc": "2026-12-05T16:44:34.558824+00:00"
+      }
+    ]
+  }
+}

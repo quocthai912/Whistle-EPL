@@ -1,0 +1,363 @@
+{
+  "implementationCommit": "d003cdcb3f48cb95c2b81b46be996df6a61eacfb",
+  "remote": "https://github.com/quocthai912/Whistle-EPL.git",
+  "liveRemoteRef": "refs/heads/feat/phase-4-scheduling-draft-ui",
+  "resolvedLiveSha": "d003cdcb3f48cb95c2b81b46be996df6a61eacfb",
+  "verifiedDate": "2026-12-03",
+  "reviewBaseline": "164d09abd234f03eab134f3e5182b21c26765d39",
+  "publishedBlobs": [
+    {
+      "path": "backend/src/scheduling/schedules.controller.ts",
+      "blob": "f291de476b0c3e27d7ffff8a60c341d430656481"
+    },
+    {
+      "path": "backend/src/scheduling/schedules.service.ts",
+      "blob": "c361838ad8d835aab630ff458b4255b37c39ed1e"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-drafts.spec.ts",
+      "blob": "c4de5febb8b00f6a484fa80006e2fdc92b68faf2"
+    },
+    {
+      "path": "context/README.md",
+      "blob": "9d88b58d897d1dff564146113c60a139f1a6b64f"
+    },
+    {
+      "path": "context/progress-checker.md",
+      "blob": "75ad61183dc125aab678ddeaaa4b8a7e6289470a"
+    },
+    {
+      "path": "docs/verification/phase-4/t013-t015-ui.json",
+      "blob": "dabc914396926924d1a9e9382a092dee934dc2dc"
+    },
+    {
+      "path": "docs/verification/phase-4/t013-t015-ui.md",
+      "blob": "f96530c2e35188d87b1cd177ea2d07e34b8e08f5"
+    },
+    {
+      "path": "docs/verification/phase-4/ui-design.md",
+      "blob": "2b8d52c3df0e11b1077cca699a7866053332c0a8"
+    },
+    {
+      "path": "frontend/src/app/router.tsx",
+      "blob": "e8cac57f55fc647bbe796ec6b515cd1a21d482bd"
+    },
+    {
+      "path": "frontend/src/features/accounts/AdministrationLayout.tsx",
+      "blob": "e4538c1dbc17d07152428322f077c4dc2e951c7b"
+    },
+    {
+      "path": "frontend/src/features/auth/auth-routes.tsx",
+      "blob": "8562dd50d213cf5537cf50fea072745f4ab5bba5"
+    },
+    {
+      "path": "frontend/src/features/regulations/regulation-model.ts",
+      "blob": "0b366aa40e8a35c17b2829b5d8776fc90bef7f87"
+    },
+    {
+      "path": "frontend/src/features/scheduling/GenerationDialog.tsx",
+      "blob": "2ca2d0dd8a5d8e81171dd93a015f09fa534b8f25"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleDraftEditor.tsx",
+      "blob": "222e64df72ff4963a49413070d4cda5ddbf4680d"
+    },
+    {
+      "path": "frontend/src/features/scheduling/Scheduling.module.css",
+      "blob": "01552ddb44dd2125c084b8078834a9bf27584591"
+    },
+    {
+      "path": "frontend/src/features/scheduling/SchedulingWorkspace.tsx",
+      "blob": "f749e546d2e3fc95e992e4f8de3fde1f5f1985b5"
+    },
+    {
+      "path": "frontend/src/features/scheduling/scheduling-model.ts",
+      "blob": "22f4b2bec77d200ca77a608497c45dd0653da4f4"
+    },
+    {
+      "path": "frontend/src/main.tsx",
+      "blob": "8f27924ec1a7df5479fe22d76130a59837c6d273"
+    },
+    {
+      "path": "frontend/src/shared/hcm-time.ts",
+      "blob": "65798c2cab1fc8f1ae5caffbe5d398b74d978562"
+    },
+    {
+      "path": "frontend/tests/audit-page.spec.tsx",
+      "blob": "2a2c2110503fe2a36d1d37fc6bffd38a08023fe6"
+    },
+    {
+      "path": "frontend/tests/phase-4-schedule-drafts.spec.tsx",
+      "blob": "e9f24991369f2f0cf7852d81017b3cdbba49df45"
+    },
+    {
+      "path": "specs/004-phase-4-scheduling/contracts/rest.md",
+      "blob": "ce4a9dcd85de6e6038d366a8c83385c24d68af81"
+    },
+    {
+      "path": "specs/004-phase-4-scheduling/tasks.md",
+      "blob": "8abb1e21323439d48cd92c79e4b0693e83e1b790"
+    }
+  ],
+  "testedSources": [
+    {
+      "path": "backend/src/scheduling/schedules.controller.ts",
+      "sha256": "b7b49e2674011ce98a885e95369133a8750518f6f37fdf6ef2121ed7ce9512d3"
+    },
+    {
+      "path": "backend/src/scheduling/schedules.service.ts",
+      "sha256": "7485172c8959443224fc704f7675516f1e3f08b22afe5475474a02ea7d426fd9"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-drafts.spec.ts",
+      "sha256": "66500dea701c19657fbf63702e255de27da267643fc0b07786ee2bf0dcdb8061"
+    },
+    {
+      "path": "frontend/src/main.tsx",
+      "sha256": "676f9b5a4f4d100847507b8e96c546666ead24304ba3f8e7df2bc661a836b65a"
+    },
+    {
+      "path": "frontend/src/app/router.tsx",
+      "sha256": "702b2858349da736ace77462e49ed2771a4514f20414a1ac15e548e6a648fc6c"
+    },
+    {
+      "path": "frontend/src/features/accounts/AdministrationLayout.tsx",
+      "sha256": "87ff5e3bda8b1f16b32634b3b5f33c061c0ba9e7ce088c1ac56d33d63974ba54"
+    },
+    {
+      "path": "frontend/src/features/auth/auth-routes.tsx",
+      "sha256": "b627a2c6a878fc1d499152c34b73b709ab8d52b477d55a8982829bd075fe8627"
+    },
+    {
+      "path": "frontend/src/features/regulations/regulation-model.ts",
+      "sha256": "b40047d5f399a0f7c36b13153794fa5aecc16ee19999cedc6cf237469ffe9b94"
+    },
+    {
+      "path": "frontend/src/shared/hcm-time.ts",
+      "sha256": "6968baa6bc3e5dbbcd1eeda1ee2161d10662bf9392181b945a175374ad6268aa"
+    },
+    {
+      "path": "frontend/src/features/scheduling/SchedulingWorkspace.tsx",
+      "sha256": "603158b6056fac484aafdc69fd085e9494996d9714316077abbc4fe3c660dd91"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleDraftEditor.tsx",
+      "sha256": "a570d4448a7a5c9edfbbf308466a1a318022f6e02aaa2ae58af725d2e874410c"
+    },
+    {
+      "path": "frontend/src/features/scheduling/GenerationDialog.tsx",
+      "sha256": "e68937e003d455fdd8274aff1ccac5f6f900eef91a495576f816a41c2c248afc"
+    },
+    {
+      "path": "frontend/src/features/scheduling/scheduling-model.ts",
+      "sha256": "a9332eaf9fc81cf9289f12ca3e36d7d5bdbce889a524c7dee08e00520c9a08a8"
+    },
+    {
+      "path": "frontend/src/features/scheduling/Scheduling.module.css",
+      "sha256": "e711a43d7ffac9593270af13601c1adef626ed6cede4c9f87305d41a16dc6f4e"
+    },
+    {
+      "path": "frontend/tests/phase-4-schedule-drafts.spec.tsx",
+      "sha256": "1c7bdec1409c41b03d375db74b099bf32b2322ef59d0a13ad916285e234a6cc0"
+    },
+    {
+      "path": "frontend/tests/audit-page.spec.tsx",
+      "sha256": "b55aae5215598145dc3ddc2002df11b7dea5e448cf53c0bd7c5dfc2b5796a6cc"
+    }
+  ],
+  "sourceIdentityCount": 16,
+  "trackerStatus": "verified-completed",
+  "criteria": [
+    {
+      "number": 161,
+      "task": "T013",
+      "title": "[PHASE 4][T013] Audit scheduling UI family and obtain layout approval",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/161",
+      "acceptanceSnapshot": "## Acceptance criteria\r\n\r\n- [ ] Audit actual affected TSX/final CSS/shared callers and record Scheduling family mockup/layout approval in `docs/verification/phase-4/ui-design.md` before implementing new layouts.\r\n- [ ] Use the sources in contracts/ui.md; no new theme/library.\r\n- [ ] This task remains blocked until the user explicitly approves the concrete new layout, not the whole backend effort.\r\n",
+      "criteria": [
+        {
+          "id": "T013/AC1",
+          "text": "Audit actual affected TSX/final CSS/shared callers and record Scheduling family mockup/layout approval in `docs/verification/phase-4/ui-design.md` before implementing new layouts.",
+          "outcome": "satisfied",
+          "evidence": "The published UI design record audits actual TSX, final CSS and shared callers, with the concrete mockup and explicit Team Leader approval before implementation.",
+          "links": [
+            "https://github.com/quocthai912/Whistle-EPL/blob/d003cdcb3f48cb95c2b81b46be996df6a61eacfb/docs/verification/phase-4/ui-design.md"
+          ]
+        },
+        {
+          "id": "T013/AC2",
+          "text": "Use the sources in contracts/ui.md; no new theme/library.",
+          "outcome": "satisfied",
+          "evidence": "The audit cites contracts/ui.md and the approved sibling controls. The implementation reuses existing theme, controls and libraries; no dependency change appears in the published tree.",
+          "links": [
+            "https://github.com/quocthai912/Whistle-EPL/blob/d003cdcb3f48cb95c2b81b46be996df6a61eacfb/docs/verification/phase-4/ui-design.md"
+          ]
+        },
+        {
+          "id": "T013/AC3",
+          "text": "This task remains blocked until the user explicitly approves the concrete new layout, not the whole backend effort.",
+          "outcome": "satisfied",
+          "evidence": "The Team Leader explicitly approved the concrete layout with “Duyệt” on 2026-12-02. The design record distinguishes that approval from Task/backend approval and Phase acceptance.",
+          "links": [
+            "https://github.com/quocthai912/Whistle-EPL/blob/d003cdcb3f48cb95c2b81b46be996df6a61eacfb/docs/verification/phase-4/ui-design.md"
+          ]
+        }
+      ],
+      "trackerStatus": "verified-completed"
+    },
+    {
+      "number": 162,
+      "task": "T014",
+      "title": "[PHASE 4][T014] Test draft editing, dates and complete validation UI",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/162",
+      "acceptanceSnapshot": "## Acceptance criteria\r\n\r\n- [ ] Write draft UI/date/validation/dirty-navigation tests in `frontend/tests/phase-4-schedule-drafts.spec.tsx` after layout approval, covering all 380 reachable findings, pages/filters and explicit HCM conversion under non-HCM device time.\r\n",
+      "criteria": [
+        {
+          "id": "T014/AC1",
+          "text": "Write draft UI/date/validation/dirty-navigation tests in `frontend/tests/phase-4-schedule-drafts.spec.tsx` after layout approval, covering all 380 reachable findings, pages/filters and explicit HCM conversion under non-HCM device time.",
+          "outcome": "satisfied",
+          "evidence": "21 Scheduling frontend tests pass through the actual App/router and simulated shared HTTP seam after layout approval, including all 380 reachable findings, pagination/filters, dirty navigation and explicit HCM conversion with seconds/milliseconds under America/Los_Angeles. Root unit regression: backend 127 + frontend 132 = 259/259.",
+          "links": [
+            "https://github.com/quocthai912/Whistle-EPL/blob/d003cdcb3f48cb95c2b81b46be996df6a61eacfb/frontend/tests/phase-4-schedule-drafts.spec.tsx",
+            "https://github.com/quocthai912/Whistle-EPL/blob/d003cdcb3f48cb95c2b81b46be996df6a61eacfb/docs/verification/phase-4/t013-t015-ui.md"
+          ]
+        }
+      ],
+      "trackerStatus": "verified-completed"
+    },
+    {
+      "number": 163,
+      "task": "T015",
+      "title": "[PHASE 4][T015] Implement approved scheduling workspace and draft editor",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/163",
+      "acceptanceSnapshot": "## Acceptance criteria\r\n\r\n- [ ] Implement `frontend/src/features/scheduling/SchedulingWorkspace.tsx`, `ScheduleDraftEditor.tsx`, `scheduling-model.ts`, `Scheduling.module.css` and actual `frontend/src/app/router.tsx`/workspace allowlists using existing controls/HTTP/theme.\r\n- [ ] Keep whole validation independent of visible page and preserve edits across pages/season change; pass T014 and scoped browser inspection.\r\n",
+      "criteria": [
+        {
+          "id": "T015/AC1",
+          "text": "Implement `frontend/src/features/scheduling/SchedulingWorkspace.tsx`, `ScheduleDraftEditor.tsx`, `scheduling-model.ts`, `Scheduling.module.css` and actual `frontend/src/app/router.tsx`/workspace allowlists using existing controls/HTTP/theme.",
+          "outcome": "satisfied",
+          "evidence": "Published SchedulingWorkspace, ScheduleDraftEditor, GenerationDialog, model and CSS are wired into the actual router and workspace allowlists. Existing controls, HTTP/session owner and theme are reused. The safe approved-club/home-ground read has 9/9 real PostgreSQL Draft cases, including authority/projection checks.",
+          "links": [
+            "https://github.com/quocthai912/Whistle-EPL/blob/d003cdcb3f48cb95c2b81b46be996df6a61eacfb/frontend/src/features/scheduling/SchedulingWorkspace.tsx",
+            "https://github.com/quocthai912/Whistle-EPL/blob/d003cdcb3f48cb95c2b81b46be996df6a61eacfb/frontend/src/features/scheduling/ScheduleDraftEditor.tsx",
+            "https://github.com/quocthai912/Whistle-EPL/blob/d003cdcb3f48cb95c2b81b46be996df6a61eacfb/frontend/src/app/router.tsx",
+            "https://github.com/quocthai912/Whistle-EPL/blob/d003cdcb3f48cb95c2b81b46be996df6a61eacfb/docs/verification/phase-4/t013-t015-ui.md"
+          ]
+        },
+        {
+          "id": "T015/AC2",
+          "text": "Keep whole validation independent of visible page and preserve edits across pages/season change; pass T014 and scoped browser inspection.",
+          "outcome": "satisfied",
+          "evidence": "Complete validation is independent of visible allocation pages. Sparse edits survive pagination/filters, and season/version/link/Back/Forward transitions require explicit discard or remain blocked while uncertain. All 21 T014 cases and 8/8 actual Chrome/Edge viewport checks pass; browser HTTP responses are simulated, not real-backend E2E.",
+          "links": [
+            "https://github.com/quocthai912/Whistle-EPL/blob/d003cdcb3f48cb95c2b81b46be996df6a61eacfb/frontend/src/features/scheduling/SchedulingWorkspace.tsx",
+            "https://github.com/quocthai912/Whistle-EPL/blob/d003cdcb3f48cb95c2b81b46be996df6a61eacfb/frontend/src/features/scheduling/ScheduleDraftEditor.tsx",
+            "https://github.com/quocthai912/Whistle-EPL/blob/d003cdcb3f48cb95c2b81b46be996df6a61eacfb/frontend/src/app/router.tsx",
+            "https://github.com/quocthai912/Whistle-EPL/blob/d003cdcb3f48cb95c2b81b46be996df6a61eacfb/docs/verification/phase-4/t013-t015-ui.md"
+          ]
+        }
+      ],
+      "trackerStatus": "verified-completed"
+    }
+  ],
+  "tracker": [
+    {
+      "number": 161,
+      "task": "T013",
+      "title": "[PHASE 4][T013] Audit scheduling UI family and obtain layout approval",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/161",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checked": 3,
+      "unchecked": 0,
+      "labels": [
+        "completed"
+      ],
+      "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/161#issuecomment-7353434582",
+      "completionCommentCount": 1,
+      "criteriaTextPreserved": true,
+      "outOfSectionTextPreserved": true,
+      "titlePreserved": true,
+      "assigneesPreserved": true,
+      "nativeDependencies": "No dependency mutation performed",
+      "liveSha": "d003cdcb3f48cb95c2b81b46be996df6a61eacfb",
+      "verifiedAt": "2026-12-02T17:32:38.381Z",
+      "coordination": {
+        "kind": "user-confirmed exclusive edit window",
+        "confirmation": "Xác nhận, không ai khác sửa ba Issues",
+        "date": "2026-12-03"
+      },
+      "finalReadBackAt": "2026-12-02T17:34:34.825Z",
+      "finalLiveSha": "d003cdcb3f48cb95c2b81b46be996df6a61eacfb"
+    },
+    {
+      "number": 162,
+      "task": "T014",
+      "title": "[PHASE 4][T014] Test draft editing, dates and complete validation UI",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/162",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checked": 1,
+      "unchecked": 0,
+      "labels": [
+        "completed"
+      ],
+      "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/162#issuecomment-7353443672",
+      "completionCommentCount": 1,
+      "criteriaTextPreserved": true,
+      "outOfSectionTextPreserved": true,
+      "titlePreserved": true,
+      "assigneesPreserved": true,
+      "nativeDependencies": "No dependency mutation performed",
+      "liveSha": "d003cdcb3f48cb95c2b81b46be996df6a61eacfb",
+      "verifiedAt": "2026-12-02T17:33:11.894Z",
+      "coordination": {
+        "kind": "user-confirmed exclusive edit window",
+        "confirmation": "Xác nhận, không ai khác sửa ba Issues",
+        "date": "2026-12-03"
+      },
+      "finalReadBackAt": "2026-12-02T17:34:36.254Z",
+      "finalLiveSha": "d003cdcb3f48cb95c2b81b46be996df6a61eacfb"
+    },
+    {
+      "number": 163,
+      "task": "T015",
+      "title": "[PHASE 4][T015] Implement approved scheduling workspace and draft editor",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/163",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checked": 2,
+      "unchecked": 0,
+      "labels": [
+        "completed"
+      ],
+      "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/163#issuecomment-7353461591",
+      "completionCommentCount": 1,
+      "criteriaTextPreserved": true,
+      "outOfSectionTextPreserved": true,
+      "titlePreserved": true,
+      "assigneesPreserved": true,
+      "nativeDependencies": "No dependency mutation performed",
+      "liveSha": "d003cdcb3f48cb95c2b81b46be996df6a61eacfb",
+      "verifiedAt": "2026-12-02T17:34:18.292Z",
+      "coordination": {
+        "kind": "user-confirmed exclusive edit window",
+        "confirmation": "Xác nhận, không ai khác sửa ba Issues",
+        "date": "2026-12-03"
+      },
+      "finalReadBackAt": "2026-12-02T17:34:37.606Z",
+      "finalLiveSha": "d003cdcb3f48cb95c2b81b46be996df6a61eacfb"
+    }
+  ],
+  "finalReadBackAt": "2026-12-02T17:34:37.606Z",
+  "trackerSummary": {
+    "issues": 3,
+    "checkedAcceptanceCriteria": 6,
+    "uncheckedAcceptanceCriteria": 0,
+    "completedLabelPresent": 3,
+    "readyForAgentAbsent": 3,
+    "verifiedCompletionComments": 3
+  },
+  "synchronizationEdits": "local-uncommitted",
+  "publicationScope": "Feature branch only; no merge/deployment/hosted CI/Phase acceptance claim"
+}

@@ -50,13 +50,11 @@ export class RegulationActivationService {
     ];
   }
 
-  async requireResolvedBasis(context: TransactionContext, seasonId: string) {
-    const now = await context.now();
-    const due = await context.db.regulationVersion.findFirst({
-      where: { seasonId, state: 'APPROVED_WAITING', proposedEffectiveAt: { lte: now } },
-      select: { id: true },
-    });
-    if (due) throw unresolvedRegulationBasis();
+  async requireResolvedBasis(context: TransactionContext, seasonId: string, cutoff?: Date) {
+    const now = cutoff ?? (await context.now());
+    const effectiveAt = (await this.findWaiting(context.db, seasonId))?.proposedEffectiveAt ?? null;
+    if (effectiveAt && effectiveAt <= now) throw unresolvedRegulationBasis();
+    return effectiveAt;
   }
 
   async resolveDue(

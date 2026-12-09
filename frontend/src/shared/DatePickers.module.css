@@ -1,0 +1,21 @@
+/* Keep the accepted compact clear control above broad workspace button styles. */
+.dateTime :global(.ant-picker-clear) {
+  transform: translateY(-50%) !important;
+  min-height: 0 !important;
+  height: 16px !important;
+  width: 16px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  border-radius: 50% !important;
+  background: #fff !important;
+  color: #8c96ab !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  box-shadow: none !important;
+}
+
+.dateTime :global(.ant-picker-clear:hover) {
+  color: #552cb6 !important;
+  background: #f2eefc !important;
+}

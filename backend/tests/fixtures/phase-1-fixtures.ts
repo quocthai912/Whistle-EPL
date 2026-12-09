@@ -120,7 +120,11 @@ export async function resetPhase1Fixtures(
       public.player_registration,public.registration_version,public.transfer_operation,
       public.receipt_exception_case,public.receipt_exception_version,public.receipt_exception_version_editor,
       public.registration_correction_case,public.registration_correction_version,public.registration_correction_version_editor,
-      public.registration_correction_segment`);
+      public.registration_correction_segment,
+      public.schedule_case,public.schedule_version,public.schedule_version_participation_basis,
+      public.schedule_draft_item,public.schedule_version_editor,public.round,
+      public.match,public.match_schedule_revision,public.schedule_change_case,public.schedule_change_version,
+      public.schedule_change_item,public.schedule_change_version_editor,public.schedule_change_decision_evidence`);
   } finally {
     await client.$disconnect();
   }

@@ -62,7 +62,75 @@ const existingPolicies = {
   DELEGATION_STARTED: ['grantId', 'state', 'sessionsInvalidated', 'effectiveAt'],
   DELEGATION_EXPIRED: ['grantId', 'state', 'sessionsInvalidated', 'effectiveAt'],
 } as const;
+const scheduleChangeFields = [
+  'versionId',
+  'state',
+  'revision',
+  'reason',
+  'supportingBasis',
+  'contentDigest',
+  'commandKey',
+];
 const businessPolicies = {
+  SCHEDULE_CHANGE_CREATED: scheduleChangeFields,
+  SCHEDULE_CHANGE_COPIED: scheduleChangeFields,
+  SCHEDULE_CHANGE_EDITED: scheduleChangeFields,
+  SCHEDULE_CHANGE_SUBMITTED: scheduleChangeFields,
+  SCHEDULE_CHANGE_WITHDRAWN: scheduleChangeFields,
+  SCHEDULE_CHANGE_RETURNED: scheduleChangeFields,
+  SCHEDULE_CHANGE_REJECTED: scheduleChangeFields,
+  SCHEDULE_CHANGE_ITEM_UPDATED: [
+    'versionId',
+    'matchId',
+    'present',
+    'expectedScheduleRevisionId',
+    'expectedMatchRevision',
+    'proposedAt',
+    'proposedStadiumId',
+  ],
+  SCHEDULE_CHANGE_OUTSIDE_SEASON_ACKNOWLEDGED: [
+    'versionId',
+    'itemId',
+    'seasonRevision',
+    'startDate',
+    'endDate',
+    'reviewedContentDigest',
+    'reviewedBasisDigest',
+  ],
+  SCHEDULE_CHANGE_APPROVED: [
+    'versionId',
+    'state',
+    'revision',
+    'reviewedContentDigest',
+    'reviewedBasisDigest',
+    'decisionEvidenceDigest',
+  ],
+  SCHEDULE_OUTSIDE_SEASON_ACKNOWLEDGED: [
+    'versionId',
+    'itemId',
+    'seasonRevision',
+    'startDate',
+    'endDate',
+    'reviewedContentDigest',
+    'reviewedBasisDigest',
+  ],
+  SCHEDULE_INITIAL_APPROVED: [
+    'versionId',
+    'state',
+    'revision',
+    'totalFixtures',
+    'reviewedContentDigest',
+    'reviewedBasisDigest',
+    'decisionEvidenceDigest',
+  ],
+  SCHEDULE_SUBMITTED: ['versionId', 'state', 'revision'],
+  SCHEDULE_WITHDRAWN: ['versionId', 'state', 'revision'],
+  SCHEDULE_RETURNED: ['versionId', 'state', 'revision'],
+  SCHEDULE_REJECTED: ['versionId', 'state', 'revision'],
+  SCHEDULE_DRAFT_CREATED: ['versionId', 'versionNumber', 'state', 'revision', 'totalFixtures'],
+  SCHEDULE_DRAFT_REPLACED: ['versionId', 'state', 'revision', 'successorVersionId'],
+  SCHEDULE_DRAFT_COPIED: ['versionId', 'state', 'revision', 'successorVersionId'],
+  SCHEDULE_DRAFT_ITEM_UPDATED: ['versionId', 'itemId', 'scheduledAt', 'stadiumId'],
   SEASON_CREATED: ['code', 'name', 'competitionName', 'startDate', 'endDate'],
   SEASON_UPDATED: ['name', 'competitionName', 'startDate', 'endDate'],
   REGULATION_DRAFT_CREATED: ['versionId', 'versionNumber', 'state', 'revision'],
@@ -495,6 +563,8 @@ const policies = { ...existingPolicies, ...businessPolicies } as const;
 export type AuditAction = keyof typeof policies;
 
 export const businessHistoryKinds = [
+  'ScheduleChangeCase',
+  'ScheduleVersion',
   'Season',
   'RegulationVersion',
   'RegulationChangeRequest',
@@ -510,6 +580,26 @@ export const businessHistoryKinds = [
 export type BusinessHistoryKind = (typeof businessHistoryKinds)[number];
 
 const objectKindByAction: Partial<Record<AuditAction, BusinessHistoryKind>> = {
+  SCHEDULE_CHANGE_ITEM_UPDATED: 'ScheduleChangeCase',
+  SCHEDULE_CHANGE_OUTSIDE_SEASON_ACKNOWLEDGED: 'ScheduleChangeCase',
+  SCHEDULE_CHANGE_CREATED: 'ScheduleChangeCase',
+  SCHEDULE_CHANGE_COPIED: 'ScheduleChangeCase',
+  SCHEDULE_CHANGE_EDITED: 'ScheduleChangeCase',
+  SCHEDULE_CHANGE_SUBMITTED: 'ScheduleChangeCase',
+  SCHEDULE_CHANGE_WITHDRAWN: 'ScheduleChangeCase',
+  SCHEDULE_CHANGE_RETURNED: 'ScheduleChangeCase',
+  SCHEDULE_CHANGE_REJECTED: 'ScheduleChangeCase',
+  SCHEDULE_CHANGE_APPROVED: 'ScheduleChangeCase',
+  SCHEDULE_OUTSIDE_SEASON_ACKNOWLEDGED: 'ScheduleVersion',
+  SCHEDULE_INITIAL_APPROVED: 'ScheduleVersion',
+  SCHEDULE_SUBMITTED: 'ScheduleVersion',
+  SCHEDULE_WITHDRAWN: 'ScheduleVersion',
+  SCHEDULE_RETURNED: 'ScheduleVersion',
+  SCHEDULE_REJECTED: 'ScheduleVersion',
+  SCHEDULE_DRAFT_CREATED: 'ScheduleVersion',
+  SCHEDULE_DRAFT_REPLACED: 'ScheduleVersion',
+  SCHEDULE_DRAFT_COPIED: 'ScheduleVersion',
+  SCHEDULE_DRAFT_ITEM_UPDATED: 'ScheduleVersion',
   SEASON_CREATED: 'Season',
   SEASON_UPDATED: 'Season',
   REGULATION_DRAFT_CREATED: 'RegulationVersion',
@@ -593,7 +683,52 @@ const objectKindByAction: Partial<Record<AuditAction, BusinessHistoryKind>> = {
   REGISTRATION_CORRECTION_APPROVED: 'PlayerRegistration',
 };
 
+const outsideSeasonAckFields = [
+  'versionId',
+  'itemId',
+  'seasonRevision',
+  'startDate',
+  'endDate',
+  'reviewedContentDigest',
+  'reviewedBasisDigest',
+] as const;
+
 const requiredAfterFields: Partial<Record<AuditAction, readonly string[]>> = {
+  SCHEDULE_DRAFT_CREATED: ['versionId', 'versionNumber', 'state', 'revision', 'totalFixtures'],
+  SCHEDULE_DRAFT_REPLACED: ['versionId', 'state', 'revision', 'successorVersionId'],
+  SCHEDULE_DRAFT_COPIED: ['versionId', 'state', 'revision', 'successorVersionId'],
+  SCHEDULE_DRAFT_ITEM_UPDATED: ['versionId', 'itemId', 'scheduledAt', 'stadiumId'],
+  SCHEDULE_SUBMITTED: ['versionId', 'state', 'revision'],
+  SCHEDULE_WITHDRAWN: ['versionId', 'state', 'revision'],
+  SCHEDULE_RETURNED: ['versionId', 'state', 'revision'],
+  SCHEDULE_REJECTED: ['versionId', 'state', 'revision'],
+  SCHEDULE_OUTSIDE_SEASON_ACKNOWLEDGED: outsideSeasonAckFields,
+  SCHEDULE_INITIAL_APPROVED: [
+    'versionId',
+    'state',
+    'revision',
+    'totalFixtures',
+    'reviewedContentDigest',
+    'reviewedBasisDigest',
+    'decisionEvidenceDigest',
+  ],
+  SCHEDULE_CHANGE_CREATED: ['versionId', 'state', 'revision', 'reason'],
+  SCHEDULE_CHANGE_COPIED: ['versionId', 'state', 'revision', 'reason'],
+  SCHEDULE_CHANGE_EDITED: ['versionId', 'state', 'revision', 'reason'],
+  SCHEDULE_CHANGE_ITEM_UPDATED: ['versionId', 'matchId', 'present'],
+  SCHEDULE_CHANGE_SUBMITTED: ['versionId', 'state', 'revision'],
+  SCHEDULE_CHANGE_WITHDRAWN: ['versionId', 'state', 'revision'],
+  SCHEDULE_CHANGE_RETURNED: ['versionId', 'state', 'revision'],
+  SCHEDULE_CHANGE_REJECTED: ['versionId', 'state', 'revision'],
+  SCHEDULE_CHANGE_OUTSIDE_SEASON_ACKNOWLEDGED: outsideSeasonAckFields,
+  SCHEDULE_CHANGE_APPROVED: [
+    'versionId',
+    'state',
+    'revision',
+    'reviewedContentDigest',
+    'reviewedBasisDigest',
+    'decisionEvidenceDigest',
+  ],
   SEASON_CREATED: ['code', 'name', 'competitionName', 'startDate', 'endDate'],
   SEASON_UPDATED: [],
   REGULATION_DRAFT_CREATED: ['versionId', 'versionNumber', 'state', 'revision'],
@@ -819,6 +954,18 @@ const requiredAfterFields: Partial<Record<AuditAction, readonly string[]>> = {
 };
 
 const reasonRequired = new Set<AuditAction>([
+  'SCHEDULE_DRAFT_REPLACED',
+  'SCHEDULE_DRAFT_COPIED',
+  'SCHEDULE_RETURNED',
+  'SCHEDULE_REJECTED',
+  'SCHEDULE_CHANGE_CREATED',
+  'SCHEDULE_CHANGE_COPIED',
+  'SCHEDULE_CHANGE_EDITED',
+  'SCHEDULE_CHANGE_ITEM_UPDATED',
+  'SCHEDULE_CHANGE_SUBMITTED',
+  'SCHEDULE_CHANGE_RETURNED',
+  'SCHEDULE_CHANGE_REJECTED',
+  'SCHEDULE_CHANGE_APPROVED',
   'REGULATION_SUBMITTED',
   'REGULATION_WITHDRAWN',
   'REGULATION_RETURNED',
@@ -863,6 +1010,21 @@ const reasonRequired = new Set<AuditAction>([
   'REGISTRATION_CORRECTION_APPROVED',
 ]);
 const beforeRequired = new Set<AuditAction>([
+  'SCHEDULE_DRAFT_REPLACED',
+  'SCHEDULE_DRAFT_COPIED',
+  'SCHEDULE_DRAFT_ITEM_UPDATED',
+  'SCHEDULE_SUBMITTED',
+  'SCHEDULE_WITHDRAWN',
+  'SCHEDULE_RETURNED',
+  'SCHEDULE_REJECTED',
+  'SCHEDULE_INITIAL_APPROVED',
+  'SCHEDULE_CHANGE_EDITED',
+  'SCHEDULE_CHANGE_ITEM_UPDATED',
+  'SCHEDULE_CHANGE_SUBMITTED',
+  'SCHEDULE_CHANGE_WITHDRAWN',
+  'SCHEDULE_CHANGE_RETURNED',
+  'SCHEDULE_CHANGE_REJECTED',
+  'SCHEDULE_CHANGE_APPROVED',
   'SEASON_UPDATED',
   'REGULATION_DRAFT_UPDATED',
   'REGULATION_SUBMITTED',
@@ -1059,6 +1221,8 @@ export function validateAuditEvent(event: {
       throw new Error('Season audit events require their exact season reference.');
   } else if (
     [
+      'ScheduleVersion',
+      'ScheduleChangeCase',
       'RegulationVersion',
       'RegulationChangeRequest',
       'SeasonLifecycleRequest',
@@ -1094,6 +1258,123 @@ export function validateAuditEvent(event: {
     typeof after[field] === 'string' && UUID4.test(after[field] as string);
   const exactInstant = (field: string) => validInstant(after[field]);
   switch (event.action) {
+    case 'SCHEDULE_DRAFT_CREATED':
+      if (
+        !exactObjectReference('versionId') ||
+        !Number.isSafeInteger(after.versionNumber) ||
+        Number(after.versionNumber) < 1 ||
+        after.state !== 'DRAFT' ||
+        after.revision !== '1' ||
+        !Number.isSafeInteger(after.totalFixtures) ||
+        Number(after.totalFixtures) < 1
+      )
+        throw new Error('Schedule draft creation audit events require exact initial version data.');
+      break;
+    case 'SCHEDULE_DRAFT_REPLACED':
+      if (
+        !isRecord(event.before) ||
+        !exactObjectReference('versionId') ||
+        event.before.versionId !== after.versionId ||
+        event.before.state !== 'DRAFT' ||
+        after.state !== 'REPLACED' ||
+        !advancesVersionRevision(event.before, after) ||
+        !exactUuid('successorVersionId')
+      )
+        throw new Error('Schedule draft replacement audit events require a valid transition.');
+      break;
+    case 'SCHEDULE_DRAFT_COPIED':
+      if (
+        !isRecord(event.before) ||
+        !exactObjectReference('versionId') ||
+        event.before.versionId !== after.versionId ||
+        !['RETURNED', 'WITHDRAWN', 'REJECTED'].includes(String(event.before.state)) ||
+        after.state !== event.before.state ||
+        after.revision !== event.before.revision ||
+        !exactUuid('successorVersionId')
+      )
+        throw new Error('Schedule draft copy audit events require an eligible predecessor state.');
+      break;
+    case 'SCHEDULE_DRAFT_ITEM_UPDATED':
+      if (
+        !isRecord(event.before) ||
+        !exactObjectReference('versionId') ||
+        event.before.versionId !== after.versionId ||
+        !exactUuid('itemId') ||
+        event.before.itemId !== after.itemId
+      )
+        throw new Error('Schedule draft item audit events require exact item references.');
+      break;
+    case 'SCHEDULE_SUBMITTED':
+    case 'SCHEDULE_WITHDRAWN':
+    case 'SCHEDULE_RETURNED':
+    case 'SCHEDULE_REJECTED':
+    case 'SCHEDULE_INITIAL_APPROVED':
+    case 'SCHEDULE_CHANGE_SUBMITTED':
+    case 'SCHEDULE_CHANGE_WITHDRAWN':
+    case 'SCHEDULE_CHANGE_RETURNED':
+    case 'SCHEDULE_CHANGE_REJECTED':
+    case 'SCHEDULE_CHANGE_APPROVED': {
+      const isChange = event.action.startsWith('SCHEDULE_CHANGE_');
+      const suffix = event.action.slice(isChange ? 'SCHEDULE_CHANGE_'.length : 'SCHEDULE_'.length);
+      const expectedBefore = suffix === 'SUBMITTED' ? 'DRAFT' : 'PENDING';
+      const expectedAfter =
+        suffix === 'SUBMITTED' ? 'PENDING' : suffix === 'INITIAL_APPROVED' ? 'APPROVED' : suffix;
+      const validVersionRef = isChange ? exactUuid('versionId') : exactObjectReference('versionId');
+      if (
+        !isRecord(event.before) ||
+        !validVersionRef ||
+        event.before.versionId !== after.versionId ||
+        event.before.state !== expectedBefore ||
+        after.state !== expectedAfter ||
+        !advancesVersionRevision(event.before, after) ||
+        (event.action === 'SCHEDULE_INITIAL_APPROVED' &&
+          (!Number.isSafeInteger(after.totalFixtures) || Number(after.totalFixtures) < 1))
+      )
+        throw new Error('Schedule lifecycle audit events require an exact version transition.');
+      break;
+    }
+    case 'SCHEDULE_OUTSIDE_SEASON_ACKNOWLEDGED':
+    case 'SCHEDULE_CHANGE_OUTSIDE_SEASON_ACKNOWLEDGED': {
+      const validVersionRef =
+        event.action === 'SCHEDULE_OUTSIDE_SEASON_ACKNOWLEDGED'
+          ? exactObjectReference('versionId')
+          : exactUuid('versionId');
+      if (
+        !validVersionRef ||
+        !exactUuid('itemId') ||
+        !validDateOnly(after.startDate) ||
+        !validDateOnly(after.endDate)
+      )
+        throw new Error('Outside-season acknowledgement audit events require exact references.');
+      break;
+    }
+    case 'SCHEDULE_CHANGE_CREATED':
+    case 'SCHEDULE_CHANGE_COPIED':
+      if (!exactUuid('versionId') || after.state !== 'DRAFT' || after.revision !== '1')
+        throw new Error('Schedule change creation audit events require an initial DRAFT version.');
+      break;
+    case 'SCHEDULE_CHANGE_EDITED':
+      if (
+        !isRecord(event.before) ||
+        !exactUuid('versionId') ||
+        event.before.versionId !== after.versionId ||
+        event.before.state !== 'DRAFT' ||
+        after.state !== 'DRAFT' ||
+        !advancesVersionRevision(event.before, after)
+      )
+        throw new Error('Schedule change edit audit events require a DRAFT revision transition.');
+      break;
+    case 'SCHEDULE_CHANGE_ITEM_UPDATED':
+      if (
+        !isRecord(event.before) ||
+        !exactUuid('versionId') ||
+        !exactUuid('matchId') ||
+        event.before.versionId !== after.versionId ||
+        event.before.matchId !== after.matchId ||
+        typeof after.present !== 'boolean'
+      )
+        throw new Error('Schedule change item audit events require exact match references.');
+      break;
     case 'SEASON_CREATED':
     case 'SEASON_UPDATED':
       validateMasterSummary('Season', after, event.action);

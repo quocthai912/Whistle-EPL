@@ -55,7 +55,7 @@ The user searches stadiums: display matching stadiums.
 
 ## UC13
 
-Current rules: [D060](scheduling.md#d060---automatic-fixture-pairing-with-manually-completed-schedule-drafts), [D061](scheduling.md#d061---seasonal-planning-intervals-and-system-wide-schedule-conflict-checks), [D062](scheduling.md#d062---schedule-approval-publishes-immediately-and-adjustments-are-versioned).
+Current rules: [D060](scheduling.md#d060---automatic-fixture-pairing-with-manually-completed-schedule-drafts), [D061](scheduling.md#d061---seasonal-planning-intervals-and-system-wide-schedule-conflict-checks), [D062](scheduling.md#d062---schedule-approval-publishes-immediately-and-adjustments-are-versioned), [D101](#d101---schedule-date-boundaries-and-future-kickoff-validation).
 
 **Create the match schedule**
 
@@ -113,7 +113,7 @@ Scheduling Officer; Organizing Committee / Season Manager.
 
 ## UC14
 
-Current rules: [D061](scheduling.md#d061---seasonal-planning-intervals-and-system-wide-schedule-conflict-checks), [D062](scheduling.md#d062---schedule-approval-publishes-immediately-and-adjustments-are-versioned).
+Current rules: [D061](scheduling.md#d061---seasonal-planning-intervals-and-system-wide-schedule-conflict-checks), [D062](scheduling.md#d062---schedule-approval-publishes-immediately-and-adjustments-are-versioned), [D067](#d067---approved-postponement-and-return-through-uc14), [D101-D103](#d101---schedule-date-boundaries-and-future-kickoff-validation).
 
 **Adjust the match schedule**
 
@@ -262,6 +262,37 @@ The rules below are the authoritative current policy for this domain. The UC flo
 
 - **Final checks/publication:** Recheck match state, authority, schedule version and [D061](scheduling.md#d061---seasonal-planning-intervals-and-system-wide-schedule-conflict-checks) conflicts on adjustment approval. Changed underlying data requires review/resubmission. Successful approval updates the public schedule and preserves history. Retain [D005](administration.md#d005---separate-preparation-and-approval-responsibilities)/[D019](../design/access-control.md#d019---first-version-delegation-operation-and-recipient-role-matrix) authority and separation rules, including delegated adjustment approvers.
 
+- **PHASE 4 preparation refinements:** [D101](#d101---schedule-date-boundaries-and-future-kickoff-validation) owns calendar boundaries and new kickoff validation; [D102](#d102---competing-pending-schedule-adjustment-proposals) owns competing pending proposals; [D103](#d103---continuity-of-discontinued-stadium-allocations) refines D099 for continuous versus released stadium allocations.
+
+### D101 - Schedule date boundaries and future kickoff validation
+
+**Status:** CONFIRMED by the Team Leader on 2026-11-29 (Asia/Bangkok), Q107-A and Q108-A. [Approval, alternatives and rationale](../../docs/adr/0012-schedule-generation-scope-and-drafts.md#q107-q108---season-dates-and-new-kickoff-validation). This is a separately approved extension after Q98; final PHASE 4 shared understanding is separately confirmed through [Q111](../README.md#q111---final-shared-understanding).
+
+- **Season dates:** Season start/end dates are advisory for fixture allocation, not hard containment bounds. Display an out-of-range warning and explicitly review the deviation within the existing independent initial/UC14 approval. Do not add a separate exception workflow or silently change Season dates. D024 defines the Vietnam-local calendar comparison; Open-season, eligibility and D061 conflict gates remain mandatory. Editing season dates does not automatically relocate or unpublish existing Matches.
+- **Future initial/new kickoff:** At submission and again at the final approval decision, every initial fixture kickoff, changed kickoff and return from Postponed must be strictly later than trusted current server time. Equality fails. Incomplete/unsubmitted drafts may retain missing or past values with actionable feedback; they cannot pass those milestones until corrected.
+- **Crossing the time boundary:** A pending proposal whose required new kickoff is no longer future cannot be approved. Preserve its submitted content and the current published schedule; use withdrawal/return and a successor version for corrected content, under D062. Recompute current time after lock waits; do not reuse a submission-time timestamp as final evidence.
+- **Unchanged overdue kickoff:** A venue-only adjustment retaining an existing kickoff is not a newly assigned kickoff. Its eligibility still requires D062's positive current basis that play has not occurred. Postponement needs no invented replacement time; its approved return does require a future kickoff. Neither missing reports/results nor an unchanged Not started flag proves that a match was unplayed.
+- **Scope:** No strict calendar ordering between numbered rounds, minimum rest, travel or optimization rule is added. Preserve D093 structural round/pairing identity and D048/D063 ownership of actual match times.
+
+### D102 - Competing pending schedule-adjustment proposals
+
+**Status:** CONFIRMED by the Team Leader on 2026-11-29 (Asia/Bangkok), Q109-A. [Approval, alternatives and rationale](../../docs/adr/0012-schedule-generation-scope-and-drafts.md#q109---competing-pending-adjustment-proposals).
+
+- Different UC14 cases may have pending proposals targeting the same Match, including overlapping multi-match sets. Pending work reserves no club/stadium capacity and gives no priority or approval entitlement.
+- Each item binds the exact reviewed current MatchScheduleRevision and relevant state/source basis. The first valid successful approval changes the affected current revisions; a competing proposal with a changed affected basis fails as stale and requires review and successor resubmission. Do not silently retarget its content or automatically apply the unaffected subset.
+- Unrelated same-season changes do not alone invalidate an unaffected item's exact basis, but all final authority, current source, eligibility, time and cross-season conflict checks still run. A proposal with any failing item applies none of its items.
+- D084/D096 compatible ordered resource/Match synchronization, exact version checks, receipt replay and atomic history/publication govern both ordinary adjustments and postponement/return races. Approval failure does not itself invent a new terminal business state for the competing proposal.
+
+### D103 - Continuity of discontinued-stadium allocations
+
+**Status:** CONFIRMED by the Team Leader on 2026-11-29 (Asia/Bangkok), Q110-A. [Approval, alternatives and rationale](../../docs/adr/0012-schedule-generation-scope-and-drafts.md#q110---discontinued-stadium-allocation-continuity). This owns the UC14 application of [D099](../business.md#d099---club-and-stadium-discontinuation-with-controlled-resumption); D099 continues to own master discontinuation/resumption.
+
+- A discontinued Club retains its identity in an already approved Match; discontinuation neither replaces that Club nor automatically cancels/postpones the Match.
+- A time-only UC14 adjustment may retain the same discontinued Stadium when it continues that Match's currently approved, unreleased stadium commitment. This preserves the existing-commitment branch of D099; all current eligibility, independent approval and D061 conflict checks still apply to the proposed interval.
+- Selecting a different Stadium requires current availability. After approved postponement releases an allocation, returning to any Stadium establishes a new allocation and requires current availability, even when selecting the same Stadium UUID shown in history. Pending proposals reserve neither availability nor capacity.
+- Retaining historical venue information never establishes a live allocation. Same-identity master resumption only makes subsequent new use eligible for current checks; it does not automatically restore a released allocation, approve a pending return or bypass UC14.
+- Independent approval must recheck availability/continuity after acquiring the relevant locks shared with D099 transitions. An active resource conflict or other failed gate blocks the entire proposal, including a time-only continuation.
+
 ## POSTPONE-01 - First-version match postponement
 
 **Scope:** CONFIRMED by Team Leader instruction on 2026-10-26 (Asia/Bangkok), after the initial specification. **Detailed authority/lifecycle:** CONFIRMED in D067, Q67 option A and the entire common package. This is an explicit current-package improvement, not a source Chapter 1-2 requirement.
@@ -283,6 +314,7 @@ Authority, transitions and allocation follow [D067](#d067---approved-postponemen
 - **Effective postponement:** Successful approval changes Not started to Postponed and records reason, preparer/operator, approver, time and before/after history. Public views show "Postponed - new schedule not yet determined"; any old date/time is clearly the pre-postponement schedule, not a confirmed replacement.
 - **Allocation:** Effective postponement releases the old club-use and stadium-occupancy intervals from D061 conflict checking while retaining history. Until approval the old allocation remains effective. An unapproved replacement proposal reserves no capacity.
 - **Approved return:** Only an approved UC14 date/time/stadium adjustment returns Postponed to Not started, after D061/D062 authority, state, version and conflict checks. Retain match identity, round, pairing and home/away roles. Postponed does not directly progress to In progress without this approved return.
+- **Return refinements:** [D101](#d101---schedule-date-boundaries-and-future-kickoff-validation) requires a future return kickoff; [D103](#d103---continuity-of-discontinued-stadium-allocations) requires an available Stadium after allocation release, including the historical venue. Competing proposals follow [D102](#d102---competing-pending-schedule-adjustment-proposals).
 - **Mistaken postponement:** Restoration also follows UC14 approval and conflict checks; no undo bypasses approval. Postponement or rescheduling creates no Official Result and changes no standings/statistics. Forfeits, permanent cancellation and interruption of an already-started match remain outside this addition.
 
 ## Derived REST and DTO contract map
@@ -310,6 +342,94 @@ All mutations validate their operation-specific allowlist; editable aggregates u
 - **After publication:** UC14 adjustments, postponements, reports and results retain the same Match UUID. Date/time/stadium changes do not create another Match. Prohibit whole-schedule regeneration and changes to pairings, rounds or home/away roles under D062. Retain complete initial approval, independent authority, D061 final conflict checks and all approved history/transaction rules. No broadcast/travel/rest optimization, actual-EPL schedule matching or new performance threshold is added.
 
 Technical reference: [FIDE Berger round-robin tables](https://old.fide.com/fide/handbook.html?id=184&view=article) illustrate round-robin pairing; D093 defines the project's football algorithm rather than importing chess rules. This is approved Context design, not code, Phase completion or whole-v2 approval.
+
+## PHASE 4 execution elaboration
+
+This section elaborates existing D005/D035/D061/D062/D067/D079/D084/D095/D096 and
+the individually confirmed D101-D103. It defines review obligations and observable
+semantics, not physical enum spellings, migrations, a generated Specification or an
+Implementation Plan.
+
+### Lifecycle and identity interpretation
+
+- The initial ScheduleCase retains one season's generation/submission history.
+  Its approved initial ScheduleVersion is immutable structural evidence; UC14 does
+  not rewrite that version or regenerate its pairings. Current published allocations
+  come from each stable Match's current MatchScheduleRevision, with exact initial
+  or change-version origin. Initial approval creates all Matches/revisions and the
+  approved pointer atomically; failure exposes none of them.
+- An editable initial draft may be incomplete/conflicting in time/venue allocation;
+  generation itself must retain D093's complete valid fixture structure. Submission
+  is complete and valid; immutable Pending permits approve, withdraw, return or reject.
+  Returned/withdrawn/rejected content remains historical, and corrected resubmission
+  uses a successor rather than editing the decided/submitted version. Regeneration
+  uses explicit replacement confirmation and cleared manual values under D093.
+- UC14 versions contain one action family: allocation adjustment (including eligible
+  return from Postponed) or postponement, with several same-season items permitted.
+  The version-level action in D095 does not introduce a mixed postpone/reallocate batch.
+  Withdraw/return/reject preserve the published allocation. Approval checks every item,
+  applies all effects or none, and records the originating version for every revision.
+- Postponement changes Not started to Postponed and releases occupancy only on
+  approval; retained previous timing is historical. Approved return changes Postponed
+  to Not started with complete D101/D103-valid allocation. In progress/Ended and
+  official-report references are read gates owned by PHASE 5, not UC14-editable fields.
+  Late data entry under D063 means missing reports cannot prove no play occurred.
+
+### Reviewed basis, evidence and projection
+
+- Bind selected clubs to their current approved BM1 versions/home-ground basis and
+  the effective seasonal regulation. Retain exact references and the selective
+  descriptive snapshot needed to reproduce the approved schedule, including Club
+  names/abbreviations and Stadium code/name. Do not expose BM1 contacts or copy its
+  entire private payload into public schedule history. Current managed logos/fallbacks
+  retain their separate media policy.
+- For each UC14 item retain its reviewed Match state/current schedule revision and
+  proposed values. Record relevant current rule/master/application basis for final
+  review. Changed material basis requires conflict feedback and review/resubmission;
+  never switch the approval to a newer source invisibly. A later BM1 home-ground
+  correction does not mutate an existing Match's approved venue.
+- If the reviewed current scheduled kickoff (or last approved pre-postponement kickoff)
+  has passed by approval, the independent approver records the
+  current positive non-occurrence basis for the affected Match(es), including what
+  was checked, alongside actor/time/target in immutable decision evidence. A proposal's
+  supportingBasis is input to this review, not a substitute for a current check. Keep
+  decision evidence separate from immutable submitted content. Missing/contradictory
+  basis blocks approval. No attachment service, live operator or separate kickoff
+  approval workflow is required by this contract.
+- Public projection contains only permitted published Match facts and current
+  approved allocations; postponed historical times are labelled accordingly. Internal
+  reasons, no-play evidence, preparer/approver identities, contacts and pending values
+  remain access-scoped. Current Match rows do not expose a proposal's replacement
+  before its atomic approval. Full UC15 navigation/filter workflows remain PHASE 6.
+
+### Final transaction and integration obligations
+
+- Share the D096 maintenance/security/season/club/stadium/case-version/receipt order
+  with all competing writers. Discover all affected resources before mutation; include
+  old and proposed clubs/venues needed to replace/release/check allocations. Shared
+  Club/Stadium guards must cover cross-season contenders; season-only locking is
+  insufficient. Include compatible per-Match/current-revision synchronization.
+- Check the complete proposed set against itself and unaffected approved allocations
+  after removing the affected old allocations as one set. This permits valid venue/time
+  swaps and prevents partial multi-match acceptance. Pending proposals reserve nothing.
+- After waits, resolve due regulations and recheck current session/authority/delegation,
+  every preparer/editor exclusion, Open state, reviewed versions, D101 time, Match
+  eligibility, D103 continuity/availability and D061 conflicts. Inherit actual prior
+  content contributors into copied successors; copying cannot enable self-approval.
+- Approval creates decision/history, Match revisions/current pointers, publication
+  effects, required audit and D084 receipt in the same caller-owned transaction.
+  No called module commits independently. Unknown outcomes use the same command key
+  and receipt recovery; replay rechecks current access. Known-rollback retries retain
+  the existing three-total-attempt bound. Failure preserves the prior complete state.
+- Install actual scheduleFreeze facts and scheduling impact/pending-work contributions
+  with the scheduling schema/writers. Apply the [incremental source contract](../design/architecture.md#incremental-domain-source-availability)
+  so a shared Match table does not pretend PHASE 5 sources were introduced. An installed
+  source with unavailable/incomplete facts fails closed rather than returning empty facts.
+- Reuse shared UI controls and HTTP/session recovery. Provide whole-schedule validation
+  counts and identifiable affected items; the shared bounded field-error list alone
+  cannot represent every possible error in 380 fixtures. Preserve unsaved corrections,
+  saved-version review and uncertain-command recovery without exposing technical IDs
+  as ordinary business labels. New screen layouts still require later design approval.
 
 ## D096 execution authority and transaction matrix
 

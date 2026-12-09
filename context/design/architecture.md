@@ -358,6 +358,21 @@ Registration intervals are typed columns on immutable versions, selected through
 | ScheduleChangeVersion | version envelope, action text, reason T(2000)?, supportingBasis T(2000)? | Whole-proposal approval; action-specific fields follow D062/D067. |
 | ScheduleChangeItem | changeVersionId U -> ScheduleChangeVersion, matchId U -> Match, expectedScheduleRevisionId U -> MatchScheduleRevision, proposedAt Z?, proposedStadiumId U? -> Stadium | Unique(changeVersionId,matchId); season coherence and expected current revision. New allocation required for rescheduling, not invented for postponement. |
 
+PHASE 4's separately confirmed [D101-D103](../use-cases/scheduling.md#d101---schedule-date-boundaries-and-future-kickoff-validation)
+govern new kickoff timing, competing pending cases and discontinued-venue continuity.
+Do not add cross-case per-Match pending uniqueness contrary to D102. Submitted
+ScheduleChangeVersion.supportingBasis remains proposal content; current approver evidence
+belongs to protected decision/audit metadata, identifying its affected Matches, actor
+and time without editing that submitted content. Selective approved schedule snapshots
+and exact reviewed BM1/rule bases follow [execution elaboration](../use-cases/scheduling.md#reviewed-basis-evidence-and-projection).
+The initial approved ScheduleVersion retains structural history; each Match's current
+schedule-revision pointer supplies its current published allocation. No destructive
+cascade or mutable initial-version payload substitutes for those relationships.
+Introduce a future-owner FK such as Match.officialReportVersionId together with its
+actual PHASE 5 target/schema; the logical dictionary does not require PHASE 4 to create
+stub report tables or store dangling UUIDs. Existing PHASE 4 identities remain stable
+when the owning later Phase adds that protected relationship.
+
 ### Results and projections dictionary
 
 | Model | Columns beyond the common definitions | Keys, constraints and milestone |
@@ -830,6 +845,44 @@ These fields elaborate the approved Q96 stateful transport/throttling choice in 
 | SystemGuard | key text PK | Pre-created technical bootstrap/last-administrator/maintenance admission keys where a singleton guard is needed; no new actor or privilege. Existing Account/Season/Player/Club/Stadium/case rows supply typed resource locks where applicable. |
 
 Clean expired/consumed prelogin contexts and rolling-counter evidence only when no active block/window/operation depends on them; retain required security audit under D094. D097 now supplies cleanup/deployment defaults; exact batching/indices remain implementation-plan elaboration. Never derive trusted proxy identities from unverified incoming headers or expose counter keys in public responses.
+
+#### Incremental domain source availability
+
+This is technical elaboration of D079 module ownership and D096 honest source
+availability for incremental Phases, identified during PHASE 4 review. It changes no
+business authority, transaction isolation or selected architecture/stack.
+
+- Distinguish an owning module's writable source relations from shared prerequisite
+  relations. A shared table alone does not establish introduction of another module's
+  capability. For officialResultFreeze, Scheduling owns Match; Match Results owns
+  MatchReportCase/MatchReportVersion and its writer/provider registration.
+- When only Match exists and no Match Results writer, provider or report-owned relation
+  exists, the result capability is VERIFIED_NOT_INTRODUCED. This is verified absence
+  of that capability, not KNOWN empty result data or permission to create result facts.
+  Catalog errors must never be converted to verified absence.
+- Once any report-owned relation, Match Results writer or provider exists, require the
+  complete relevant source, its shared Match prerequisite and actual provider. Partial
+  schema, missing provider, provider failure or unavailable facts remain UNAVAILABLE
+  and block dependent writes. Startup/runtime validation must agree; installing only
+  part of a source cannot be concealed as an unintroduced later Phase.
+- Scheduling must introduce its ScheduleCase/ScheduleVersion/Match source and real
+  scheduleFreeze provider together. Before initial approval return KNOWN with null
+  approval/frozenAt/structure/planning and an empty affectedScheduleVersionIds list;
+  afterward return the actual immutable milestone and its exact basis.
+- Composite impact/closure/public facts keep explicit contribution/readiness boundaries.
+  Supply real scheduling references and pending work to their owning contracts; never
+  claim full closure/public/summary readiness by inventing absent later-owner facts.
+  Existing successful registration/season operations must not regress merely because
+  a shared Match prerequisite is introduced by its rightful scheduling owner.
+- Discover/read facts under the caller's existing complete ordered lock protocol.
+  Verify absent-owner, complete preapproval source, approved milestone, partial source,
+  missing provider, provider/catalog failure and concurrent activation/approval cases
+  against a real PHASE 4 schema. Existing injected-fact tests remain upstream guard
+  evidence, not proof of these new integration paths.
+
+Exact catalog configuration, SQL/Prisma mapping and adapters are later authorized
+engineering artifacts. [PHASE 4 review](../phase-4-readiness.md) tracks the current-code
+incompatibility and required regression evidence; no implementation is claimed here.
 
 #### Synchronous module interface map
 

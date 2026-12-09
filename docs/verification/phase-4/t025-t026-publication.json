@@ -1,0 +1,292 @@
+{
+  "date": "2026-12-05",
+  "timezone": "Asia/Bangkok",
+  "repository": "quocthai912/Whistle-EPL",
+  "reviewBase": "3702a8889b4037f40aeb78b824329f48e5fd19d5",
+  "implementationCommit": "24bca9d8fe7462b9df9f589068fd16fc5396a602",
+  "liveRef": "refs/heads/feat/phase-4-schedule-adjustments-ui",
+  "resolvedLiveSha": "24bca9d8fe7462b9df9f589068fd16fc5396a602",
+  "files": [
+    {
+      "path": "backend/src/scheduling/schedule-changes.dto.ts",
+      "blob": "9ace9178508e0191f24f19ff822b3a8e6db5b03e"
+    },
+    {
+      "path": "backend/src/scheduling/schedule-changes.service.ts",
+      "blob": "c86ad224a33ac752962b49d70a612387f6a83d11"
+    },
+    {
+      "path": "backend/src/scheduling/schedules.service.ts",
+      "blob": "a3db83efa5165144e1d98933e4639cb4cfeb05fa"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-adjustments.spec.ts",
+      "blob": "fa704eef4688c547b20c09ff83fac1eff53725b4"
+    },
+    {
+      "path": "context/README.md",
+      "blob": "35273aeefc54f3128796cdd9c5b380b7d8b764dd"
+    },
+    {
+      "path": "context/progress-checker.md",
+      "blob": "c19ed1c89d1e915aa9ea6d29c484f2bb02729946"
+    },
+    {
+      "path": "docs/verification/phase-4/t025-t026-adjustment-ui.json",
+      "blob": "eaea2557db3a15c6141ad08d386b718d117f0466"
+    },
+    {
+      "path": "docs/verification/phase-4/t025-t026-adjustment-ui.md",
+      "blob": "762e821db4d683844a289c0e384ddf0f8b779ca5"
+    },
+    {
+      "path": "docs/verification/phase-4/t025-t026-ui-design.md",
+      "blob": "80cd95c22c61a91300c1b396ceedc67f9749b910"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleChangeComparison.tsx",
+      "blob": "42b2a51044273cfb92bd2caa8be05aef91351eb4"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleChangeEditor.tsx",
+      "blob": "9dbb3842fa9a69c6430d6423ac93a038d7f59d04"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleChangeReview.tsx",
+      "blob": "b811ffcb3e0cd777a1da83951510c3dce157869a"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleChangeValidation.tsx",
+      "blob": "abd9b98e70881844762d0c4bc9a248750db91e2c"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleChangesPage.tsx",
+      "blob": "a3b21a904296cbb6d03154199c4eb7a5df9d45e4"
+    },
+    {
+      "path": "frontend/src/features/scheduling/Scheduling.module.css",
+      "blob": "7afcf2a0ac16ef5460b8334afff6f4f6320a5f84"
+    },
+    {
+      "path": "frontend/src/features/scheduling/SchedulingWorkspace.tsx",
+      "blob": "a16838f8793151897ebad42866115c4d8cd0c010"
+    },
+    {
+      "path": "frontend/src/features/scheduling/schedule-change-model.ts",
+      "blob": "70d84ffc134888b3c3c34c0e78242a4b5f6aa82f"
+    },
+    {
+      "path": "frontend/src/features/scheduling/scheduling-model.ts",
+      "blob": "1e3148068ae37ce4e3709e5ded3d4626d91c3d2e"
+    },
+    {
+      "path": "frontend/src/shared/DatePickers.module.css",
+      "blob": "958fee5b6f6571d66ab2898ef173dfe0deba91a2"
+    },
+    {
+      "path": "frontend/src/shared/DatePickers.tsx",
+      "blob": "34b80ed7a99bb21f83ca9bf3db90994ca1e07d70"
+    },
+    {
+      "path": "frontend/tests/phase-4-adjustment-review.fixture.tsx",
+      "blob": "d394d67750941ce8f6e73a784b7a218e0419dcd1"
+    },
+    {
+      "path": "frontend/tests/phase-4-adjustment-review.spec.tsx",
+      "blob": "37c4700ed3a0e8bd8ac1884b212dd7695760bb26"
+    },
+    {
+      "path": "specs/004-phase-4-scheduling/contracts/rest.md",
+      "blob": "dc10b10d7913c150ff2d78838d176a379ab4aee3"
+    },
+    {
+      "path": "specs/004-phase-4-scheduling/tasks.md",
+      "blob": "620170418291498d21592ba9de68a733c440f213"
+    },
+    {
+      "path": "specs/004-phase-4-scheduling/verification.md",
+      "blob": "78716d3a1d618bd626d5e20c12d0824add257cb9"
+    }
+  ],
+  "testedSourceIdentities": [
+    {
+      "path": "backend/src/scheduling/schedule-changes.dto.ts",
+      "sha256": "791691de788e98a36dc97bb51ccb5d0ee232d0b7f47f68e8ccc6019431ea621d"
+    },
+    {
+      "path": "backend/src/scheduling/schedule-changes.service.ts",
+      "sha256": "4c24f076e6d23a73adbcf1e29b714834e1ebf8b34e90473336be49238a53cc09"
+    },
+    {
+      "path": "backend/src/scheduling/schedules.service.ts",
+      "sha256": "a2d1be4a6b178def348bb0537d187cd8293dc6427a2d53e451a0e7631fa87b25"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-adjustments.spec.ts",
+      "sha256": "cdd1033d4fde7d2c9eed49b1d3bfa60a3f5805eeb277f2791459b93e7d677d17"
+    },
+    {
+      "path": "frontend/src/features/scheduling/schedule-change-model.ts",
+      "sha256": "ce998fef36b533998938fe341ad95700594e4164ffd794b16fcc8589af8b7d6c"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleChangeComparison.tsx",
+      "sha256": "b76f5eb16e992322326ca67e24d329d826bd515278ff64bbb2e1a24b1fe95142"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleChangeEditor.tsx",
+      "sha256": "b06c1e463ec5c32d462e1a620e75aabcad09380584d2d3fef2543680e6c421e2"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleChangeReview.tsx",
+      "sha256": "633973486d68f4f8d3f5e329b55c64a4345192180def7ec0558210b3e7b6098f"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleChangesPage.tsx",
+      "sha256": "deca716f59a4f3e667d07c53a91c4f2721eea4ae4b336d75f1a544f343a4be00"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleChangeValidation.tsx",
+      "sha256": "6aa88b897ef6bd266e6f70bfbcd916c3efed044fa306b97e1dc134c63c8713f8"
+    },
+    {
+      "path": "frontend/src/features/scheduling/scheduling-model.ts",
+      "sha256": "6cfe318d4d8f91fc47ff9938ef9110ba65f1c3cf2409932301ec8b24f94104db"
+    },
+    {
+      "path": "frontend/src/features/scheduling/Scheduling.module.css",
+      "sha256": "c7b322fbd6ea2b973fa20711526a3700b56e1ac237422e0336e492b590758b22"
+    },
+    {
+      "path": "frontend/src/features/scheduling/SchedulingWorkspace.tsx",
+      "sha256": "2594fe6cc38a2279877595889d30cba7922b9b731d85190d03ddac2e5d36bf7b"
+    },
+    {
+      "path": "frontend/src/shared/DatePickers.module.css",
+      "sha256": "f3547bf9ad63a1decccb8de5314f613a746c5097c62be64ca3d9ff00c0dea582"
+    },
+    {
+      "path": "frontend/src/shared/DatePickers.tsx",
+      "sha256": "68072f65c76ebf5872733abc281ca93c66b301df0ed76d43831e2a98ab25377f"
+    },
+    {
+      "path": "frontend/tests/phase-4-adjustment-review.fixture.tsx",
+      "sha256": "778d989aa2b438c69ef4b1655d01088936c679425b60c76b092bf1f139cef5e0"
+    },
+    {
+      "path": "frontend/tests/phase-4-adjustment-review.spec.tsx",
+      "sha256": "98576c92492263cb6f9bf54cbe747da7c70234ca030f9062805173bbfa5082b1"
+    },
+    {
+      "path": "specs/004-phase-4-scheduling/contracts/rest.md",
+      "sha256": "a63ad32f5ce4395063e91b36c6b5d0388916e37c613b7399b87c8b9b6b43e117"
+    }
+  ],
+  "testedConfigurations": [
+    {
+      "path": "package.json",
+      "sha256": "8626c148a9cf3be79d35c911ceb75314cb7885a17f60086c40837fce1bee3d20"
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "sha256": "91bcea47dca2dd170074d0cebae012ab55aba62243ad7f266d2bb18f7be7e33c"
+    },
+    {
+      "path": "frontend/package.json",
+      "sha256": "ddea8183497c1d46c1852677e4495e07b3d1c64c0e7eb7561f1a4d58a4f66536"
+    },
+    {
+      "path": "frontend/vitest.config.ts",
+      "sha256": "3f344cc9110bed6252514d66c775c36931981dffccb6d7dc4f1141063df65a30"
+    },
+    {
+      "path": "backend/package.json",
+      "sha256": "014873416637bd4b017e4486b3f86f10936fa16b15b98250f0842eafad609565"
+    },
+    {
+      "path": "backend/jest.integration.config.cjs",
+      "sha256": "1a6c7126430186351edf0870613bc370b04c8bce4782c43c8d9491597fafa74d"
+    },
+    {
+      "path": "playwright.config.ts",
+      "sha256": "b010b7c09eb24100c3d4f7d66e6fa5fe81b611cb7c206cad15dc27528375a2ea"
+    }
+  ],
+  "criteria": [
+    {
+      "number": 173,
+      "task": "T025",
+      "section": "- [ ] Write saved whole-set comparison/competing proposal/evidence/recovery UI tests in `frontend/tests/phase-4-adjustment-review.spec.tsx`, including off-page selected Matches and independent delegated reviewer.",
+      "outcome": "SATISFIED",
+      "evidence": "30/30 public-route UI tests cover complete saved set/validation, competing proposals, off-page selection, positive evidence, stale/unknown recovery and independent delegated reviewer. See the published test suite, execution ledger and unchanged source identities."
+    },
+    {
+      "number": 174,
+      "task": "T026",
+      "section": "- [ ] Implement `frontend/src/features/scheduling/ScheduleChangesPage.tsx`, `ScheduleChangeEditor.tsx`, `ScheduleChangeReview.tsx` and approved CSS using existing before/after/review/dialog owners; preserve exact same-season set/metadata and pass T025.",
+      "outcome": "SATISFIED",
+      "evidence": "Published ScheduleChangesPage, ScheduleChangeEditor and ScheduleChangeReview reuse Scheduling/shared comparison, feedback and confirmation owners. Same-season Match sets and exact version/revision/basis are checked by T025 (30/30). Concrete layout approval “Duyệt” and both confirmed test seams are recorded in the design/evidence. Real HTTP/PostgreSQL adjustment suite passes 28/28; native Chrome/Edge checks pass 8+8+2. Standards/Spec rechecks and scoped convergence have zero remaining findings."
+    }
+  ],
+  "trackerSynchronization": "VERIFIED_COMPLETED",
+  "coordinatedBodyEditWindow": {
+    "status": "COMPLETED",
+    "issues": [
+      173,
+      174
+    ],
+    "confirmation": "Xác nhận, không ai khác sửa #173/#174",
+    "scope": "Exclusive body-edit window from user confirmation until this workflow reports completion",
+    "recordedAtUtc": "2026-12-05T16:42:48.634160+00:00",
+    "completedAtUtc": "2026-12-05T16:44:34.559206+00:00"
+  },
+  "publishedTasks": 26,
+  "totalTasks": 40,
+  "phaseStatus": "IN_PROGRESS",
+  "documentationSynchronization": "LOCAL_UNCOMMITTED",
+  "trackerOutcomes": [
+    {
+      "number": 173,
+      "task": "T025",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/173",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checked": 1,
+      "unchecked": 0,
+      "labels": [
+        "completed"
+      ],
+      "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/173#issuecomment-7441563016",
+      "completionCommentCount": 1,
+      "criteriaTextPreserved": true,
+      "outOfSectionTextPreserved": true,
+      "titlePreserved": true,
+      "assigneesPreserved": true,
+      "nativeDependencies": "No mutation performed",
+      "liveSha": "24bca9d8fe7462b9df9f589068fd16fc5396a602",
+      "verifiedAtUtc": "2026-12-05T16:44:33.906345+00:00"
+    },
+    {
+      "number": 174,
+      "task": "T026",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/174",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checked": 1,
+      "unchecked": 0,
+      "labels": [
+        "completed"
+      ],
+      "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/174#issuecomment-7441568033",
+      "completionCommentCount": 1,
+      "criteriaTextPreserved": true,
+      "outOfSectionTextPreserved": true,
+      "titlePreserved": true,
+      "assigneesPreserved": true,
+      "nativeDependencies": "No mutation performed",
+      "liveSha": "24bca9d8fe7462b9df9f589068fd16fc5396a602",
+      "verifiedAtUtc": "2026-12-05T16:44:34.558824+00:00"
+    }
+  ],
+  "finalVerifiedAtUtc": "2026-12-05T16:44:34.559670+00:00"
+}

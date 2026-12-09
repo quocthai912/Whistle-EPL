@@ -35,6 +35,8 @@ const writers: readonly DependencyWriter[] = [
 const requestFields: Record<DependencyKind, readonly string[]> = {
   registrationCompatibility: ['seasonId', 'candidateVersionId'],
   scheduleFreeze: ['seasonId', 'candidateVersionId'],
+  schedulingPendingWork: ['seasonId'],
+  schedulingMasterImpact: ['seasonId', 'resourceKind', 'resourceId'],
   officialResultFreeze: ['seasonId', 'candidateVersionId'],
   referencedCatalogUsage: ['seasonId', 'candidateVersionId', 'catalogCodes'],
   masterImpact: ['seasonId', 'candidateVersionId', 'resourceKind', 'resourceId'],
@@ -49,14 +51,13 @@ export class PostgresRelationCatalog implements RelationCatalog {
     db: Prisma.TransactionClient,
     expectedRelations: readonly string[],
   ): Promise<readonly string[]> {
-    const present: string[] = [];
-    for (const relation of expectedRelations) {
-      const rows = await db.$queryRaw<Array<{ exists: boolean }>>`
-        SELECT to_regclass(${`public.${relation}`}) IS NOT NULL AS exists
-      `;
-      if (rows[0]?.exists === true) present.push(relation);
-    }
-    return present;
+    const rows = await db.$queryRaw<Array<{ relation: string }>>`
+      SELECT relation FROM unnest(${[...expectedRelations]}::text[])
+        WITH ORDINALITY AS names(relation, position)
+      WHERE to_regclass('public.' || relation) IS NOT NULL
+      ORDER BY position
+    `;
+    return rows.map((row) => row.relation);
   }
 }
 
@@ -66,6 +67,14 @@ export type SeasonDependenciesOptions = {
   providers?: DependencyProviderMap;
   relationCatalog?: RelationCatalog;
 };
+type SourceInspection<K extends DependencyKind> =
+  | Exclude<DependencyDiscovery, { status: 'KNOWN' }>
+  | {
+      status: 'READY';
+      provider: DependencyProvider<K>;
+      presentRelations: readonly string[];
+      registeredWriters: readonly DependencyWriter[];
+    };
 
 /** Combines writer/provider registrations from imported code modules; duplicate registrations fail. */
 export function registerDependencyModules(
@@ -95,6 +104,18 @@ export function registerDependencyModules(
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
+}
+
+function isDenseArray<T>(value: readonly T[]): value is T[];
+function isDenseArray(value: unknown): value is unknown[];
+function isDenseArray(value: unknown): value is unknown[] {
+  if (!Array.isArray(value)) return false;
+  for (let index = 0; index < value.length; index++) if (!Object.hasOwn(value, index)) return false;
+  return true;
+}
+
+function isStringMember(value: unknown, allowed: readonly string[]): value is string {
+  return typeof value === 'string' && allowed.includes(value);
 }
 
 function isUuid(value: unknown): value is string {
@@ -127,20 +148,22 @@ function validRequest<K extends DependencyKind>(
     case 'referencedCatalogUsage':
       return (
         isUuid(value.candidateVersionId) &&
-        Array.isArray(value.catalogCodes) &&
+        isDenseArray(value.catalogCodes) &&
         value.catalogCodes.every(
           (code) => typeof code === 'string' && /^[A-Z0-9_-]{1,32}$/.test(code),
         )
       );
     case 'masterImpact':
+    case 'schedulingMasterImpact':
       return (
         (value.candidateVersionId === undefined || isUuid(value.candidateVersionId)) &&
         isUuid(value.resourceId) &&
-        ['CLUB', 'STADIUM'].includes(String(value.resourceKind))
+        isStringMember(value.resourceKind, ['CLUB', 'STADIUM'])
       );
     case 'publicMediaScope':
-      return isUuid(value.ownerId) && ['CLUB', 'PLAYER'].includes(String(value.ownerKind));
+      return isUuid(value.ownerId) && isStringMember(value.ownerKind, ['CLUB', 'PLAYER']);
     case 'seasonSummary':
+    case 'schedulingPendingWork':
       return true;
     case 'seasonClosingReadiness':
       return true;
@@ -148,11 +171,13 @@ function validRequest<K extends DependencyKind>(
 }
 
 function validReferences(value: unknown): value is readonly string[] {
-  return Array.isArray(value) && value.every(isUuid);
+  return isDenseArray(value) && value.every(isUuid);
 }
 
 function validUniqueReferences(value: unknown): value is readonly string[] {
-  return validReferences(value) && new Set(value).size === value.length;
+  return (
+    validReferences(value) && new Set(value.map((id) => id.toLowerCase())).size === value.length
+  );
 }
 
 function validInstant(value: unknown): value is string {
@@ -168,7 +193,7 @@ function validSafeInteger(value: unknown): value is number {
 function validImmutableJson(value: unknown): boolean {
   if (value === null || typeof value === 'string' || typeof value === 'boolean') return true;
   if (typeof value === 'number') return Number.isFinite(value);
-  if (Array.isArray(value)) return value.every(validImmutableJson);
+  if (isDenseArray(value)) return value.every(validImmutableJson);
   if (!isRecord(value)) return false;
   return Object.values(value).every(validImmutableJson);
 }
@@ -242,7 +267,7 @@ function validRegistrationComposition(value: unknown): boolean {
     !validInstant(value.startsAt) ||
     (value.endsAt !== null && !validInstant(value.endsAt)) ||
     (value.endsAt !== null && Date.parse(value.endsAt) <= Date.parse(value.startsAt)) ||
-    !Array.isArray(value.registrations) ||
+    !isDenseArray(value.registrations) ||
     value.registrations.length === 0
   )
     return false;
@@ -262,7 +287,7 @@ function validRegistrationComposition(value: unknown): boolean {
       isUuid(registration.versionId) &&
       isUuid(registration.playerId) &&
       isUuid(registration.clubId) &&
-      ['VALIDATED_REGISTRATION', 'CONFIRMED_FUTURE_PLAN'].includes(String(registration.source)) &&
+      isStringMember(registration.source, ['VALIDATED_REGISTRATION', 'CONFIRMED_FUTURE_PLAN']) &&
       (registration.u21 === null || typeof registration.u21 === 'boolean') &&
       (registration.homegrown === null || typeof registration.homegrown === 'boolean'),
   );
@@ -333,7 +358,9 @@ function validOfficialResultFreeze(value: Record<string, unknown>): boolean {
   const rules = value.frozenRules;
   if (
     !isUuid(value.firstOfficialReportVersionId) ||
-    !value.confirmedReportVersionIds.includes(value.firstOfficialReportVersionId) ||
+    !value.confirmedReportVersionIds.some(
+      (id) => id.toLowerCase() === (value.firstOfficialReportVersionId as string).toLowerCase(),
+    ) ||
     !validInstant(value.firstConfirmedAt) ||
     !isUuid(value.basisRegulationVersionId) ||
     !isRecord(rules) ||
@@ -358,10 +385,10 @@ function validOfficialResultFreeze(value: Record<string, unknown>): boolean {
     validSafeInteger(rules.lossPoints) &&
     rules.winPoints > rules.drawPoints &&
     rules.drawPoints > rules.lossPoints &&
-    Array.isArray(rules.rankingPriority) &&
+    isDenseArray(rules.rankingPriority) &&
     rules.rankingPriority.length === 3 &&
     rules.rankingPriority.every((code) =>
-      ['POINTS', 'GOAL_DIFFERENCE', 'GOALS_FOR'].includes(String(code)),
+      isStringMember(code, ['POINTS', 'GOAL_DIFFERENCE', 'GOALS_FOR']),
     ) &&
     new Set(rules.rankingPriority).size === 3 &&
     validSafeInteger(rules.qualificationCount) &&
@@ -379,10 +406,34 @@ function validFacts<K extends DependencyKind>(
 ): value is DependencyFactsMap[K] {
   if (!isRecord(value)) return false;
   switch (kind) {
+    case 'schedulingMasterImpact':
+      return (
+        exactKeys(value, ['affected']) &&
+        isDenseArray(value.affected) &&
+        value.affected.every(
+          (row) =>
+            isRecord(row) &&
+            exactKeys(row, ['kind', 'id']) &&
+            isStringMember(row.kind, ['SCHEDULE_VERSION', 'SCHEDULE_CHANGE_VERSION', 'MATCH']) &&
+            isUuid(row.id),
+        )
+      );
+    case 'schedulingPendingWork':
+      return (
+        exactKeys(value, ['pendingRequests']) &&
+        isDenseArray(value.pendingRequests) &&
+        value.pendingRequests.every(
+          (row) =>
+            isRecord(row) &&
+            exactKeys(row, ['kind', 'id']) &&
+            isStringMember(row.kind, ['SCHEDULE_INITIAL', 'SCHEDULE_CHANGE']) &&
+            isUuid(row.id),
+        )
+      );
     case 'registrationCompatibility':
       return (
         exactKeys(value, ['intervalCompositions']) &&
-        Array.isArray(value.intervalCompositions) &&
+        isDenseArray(value.intervalCompositions) &&
         value.intervalCompositions.every(validRegistrationComposition)
       );
     case 'scheduleFreeze':
@@ -392,7 +443,7 @@ function validFacts<K extends DependencyKind>(
     case 'referencedCatalogUsage':
       return (
         exactKeys(value, ['references']) &&
-        Array.isArray(value.references) &&
+        isDenseArray(value.references) &&
         value.references.every(
           (reference) =>
             isRecord(reference) &&
@@ -406,12 +457,12 @@ function validFacts<K extends DependencyKind>(
     case 'masterImpact':
       return (
         exactKeys(value, ['affected']) &&
-        Array.isArray(value.affected) &&
+        isDenseArray(value.affected) &&
         value.affected.every(
           (row) =>
             isRecord(row) &&
             exactKeys(row, ['kind', 'id']) &&
-            ['REGISTRATION', 'SCHEDULE', 'RESULT'].includes(String(row.kind)) &&
+            isStringMember(row.kind, ['REGISTRATION', 'SCHEDULE', 'RESULT']) &&
             isUuid(row.id),
         )
       );
@@ -434,10 +485,10 @@ function validFacts<K extends DependencyKind>(
           'unresolvedFuturePlans',
         ]) ||
         !validSummaryFacts(value.summary) ||
-        !Array.isArray(value.unresolvedRequests) ||
-        !Array.isArray(value.waitingEffects) ||
-        !Array.isArray(value.playingIntervals) ||
-        !Array.isArray(value.unresolvedFuturePlans)
+        !isDenseArray(value.unresolvedRequests) ||
+        !isDenseArray(value.waitingEffects) ||
+        !isDenseArray(value.playingIntervals) ||
+        !isDenseArray(value.unresolvedFuturePlans)
       )
         return false;
       return (
@@ -445,14 +496,14 @@ function validFacts<K extends DependencyKind>(
           (request) =>
             isRecord(request) &&
             exactKeys(request, ['kind', 'id']) &&
-            ['REGULATION_CHANGE', 'LIFECYCLE'].includes(String(request.kind)) &&
+            isStringMember(request.kind, ['REGULATION_CHANGE', 'LIFECYCLE']) &&
             isUuid(request.id),
         ) &&
         value.waitingEffects.every(
           (effect) =>
             isRecord(effect) &&
             exactKeys(effect, ['kind', 'versionId']) &&
-            ['REGULATION', 'REGISTRATION'].includes(String(effect.kind)) &&
+            isStringMember(effect.kind, ['REGULATION', 'REGISTRATION']) &&
             isUuid(effect.versionId),
         ) &&
         value.playingIntervals.every(
@@ -480,6 +531,10 @@ function requiredFactReferences(
   value: DependencyFactsMap[DependencyKind],
 ): string[] {
   switch (kind) {
+    case 'schedulingPendingWork':
+      return (value as DependencyFactsMap['schedulingPendingWork']).pendingRequests.map(
+        (row) => row.id,
+      );
     case 'registrationCompatibility':
       return (
         value as DependencyFactsMap['registrationCompatibility']
@@ -508,6 +563,7 @@ function requiredFactReferences(
         (reference) => reference.sourceVersionId,
       );
     case 'masterImpact':
+    case 'schedulingMasterImpact':
       return (value as DependencyFactsMap['masterImpact']).affected.map((record) => record.id);
     case 'publicMediaScope':
       return [(value as DependencyFactsMap['publicMediaScope']).basisReference].filter(isUuid);
@@ -550,8 +606,10 @@ function factBasisCovers<K extends DependencyKind>(
   facts: DependencyFactsMap[K],
   basis: DependencyFactBasis,
 ): boolean {
-  const references = new Set(basis.references);
-  return requiredFactReferences(kind, facts).every((reference) => references.has(reference));
+  const references = new Set(basis.references.map((id) => id.toLowerCase()));
+  return requiredFactReferences(kind, facts).every((reference) =>
+    references.has(reference.toLowerCase()),
+  );
 }
 
 function knownSummaryProvider(): DependencyProvider<'seasonSummary'> {
@@ -694,7 +752,7 @@ export class SeasonDependenciesService implements SeasonDependenciesPort {
   private readonly relationCatalog: RelationCatalog;
 
   constructor(options: SeasonDependenciesOptions) {
-    if (!options || !Array.isArray(options.registeredWriters))
+    if (!options || !isDenseArray(options.registeredWriters))
       throw new Error('A static dependency writer catalog is required.');
     if (
       options.registeredWriters.some((writer) => !writers.includes(writer)) ||
@@ -717,30 +775,20 @@ export class SeasonDependenciesService implements SeasonDependenciesPort {
       const registeredSourceWriters = source.writers.filter((writer) =>
         this.registeredWriters.has(writer),
       );
-      // Composite dependencies are installed incrementally with their owner modules. A missing
-      // composite adapter blocks only its callers (discover/read return UNAVAILABLE), not app start.
+      // Incomplete composite owners remain unavailable to their own callers. Individual owned
+      // sources, including a schema introduced before writer registration, must fail startup.
       if (
         !provider &&
-        (registeredSourceWriters.length === 0 ||
-          (source.writers.length > 1 && registeredSourceWriters.length < source.writers.length))
+        source.writers.length > 1 &&
+        registeredSourceWriters.length < source.writers.length
       )
         continue;
-      if (!provider)
-        throw new Error(`Season dependency startup catalog is incomplete for ${kind}.`);
-      let present: readonly string[];
-      try {
-        present = await this.relationCatalog.existing(db, source.relations);
-      } catch {
-        throw new Error(`Season dependency startup catalog is unavailable for ${kind}.`);
+      const inspection = await this.inspectSource(kind, db);
+      if (inspection.status === 'UNAVAILABLE') {
+        const state =
+          inspection.basis.cause === 'SCHEMA_CATALOG_FAILURE' ? 'unavailable' : 'incomplete';
+        throw new Error(`Season dependency startup catalog is ${state} for ${kind}.`);
       }
-      const expected = new Set(source.relations);
-      if (
-        !Array.isArray(present) ||
-        new Set(present).size !== present.length ||
-        present.some((relation) => !expected.has(relation)) ||
-        present.length !== source.relations.length
-      )
-        throw new Error(`Season dependency startup catalog is incomplete for ${kind}.`);
     }
   }
 
@@ -815,48 +863,9 @@ export class SeasonDependenciesService implements SeasonDependenciesPort {
     db: Prisma.TransactionClient,
     request: DependencyRequestMap[K],
   ): Promise<DependencyDiscovery> {
-    const source = dependencySources[kind];
-    const registeredWriters = source.writers.filter((writer) => this.registeredWriters.has(writer));
-    let presentRelations: readonly string[];
-    try {
-      presentRelations = await this.relationCatalog.existing(db, source.relations);
-    } catch {
-      return this.unavailable(kind, 'SCHEMA_CATALOG_FAILURE', []);
-    }
-    const allowed = new Set(source.relations);
-    if (
-      !Array.isArray(presentRelations) ||
-      new Set(presentRelations).size !== presentRelations.length ||
-      presentRelations.some((relation) => !allowed.has(relation))
-    )
-      return this.unavailable(kind, 'INVALID_SCHEMA_CATALOG', []);
-
-    const provider = this.provider(kind);
-    if (presentRelations.length === 0 && registeredWriters.length === 0 && !provider) {
-      return {
-        status: 'VERIFIED_NOT_INTRODUCED',
-        locks: [],
-        basis: {
-          owner: source.owner,
-          absentRelations: source.relations,
-          registeredWriters: [],
-        },
-      };
-    }
-    if (presentRelations.length === 0 && provider)
-      return this.unavailable(kind, 'SOURCE_SCHEMA_ABSENT_WITH_ADAPTER', []);
-    if (presentRelations.length > 0 && presentRelations.length < source.relations.length)
-      return this.unavailable(kind, 'PARTIAL_SOURCE_SCHEMA', presentRelations);
-    if (!provider) {
-      return this.unavailable(
-        kind,
-        registeredWriters.length > 0
-          ? 'SOURCE_WRITER_WITHOUT_ADAPTER'
-          : 'SOURCE_SCHEMA_WITHOUT_ADAPTER',
-        presentRelations,
-      );
-    }
-
+    const inspection = await this.inspectSource(kind, db);
+    if (inspection.status !== 'READY') return inspection;
+    const { provider, presentRelations, registeredWriters } = inspection;
     let discoveredLocks: readonly LockResource[];
     try {
       discoveredLocks = await provider.discoverLocks(db, request);
@@ -879,8 +888,65 @@ export class SeasonDependenciesService implements SeasonDependenciesPort {
     return {
       status: 'KNOWN',
       locks,
-      basis: { owner: source.owner, presentRelations, registeredWriters },
+      basis: { owner: dependencySources[kind].owner, presentRelations, registeredWriters },
     };
+  }
+
+  /** Shared static source classification prevents startup from concealing runtime unavailability. */
+  private async inspectSource<K extends DependencyKind>(
+    kind: K,
+    db: Prisma.TransactionClient,
+  ): Promise<SourceInspection<K>> {
+    const source = dependencySources[kind];
+    const registeredWriters = source.writers.filter((writer) => this.registeredWriters.has(writer));
+    let presentRelations: readonly string[];
+    try {
+      presentRelations = await this.relationCatalog.existing(db, source.relations);
+    } catch {
+      return this.unavailable(kind, 'SCHEMA_CATALOG_FAILURE', []);
+    }
+    const allowed = new Set(source.relations);
+    if (
+      !isDenseArray(presentRelations) ||
+      new Set(presentRelations).size !== presentRelations.length ||
+      presentRelations.some((relation) => !allowed.has(relation))
+    )
+      return this.unavailable(kind, 'INVALID_SCHEMA_CATALOG', []);
+
+    const provider = this.provider(kind);
+    const ownedRelations = source.ownedRelations ?? source.relations;
+    if (
+      !ownedRelations.some((relation) => presentRelations.includes(relation)) &&
+      registeredWriters.length === 0 &&
+      !provider
+    ) {
+      return {
+        status: 'VERIFIED_NOT_INTRODUCED',
+        locks: [],
+        basis: {
+          owner: source.owner,
+          absentRelations: ownedRelations,
+          registeredWriters: [],
+        },
+      };
+    }
+    if (presentRelations.length === 0 && provider)
+      return this.unavailable(kind, 'SOURCE_SCHEMA_ABSENT_WITH_ADAPTER', []);
+    if (presentRelations.length > 0 && presentRelations.length < source.relations.length)
+      return this.unavailable(kind, 'PARTIAL_SOURCE_SCHEMA', presentRelations);
+    if (!provider) {
+      return this.unavailable(
+        kind,
+        registeredWriters.length > 0
+          ? 'SOURCE_WRITER_WITHOUT_ADAPTER'
+          : 'SOURCE_SCHEMA_WITHOUT_ADAPTER',
+        presentRelations,
+      );
+    }
+
+    if (typeof provider.discoverLocks !== 'function' || typeof provider.read !== 'function')
+      return this.unavailable(kind, 'INVALID_PROVIDER_RESULT', presentRelations);
+    return { status: 'READY', provider, presentRelations, registeredWriters };
   }
 
   private unavailable<K extends DependencyKind>(

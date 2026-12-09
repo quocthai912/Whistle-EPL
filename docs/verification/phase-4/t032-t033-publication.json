@@ -1,0 +1,64 @@
+{
+  "tasks": ["T032", "T033"],
+  "issues": [180, 181],
+  "branch": "refs/heads/feat/phase-4-history-recovery-ui",
+  "commit": "28f828c4b967dfe41106900d9779a4420571fba6",
+  "reviewBaseline": "5c1fc37de137aa7fce07941517b627b553af1ff8",
+  "verifiedAt": "2026-12-06+07:00",
+  "removed": [
+    "frontend/src/features/scheduling/ScheduleChangeHistory.tsx",
+    "frontend/src/features/scheduling/ScheduleVersionHistory.tsx"
+  ],
+  "files": [
+    {
+      "path": "frontend/src/features/scheduling/InitialScheduleReview.tsx",
+      "blob": "350d2b621d495deaa2451ca1d6529c2ed60f6cb8",
+      "sha256": "0f21e5dd474c0c2113c644c48266059e5b4d64b545de18ba05e73ef0e4259021"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleChangeComparison.tsx",
+      "blob": "a78e07e57f0ddcbada957e5f33a3f44ff3c71a9c",
+      "sha256": "d53259c649ed1e103a9e8b3637cedad04c36ab20d88a709bbbdfb6df6abf6112"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleChangeEditor.tsx",
+      "blob": "d18fbac599181a4d76687846fc31eb519794a994",
+      "sha256": "b107b48284201b8b7faf15bb487e3fb7503bb491cb3bf90e0787706285478772"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleChangesPage.tsx",
+      "blob": "36e78b354cbd454409702f25e608d9fc64f4623c",
+      "sha256": "330beeca6739fe5335c7aa0f047d4fd5faccc68a1b024f6a4a01ad491c40827b"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleDraftEditor.tsx",
+      "blob": "d20aba1e4f3ba5871957dde3f000a116a4af4d8a",
+      "sha256": "09ecca4732f28af25eeedac559d4353747b44a7955216e54180db1d8b3c2c3b7"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleHistory.tsx",
+      "blob": "bfb961a8725070c3dde7015116d744141c965660",
+      "sha256": "b82762f53ac0f5089303b9fe1dd3fbf4aef828c65ebafea9ab197e8159ce2516"
+    },
+    {
+      "path": "frontend/src/features/scheduling/Scheduling.module.css",
+      "blob": "5c72f4e31165f9c36541082c08f821508098d42c",
+      "sha256": "84ca9e4d6b42ff9f3de07607f78b7de1b55a22ea116ead837c1dc45a21b93c3f"
+    },
+    {
+      "path": "frontend/src/features/scheduling/SchedulingWorkspace.tsx",
+      "blob": "c4f6c1cd18f6fef59c13285e9ca0c34901eb4d47",
+      "sha256": "40670dba98ada9225b9c2529878ae22d9459af7adda5503e669c1a47628c6467"
+    },
+    {
+      "path": "frontend/tests/phase-4-workspace-recovery.spec.tsx",
+      "blob": "cd931058f01ee88436410353c648695617b4ee17",
+      "sha256": "41e7a327c0dcf305f6f8194ebd80325fcc9b80a83be9a44229c4800973c46170"
+    },
+    {
+      "path": "specs/004-phase-4-scheduling/tasks.md",
+      "blob": "14b60b221b19e6c0210339f4a7db2bd1c68b1f65",
+      "sha256": "6582f20decc9f9a2c9ed7044f25c4bf871b8b6b6bdc665acb555a2c2d7c34874"
+    }
+  ]
+}

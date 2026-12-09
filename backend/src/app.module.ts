@@ -34,6 +34,10 @@ import { MasterAvailabilityService } from './platform/master-availability';
 import { MasterCorrectionImpactService } from './platform/master-correction-impact';
 import { StadiumsController } from './scheduling/stadiums.controller';
 import { StadiumsService } from './scheduling/stadiums.service';
+import { SchedulesController } from './scheduling/schedules.controller';
+import { SchedulesService } from './scheduling/schedules.service';
+import { ScheduleChangesService } from './scheduling/schedule-changes.service';
+import { ScheduleChangesController } from './scheduling/schedule-changes.controller';
 import { SeasonLifecycleController } from './season-regulations/season-lifecycle.controller';
 import { SeasonLifecycleService } from './season-regulations/season-lifecycle.service';
 import { SeasonsService } from './season-regulations/seasons.service';
@@ -62,9 +66,12 @@ import { RegistrationCorrectionsService } from './registry-registration/registra
 import { RegistrationPlansController } from './registry-registration/registration-plans.controller';
 import { RegistrationPlansService } from './registry-registration/registration-plans.service';
 
-// Register live PHASE 3 dependency facts before exposing owning writers; later phases remain absent.
+import { schedulingDependencyModule } from './scheduling/scheduling-dependency-facts';
+
+// Register actual owned facts before exposing their writers; Results and later owners remain absent.
 const installedDependencyModules: readonly DependencyModuleRegistration[] = [
   registryRegistrationDependencyModule,
+  schedulingDependencyModule,
 ];
 
 /** Builds the current static source catalog and checks it when a database is configured. */
@@ -123,6 +130,8 @@ class ReadinessController {
     SeasonLifecycleController,
     ClubsController,
     StadiumsController,
+    SchedulesController,
+    ScheduleChangesController,
     MediaController,
     RegulationsController,
     RegulationChangesController,
@@ -136,6 +145,38 @@ class ReadinessController {
     PlayerRegistrationsController,
   ],
   providers: [
+    {
+      provide: ScheduleChangesService,
+      inject: [
+        HttpBusinessExecutionAdapter,
+        RegulationActivationService,
+        AuditWriterService,
+        BusinessHistoryService,
+        SeasonDependenciesService,
+      ],
+      useFactory: (
+        execution: HttpBusinessExecutionAdapter,
+        activation: RegulationActivationService,
+        audit: AuditWriterService,
+        history: BusinessHistoryService,
+        dependencies: SeasonDependenciesService,
+      ) => new ScheduleChangesService(execution, activation, audit, history, dependencies),
+    },
+    {
+      provide: SchedulesService,
+      inject: [
+        HttpBusinessExecutionAdapter,
+        RegulationActivationService,
+        AuditWriterService,
+        BusinessHistoryService,
+      ],
+      useFactory: (
+        execution: HttpBusinessExecutionAdapter,
+        activation: RegulationActivationService,
+        audit: AuditWriterService,
+        history: BusinessHistoryService,
+      ) => new SchedulesService(execution, activation, audit, history),
+    },
     {
       provide: PlayersService,
       inject: [HttpBusinessExecutionAdapter, AuditWriterService, BusinessHistoryService],

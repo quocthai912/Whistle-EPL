@@ -1,0 +1,201 @@
+{
+  "date": "2026-11-30",
+  "timezone": "Asia/Bangkok",
+  "revision": "63d787aee4e3b66e9fa4f75f4f2c0152bc072c1a",
+  "hostedRun": "https://github.com/quocthai912/Whistle-EPL/actions/runs/46438194601",
+  "hostedResetErrors": 201,
+  "hostedReportedHeapBeforeGcMiB": 4059.8,
+  "hostedJestExit": 134,
+  "localPhysicalMemoryBytes": 12742979584,
+  "before": {
+    "completedSuites": 9,
+    "passed": 11.0,
+    "failed": 102.0,
+    "heapLimitBytes": 2348810240,
+    "peakSampledHeapBytes": 1972815240.0,
+    "peakSampledRSSBytes": 2142654464.0,
+    "suiteOrder": [
+      "phase-4-fixtures.spec.ts",
+      "phase-3-transfers.spec.ts",
+      "phase-2-seasons.spec.ts",
+      "phase-3-confirmation.spec.ts",
+      "phase-3-registration-corrections.spec.ts",
+      "phase-2-security.spec.ts",
+      "auth-session.spec.ts",
+      "phase-2-regulations.spec.ts",
+      "phase-3-bm1-corrections.spec.ts"
+    ]
+  },
+  "resetOnly": {
+    "completedSuites": 41,
+    "passed": 231.0,
+    "failed": 28.0,
+    "heapLimitBytes": 2348810240,
+    "peakSampledHeapBytes": 1825516544.0,
+    "peakSampledRSSBytes": 2178961408.0,
+    "suiteOrder": [
+      "phase-4-fixtures.spec.ts",
+      "phase-3-transfers.spec.ts",
+      "phase-2-seasons.spec.ts",
+      "phase-3-confirmation.spec.ts",
+      "phase-3-registration-corrections.spec.ts",
+      "phase-2-security.spec.ts",
+      "auth-session.spec.ts",
+      "phase-2-regulations.spec.ts",
+      "phase-3-bm1-corrections.spec.ts",
+      "phase-2-regulations-draft.spec.ts",
+      "phase-3-execution.spec.ts",
+      "phase-3-club-intake.spec.ts",
+      "phase-3-cross-workflow.spec.ts",
+      "phase-3-intake-exceptions.spec.ts",
+      "phase-3-players.spec.ts",
+      "delegation.spec.ts",
+      "fixture-isolation.spec.ts",
+      "phase-2-media.spec.ts",
+      "phase-3-portraits.spec.ts",
+      "transaction-foundation.spec.ts",
+      "audit-changes.spec.ts",
+      "command-receipt.spec.ts",
+      "audit-access.spec.ts",
+      "phase-3-portrait-recovery.spec.ts",
+      "phase-2-masters.spec.ts",
+      "atomic-admin.spec.ts",
+      "operator-access.spec.ts",
+      "technical-cleanup.spec.ts",
+      "security-regression.spec.ts",
+      "delegation-boundaries.spec.ts",
+      "account-administration.spec.ts",
+      "login-throttle.spec.ts",
+      "phase-3-portrait-races.spec.ts",
+      "maintenance.spec.ts",
+      "permission-races.spec.ts",
+      "phase-2-club-availability.spec.ts",
+      "phase-2-stadium-availability.spec.ts",
+      "phase-3-phase-2-contracts.spec.ts",
+      "schema.spec.ts",
+      "phase-4-schema.spec.ts",
+      "phase-4-fixture-reset.spec.ts"
+    ]
+  },
+  "postResetFailures": [
+    {
+      "file": "phase-4-fixtures.spec.ts",
+      "passed": 1,
+      "failed": 1,
+      "runtimeMs": 9110
+    },
+    {
+      "file": "phase-3-confirmation.spec.ts",
+      "passed": 5,
+      "failed": 2,
+      "runtimeMs": 11959
+    },
+    {
+      "file": "phase-2-security.spec.ts",
+      "passed": 22,
+      "failed": 1,
+      "runtimeMs": 9257
+    },
+    {
+      "file": "phase-2-regulations.spec.ts",
+      "passed": 7,
+      "failed": 5,
+      "runtimeMs": 15444
+    },
+    {
+      "file": "phase-3-execution.spec.ts",
+      "passed": 5,
+      "failed": 1,
+      "runtimeMs": 8888
+    },
+    {
+      "file": "phase-3-cross-workflow.spec.ts",
+      "passed": 5,
+      "failed": 4,
+      "runtimeMs": 21521
+    },
+    {
+      "file": "phase-3-intake-exceptions.spec.ts",
+      "passed": 1,
+      "failed": 1,
+      "runtimeMs": 10296
+    },
+    {
+      "file": "fixture-isolation.spec.ts",
+      "passed": 1,
+      "failed": 1,
+      "runtimeMs": 21836
+    },
+    {
+      "file": "phase-2-media.spec.ts",
+      "passed": 2,
+      "failed": 1,
+      "runtimeMs": 39810
+    },
+    {
+      "file": "phase-3-phase-2-contracts.spec.ts",
+      "passed": 1,
+      "failed": 11,
+      "runtimeMs": 21610
+    }
+  ],
+  "fullRunDurationSeconds": 533.13,
+  "isolatedTimeoutRecheck": {
+    "suitesPassed": 2,
+    "testsPassed": 5,
+    "durationSeconds": 64.432
+  },
+  "connectionCheckAfterFullRun": [
+    {
+      "count": 1,
+      "state": "active"
+    }
+  ],
+  "sourceDiscovery": [
+    {
+      "cause": "SOURCE_SCHEMA_WITHOUT_ADAPTER",
+      "status": "UNAVAILABLE",
+      "kind": "scheduleFreeze"
+    },
+    {
+      "cause": "PARTIAL_SOURCE_SCHEMA",
+      "status": "UNAVAILABLE",
+      "kind": "officialResultFreeze"
+    }
+  ],
+  "remainingSourceBlockedTests": 26,
+  "heapOptionsChanged": false,
+  "workflowChanged": false,
+  "migrationsChanged": false,
+  "testOutcomes": "Full integration completed without OOM, but failed. Two timeout cases passed isolated rerun; 26 source-introduction assertions remain blocked by deferred T006/T007.",
+  "modifiedCode": [
+    {
+      "path": "backend/tests/fixtures/phase-1-fixtures.ts",
+      "sha256": "aa911d667141805927f7dd509f5c06aad85cf86413b21a514941d25c410bec50"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-fixture-reset.spec.ts",
+      "sha256": "22f0699ba4de3695feff32590973915b7a0636099fc71256fa29e67686954f93"
+    }
+  ],
+  "checks": {
+    "lint": "PASS",
+    "typecheck": "PASS",
+    "format": "PASS",
+    "build": "PASS",
+    "backendUnitPassed": 88,
+    "schemaTestsPassed": 9,
+    "schedulingSchemaTestsPassed": 14,
+    "newResetRegressionPassed": 1,
+    "frontendUnit": "PASS: 19 files, 111 tests, 529.590 seconds",
+    "hostedFixRun": "NOT_RUN",
+    "rootUnitExit": 0
+  },
+  "subsequentPublication": {
+    "commit": "dca37522cd4e1d59a347df615b6869225cdbde0a",
+    "ref": "refs/heads/feat/phase-4-scheduling-foundation",
+    "evidence": "t003-t007-publication.json",
+    "status": "VERIFIED",
+    "historicalAssessmentPreserved": true
+  }
+}

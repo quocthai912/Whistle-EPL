@@ -1,0 +1,415 @@
+{
+  "date": "2026-12-04",
+  "baseline": "d5f37f7d3a9222617a2cfc32460b9bede39438e7",
+  "branch": "feat/phase-4-initial-approval-ui",
+  "publication": {
+    "commit": "e26ed89b2bd2cc152ac7974b8f3c6bc629c24556",
+    "liveRef": "refs/heads/feat/phase-4-initial-approval-ui",
+    "verifiedLiveSha": "e26ed89b2bd2cc152ac7974b8f3c6bc629c24556",
+    "date": "2026-12-04",
+    "evidence": "t019-t020-publication.json"
+  },
+  "sources": [
+    {
+      "path": "backend/src/scheduling/schedules.service.ts",
+      "sha256": "7b7d38f538d45beff61008a164f5223d2d5d33382df82ff367299f54a1eaa62e"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-initial-approval.spec.ts",
+      "sha256": "100703f6f35077eb0c4ef4994085efa4c25fa37e2788c9be8d844cdef9507266"
+    },
+    {
+      "path": "frontend/src/features/accounts/use-admin-list.ts",
+      "sha256": "140079c7981c451afcbb735e7076de07f85e74e172bbdfb382421a51bd1fe546"
+    },
+    {
+      "path": "frontend/src/features/audit/audit-filters.ts",
+      "sha256": "c2e9b0f5feec22cc255b4fd3b5e67a761e85bb27ff9c96455d97f5c23b601d53"
+    },
+    {
+      "path": "frontend/src/features/scheduling/InitialScheduleReview.tsx",
+      "sha256": "e79ed45652cfa5caaf4411fc0e5efacacadbca8d7ab5f631f0ab7e22fa85ff89"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleVersionHistory.tsx",
+      "sha256": "7859a86d56cad01814995a8ead5a2999dcacd923285b6474053a10b3c51e513f"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleDraftEditor.tsx",
+      "sha256": "56d5fd6901cd0791b07923083c6d21a278127e2b4659e5ebba2237a8f4f197e2"
+    },
+    {
+      "path": "frontend/src/features/scheduling/SchedulingWorkspace.tsx",
+      "sha256": "700bb36028823c4d01db919ca3a5d4bdae71e8408af944e155d5cf0161f6cbfb"
+    },
+    {
+      "path": "frontend/src/features/scheduling/scheduling-model.ts",
+      "sha256": "52812ba0423c7675ada8f2fdfabf296c5021ee0c04afdb12126af49f52bfaa26"
+    },
+    {
+      "path": "frontend/src/features/scheduling/Scheduling.module.css",
+      "sha256": "5f6736c2e6ada2380ab2d37eaed7a9549507cd8fe12380c378ca959785435888"
+    },
+    {
+      "path": "frontend/tests/phase-4-initial-review.fixture.tsx",
+      "sha256": "508f3671334e42efb951c522a944e900bd36f91e47eb6dda29d31bfa2a0f9d75"
+    },
+    {
+      "path": "frontend/tests/phase-4-initial-review.spec.tsx",
+      "sha256": "d082785a82a1ed1574e51000190dd94c3e1727d1627e91ed073972d5d2077d44"
+    }
+  ],
+  "environment": {
+    "node": "v24.14.0",
+    "platform": "win32",
+    "postgres": {
+      "database": "whistle_test_phase4_integration",
+      "version": "17.11 (Debian 17.11-1.pgdg12+2)"
+    },
+    "host": "127.0.0.1",
+    "port": "55444"
+  },
+  "browserCases": [
+    {
+      "channel": "chrome",
+      "browser": "158.0.8127.89",
+      "viewport": {
+        "width": 1600,
+        "height": 1000
+      },
+      "geometry": {
+        "viewport": 1600,
+        "documentWidth": 1600
+      },
+      "status": "PASS",
+      "simulation": "real React UI; simulated HTTP, 20 clubs/380 generated fixtures; not backend E2E"
+    },
+    {
+      "channel": "chrome",
+      "browser": "158.0.8127.89",
+      "viewport": {
+        "width": 1600,
+        "height": 1000
+      },
+      "mode": "conflict",
+      "status": "PASS",
+      "simulation": "real React UI, simulated HTTP"
+    },
+    {
+      "channel": "chrome",
+      "browser": "158.0.8127.89",
+      "viewport": {
+        "width": 1600,
+        "height": 1000
+      },
+      "mode": "forbidden",
+      "status": "PASS",
+      "simulation": "real React UI, simulated HTTP"
+    },
+    {
+      "channel": "chrome",
+      "browser": "158.0.8127.89",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "geometry": {
+        "viewport": 1366,
+        "documentWidth": 1366
+      },
+      "status": "PASS",
+      "simulation": "real React UI; simulated HTTP, 20 clubs/380 generated fixtures; not backend E2E"
+    },
+    {
+      "channel": "chrome",
+      "browser": "158.0.8127.89",
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "geometry": {
+        "viewport": 768,
+        "documentWidth": 768
+      },
+      "status": "PASS",
+      "simulation": "real React UI; simulated HTTP, 20 clubs/380 generated fixtures; not backend E2E"
+    },
+    {
+      "channel": "chrome",
+      "browser": "158.0.8127.89",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "geometry": {
+        "viewport": 360,
+        "documentWidth": 360
+      },
+      "status": "PASS",
+      "simulation": "real React UI; simulated HTTP, 20 clubs/380 generated fixtures; not backend E2E"
+    },
+    {
+      "channel": "chrome",
+      "browser": "158.0.8127.89",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "mode": "conflict",
+      "status": "PASS",
+      "simulation": "real React UI, simulated HTTP"
+    },
+    {
+      "channel": "chrome",
+      "browser": "158.0.8127.89",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "mode": "forbidden",
+      "status": "PASS",
+      "simulation": "real React UI, simulated HTTP"
+    },
+    {
+      "channel": "msedge",
+      "browser": "158.0.4370.45",
+      "viewport": {
+        "width": 1600,
+        "height": 1000
+      },
+      "geometry": {
+        "viewport": 1600,
+        "documentWidth": 1600
+      },
+      "status": "PASS",
+      "simulation": "real React UI; simulated HTTP, 20 clubs/380 generated fixtures; not backend E2E"
+    },
+    {
+      "channel": "msedge",
+      "browser": "158.0.4370.45",
+      "viewport": {
+        "width": 1600,
+        "height": 1000
+      },
+      "mode": "conflict",
+      "status": "PASS",
+      "simulation": "real React UI, simulated HTTP"
+    },
+    {
+      "channel": "msedge",
+      "browser": "158.0.4370.45",
+      "viewport": {
+        "width": 1600,
+        "height": 1000
+      },
+      "mode": "forbidden",
+      "status": "PASS",
+      "simulation": "real React UI, simulated HTTP"
+    },
+    {
+      "channel": "msedge",
+      "browser": "158.0.4370.45",
+      "viewport": {
+        "width": 1366,
+        "height": 768
+      },
+      "geometry": {
+        "viewport": 1366,
+        "documentWidth": 1366
+      },
+      "status": "PASS",
+      "simulation": "real React UI; simulated HTTP, 20 clubs/380 generated fixtures; not backend E2E"
+    },
+    {
+      "channel": "msedge",
+      "browser": "158.0.4370.45",
+      "viewport": {
+        "width": 768,
+        "height": 1024
+      },
+      "geometry": {
+        "viewport": 768,
+        "documentWidth": 768
+      },
+      "status": "PASS",
+      "simulation": "real React UI; simulated HTTP, 20 clubs/380 generated fixtures; not backend E2E"
+    },
+    {
+      "channel": "msedge",
+      "browser": "158.0.4370.45",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "geometry": {
+        "viewport": 360,
+        "documentWidth": 360
+      },
+      "status": "PASS",
+      "simulation": "real React UI; simulated HTTP, 20 clubs/380 generated fixtures; not backend E2E"
+    },
+    {
+      "channel": "msedge",
+      "browser": "158.0.4370.45",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "mode": "conflict",
+      "status": "PASS",
+      "simulation": "real React UI, simulated HTTP"
+    },
+    {
+      "channel": "msedge",
+      "browser": "158.0.4370.45",
+      "viewport": {
+        "width": 360,
+        "height": 800
+      },
+      "mode": "forbidden",
+      "status": "PASS",
+      "simulation": "real React UI, simulated HTTP"
+    }
+  ],
+  "browserActions": [
+    {
+      "channel": "chrome",
+      "browser": "158.0.8127.89",
+      "action": "prepare",
+      "status": "PASS",
+      "evidence": "real React UI with simulated HTTP"
+    },
+    {
+      "channel": "chrome",
+      "browser": "158.0.8127.89",
+      "action": "return",
+      "status": "PASS",
+      "evidence": "real React UI with simulated HTTP"
+    },
+    {
+      "channel": "chrome",
+      "browser": "158.0.8127.89",
+      "action": "reject",
+      "status": "PASS",
+      "evidence": "real React UI with simulated HTTP"
+    },
+    {
+      "channel": "chrome",
+      "browser": "158.0.8127.89",
+      "action": "no-access",
+      "status": "PASS",
+      "evidence": "real React UI with simulated HTTP"
+    },
+    {
+      "channel": "msedge",
+      "browser": "158.0.4370.45",
+      "action": "prepare",
+      "status": "PASS",
+      "evidence": "real React UI with simulated HTTP"
+    },
+    {
+      "channel": "msedge",
+      "browser": "158.0.4370.45",
+      "action": "return",
+      "status": "PASS",
+      "evidence": "real React UI with simulated HTTP"
+    },
+    {
+      "channel": "msedge",
+      "browser": "158.0.4370.45",
+      "action": "reject",
+      "status": "PASS",
+      "evidence": "real React UI with simulated HTTP"
+    },
+    {
+      "channel": "msedge",
+      "browser": "158.0.4370.45",
+      "action": "no-access",
+      "status": "PASS",
+      "evidence": "real React UI with simulated HTTP"
+    }
+  ],
+  "checks": {
+    "focusedUI": "25/25 PASS",
+    "postgres": "17/17 PASS",
+    "lint": "PASS",
+    "typecheck": "PASS",
+    "build": "PASS",
+    "format": "PASS",
+    "standards": "0 remaining",
+    "spec": "0 remaining",
+    "rootUnits": "287 distinct tests verified across runs: 127 backend, 111 other frontend, final Scheduling 49/49. Initial full command had 4 timeouts; preserved in evidence.",
+    "postOptimization": "Frontend lint/build PASS; Chrome/Edge Draft navigation/save/regenerate 2/2 PASS"
+  },
+  "convergence": {
+    "tasksAppended": 0,
+    "findings": 0,
+    "requirements": 12,
+    "scenarios": 12,
+    "constitutionPrinciples": 5,
+    "planObligations": 6,
+    "scope": "T019–T020 only"
+  },
+  "logs": [
+    {
+      "sha256": "03a6f0cdcda84551885941cb725c4fed030373d81efda25528cf2bc1896c6a62",
+      "path": ".verification/phase4-initial-review-design/focused-final.log"
+    },
+    {
+      "sha256": "9af91039a85e3f8154d4300c3944d775608827f750183c5d2732995701202d48",
+      "path": ".verification/phase4-initial-review-design/unit-final.log"
+    },
+    {
+      "sha256": "7c409d88a6988b50cfed5ba204510f7ceaa85c732147e574904a8a201a6c058a",
+      "path": ".verification/phase4-initial-review-design/drafts-isolated.log"
+    },
+    {
+      "sha256": "b6e4fe16242bf28e3021e8f15bf9501a05439daa92942219b4afce0f219e2cc7",
+      "path": ".verification/phase4-initial-review-design/back-isolated.log"
+    },
+    {
+      "sha256": "b66e348c96991c696cf9b70a935395c55e3f9357f7e66c37406288d9115c4f70",
+      "path": ".verification/phase4-initial-review-design/scheduling-final.log"
+    },
+    {
+      "sha256": "1538d204ac5b2989b9ac14137b8df290a29b53bca2809e36c8e0110f8a51f6d6",
+      "path": ".verification/phase4-initial-review-design/backend-final.log"
+    },
+    {
+      "sha256": "6dbd4dc07d69c56775d1c1d92f4730a5662aa8b535227c22b0754a9e845d82d8",
+      "path": ".verification/phase4-initial-review-design/lint-final.log"
+    },
+    {
+      "sha256": "70adb8f4a247e4d428695e1a0c9a3ba09598c2cd98170bf4f8476155d643f589",
+      "path": ".verification/phase4-initial-review-design/typecheck-final.log"
+    },
+    {
+      "sha256": "a2160cfc9c205f7b4b55d88f52dac7e0e76ddd8403865b11c64f41a829c714b9",
+      "path": ".verification/phase4-initial-review-design/build-final.log"
+    },
+    {
+      "sha256": "82beca0823ba8b94188abab54312bd731c739f3d1494784da6aa9b8e5031fd1d",
+      "path": ".verification/phase4-initial-review-design/format-final.log"
+    },
+    {
+      "sha256": "a0c5c2f48f693e7fce26340774a8b52a2eae56625756b32f18e38e52b31fd87d",
+      "path": ".verification/phase4-initial-review-design/frontend-lint-memo.log"
+    },
+    {
+      "sha256": "25fd22d5130c4f53aab5efdd22e2d061aafcac41115cf79a611c718ff808232d",
+      "path": ".verification/phase4-initial-review-design/frontend-build-memo.log"
+    },
+    {
+      "sha256": "a222f114857eedc18d303e4ff358278c05d51bbfd7215d8bc69e56803d05f659",
+      "path": ".verification/phase4-initial-review-design/browser-final.log"
+    },
+    {
+      "sha256": "c92c345031fe186ef7d1c544c6f86bc700f61b2591132789a8d12239c5fcd2e0",
+      "path": ".verification/phase4-initial-review-design/browser-actions.log"
+    },
+    {
+      "sha256": "19e5468b3ccfe91fbbdc23725095a9f356c485a3d9cf3d6b8dca68d10f4dbe6e",
+      "path": ".verification/phase4-initial-review-design/browser-guard-final.log"
+    }
+  ]
+}

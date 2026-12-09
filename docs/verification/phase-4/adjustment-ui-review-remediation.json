@@ -1,0 +1,212 @@
+{
+  "date": "2026-12-06",
+  "timezone": "Asia/Bangkok",
+  "reviewBase": "f8b778b76f51fb5c76c82864aba6d1422e5959cb",
+  "status": "LOCAL_FRONTEND_REMEDIATION_WITH_TWO_BACKEND_FINDINGS_OPEN",
+  "addressedFindings": [
+    1,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10
+  ],
+  "openFindings": [
+    2,
+    3
+  ],
+  "scope": "User selected frontend-only remediation; backend write/replay seam declined",
+  "sources": [
+    {
+      "path": "frontend/src/features/accounts/AdminLists.tsx",
+      "sha256": "3d482212a96a538c425974ac138d9631014c5ee396dd67700ac54b6b083492fb"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleChangeEditor.tsx",
+      "sha256": "a0af0d10badaabbf0936f954f67275619c2ae9d13fdde2a68240c13e69321afe"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleChangeReview.tsx",
+      "sha256": "fd9c95afcfc3dc25750d2606617b52668fe2c4716ee9e8613a68ecb3afbd4b36"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleChangeValidation.tsx",
+      "sha256": "190ae909688af0ce7b7be014751cfe326838680a08e179812bd65a15d382d9e1"
+    },
+    {
+      "path": "frontend/src/features/scheduling/ScheduleChangesPage.tsx",
+      "sha256": "12aceb1a8f67f60a51947b5254051b5b1fbe391f61e6cc1160030db3a926cc22"
+    },
+    {
+      "path": "frontend/src/features/scheduling/SchedulingWorkspace.tsx",
+      "sha256": "638ccaa0f977892b4e2da6dfcb1351c37af240220e4f2c9da1fefe0a362a06b6"
+    },
+    {
+      "path": "frontend/src/features/scheduling/schedule-change-model.ts",
+      "sha256": "db9678ffb2bfda32db2ca5a3fddc45cfe248f041ed89ef9583ae669c5ddc0211"
+    },
+    {
+      "path": "frontend/tests/phase-4-adjustment-review.fixture.tsx",
+      "sha256": "a4ddef35b7f7a8d79e5dbf5a6fa1107c7ce2dd6b67f65c20f25fd4b9722cf4f1"
+    },
+    {
+      "path": "frontend/tests/phase-4-adjustment-review.spec.tsx",
+      "sha256": "296658fd3800c13a245b9e7db971c086e15e377db2789d93d645ef9305768fad"
+    }
+  ],
+  "checks": {
+    "scheduling": {
+      "passed": 40,
+      "total": 40,
+      "log": "review-t025-final.log",
+      "scope": "Final production source; before last successor fixture item-identity refinement"
+    },
+    "finalSuccessorFixture": {
+      "passed": 2,
+      "total": 2,
+      "log": "review-successor-verified.log"
+    },
+    "frontend": {
+      "passed": 212,
+      "failed": 0,
+      "log": "review-frontend-full.log",
+      "scope": "Broad run started before final small input/fixture refinements; later 40 Scheduling and two final successor checks cover those refinements"
+    },
+    "lint": "PASS: review-lint-verified.log",
+    "typescriptBuild": "PASS: review-build-verified.log",
+    "format": "PASS: review-format-verified.log"
+  },
+  "evidence": [
+    {
+      "path": ".verification/phase-4-adjustment-design/review-active-green.log",
+      "sha256": "49d204b285dc7904838991106030d27c88b2739f5757318b6b9d7fe20679d743"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-active-red.log",
+      "sha256": "1f29a4829ebf4a593ee33a4557081cf66fee41e455014a405ef1322c540f2715"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-all.log",
+      "sha256": "4923b62efe21c9ea6aa59ea150ba4c1ec1fd2f3e3e3fc5051a82307662bf9d67"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-basis-green.log",
+      "sha256": "67ab6eb63cb6a8efe465e37b295aae277ec0f23197d3d7e8df5e04d4c7137dc5"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-basis-red.log",
+      "sha256": "adc97645d1d03a0bfc909dfb800aa2590d0ff2d69aeec9dcceec05c5deea6a7c"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-basis-refresh-red.log",
+      "sha256": "b306f95bc959e2fd82d19e49a3b03555e0ce81b4227d0d259265a17c00807c98"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-build-final.log",
+      "sha256": "4347931b96e8e66743da2bf64de631c91140d9895661382edd048dcd0cd0c347"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-build-verified.log",
+      "sha256": "23d399652861e886e0b2f3088f2fd8f1e690ed390745540c54d89a9e0825c762"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-build.log",
+      "sha256": "16d0ee91d873d1c1bbdfc1655f00b03fe827e24ca7494c7bbf7b82fbbda3e91d"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-clamp-green.log",
+      "sha256": "5d379df06346ed13c9e5a2faa84583fe1ae6ad80b022a8a718511dc4a634b1c5"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-clamp-red.log",
+      "sha256": "3059dd9ad2248f0bec7fa2ef2d1121da2b292d11f16e2fb3d98167716940a6f5"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-discard-green.log",
+      "sha256": "ae46aa56549d5708c0f0ed60457273225491bf64fac480f88e115789edf68641"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-discard-red.log",
+      "sha256": "5d907d102622479cf5124f40f2540bf0f5c3e421170736f64ef9813b53afe1d1"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-fixes-green.log",
+      "sha256": "5f246aea04845bb596dffd96e53f6bfc1184f220dda4f03c553e6d8e3084b629"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-fixes-red.log",
+      "sha256": "aace7b37dc2d6f3dab84b2f47b3f65c9aea816fd37c8bf0c1c0133c6bb2e42ce"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-format-final.log",
+      "sha256": "82beca0823ba8b94188abab54312bd731c739f3d1494784da6aa9b8e5031fd1d"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-format-verified.log",
+      "sha256": "82beca0823ba8b94188abab54312bd731c739f3d1494784da6aa9b8e5031fd1d"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-frontend-full.log",
+      "sha256": "ddb90f62a7e70a1a8eb64a37190e39cb203480c1f68ab2c07b6ac19ba8165b0b"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-green.log",
+      "sha256": "6fc9f3108e54bfc58d9211ed278f3b1e85ac14161d953fdc51ce5c6afdb29c67"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-lint-final.log",
+      "sha256": "a0c5c2f48f693e7fce26340774a8b52a2eae56625756b32f18e38e52b31fd87d"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-lint-verified.log",
+      "sha256": "a0c5c2f48f693e7fce26340774a8b52a2eae56625756b32f18e38e52b31fd87d"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-lint.log",
+      "sha256": "a0c5c2f48f693e7fce26340774a8b52a2eae56625756b32f18e38e52b31fd87d"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-navigation-green.log",
+      "sha256": "7aa52f793a157f37d1638a9355fbbb7e7151252413d32663ad6f1a7938827127"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-pagination-red.log",
+      "sha256": "35651900b679899d733c2e94a85762ba20a425f7579331ad2972bc6bc62668c3"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-red.log",
+      "sha256": "cbb5cb42b2c0e0e55f59696789e14b91d00c264b5666f9f77abd7b550c41d949"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-rejection-green.log",
+      "sha256": "36ee58238075a88ef1672abd80b568c8456b2c2af35c3a1167506a0dad031c60"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-rejection-red.log",
+      "sha256": "db00e544d5200cb695731082bdf283e883c479f0e70fde86fa7cdbca6dcd8a93"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-successor-green.log",
+      "sha256": "921c3ee40c95f50b4b2c4f0b4baa16f6ebcb0f3f8d15c3f9459a91bbc67ef561"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-successor-red.log",
+      "sha256": "54c0cf43c19cb5a77df95f51d2327659a6377b160d22c8706e6c2eab02c095c6"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-successor-verified.log",
+      "sha256": "4ceefe33d1c690b79577fd0fbebf0963b5995501a1fe933d2ae72bc8a73e61fd"
+    },
+    {
+      "path": ".verification/phase-4-adjustment-design/review-t025-final.log",
+      "sha256": "e8f95e2ca978cdbabd156a8bcd28d792428ad621d33176274c6f4cc1bc6f6aa5"
+    }
+  ],
+  "limitations": [
+    "Two save-recovery findings remain unresolved and require backend evidence/replay design",
+    "No new real HTTP/PostgreSQL/native browser or hosted CI run",
+    "No commit/push or external tracker mutation"
+  ]
+}

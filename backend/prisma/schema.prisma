@@ -10,6 +10,10 @@ datasource db {
 
 // SQL migrations additionally own CHECKs, live unique indexes and immutable history.
 model Account {
+  scheduleChangePreparedVersions     ScheduleChangeVersion[]               @relation("changePreparer")
+  scheduleChangeDecidedVersions      ScheduleChangeVersion[]               @relation("changeDecider")
+  scheduleChangeVersionEdits         ScheduleChangeVersionEditor[]
+  scheduleChangeDecisionEvidence     ScheduleChangeDecisionEvidence[]
   id                               String                          @id @default(uuid(4)) @db.Uuid
   personnelCode                    String                          @unique @map("personnel_code")
   fullName                         String                          @map("full_name")
@@ -69,8 +73,321 @@ model Account {
   registrationCorrectionPrepared      RegistrationCorrectionVersion[]       @relation("registrationCorrectionPreparer")
   registrationCorrectionDecided       RegistrationCorrectionVersion[]       @relation("registrationCorrectionDecider")
   registrationCorrectionVersionEdits  RegistrationCorrectionVersionEditor[] @relation("registrationCorrectionVersionEditorAccount")
+  schedulePreparedVersions           ScheduleVersion[]                     @relation("schedulePreparer")
+  scheduleDecidedVersions            ScheduleVersion[]                     @relation("scheduleDecider")
+  scheduleVersionEdits               ScheduleVersionEditor[]
 
   @@map("account")
+}
+
+// PHASE 4: SQL owns local CHECKs, active-version partial indexes and history retention.
+// Whole-season structure (including round <= 2(N-1)) is validated by the writer.
+model ScheduleCase {
+  id                       String            @id @default(uuid(4)) @db.Uuid
+  seasonId                 String            @unique @map("season_id") @db.Uuid
+  season                   Season            @relation(fields: [seasonId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  currentDraftVersionId    String?           @map("current_draft_version_id") @db.Uuid
+  currentDraftVersion      ScheduleVersion?  @relation("scheduleCurrentDraft", fields: [id, currentDraftVersionId], references: [caseId, id], onDelete: NoAction, onUpdate: NoAction)
+  currentApprovedVersionId String?           @map("current_approved_version_id") @db.Uuid
+  currentApprovedVersion   ScheduleVersion?  @relation("scheduleCurrentApproved", fields: [id, currentApprovedVersionId], references: [caseId, id], onDelete: NoAction, onUpdate: NoAction)
+  versions                 ScheduleVersion[] @relation("scheduleCaseVersions")
+  revision                 BigInt            @default(1)
+  createdAt                DateTime          @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                DateTime          @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([seasonId, id])
+  @@unique([id, currentDraftVersionId])
+  @@unique([id, currentApprovedVersionId])
+  @@map("schedule_case")
+}
+
+model ScheduleVersion {
+  id                   String                              @id @default(uuid(4)) @db.Uuid
+  seasonId             String                              @map("season_id") @db.Uuid
+  caseId               String                              @map("case_id") @db.Uuid
+  scheduleCase         ScheduleCase                        @relation("scheduleCaseVersions", fields: [seasonId, caseId], references: [seasonId, id], onDelete: Restrict, onUpdate: NoAction)
+  currentDraftFor      ScheduleCase[]                      @relation("scheduleCurrentDraft")
+  currentApprovedFor   ScheduleCase[]                      @relation("scheduleCurrentApproved")
+  versionNumber        Int                                 @map("version_number")
+  preparedBy           String                              @map("prepared_by") @db.Uuid
+  preparer             Account                             @relation("schedulePreparer", fields: [preparedBy], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  predecessorVersionId String?                             @map("predecessor_version_id") @db.Uuid
+  predecessor          ScheduleVersion?                    @relation("schedulePredecessor", fields: [caseId, predecessorVersionId], references: [caseId, id], onDelete: NoAction, onUpdate: NoAction)
+  successors           ScheduleVersion[]                   @relation("schedulePredecessor")
+  revision             BigInt                              @default(1)
+  state                String                              @default("DRAFT")
+  submittedAt          DateTime?                           @map("submitted_at") @db.Timestamptz(6)
+  decidedAt            DateTime?                           @map("decided_at") @db.Timestamptz(6)
+  decidedBy            String?                             @map("decided_by") @db.Uuid
+  decider              Account?                            @relation("scheduleDecider", fields: [decidedBy], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  decisionReason       String?                             @map("decision_reason")
+  replacementReason    String?                             @map("replacement_reason")
+  regulationVersionId  String?                             @map("regulation_version_id") @db.Uuid
+  regulationVersion    RegulationVersion?                  @relation(fields: [seasonId, regulationVersionId], references: [seasonId, id], onDelete: Restrict, onUpdate: NoAction)
+  algorithmVersion     String?                             @map("algorithm_version")
+  inputOrderSnapshot   Json?                               @map("input_order_snapshot") @db.JsonB
+  officialSnapshot     Json?                               @map("official_snapshot") @db.JsonB
+  createdAt            DateTime                            @default(now()) @map("created_at") @db.Timestamptz(6)
+  editors              ScheduleVersionEditor[]
+  participationBasis   ScheduleVersionParticipationBasis[]
+  draftItems           ScheduleDraftItem[]
+
+  @@unique([caseId, versionNumber])
+  @@unique([caseId, id])
+  @@unique([seasonId, id])
+  @@index([seasonId, state])
+  @@index([preparedBy])
+  @@index([decidedBy])
+  @@index([regulationVersionId])
+  @@index([caseId, predecessorVersionId])
+  @@map("schedule_version")
+}
+
+model ScheduleVersionParticipationBasis {
+  id                           String                 @id @default(uuid(4)) @db.Uuid
+  seasonId                     String                 @map("season_id") @db.Uuid
+  scheduleVersionId            String                 @map("schedule_version_id") @db.Uuid
+  version                      ScheduleVersion        @relation(fields: [seasonId, scheduleVersionId], references: [seasonId, id], onDelete: Restrict, onUpdate: NoAction)
+  clubId                       String                 @map("club_id") @db.Uuid
+  club                         Club                   @relation(fields: [clubId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  clubApplicationId            String                 @map("club_application_id") @db.Uuid
+  application                  ClubApplication        @relation(fields: [seasonId, clubId, clubApplicationId], references: [seasonId, clubId, id], onDelete: Restrict, onUpdate: NoAction)
+  approvedApplicationVersionId String                 @map("approved_application_version_id") @db.Uuid
+  approvedApplicationVersion   ClubApplicationVersion @relation(fields: [seasonId, clubApplicationId, approvedApplicationVersionId, homeStadiumId], references: [seasonId, caseId, id, homeStadiumId], onDelete: Restrict, onUpdate: NoAction, map: "schedule_basis_application_version_fkey")
+  homeStadiumId                String                 @map("home_stadium_id") @db.Uuid
+  homeStadium                  Stadium                @relation(fields: [homeStadiumId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  createdAt                    DateTime               @default(now()) @map("created_at") @db.Timestamptz(6)
+  homeItems                    ScheduleDraftItem[]    @relation("scheduleDraftHome")
+  awayItems                    ScheduleDraftItem[]    @relation("scheduleDraftAway")
+
+  @@unique([scheduleVersionId, clubId])
+  @@index([clubId])
+  @@index([seasonId, clubId, clubApplicationId])
+  @@index([approvedApplicationVersionId])
+  @@index([homeStadiumId])
+  @@map("schedule_version_participation_basis")
+}
+
+model ScheduleDraftItem {
+  approvedMatches   Match[]                           @relation("matchApprovedItem")
+  initialMatches    Match[]                           @relation("matchInitialItem")
+  id                String                            @id @default(uuid(4)) @db.Uuid
+  seasonId          String                            @map("season_id") @db.Uuid
+  scheduleVersionId String                            @map("schedule_version_id") @db.Uuid
+  version           ScheduleVersion                   @relation(fields: [seasonId, scheduleVersionId], references: [seasonId, id], onDelete: Restrict, onUpdate: NoAction)
+  roundNumber       Int                               @map("round_number")
+  homeClubId        String                            @map("home_club_id") @db.Uuid
+  homeBasis         ScheduleVersionParticipationBasis @relation("scheduleDraftHome", fields: [scheduleVersionId, homeClubId], references: [scheduleVersionId, clubId], onDelete: Restrict, onUpdate: NoAction)
+  awayClubId        String                            @map("away_club_id") @db.Uuid
+  awayBasis         ScheduleVersionParticipationBasis @relation("scheduleDraftAway", fields: [scheduleVersionId, awayClubId], references: [scheduleVersionId, clubId], onDelete: Restrict, onUpdate: NoAction)
+  scheduledAt       DateTime?                         @map("scheduled_at") @db.Timestamptz(6)
+  stadiumId         String?                           @map("stadium_id") @db.Uuid
+  stadium           Stadium?                          @relation(fields: [stadiumId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  createdAt         DateTime                          @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([scheduleVersionId, homeClubId, awayClubId])
+  @@unique([seasonId, id])
+  @@unique([scheduleVersionId, id])
+  @@unique([seasonId, homeClubId, awayClubId, id], map: "schedule_draft_item_pairing_key")
+  @@index([scheduleVersionId, roundNumber])
+  @@index([scheduleVersionId, awayClubId])
+  @@index([stadiumId])
+  @@map("schedule_draft_item")
+}
+
+model ScheduleVersionEditor {
+  versionId     String          @map("version_id") @db.Uuid
+  version       ScheduleVersion @relation(fields: [versionId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  accountId     String          @map("account_id") @db.Uuid
+  account       Account         @relation(fields: [accountId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  firstEditedAt DateTime        @default(now()) @map("first_edited_at") @db.Timestamptz(6)
+
+  @@id([versionId, accountId])
+  @@index([accountId])
+  @@map("schedule_version_editor")
+}
+
+model Round {
+  matches   Match[]
+  id        String   @id @default(uuid(4)) @db.Uuid
+  seasonId  String   @map("season_id") @db.Uuid
+  season    Season   @relation(fields: [seasonId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  number    Int
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([seasonId, number])
+  @@unique([seasonId, id])
+  @@map("round")
+}
+
+model Match {
+  id                        String                  @id @default(uuid(4)) @db.Uuid
+  seasonId                  String                  @map("season_id") @db.Uuid
+  roundId                   String                  @map("round_id") @db.Uuid
+  round                     Round                   @relation(fields: [seasonId, roundId], references: [seasonId, id], onDelete: Restrict, onUpdate: NoAction)
+  homeClubId                String                  @map("home_club_id") @db.Uuid
+  awayClubId                String                  @map("away_club_id") @db.Uuid
+  approvedDraftItemId       String                  @unique @map("approved_draft_item_id") @db.Uuid
+  approvedDraftItem         ScheduleDraftItem       @relation("matchApprovedItem", fields: [seasonId, homeClubId, awayClubId, approvedDraftItemId], references: [seasonId, homeClubId, awayClubId, id], onDelete: Restrict, onUpdate: NoAction)
+  initialVersionId          String                  @map("initial_version_id") @db.Uuid
+  initialDraftItem          ScheduleDraftItem       @relation("matchInitialItem", fields: [initialVersionId, approvedDraftItemId], references: [scheduleVersionId, id], onDelete: Restrict, onUpdate: NoAction)
+  state                     String                  @default("NOT_STARTED")
+  currentScheduleRevisionId String?                 @map("current_schedule_revision_id") @db.Uuid
+  currentScheduleRevision   MatchScheduleRevision?  @relation("matchCurrentSchedule", fields: [id, currentScheduleRevisionId], references: [matchId, id], onDelete: NoAction, onUpdate: NoAction)
+  scheduleRevisions         MatchScheduleRevision[] @relation("matchScheduleRevisions")
+  initialScheduleRevisions  MatchScheduleRevision[] @relation("matchInitialOrigin")
+  changeItems               ScheduleChangeItem[]
+  revision                  BigInt                  @default(1)
+  createdAt                 DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                 DateTime                @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([seasonId, homeClubId, awayClubId])
+  @@unique([seasonId, id])
+  @@unique([id, initialVersionId])
+  @@unique([id, currentScheduleRevisionId])
+  @@index([seasonId, roundId])
+  @@index([homeClubId])
+  @@index([awayClubId])
+  @@index([initialVersionId, approvedDraftItemId])
+  @@map("match")
+}
+
+model MatchScheduleRevision {
+  id               String               @id @default(uuid(4)) @db.Uuid
+  seasonId         String               @map("season_id") @db.Uuid
+  matchId          String               @map("match_id") @db.Uuid
+  match            Match                @relation("matchScheduleRevisions", fields: [seasonId, matchId], references: [seasonId, id], onDelete: Restrict, onUpdate: NoAction)
+  currentFor       Match[]              @relation("matchCurrentSchedule")
+  number           Int
+  scheduledAt      DateTime?            @map("scheduled_at") @db.Timestamptz(6)
+  stadiumId        String?              @map("stadium_id") @db.Uuid
+  stadium          Stadium?             @relation(fields: [stadiumId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  allocationState  String               @map("allocation_state")
+  initialVersionId String?              @map("initial_version_id") @db.Uuid
+  initialOrigin    Match?               @relation("matchInitialOrigin", fields: [matchId, initialVersionId], references: [id, initialVersionId], onDelete: Restrict, onUpdate: NoAction)
+  changeVersionId  String?              @map("change_version_id") @db.Uuid
+  changeOrigin     ScheduleChangeItem?  @relation("matchChangeOrigin", fields: [changeVersionId, matchId], references: [changeVersionId, matchId], onDelete: Restrict, onUpdate: NoAction)
+  officialSnapshot Json                 @map("official_snapshot") @db.JsonB
+  createdAt        DateTime             @default(now()) @map("created_at") @db.Timestamptz(6)
+  expectedBy       ScheduleChangeItem[] @relation("changeExpectedRevision")
+
+  @@unique([matchId, number])
+  @@unique([matchId, id])
+  @@index([stadiumId, scheduledAt])
+  @@index([initialVersionId])
+  @@index([changeVersionId, matchId])
+  @@index([seasonId, matchId])
+  @@map("match_schedule_revision")
+}
+
+model ScheduleChangeCase {
+  id                       String                  @id @default(uuid(4)) @db.Uuid
+  seasonId                 String                  @map("season_id") @db.Uuid
+  season                   Season                  @relation(fields: [seasonId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  currentDraftVersionId    String?                 @map("current_draft_version_id") @db.Uuid
+  currentDraftVersion      ScheduleChangeVersion?  @relation("changeCurrentDraft", fields: [id, currentDraftVersionId], references: [caseId, id], onDelete: NoAction, onUpdate: NoAction)
+  currentAcceptedVersionId String?                 @map("current_accepted_version_id") @db.Uuid
+  currentAcceptedVersion   ScheduleChangeVersion?  @relation("changeCurrentAccepted", fields: [id, currentAcceptedVersionId], references: [caseId, id], onDelete: NoAction, onUpdate: NoAction)
+  versions                 ScheduleChangeVersion[] @relation("changeCaseVersions")
+  revision                 BigInt                  @default(1)
+  createdAt                DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                DateTime                @default(now()) @map("updated_at") @db.Timestamptz(6)
+
+  @@unique([seasonId, id])
+  @@unique([id, currentDraftVersionId])
+  @@unique([id, currentAcceptedVersionId])
+  @@map("schedule_change_case")
+}
+
+model ScheduleChangeVersion {
+  id                    String                        @id @default(uuid(4)) @db.Uuid
+  seasonId              String                        @map("season_id") @db.Uuid
+  caseId                String                        @map("case_id") @db.Uuid
+  changeCase            ScheduleChangeCase            @relation("changeCaseVersions", fields: [seasonId, caseId], references: [seasonId, id], onDelete: Restrict, onUpdate: NoAction)
+  currentDraftFor       ScheduleChangeCase[]          @relation("changeCurrentDraft")
+  currentAcceptedFor    ScheduleChangeCase[]          @relation("changeCurrentAccepted")
+  versionNumber         Int                           @map("version_number")
+  preparedBy            String                        @map("prepared_by") @db.Uuid
+  preparer              Account                       @relation("changePreparer", fields: [preparedBy], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  predecessorVersionId  String?                       @map("predecessor_version_id") @db.Uuid
+  predecessor           ScheduleChangeVersion?        @relation("changePredecessor", fields: [caseId, predecessorVersionId], references: [caseId, id], onDelete: NoAction, onUpdate: NoAction)
+  successors            ScheduleChangeVersion[]       @relation("changePredecessor")
+  revision              BigInt                        @default(1)
+  state                 String                        @default("DRAFT")
+  submittedAt           DateTime?                     @map("submitted_at") @db.Timestamptz(6)
+  decidedAt             DateTime?                     @map("decided_at") @db.Timestamptz(6)
+  decidedBy             String?                       @map("decided_by") @db.Uuid
+  decider               Account?                      @relation("changeDecider", fields: [decidedBy], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  decisionReason        String?                       @map("decision_reason")
+  action                String
+  reason                String?
+  supportingBasis       String?                       @map("supporting_basis")
+  reviewedBasisSnapshot Json?                         @map("reviewed_basis_snapshot") @db.JsonB
+  createdAt             DateTime                      @default(now()) @map("created_at") @db.Timestamptz(6)
+  items                 ScheduleChangeItem[]
+  editors               ScheduleChangeVersionEditor[]
+
+  @@unique([caseId, versionNumber])
+  @@unique([caseId, id])
+  @@unique([seasonId, id])
+  @@index([seasonId, state])
+  @@index([preparedBy])
+  @@index([decidedBy])
+  @@index([caseId, predecessorVersionId])
+  @@map("schedule_change_version")
+}
+
+model ScheduleChangeItem {
+  id                         String                          @id @default(uuid(4)) @db.Uuid
+  seasonId                   String                          @map("season_id") @db.Uuid
+  changeVersionId            String                          @map("change_version_id") @db.Uuid
+  version                    ScheduleChangeVersion           @relation(fields: [seasonId, changeVersionId], references: [seasonId, id], onDelete: Restrict, onUpdate: NoAction)
+  matchId                    String                          @map("match_id") @db.Uuid
+  match                      Match                           @relation(fields: [seasonId, matchId], references: [seasonId, id], onDelete: Restrict, onUpdate: NoAction)
+  expectedScheduleRevisionId String                          @map("expected_schedule_revision_id") @db.Uuid
+  expectedScheduleRevision   MatchScheduleRevision           @relation("changeExpectedRevision", fields: [matchId, expectedScheduleRevisionId], references: [matchId, id], onDelete: Restrict, onUpdate: NoAction)
+  expectedMatchRevision      BigInt                          @map("expected_match_revision")
+  proposedAt                 DateTime?                       @map("proposed_at") @db.Timestamptz(6)
+  proposedStadiumId          String?                         @map("proposed_stadium_id") @db.Uuid
+  proposedStadium            Stadium?                        @relation(fields: [proposedStadiumId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  createdAt                  DateTime                        @default(now()) @map("created_at") @db.Timestamptz(6)
+  resultingRevisions         MatchScheduleRevision[]         @relation("matchChangeOrigin")
+  decisionEvidence           ScheduleChangeDecisionEvidence?
+
+  @@unique([changeVersionId, matchId])
+  @@index([seasonId, matchId])
+  @@index([matchId, expectedScheduleRevisionId])
+  @@index([proposedStadiumId])
+  @@map("schedule_change_item")
+}
+
+model ScheduleChangeVersionEditor {
+  versionId     String                @map("version_id") @db.Uuid
+  version       ScheduleChangeVersion @relation(fields: [versionId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  accountId     String                @map("account_id") @db.Uuid
+  account       Account               @relation(fields: [accountId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  firstEditedAt DateTime              @default(now()) @map("first_edited_at") @db.Timestamptz(6)
+
+  @@id([versionId, accountId])
+  @@index([accountId])
+  @@map("schedule_change_version_editor")
+}
+
+model ScheduleChangeDecisionEvidence {
+  id         String             @id @default(uuid(4)) @db.Uuid
+  versionId  String             @map("version_id") @db.Uuid
+  matchId    String             @map("match_id") @db.Uuid
+  item       ScheduleChangeItem @relation(fields: [versionId, matchId], references: [changeVersionId, matchId], onDelete: Restrict, onUpdate: NoAction)
+  approverId String             @map("approver_id") @db.Uuid
+  approver   Account            @relation(fields: [approverId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  checkedAt  DateTime           @map("checked_at") @db.Timestamptz(6)
+  summary    String
+  reference  String?
+  createdAt  DateTime           @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@unique([versionId, matchId])
+  @@index([approverId])
+  @@map("schedule_change_decision_evidence")
 }
 
 model Session {
@@ -125,6 +442,7 @@ model LoginFailure {
 }
 
 model Season {
+  scheduleChangeCases         ScheduleChangeCase[]
   id                         String                    @id @default(uuid(4)) @db.Uuid
   code                       String                    @unique
   name                       String
@@ -151,6 +469,8 @@ model Season {
   playerRegistrations         PlayerRegistration[]
   receiptExceptionCases       ReceiptExceptionCase[]
   registrationCorrectionCases RegistrationCorrectionCase[]
+  scheduleCase                ScheduleCase?
+  rounds                      Round[]
 
   @@unique([id, currentRegulationVersionId])
   @@map("season")
@@ -230,6 +550,7 @@ model RegulationVersion {
   registrationReceiptVersions       RegistrationVersion[]           @relation("registrationReceiptRegulation")
   registrationDecisionVersions      RegistrationVersion[]           @relation("registrationDecisionRegulation")
   registrationCorrectionSegments    RegistrationCorrectionSegment[] @relation("correctionSegmentRegulation")
+  scheduleVersions                ScheduleVersion[]
 
   @@unique([caseId, versionNumber])
   @@unique([caseId, id])
@@ -515,12 +836,16 @@ model Club {
   clubApplications    ClubApplication[]
   playerRegistrations PlayerRegistration[]
 
+  scheduleParticipationBasis ScheduleVersionParticipationBasis[]
+
   @@unique([id, currentLogoId])
   @@index([name, id], map: "club_name_id_idx")
   @@map("club")
 }
 
 model Stadium {
+  matchScheduleRevisions     MatchScheduleRevision[]
+  scheduleChangeItems        ScheduleChangeItem[]
   id                      String                   @id @default(uuid(4)) @db.Uuid
   code                    String                   @unique
   name                    String
@@ -530,6 +855,8 @@ model Stadium {
   createdAt               DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt               DateTime                 @default(now()) @map("updated_at") @db.Timestamptz(6)
   clubApplicationVersions ClubApplicationVersion[] @relation("clubAppHomeStadium")
+  scheduleParticipationBasis ScheduleVersionParticipationBasis[]
+  scheduleDraftItems         ScheduleDraftItem[]
 
   @@index([name, id], map: "stadium_name_id_idx")
   @@map("stadium")
@@ -592,11 +919,13 @@ model ClubApplication {
   currentAcceptedVersionId String?                  @map("current_accepted_version_id") @db.Uuid
   currentAcceptedVersion   ClubApplicationVersion?  @relation("clubAppCurrentAccepted", fields: [id, currentAcceptedVersionId], references: [caseId, id], onDelete: NoAction, onUpdate: NoAction)
   versions                 ClubApplicationVersion[] @relation("clubAppCaseVersions")
+  scheduleParticipationBasis ScheduleVersionParticipationBasis[]
   revision                 BigInt                   @default(1)
   createdAt                DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt                DateTime                 @default(now()) @map("updated_at") @db.Timestamptz(6)
 
   @@unique([seasonId, clubId])
+  @@unique([seasonId, clubId, id])
   @@unique([seasonId, id])
   @@unique([id, currentDraftVersionId])
   @@unique([id, currentAcceptedVersionId])
@@ -651,11 +980,13 @@ model ClubApplicationVersion {
   editors                    ClubApplicationVersionEditor[]
   proposedPlayers            ProposedPlayerItem[]
   receiptExceptions          ReceiptExceptionVersion[]      @relation("receiptExceptionClubAppTarget")
+  scheduleParticipationBasis  ScheduleVersionParticipationBasis[]
 
   @@unique([caseId, versionNumber])
   @@unique([caseId, id])
   @@unique([seasonId, id])
   @@unique([seasonId, caseId, id])
+  @@unique([seasonId, caseId, id, homeStadiumId])
   @@index([seasonId, state])
   @@index([preparedBy])
   @@index([decidedBy])

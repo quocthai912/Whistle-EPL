@@ -8,6 +8,12 @@ This ADR records decisions and rationale; authoritative current rules are owned 
 
 ## D099 - Club and stadium discontinuation and resumption
 
+**Later UC14 refinement:** Q110-A, 2026-11-29, separately approves
+[D103](../../context/use-cases/scheduling.md#d103---continuity-of-discontinued-stadium-allocations).
+[ADR 0012](0012-schedule-generation-scope-and-drafts.md#q110---discontinued-stadium-allocation-continuity)
+records the continuous-versus-released venue commitment trade-off. This does not
+change the original D099 master-transition approval or its date below.
+
 **Status:** accepted. **Approver:** Team Leader. **Date:** 2026-11-10 (Asia/Bangkok). **Interview:** local PHASE 2 preparation Q1-A and Q2-A, followed by final shared-understanding confirmation. These local question labels are distinct from the historical package interview sequence. Current rule owner: [D099](../../context/business.md#d099---club-and-stadium-discontinuation-with-controlled-resumption).
 
 TH-04/TH-06 (PDF pp.13-14), AT-04 (p.32), UC07 (pp.82-84) and UC12 (pp.97-99) require discontinuation and preserved references, but did not determine the treatment of approved future commitments or resumption. D095 already includes discontinuedAt on Club/Stadium; a timestamp alone did not settle those business semantics.

@@ -615,6 +615,14 @@ describe('PHASE 2 regulation submission and successor HTTP contract', () => {
             requestRace,
           ]);
           expect(startup).toHaveBeenCalledTimes(1);
+          // Bootstrap starts this job in the background. Complete and verify recovery before
+          // closing the restarted app, whose AuthService disconnects the shared test database.
+          await expect(startup.mock.results[0].value).resolves.toEqual({
+            activated: 1,
+            blocked: 0,
+            skipped: 0,
+            failed: 0,
+          });
         } finally {
           if (originalMode === undefined) delete process.env.NODE_ENV;
           else process.env.NODE_ENV = originalMode;
