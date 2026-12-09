@@ -1,12 +1,17 @@
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { ConfigProvider } from 'antd';
-import { afterEach, expect, test, vi } from 'vitest';
+import { afterEach, beforeAll, expect, test, vi } from 'vitest';
 import { App } from '../src/app/App';
 import { SessionProvider } from '../src/shared/http/session-context';
 import { ScheduleHistory } from '../src/features/scheduling/ScheduleHistory';
 
 vi.setConfig({ testTimeout: 20000 });
+
+// Resolve the real lazy route before UI-query deadlines start, as in list-state tests.
+beforeAll(async () => {
+  await import('../src/features/accounts/AdministrationLayout');
+});
 
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, '0')}`;
 const seasonA = id(101);
@@ -213,16 +218,18 @@ function renderInSession(ui: React.ReactElement) {
   return render(<RouterProvider router={router} />);
 }
 
-function openWorkspace(path: string) {
+async function openWorkspace(path: string) {
   const router = createMemoryRouter([{ path: '*', element: <App /> }], { initialEntries: [path] });
-  return {
-    router,
-    ...render(
+  let view!: ReturnType<typeof render>;
+  await act(async () => {
+    view = render(
       <ConfigProvider>
         <RouterProvider router={router} />
       </ConfigProvider>,
-    ),
-  };
+    );
+  });
+  await screen.findByText('Lập lịch thi đấu', { selector: 'h1' });
+  return { router, ...view };
 }
 
 test('Slice 1a: ScheduleHistory version mode covers loading, empty, error retry, Vietnamese outcomes, HCM time and pagination', async () => {
@@ -472,7 +479,7 @@ test('Slice 2a: workspace chooser shows explicit empty state for zero seasons an
   });
   vi.stubGlobal('fetch', fetcher);
 
-  openWorkspace('/workspace/seasons/schedules');
+  await openWorkspace('/workspace/seasons/schedules');
   expect(
     await screen.findByText('Chưa có mùa giải nào thuộc phạm vi lập lịch của bạn.', undefined, {
       timeout: 5000,
@@ -481,7 +488,7 @@ test('Slice 2a: workspace chooser shows explicit empty state for zero seasons an
 
   cleanup();
   seasons = [makeSeason()];
-  openWorkspace(`/workspace/seasons/${seasonUnassigned}/schedules`);
+  await openWorkspace(`/workspace/seasons/${seasonUnassigned}/schedules`);
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Bạn chưa có quyền lập lịch cho mùa giải này.',
   );
@@ -514,7 +521,7 @@ test('Slice 2b: 403 on schedule-seasons and official schedule access loss render
   });
   vi.stubGlobal('fetch', fetcher);
 
-  openWorkspace('/workspace/seasons/schedules');
+  await openWorkspace('/workspace/seasons/schedules');
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Bạn không có quyền truy cập chức năng lập lịch thi đấu.',
   );
@@ -525,7 +532,7 @@ test('Slice 2b: 403 on schedule-seasons and official schedule access loss render
 
   cleanup();
   seasonsForbidden = false;
-  openWorkspace(`/workspace/seasons/${seasonA}/schedules`);
+  await openWorkspace(`/workspace/seasons/${seasonA}/schedules`);
   fireEvent.click(await screen.findByRole('button', { name: 'Lịch chính thức' }));
   expect(await screen.findByRole('alert')).toHaveTextContent(
     'Bạn không còn quyền xem lịch của mùa giải này.',
@@ -595,7 +602,7 @@ test('Slice 2c: scrollable schedule tables expose keyboard-focusable regions, un
   });
   vi.stubGlobal('fetch', fetcher);
 
-  openWorkspace(`/workspace/seasons/${seasonA}/schedules`);
+  await openWorkspace(`/workspace/seasons/${seasonA}/schedules`);
   const draftRegion = await screen.findByRole('region', { name: 'Bảng phân bổ trận đấu' });
   expect(draftRegion).toHaveAttribute('tabindex', '0');
 
@@ -774,7 +781,7 @@ test('Slice 3a: eligible read-only initial reviewer and delegated UC14 reviewer 
   vi.stubGlobal('fetch', fetcher);
 
   // 1) Read-only Season Manager runs full validation on Pending initial version
-  openWorkspace(`/workspace/seasons/${seasonA}/schedules`);
+  await openWorkspace(`/workspace/seasons/${seasonA}/schedules`);
   const validateBtn = await screen.findByRole('button', { name: 'Kiểm tra toàn bộ lịch' });
   expect(screen.queryByRole('button', { name: 'Lưu bản nháp' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Sinh lại lịch' })).toBeNull();
@@ -792,7 +799,7 @@ test('Slice 3a: eligible read-only initial reviewer and delegated UC14 reviewer 
   // 2) Delegated UC14 reviewer (no initial approval right, no edit right) runs full UC14 validation
   cleanup();
   delegatedOnly = true;
-  openWorkspace(`/workspace/seasons/${seasonA}/schedules`);
+  await openWorkspace(`/workspace/seasons/${seasonA}/schedules`);
   fireEvent.click(await screen.findByRole('button', { name: 'Đề nghị điều chỉnh' }));
   const validateChangeBtn = await screen.findByRole('button', {
     name: 'Kiểm tra toàn bộ bản đã lưu',
@@ -968,7 +975,8 @@ test('Slice 3b: post-success lost approval response recovers via exact same Idem
   });
   vi.stubGlobal('fetch', fetcher);
 
-  openWorkspace(`/workspace/seasons/${seasonA}/schedules`);
+  await openWorkspace(`/workspace/seasons/${seasonA}/schedules`);
+  await screen.findByText('Phiên bản 1', { selector: 'button' });
   fireEvent.click(await screen.findByRole('button', { name: 'Duyệt và công bố' }));
 
   // Cancel first -> zero mutations fired
@@ -1000,7 +1008,12 @@ test('Slice 3b: post-success lost approval response recovers via exact same Idem
   expect(initialBodies[1]).toBe(initialBodies[0]);
 
   // UC14 approval lost response -> same-key recovery
-  fireEvent.click(screen.getByRole('button', { name: 'Đề nghị điều chỉnh' }));
+  // The approved detail renders before recovery releases the workspace guard.
+  const changesTab = screen.getByRole('button', { name: 'Đề nghị điều chỉnh' });
+  await waitFor(() => expect(changesTab).toBeEnabled());
+  await act(async () => {
+    fireEvent.click(changesTab);
+  });
   fireEvent.click(await screen.findByRole('button', { name: 'Phê duyệt toàn bộ nhóm' }));
   const uc14Dialog = await screen.findByRole('dialog');
   const uc14Confirm = within(uc14Dialog).getByRole('button', { name: 'Xác nhận phê duyệt' });
@@ -1099,7 +1112,7 @@ test('Slice 3c: 409 conflict comparison prevents silent retarget and 401 session
   });
   vi.stubGlobal('fetch', fetcher);
 
-  const { router } = openWorkspace(`/workspace/seasons/${seasonA}/schedules`);
+  const { router } = await openWorkspace(`/workspace/seasons/${seasonA}/schedules`);
   fireEvent.click(await screen.findByRole('button', { name: 'Duyệt và công bố' }));
   const dialog = await screen.findByRole('dialog');
   const confirmBtn = within(dialog).getByRole('button', { name: 'Duyệt và công bố' });
@@ -1139,7 +1152,7 @@ test('Slice 3d: stable >20 pagination traverses official matches without omissio
   });
   vi.stubGlobal('fetch', fetcher);
 
-  openWorkspace(`/workspace/seasons/${seasonA}/schedules`);
+  await openWorkspace(`/workspace/seasons/${seasonA}/schedules`);
   fireEvent.click(await screen.findByRole('button', { name: 'Lịch chính thức' }));
 
   const table = await screen.findByRole('table', { name: 'Lịch chính thức' });

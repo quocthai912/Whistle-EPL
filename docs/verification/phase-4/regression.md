@@ -4,6 +4,10 @@ Date: `2026-12-08` (Asia/Bangkok); PR `#207` CodeRabbit remediation recorded `20
 Branch: `chore/phase-4-final-acceptance` (base `4ae7de06914b9ce06ac73b739eaa3e733b259b08`, PR `#207` commit `73cf7ae44a9711daa31d73a72ab7fb3dc4e5d859` + local `backend/tests/integration/phase-4-drafts.spec.ts` FR-009 assertions; review base `ebc5fbe`).
 Task: **T039** (Issue `#187`). Trace: `FR-038`, `SC-011`.
 
+## Post-acceptance PR #209 Windows CI investigation — 2026-12-09
+
+Run `48323184309` failed the recovery test at original `phase-4-workspace-recovery.spec.tsx:1004`: the test clicked the adjustment tab while the parent recovery guard still disabled it, then waited for a control in a tab it never opened. `Required CI gate` correctly failed its source dependency. Development and the simulated main merge have identical trees; this is a test synchronization defect, with a separate cold lazy-route bootstrap issue exposed during local regression. The [diagnosis and actual verification report](pr-209-windows-ci.md) records the minimal fixture/guard synchronization fix, final-source checks, intermediate failures and remaining publication/hosted-CI gates. PHASE 4 acceptance remains unchanged; local checks do not establish a new hosted PASS.
+
 ## Publication and hosted final-tree regression — 2026-12-09
 
 PR #207 is merged into `development` at `d1616b10b7a737057ea5c00b15b46d831eb682ff`. Its tree is identical to final remediation `20dbb49` and automatic PR CI checkout `698ca4a` (`a4d9ac3023bf9186064a88a593cc382912719f74`). [CI run 48094783713](https://github.com/quocthai912/Whistle-EPL/actions/runs/48094783713) logs and job steps were read back: Ubuntu 24.04 and Windows 2025 native/schema/lint/typecheck/format/root-unit/build all PASS (16 backend suites / 135 tests and 25 frontend files / 246 tests per OS); full PostgreSQL 17 integration PASS (54 suites / 398 tests). `Required CI gate` succeeded. This closes the final-tree root-unit/integration evidence gap through hosted execution; the failed local command and historical results below remain unchanged.
