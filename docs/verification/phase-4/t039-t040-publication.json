@@ -1,0 +1,72 @@
+{
+  "date": "2026-12-09",
+  "repository": "quocthai912/Whistle-EPL",
+  "ref": "refs/heads/development",
+  "resolvedCommit": "d1616b10b7a737057ea5c00b15b46d831eb682ff",
+  "implementationCommit": "20dbb49aafd9401a4675299707ce5ed3dc453c55",
+  "reviewBase": "ebc5fbe",
+  "preTaskBase": "4ae7de06914b9ce06ac73b739eaa3e733b259b08",
+  "mainBase": "ea61197a3979c5e6324c9bd04c8dbbf40805519d",
+  "tree": "a4d9ac3023bf9186064a88a593cc382912719f74",
+  "ciCheckout": "698ca4a411ece1e803701d5655f1c898874cd9f5",
+  "ciRun": "https://github.com/quocthai912/Whistle-EPL/actions/runs/48094783713",
+  "files": [
+    {
+      "path": "backend/tests/integration/phase-4-drafts.spec.ts",
+      "publishedBlob": "0135aa3451a8aec6ec04e3ad77dc4c30217ba447"
+    },
+    {
+      "path": "context/README.md",
+      "publishedBlob": "1f4039cfe3cd33ac840ce73fa9982fa6cf22cf8e"
+    },
+    {
+      "path": "context/progress-checker.md",
+      "publishedBlob": "0ba53a77b02544de5a79d27d093a618bd21b3040"
+    },
+    {
+      "path": "docs/verification/phase-4/acceptance.md",
+      "publishedBlob": "7b4063ef330b5a2560ec8854edfbfd5f69c9b813"
+    },
+    {
+      "path": "docs/verification/phase-4/regression.md",
+      "publishedBlob": "0411b0bef5a4b7ac7c1b339d1e5ae23166a8bb8a"
+    },
+    {
+      "path": "docs/verification/phase-4/scale-and-usability.md",
+      "publishedBlob": "b0c23d2eeb49fabce7927e0805b7a35b9cd4eb0d"
+    },
+    {
+      "path": "specs/004-phase-4-scheduling/tasks.md",
+      "publishedBlob": "033154e5b057c7e7412ab73e556ebbbab724f274"
+    }
+  ],
+  "synchronization": "Local uncommitted documentation edits on end/phase-4/finish are separate from this published snapshot.",
+  "tracker": {
+    "issues": [
+      187,
+      188
+    ],
+    "state": "CLOSED",
+    "reason": "COMPLETED",
+    "checkedCriteriaPerIssue": 2,
+    "label": "completed",
+    "removedLabel": "ready-for-agent",
+    "pinnedCommentsPerIssue": 1
+  },
+  "acceptance": {
+    "date": "2026-12-09",
+    "reviewer": "Team Leader",
+    "status": "COMPLETED",
+    "scope": "Verified PHASE 4 scope with retained local-demo waiver, Windows probe timeouts, human TD-01 and operational/later-Phase limits",
+    "confirmation": "Chính thức phê duyệt nghiệm thu PHASE 4 theo phạm vi trên"
+  },
+  "freshBrowser": {
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0,
+    "flaky": 0,
+    "durationMs": 337567.052,
+    "chrome": "158.0.8127.108",
+    "edge": "158.0.4370.61"
+  }
+}

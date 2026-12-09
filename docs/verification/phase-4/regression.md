@@ -4,6 +4,14 @@ Date: `2026-12-08` (Asia/Bangkok); PR `#207` CodeRabbit remediation recorded `20
 Branch: `chore/phase-4-final-acceptance` (base `4ae7de06914b9ce06ac73b739eaa3e733b259b08`, PR `#207` commit `73cf7ae44a9711daa31d73a72ab7fb3dc4e5d859` + local `backend/tests/integration/phase-4-drafts.spec.ts` FR-009 assertions; review base `ebc5fbe`).
 Task: **T039** (Issue `#187`). Trace: `FR-038`, `SC-011`.
 
+## Publication and hosted final-tree regression — 2026-12-09
+
+PR #207 is merged into `development` at `d1616b10b7a737057ea5c00b15b46d831eb682ff`. Its tree is identical to final remediation `20dbb49` and automatic PR CI checkout `698ca4a` (`a4d9ac3023bf9186064a88a593cc382912719f74`). [CI run 48094783713](https://github.com/quocthai912/Whistle-EPL/actions/runs/48094783713) logs and job steps were read back: Ubuntu 24.04 and Windows 2025 native/schema/lint/typecheck/format/root-unit/build all PASS (16 backend suites / 135 tests and 25 frontend files / 246 tests per OS); full PostgreSQL 17 integration PASS (54 suites / 398 tests). `Required CI gate` succeeded. This closes the final-tree root-unit/integration evidence gap through hosted execution; the failed local command and historical results below remain unchanged.
+
+Local `pnpm build` reran on the same candidate on 2026-12-09: PASS, including Prisma generation, both workspaces and `verify:client`. Fresh browser and independent review outcomes, publication identities and tracker read-back are maintained in [t039-t040-publication.md](t039-t040-publication.md). The two historical Windows `verify:commands` timeouts remain recorded limitations; hosted CI does not run that probe command. The eventual main PR still needs its own automatic required gate.
+
+Final-tree browser regression on 2026-12-09: **6/6 PASS, 5.6 minutes, exit 0**, using root `pnpm test:e2e` (including E2E TypeScript checking) for the workspace, scheduling BM1/D100 and postponement suites on real Chrome and Edge. Isolated database `whistle_test_browser_phase4_finish`, trusted `https://localhost:9445`, current build, no credential-bearing captures. This supersedes the post-`3b5ce0a` browser evidence gap while preserving the original PENDING entry as historical. Fresh independent main-to-development Standards and Spec reviews found **0 hard standards findings / 0 new production-spec findings**; two non-blocking maintainability observations remain in the linked publication report.
+
 ## 1. Execution environment
 
 - **Host**: Windows x64, workspace-local toolchain (`.verification/tools/`): Node `v24.14.0`, pnpm `10.33.2`, Prisma `7.10.1`, Python `3.13`.

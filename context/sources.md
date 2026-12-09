@@ -1,5 +1,8 @@
 # Sources, traceability and approval history
 
+**PHASE 4 software acceptance, 2026-12-09 (Asia/Bangkok):** The Team Leader explicitly approved the verified PHASE 4 scope in this chat (“Chính thức phê duyệt nghiệm thu PHASE 4 theo phạm vi trên”). The [acceptance record](../docs/verification/phase-4/acceptance.md) and [publication/review evidence](../docs/verification/phase-4/t039-t040-publication.md) retain the implementation revision, executed checks, local-demo waiver and operational/later-Phase limits. This software acceptance does not amend the original PDF, Context approval milestones or later-Phase requirements.
+
+
 Current owner documents incorporate approved refinements. The v1 review/migration notes below are historical evidence, not a claim that current files are unchanged source transcriptions. Current decisions are indexed in [design navigation](design/README.md); open-decisions contains unresolved work only.
 
 The [Q99-Q103 PHASE 1 preparation extension](README.md#phase-1-preparation-approval---q99-q103) was separately approved on 2026-10-28 (Asia/Bangkok), after Q98. [ADR 0025](../docs/adr/0025-required-ci-and-protected-branches.md#approval-evidence) records the actual confirmations and rationale for D098 and the foundation verification clarifications. Historical Q98 verification counts below describe that milestone, not the later extension or executable software evidence.

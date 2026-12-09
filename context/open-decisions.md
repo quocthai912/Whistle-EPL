@@ -6,7 +6,7 @@ The separately approved [D099 PHASE 2 preparation extension](README.md#phase-2-p
 
 The [D100 PHASE 3 preparation extension](README.md#phase-3-preparation-approval---d100) resolves the correction path for descriptive errors in an approved BM1 application; its implementation and verification are completed under accepted PHASE 3 (`T019`–`T020`, `T023`, `T026`, `2026-11-28`). Operational inputs and later-Phase evidence below remain open.
 
-## PHASE 4 unexecuted engineering and verification
+## PHASE 4 retained release and later-scope verification
 
 Q107-Q110 are individually confirmed in [D101-D103](use-cases/scheduling.md#d101---schedule-date-boundaries-and-future-kickoff-validation)
 and are no longer open business questions. Final shared understanding was explicitly
@@ -15,11 +15,14 @@ independent reviews passed and their minor findings were reconciled. The
 [final report](phase-4-readiness.md) owns the resulting readiness assessment; the
 closed preparation interview is not unresolved work.
 
-PHASE 4 engineering owns the remaining schema/DTO/provider/locking and actual workflow
-verification under O09/O12/O13 and the approved [execution elaboration](use-cases/scheduling.md#phase-4-execution-elaboration).
-These are implementation/verification deliverables, not replacement business approvals.
-Their release requires separately authorized artifacts and actual verification at the
-owning implementation/acceptance gates. PHASE 4 status/checklists are unchanged.
+PHASE 4 schema/DTO/provider/locking implementation and the 40 Tasks are published
+through merged PR #207 at `d1616b1` on `development` (2026-12-09 verification).
+The [publication and pre-main review](../docs/verification/phase-4/t039-t040-publication.md)
+records completed final verification and the 2026-12-09 explicit Team Leader PHASE 4
+acceptance. PHASE 4 is `COMPLETED`; O09/O12/O13 retain only their applicable operational,
+human-usability and later-Phase scope. The T037 local-demo waiver does not establish
+production performance acceptance. Publishing the local finalization records and main-PR
+CI/human merge remain release steps; later Phase statuses are unchanged.
 
 ## Actual inputs and unexecuted preparation
 
