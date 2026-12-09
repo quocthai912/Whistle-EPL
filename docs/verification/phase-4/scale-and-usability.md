@@ -4,6 +4,8 @@ Date: `2026-12-07` (Asia/Bangkok); local-demo waiver recorded `2026-12-08` (Asia
 
 ## 1. Guarded D090 / D097 scale fixture (`backend/scripts/prepare-phase4-scheduling.cjs`)
 
+Publication update (2026-12-09): the 2026-12-08 Team Leader local-demo waiver and its raw measurements are published through PR #207 at `d1616b1` on live `development`. [T039–T040 publication](t039-t040-publication.md) records the final-tree checks and remaining acceptance gates. This update adds no new benchmark result or production performance waiver.
+
 - **Isolation guards**: Enforces `NODE_ENV=test`, loopback `TEST_DATABASE_URL` targeting dedicated empty database `/whistle_test_phase4_scheduling` (distinct from `DATABASE_URL`), canonical empty isolated `MEDIA_ROOT` under `tmpdir()` or `.verification` (with filesystem-appropriate case sensitivity), `MEDIA_STORAGE_PROFILE=local`, exclusive manifest creation (`O_EXCL`, mode `0600`), durable manifest write/fsync prior to DB commit, pre-write logo key tracking, and uncertain-commit persistence check before media/manifest cleanup.
 - **D090 full-season dataset prepared and verified**:
   - **20 synthetic users** (`p4.load.01`..`p4.load.20`) with `SCHEDULING_OFFICER` + `SEASON_MANAGER` roles on `EPL-TEST-2026`.

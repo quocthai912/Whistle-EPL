@@ -1,5 +1,7 @@
 # PHASE 4 Validation Guide
 
+**T039–T040 publication verified, 2026-12-09:** PR #207 is merged at `d1616b10b7a737057ea5c00b15b46d831eb682ff` on live `refs/heads/development`. Final implementation `20dbb49` and CI checkout `698ca4a` have the same complete tree. Hosted Ubuntu/Windows quality/build/root units (135 backend + 246 frontend each) and full PostgreSQL integration (54 suites / 398 tests) PASS. All 40 Tasks are published and all 40 Task Issues are closed; #187/#188 were freshly read back CLOSED/COMPLETED, 2/2 criteria checked each, `completed` present, `ready-for-agent` absent and one pinned evidence comment each. Final-tree Chrome/Edge E2E PASS 6/6; independent Standards/Spec review has 0 blocking production findings. See [publication, criteria and pre-main review](../../docs/verification/phase-4/t039-t040-publication.md). Earlier local failures and historical milestones below are preserved. The Team Leader explicitly approved PHASE 4 acceptance on 2026-12-09 in this chat (“Chính thức phê duyệt nghiệm thu PHASE 4 theo phạm vi trên”), retaining the recorded waiver and operational/later-Phase inputs. PHASE 4 is `COMPLETED` for that accepted scope; its 8/8 Progress Checklist items are checked. These new synchronization edits are local on `end/phase-4/finish` until committed/pushed.
+
 <!-- coderabbit-ai-generated:v1 -->
 
 <!-- coderabbit-ai-generated-section:v1:5774f877eaf41f30d31514176eda167139771dd5739ed0b80c0606da1feb4183 -->
@@ -75,9 +77,9 @@ Migration commands require positively identified isolated targets. Browser execu
 8. Exercise at least ten unauthorized cases, CSRF/origin/session/delegation revocation races, every editor, public/private projections, exact receipt replay including state/time advance and lost response, changed-key intent failure, complete audit/rollback.
 9. Use Chrome/Edge across three scoped viewports and another device timezone; test full 380-item feedback, dirty switching/pages, Loading/Empty/Error/no-access, confirmation/cancel, keyboard focus, stable pagination and same-intent recovery.
 
-## Load and recovery entry points to implement
+## Scheduling load and recovery entry points
 
-The current root `test:load` measures authentication, not scheduling. Plan a guarded `backend/scripts/prepare-phase4-scheduling.cjs` fixture and `tests/performance/phase-4-scheduling.js` load scenario; they do not exist yet. After implementation run the fixture only against its positively identified isolated target and run `k6 run tests/performance/phase-4-scheduling.js` with protected origin/fixture/CA configuration documented by that tool. Report each scheduling group independently under SC-010; preserve exact fixture/reset manifest and time windows.
+The root `test:load` measures authentication. Scheduling uses the implemented guarded `backend/scripts/prepare-phase4-scheduling.cjs` fixture and `tests/performance/phase-4-scheduling.js` load scenario. Run the fixture only against its positively identified isolated target and run `k6 run tests/performance/phase-4-scheduling.js` with protected origin/fixture/CA configuration documented by that tool. Report each scheduling group independently under SC-010; preserve exact fixture/reset manifest and time windows.
 
 Use existing `pnpm test:ops` and Linux reference backup/restore runbooks against designated isolated restore targets to verify scheduling identity/version/current pointers/audit restoration. Never run operational backup/restore blindly from this guide. Full-system/media/off-host recovery and human-usability inputs retain owning later gates.
 
