@@ -1,0 +1,57 @@
+import { resetPhase5Fixtures, selectPhase5TestProfile } from '../fixtures/phase-5-results';
+
+describe('PHASE 5 isolated profile admission', () => {
+  it('refuses a loopback alias assigned to another profile', () => {
+    expect(() =>
+      selectPhase5TestProfile('integration', {
+        NODE_ENV: 'test',
+        TEST_DATABASE_URL: 'postgresql://synthetic@127.0.0.1:55444/whistle_test_phase5_integration',
+        PERFORMANCE_TEST_DATABASE_URL:
+          'postgresql://other@localhost:55444/whistle_test_phase5_integration',
+      }),
+    ).toThrow('separate');
+  });
+
+  it('refuses reset without explicit acknowledgement before opening a connection', async () => {
+    await expect(
+      resetPhase5Fixtures('integration', '', {
+        NODE_ENV: 'test',
+        TEST_DATABASE_URL: 'postgresql://synthetic@127.0.0.1:1/whistle_test_phase5_integration',
+      }),
+    ).rejects.toThrow('acknowledgement');
+  });
+  it('selects four separately named targets and refuses profile substitution', () => {
+    const environment = {
+      NODE_ENV: 'test',
+      TEST_DATABASE_URL: 'postgresql://synthetic@127.0.0.1:55444/whistle_test_phase5_integration',
+      E2E_TEST_DATABASE_URL: 'postgresql://synthetic@localhost:55444/whistle_test_browser_phase5',
+      PERFORMANCE_TEST_DATABASE_URL:
+        'postgresql://synthetic@127.0.0.1:55444/whistle_test_phase5_performance',
+      RESTORE_TEST_DATABASE_URL:
+        'postgresql://synthetic@127.0.0.1:55444/whistle_test_phase5_restore',
+    };
+    expect(selectPhase5TestProfile('browser', environment).databaseUrl).toBe(
+      environment.E2E_TEST_DATABASE_URL,
+    );
+    expect(selectPhase5TestProfile('performance', environment).databaseUrl).toBe(
+      environment.PERFORMANCE_TEST_DATABASE_URL,
+    );
+    expect(selectPhase5TestProfile('restore', environment).databaseUrl).toBe(
+      environment.RESTORE_TEST_DATABASE_URL,
+    );
+    expect(() =>
+      selectPhase5TestProfile('integration', {
+        ...environment,
+        TEST_DATABASE_URL: environment.E2E_TEST_DATABASE_URL,
+      }),
+    ).toThrow('profile');
+  });
+  it('refuses a remote target before connecting', () => {
+    expect(() =>
+      selectPhase5TestProfile('integration', {
+        NODE_ENV: 'test',
+        TEST_DATABASE_URL: 'postgresql://synthetic@remote:55444/whistle_test_phase5_integration',
+      }),
+    ).toThrow('isolated test database');
+  });
+});

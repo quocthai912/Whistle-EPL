@@ -1,5 +1,11 @@
 # PHASE 5 Verification Design
 
+**Executed setup evidence, 2026-12-10:** [T001–T003 baseline](../../docs/verification/phase-5/baseline.md)
+and [publication/criteria verification](../../docs/verification/phase-5/t001-t003-publication.md)
+record the published setup/oracle checks and separately approved T002 proposal at
+`01123f808db055dc09df7f5c73382eb337a9ef53`. Remaining story/Phase verification
+below remains planned; no complete Results business behavior is claimed.
+
 **Status**: APPROVED verification design under the Team Leader's Plan approval on 2026-12-10; see [approval evidence](approval.md). Required future evidence for the approved [Specification](spec.md), not executed results. Its acceptance/edge cases are mandatory; template language cannot make security, transaction, concurrency, browser or regression tests optional. [Quality](../../context/quality.md), [Results](../../context/use-cases/results.md), [research](research.md), [execution](contracts/execution.md), [REST](contracts/rest.md) and [UI](contracts/ui.md) retain rule ownership.
 
 ## Test discipline and planned ownership
