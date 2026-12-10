@@ -2,9 +2,11 @@
 
 Date: 2026-12-10 (Asia/Bangkok). Review base:
 `d0463816e8721a5aa7bf6fa3a147c027023fd91f` on
-`feat/phase-5-results-foundation-t004`. This is local, uncommitted T004 work for
-[#214](https://github.com/quocthai912/Whistle-EPL/issues/214), not published schema
-or PHASE 5 software acceptance. T005–T010 remain responsible for schema,
+`feat/phase-5-results-foundation-t004`. T004 test authoring for
+[#214](https://github.com/quocthai912/Whistle-EPL/issues/214) is verified published at
+[`0ca104824cf96c7dba9901662140f495d1bb133c`](https://github.com/quocthai912/Whistle-EPL/commit/0ca104824cf96c7dba9901662140f495d1bb133c) on live `refs/heads/feat/phase-5-results-foundation-t004`;
+see [publication verification](t004-publication.md). This is published test authoring,
+not installed Results schema or PHASE 5 software acceptance. T005–T010 remain responsible for schema,
 integrity guards and real providers.
 
 ## Intent and agreed interfaces
@@ -121,8 +123,9 @@ databases; the disposable T004 container was then removed successfully.
 | Independent Standards review/recheck | 0 open findings; no actionable baseline smells. |
 | Independent Spec review/recheck | 0 open findings; all three initial findings resolved. |
 
-The review base resolves to the commit above; `git log <base>..HEAD` is empty.
-Since this task does not authorize a commit, review covers the working tree
+At the original authoring/review milestone, HEAD equalled the fixed review base
+and `git log <base>..HEAD` was empty. That task did not authorize a commit, so
+the review covered the working tree
 against that base, including the added files via `git diff --no-index -- NUL
 backend/tests/integration/phase-5-schema.spec.ts`, rather than claiming an empty
 three-dot commit diff was reviewed.
@@ -138,9 +141,9 @@ not duplicate or mark those tasks complete. `tasks.md` is unchanged by the
 convergence check itself. `.specify/extensions.yml` is absent; implementation
 and convergence pre/post hooks are therefore skipped.
 
-T004 is locally complete as an observed RED-authoring milestone (4/69 local
-Tasks complete, 3/69 published). Issue #214 remains OPEN pending separately
-authorized, verified publication; no comment, closure or publication is
-performed here. PHASE 5 business software remains NOT_STARTED and its
+T004 is complete and verified published as an observed RED-authoring milestone
+(4/69 Tasks complete and published). #214 is verified CLOSED/COMPLETED, 1/1 criterion checked, `completed` present and `ready-for-agent` absent, with [one evidence comment](https://github.com/quocthai912/Whistle-EPL/issues/214#issuecomment-7592990378).
+New publication/closure synchronization edits are local until separately
+committed/pushed; earlier authoring results above are unchanged. PHASE 5 business software remains NOT_STARTED and its
 acceptance checklist is preserved. No full-feature convergence, green
 integration, browser/load/recovery campaign or PHASE acceptance is claimed.

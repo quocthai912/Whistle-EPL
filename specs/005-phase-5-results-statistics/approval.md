@@ -1,6 +1,17 @@
 # PHASE 5 Approval and Task Issue Register
 
-## Current execution/publication update — 2026-12-10
+**T004 publication verified, 2026-12-10:** RED schema-test authoring is published at
+`0ca104824cf96c7dba9901662140f495d1bb133c` on live `refs/heads/feat/phase-5-results-foundation-t004`.
+[Publication/criterion evidence](../../docs/verification/phase-5/t004-publication.md)
+verifies three blobs, the tested source hash and 20 unchanged migration identities.
+PostgreSQL 17.11: 32 tests, 22 expected RED and 10 PASS; static checks and 4/4 profile
+guards PASS; both review axes have zero open findings. T001–T004 are complete and
+published (4/69), with T005–T069 still open. #214 is verified CLOSED/COMPLETED, 1/1 criterion checked, `completed` present and `ready-for-agent` absent, with [one evidence comment](https://github.com/quocthai912/Whistle-EPL/issues/214#issuecomment-7592990378).
+This is test authoring, not Results business functionality or Phase acceptance;
+new synchronization edits are local.
+
+
+## Historical T001–T003 execution/publication update — 2026-12-10
 
 T001–T003 are complete and published (3/69) at
 `01123f808db055dc09df7f5c73382eb337a9ef53` on live
@@ -8,7 +19,7 @@ T001–T003 are complete and published (3/69) at
 approved by the Team Leader; see the [actual approval](../../docs/verification/phase-5/ui-design.md#approval-record).
 [Publication and per-criterion evidence](../../docs/verification/phase-5/t001-t003-publication.md)
 verifies8 implementation blobs and25 tested SHA-256 identities. #211–#213 tracker
-synchronization is verified: all3 Issues CLOSED/COMPLETED,1/1 criterion checked each, `completed` present, `ready-for-agent` absent and one evidence comment each. T004–T069 remain unchecked. PHASE5 business software
+synchronization is verified: all3 Issues CLOSED/COMPLETED,1/1 criterion checked each, `completed` present, `ready-for-agent` absent and one evidence comment each. The subsequent T004 publication below supersedes the then-outstanding T004 state; T005–T069 remain unchecked. PHASE5 business software
 remains NOT_STARTED and no software acceptance is inferred.
 
 The sections below preserve the original artifact/Issue-creation milestone.

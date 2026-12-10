@@ -324,6 +324,15 @@ implementation tests, performance PASS, deployment or software acceptance is mad
 
 ## Subsequent Specification, Plan and Tasks approval
 
+**Subsequent T004 publication, 2026-12-10:** Schema test-first authoring is published
+at `0ca104824cf96c7dba9901662140f495d1bb133c` on `refs/heads/feat/phase-5-results-foundation-t004`;
+[publication/criterion evidence](../docs/verification/phase-5/t004-publication.md)
+verifies the live tree and preserved tested source. T001–T004 are complete and
+published (4/69), while T005–T069 remain open. #214 is verified CLOSED/COMPLETED, 1/1 criterion checked, `completed` present and `ready-for-agent` absent, with [one evidence comment](https://github.com/quocthai912/Whistle-EPL/issues/214#issuecomment-7592990378).
+The expected 22 RED/10 PASS PostgreSQL result establishes the authoring criterion
+only. UC16–UC20 software remains NOT_STARTED; no Phase checklist or acceptance
+advances. These synchronization edits are local.
+
 **Subsequent setup publication, 2026-12-10:** T001–T003 are complete and published
 at `01123f808db055dc09df7f5c73382eb337a9ef53` on live
 `refs/heads/chore/phase-5-implementation-setup`; see

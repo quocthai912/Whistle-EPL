@@ -1,5 +1,16 @@
 # PHASE 5 Verification Design
 
+**T004 publication verified, 2026-12-10:** RED schema-test authoring is published at
+`0ca104824cf96c7dba9901662140f495d1bb133c` on live `refs/heads/feat/phase-5-results-foundation-t004`.
+[Publication/criterion evidence](../../docs/verification/phase-5/t004-publication.md)
+verifies three blobs, the tested source hash and 20 unchanged migration identities.
+PostgreSQL 17.11: 32 tests, 22 expected RED and 10 PASS; static checks and 4/4 profile
+guards PASS; both review axes have zero open findings. T001–T004 are complete and
+published (4/69), with T005–T069 still open. #214 is verified CLOSED/COMPLETED, 1/1 criterion checked, `completed` present and `ready-for-agent` absent, with [one evidence comment](https://github.com/quocthai912/Whistle-EPL/issues/214#issuecomment-7592990378).
+This is test authoring, not Results business functionality or Phase acceptance;
+new synchronization edits are local.
+
+
 **Executed setup evidence, 2026-12-10:** [T001–T003 baseline](../../docs/verification/phase-5/baseline.md)
 and [publication/criteria verification](../../docs/verification/phase-5/t001-t003-publication.md)
 record the published setup/oracle checks and separately approved T002 proposal at
