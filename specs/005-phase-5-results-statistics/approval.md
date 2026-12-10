@@ -1,0 +1,129 @@
+# PHASE 5 Approval and Task Issue Register
+
+## Explicit approval
+
+**Status:** Specification APPROVED; Plan APPROVED; all 69 Tasks APPROVED.
+**Approver:** Team Leader. **Date:** 2026-12-10 (Asia/Bangkok).
+
+Exact instruction in this chat:
+
+> Tôi phê duyệt Specification, Plan và Tasks của PHASE 5. Hãy ghi nhận phê duyệt, cập nhật tài liệu liên quan và tạo GitHub Issues tương ứng với 69 task.
+
+This separately approves the [Specification](spec.md), [Plan](plan.md) and [Tasks](tasks.md), following the completed specify/clarify/plan/tasks/read-only-analyze workflow. The Plan's linked research, data model, REST/execution/UI responsibilities, verification design and run guide form its supporting design package. Approval does not change any requirement, Task description/dependency, C01–C42 clause, source threshold or approved business decision.
+
+The generation analysis found 80/80 FR/SC requirements covered, 69 sequential Tasks, no unmapped Task, no invalid dependency, 42/42 model clauses retained and no reported finding requiring remediation. Those are document-analysis results, not software test results. Q112–Q121 preparation approvals and Q98's historical scope remain distinct.
+
+## Scope and retained gates
+
+This instruction authorizes recording approval, synchronizing related documents and creating one GitHub Issue per approved Task under [the conventions](../../docs/agents/issue-tracker.md). It does not execute implementation, change the selected architecture, approve a concrete new UI layout, satisfy operational inputs, accept software or publish Git commits/branches.
+
+PHASE 5 implementation remains `NOT_STARTED`; all 69 execution checkboxes remain unchecked. Only the actual Specification/Plan/Task-Issue documentation milestones may be checked in [the Phase ledger](../../context/progress-checker.md#phase-5---official-results-and-statistics). Actual implementation/security/concurrency/browser/performance/recovery and Team Leader Phase acceptance evidence remain required.
+
+## Publication method and evidence
+
+All 69 Task Issues have been created and their content, labels, states and native dependencies verified by remote read-back on 2026-12-10 (Asia/Bangkok). The approved files are local and uncommitted on `phase-5-architecture-and-spectification`, at unchanged implementation HEAD `221cb20c627fe10a99f814cb36586d31826aa4f0`. Each Issue contains its exact approved Task, unchecked acceptance criteria, requirement trace and earlier Task dependencies. It references the canonical Specification/Plan/Tasks paths and their intended repository locations, explicitly labelled pending Git publication. Those file links are not claimed to be remotely available; local approval records own the approved documents until separately authorized Git publication.
+
+Automatic approval review rejected a bundled operation that would also have uploaded complete local artifact snapshots as GitHub comments, because that additional external payload was not specifically authorized. That operation did not execute. The narrower authorized Issue publication excludes full Specification/Plan/Context snapshots and comments. No extra snapshot publication is required to create or track the 69 approved Tasks.
+
+GitHub `ready-for-agent` is a triage label for approved scoped work; it does not mean dependencies are already complete or implementation is authorized by this publication operation. Dependencies remain authoritative in tasks.md and must be satisfied before execution.
+
+## Verified Task/Issue mapping
+
+Remote read-back verified exactly one Issue for each approved Task: 69/69 unique identities, exact approved Task bodies and requirement traces, all OPEN with ready-for-agent, all 156 acceptance criteria unchecked, and all 138 native blocking relationships matching the canonical Depends lists. No duplicate canonical Task or unexpected blocker was found.
+
+| Task | GitHub Issue |
+|---|---|
+| T001 | [#211](https://github.com/quocthai912/Whistle-EPL/issues/211) |
+| T002 | [#212](https://github.com/quocthai912/Whistle-EPL/issues/212) |
+| T003 | [#213](https://github.com/quocthai912/Whistle-EPL/issues/213) |
+| T004 | [#214](https://github.com/quocthai912/Whistle-EPL/issues/214) |
+| T005 | [#215](https://github.com/quocthai912/Whistle-EPL/issues/215) |
+| T006 | [#216](https://github.com/quocthai912/Whistle-EPL/issues/216) |
+| T007 | [#217](https://github.com/quocthai912/Whistle-EPL/issues/217) |
+| T008 | [#218](https://github.com/quocthai912/Whistle-EPL/issues/218) |
+| T009 | [#219](https://github.com/quocthai912/Whistle-EPL/issues/219) |
+| T010 | [#220](https://github.com/quocthai912/Whistle-EPL/issues/220) |
+| T011 | [#221](https://github.com/quocthai912/Whistle-EPL/issues/221) |
+| T012 | [#222](https://github.com/quocthai912/Whistle-EPL/issues/222) |
+| T013 | [#223](https://github.com/quocthai912/Whistle-EPL/issues/223) |
+| T014 | [#224](https://github.com/quocthai912/Whistle-EPL/issues/224) |
+| T015 | [#225](https://github.com/quocthai912/Whistle-EPL/issues/225) |
+| T016 | [#226](https://github.com/quocthai912/Whistle-EPL/issues/226) |
+| T017 | [#227](https://github.com/quocthai912/Whistle-EPL/issues/227) |
+| T018 | [#228](https://github.com/quocthai912/Whistle-EPL/issues/228) |
+| T019 | [#229](https://github.com/quocthai912/Whistle-EPL/issues/229) |
+| T020 | [#230](https://github.com/quocthai912/Whistle-EPL/issues/230) |
+| T021 | [#231](https://github.com/quocthai912/Whistle-EPL/issues/231) |
+| T022 | [#232](https://github.com/quocthai912/Whistle-EPL/issues/232) |
+| T023 | [#233](https://github.com/quocthai912/Whistle-EPL/issues/233) |
+| T024 | [#234](https://github.com/quocthai912/Whistle-EPL/issues/234) |
+| T025 | [#235](https://github.com/quocthai912/Whistle-EPL/issues/235) |
+| T026 | [#236](https://github.com/quocthai912/Whistle-EPL/issues/236) |
+| T027 | [#237](https://github.com/quocthai912/Whistle-EPL/issues/237) |
+| T028 | [#238](https://github.com/quocthai912/Whistle-EPL/issues/238) |
+| T029 | [#239](https://github.com/quocthai912/Whistle-EPL/issues/239) |
+| T030 | [#240](https://github.com/quocthai912/Whistle-EPL/issues/240) |
+| T031 | [#241](https://github.com/quocthai912/Whistle-EPL/issues/241) |
+| T032 | [#242](https://github.com/quocthai912/Whistle-EPL/issues/242) |
+| T033 | [#243](https://github.com/quocthai912/Whistle-EPL/issues/243) |
+| T034 | [#244](https://github.com/quocthai912/Whistle-EPL/issues/244) |
+| T035 | [#245](https://github.com/quocthai912/Whistle-EPL/issues/245) |
+| T036 | [#246](https://github.com/quocthai912/Whistle-EPL/issues/246) |
+| T037 | [#247](https://github.com/quocthai912/Whistle-EPL/issues/247) |
+| T038 | [#248](https://github.com/quocthai912/Whistle-EPL/issues/248) |
+| T039 | [#249](https://github.com/quocthai912/Whistle-EPL/issues/249) |
+| T040 | [#250](https://github.com/quocthai912/Whistle-EPL/issues/250) |
+| T041 | [#251](https://github.com/quocthai912/Whistle-EPL/issues/251) |
+| T042 | [#252](https://github.com/quocthai912/Whistle-EPL/issues/252) |
+| T043 | [#253](https://github.com/quocthai912/Whistle-EPL/issues/253) |
+| T044 | [#254](https://github.com/quocthai912/Whistle-EPL/issues/254) |
+| T045 | [#255](https://github.com/quocthai912/Whistle-EPL/issues/255) |
+| T046 | [#256](https://github.com/quocthai912/Whistle-EPL/issues/256) |
+| T047 | [#257](https://github.com/quocthai912/Whistle-EPL/issues/257) |
+| T048 | [#258](https://github.com/quocthai912/Whistle-EPL/issues/258) |
+| T049 | [#259](https://github.com/quocthai912/Whistle-EPL/issues/259) |
+| T050 | [#260](https://github.com/quocthai912/Whistle-EPL/issues/260) |
+| T051 | [#261](https://github.com/quocthai912/Whistle-EPL/issues/261) |
+| T052 | [#262](https://github.com/quocthai912/Whistle-EPL/issues/262) |
+| T053 | [#263](https://github.com/quocthai912/Whistle-EPL/issues/263) |
+| T054 | [#264](https://github.com/quocthai912/Whistle-EPL/issues/264) |
+| T055 | [#265](https://github.com/quocthai912/Whistle-EPL/issues/265) |
+| T056 | [#266](https://github.com/quocthai912/Whistle-EPL/issues/266) |
+| T057 | [#267](https://github.com/quocthai912/Whistle-EPL/issues/267) |
+| T058 | [#268](https://github.com/quocthai912/Whistle-EPL/issues/268) |
+| T059 | [#269](https://github.com/quocthai912/Whistle-EPL/issues/269) |
+| T060 | [#270](https://github.com/quocthai912/Whistle-EPL/issues/270) |
+| T061 | [#271](https://github.com/quocthai912/Whistle-EPL/issues/271) |
+| T062 | [#272](https://github.com/quocthai912/Whistle-EPL/issues/272) |
+| T063 | [#273](https://github.com/quocthai912/Whistle-EPL/issues/273) |
+| T064 | [#274](https://github.com/quocthai912/Whistle-EPL/issues/274) |
+| T065 | [#275](https://github.com/quocthai912/Whistle-EPL/issues/275) |
+| T066 | [#276](https://github.com/quocthai912/Whistle-EPL/issues/276) |
+| T067 | [#277](https://github.com/quocthai912/Whistle-EPL/issues/277) |
+| T068 | [#278](https://github.com/quocthai912/Whistle-EPL/issues/278) |
+| T069 | [#279](https://github.com/quocthai912/Whistle-EPL/issues/279) |
+
+
+## Approved review-artifact identities
+
+The SHA-256 values below identify the exact eleven review artifacts as delivered before this approval-recording operation. Status/provenance updates and subsequent Issue links are administrative metadata changes; all 80 FR/SC definitions, 69 Task definitions/dependencies and 42 model constraint clauses remain unchanged. Files are local Git working-tree documents; these hashes do not claim GitHub artifact upload or Git publication.
+
+| Reviewed artifact | SHA-256 of original bytes |
+|---|---|
+| `checklists/requirements.md` | `252cce14c6c18cd9a9460be434ab28bb4dcdad0bbf4d7752948bde139732958f` |
+| `contracts/execution.md` | `28413d1e7e009ca424a7f9aab401d29b4050bcf1ef113dc4bf936c922ed5ee6f` |
+| `contracts/rest.md` | `e0c6912b70cee5ea61b6ac6d508bc4ed524f68ed74d9d115ed53051fef119896` |
+| `contracts/ui.md` | `1c1964a4bd8b7776cb79b7bdfc1638f2cb225d0339db5513fbe84b5d9a13e412` |
+| `data-model.md` | `6de0ab2f5439c8be774388584fc77cdace2bdb340a7f5ae7315497528b900a7b` |
+| `plan.md` | `d312c4a26822a4f58461c8377fbbb141cad040b4dd810b1727df5ba380da578a` |
+| `quickstart.md` | `9f5b8c2bdff04d45e8dc12923c075b225296397e9882b1c4b4173c728d1d853c` |
+| `research.md` | `4ba6f71703e8a8223c6ec65234e18a3d7de26aa4f2ba2cf02ab5e6c0b280b123` |
+| `spec.md` | `bef1ba5240ef75edd583009eadd298ec4009bdc37a87ee386aa72c6a543acbc6` |
+| `tasks.md` | `43f1628704603e5c7a89eabf23049ed338c05a87fd84f9c483131e728c1435f3` |
+| `verification.md` | `fe5719f88d5d10d0b5474a1f615ca424894d9acec90ee7bd54d4c05523bad4e4` |
+
+## Publication verification outcome
+
+**PASS — 2026-12-10 (Asia/Bangkok).** GitHub Issues [#211](https://github.com/quocthai912/Whistle-EPL/issues/211) through [#279](https://github.com/quocthai912/Whistle-EPL/issues/279) are published and mapped one-to-one to T001–T069 above. Every Task line in tasks.md also carries its own Issue link. The 138 directed blockers were created through GitHub's native dependencies API and read back per Issue, including zero-blocker Tasks. Final remote body/title/label/state reconciliation found zero errors. No full artifact snapshots or comments were uploaded. Intended repository source links remain explicitly PENDING GIT PUBLICATION.
+
+The Specification, Plan and Task/Issue documentation conditions in the PHASE 5 ledger are now checked. All 69 execution Tasks and the five remaining software/verification checklist items are unchecked; implementation remains NOT_STARTED. All approved 80 FR/SC definitions, 69 Task descriptions/dependencies and 42 model clauses remain unchanged. Local file-link validation and git diff --check pass. No application tests, implementation, commit, push, merge or software acceptance was performed by this operation.

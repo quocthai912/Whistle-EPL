@@ -6,6 +6,98 @@ Current package approval: [Q98 approved v2](../../context/README.md#q98---whole-
 
 This ADR records decisions and rationale; authoritative current rules are owned by [D063](../../context/use-cases/results.md#d063---separate-match-report-version-and-official-result-lifecycles), [D064](../../context/use-cases/results.md#d064---kickoff-based-appearance-eligibility-and-report-defined-goalkeepers), [D065](../../context/use-cases/results.md#d065---structured-event-minutes-score-checks-and-referee-signature-references). Historical open-point notes do not reopen subsequently confirmed policy.
 
+## PHASE 5 preparation extension - Q112-Q113
+
+**Status:** accepted for the two individual decisions below. **Approver:** Team Leader. **Date:** 2026-12-10 (Asia/Bangkok). **Approval evidence:** After the first evidence-based PHASE 5 grilling round, the Team Leader stated: "Tôi đồng ý Q112-A và Q113-A. Hãy ghi nhận các quyết định, cập nhật tài liệu liên quan và tiếp tục vòng grilling tiếp theo." This explicitly approves both recommended packages and their documentation. Final shared understanding and the remaining interview are not complete; no Specification, implementation or publication is authorized by these answers.
+
+### Q112 - Explicit actual Match progression
+
+**Decision:** D104. **Current owner:** [results progression policy](../../context/use-cases/results.md#d104---explicit-recording-of-actual-match-progression).
+
+D063 separates actual Match progression from report preparation and official recognition, but did not name the recording trigger. UC14 uses Match state to prohibit adjustments of started/ended Matches. Choose explicit actual-progress recording by the existing Results Officer within UC16/UC17 over progression as an incidental draft-save effect or deferral until report submission. Keep actual recording and its report/Match/audit effects atomic, support after-match entry of both transitions, and do not undo actual progression merely because a report is returned/withdrawn.
+
+The explicit action makes sporting facts and scheduling gates reviewable without requiring live operation or another kickoff-approval workflow. It adds an intentional recording step and requires a later policy for mistakes. Draft-save inference risks unintended scheduling locks; submission-only recording leaves a known played Match looking unstarted during preparation. This extension preserves D063, D048/D049, Postponed/Closed gates, existing actors and official correction authority. It does not approve reverse transitions or bypass immutable submitted/official versions.
+
+Cross-phase consequences: PHASE 4 consumes accurate Match state and preserves revision checks; PHASE 5 coordinates progression/report/audit, while PHASE 6/PHASE 10 retain applicable public-state and integrated verification. No schema, layout or production code is implemented here. Mistaken-fact correction and late-entry schedule-discrepancy policy remain open.
+
+### Q113 - Result-write performance protocol
+
+**Decision:** D105. **Current owner:** [quality measurement protocol](../../context/quality.md#d105---result-write-performance-measurement-protocol).
+
+D083 accepts full-season recalculation in the initiating transaction, making season-lock contention part of result-update latency. D097's 20-user load was explicitly a lookup setting; it did not settle write workload. The Team Leader now separately approves 20 concurrent authorized users, one-minute warm-up/ten-minute measurement, distinct confirmation/correction groups and a same-season contention campaign on the reference host/full-season fixtures. Each command group retains at least 95% valid updates within two seconds, including waiting and the complete synchronous commit path. Valid confirmation waves must be prepared rather than replaying an already official Match as a new update; setup/reset and rejected/failed outcomes are disclosed separately.
+
+The alternative was single-writer HQ-02 measurement with concurrency only as a diagnostic stress test. The selected protocol exposes realistic contention and prevents one fast command group from hiding another. It requires more fixture orchestration and may reveal performance work beyond the isolated aggregation algorithm. It preserves the transactional architecture, source threshold, accuracy and atomicity rather than selecting incremental/asynchronous processing or extending PHASE 4's local-demo waiver. The protocol is approved design, not executed acceptance evidence. Detailed reproducible manifests and measurements belong to later authorized verification.
+
+## PHASE 5 preparation extension - Q114-Q115
+
+**Status:** accepted for these two individual decisions. **Approver:** Team Leader. **Date:** 2026-12-10 (Asia/Bangkok). **Approval evidence:** After reviewing Round 2, the Team Leader stated: "Tôi đồng ý Q114-A và Q115-A." This accepts both recommended packages; it does not approve the explicitly deferred pending-report or contradictory-schedule disposition branches. Final shared understanding and readiness remain unfinished.
+
+### Q114 - Mistaken progression correction authority
+
+**Decision:** D106. **Current owner:** [mistaken-fact correction](../../context/use-cases/results.md#d106---correction-of-mistakenly-recorded-match-progression).
+
+An erroneously recorded started/ended fact can lock UC14 even though the Match has not actually begun or ended. Choose a Results Officer proposal with reason/evidence and independent assigned Season Manager approval for a correction that reverses progression. Timestamp changes preserving the occurrence retain existing preparation rights and exact-version gates. Considered alternatives were Results Officer self-correction with audit, and prohibiting every reverse transition. The selected policy prevents unilateral reopening of scheduling while providing a repair path; it adds review effort and needs a specific pending-report disposition.
+
+The path corrects a wrongly recorded fact before an Official Result, not a real interruption/cancellation or an official sporting outcome. It neither edits immutable submitted content nor changes the published schedule. Closed-season and post-official gates remain; UC19 retains post-official actual-time authority. PHASE 4 consumes the corrected Match gate, PHASE 5 coordinates review/version/history, and PHASE 10 verifies races and rollback. The interaction with a pending initial report remains a separate decision.
+
+### Q115 - Actual-time discrepancy evidence and review
+
+**Decision:** D107. **Current owner:** [schedule-discrepancy evidence](../../context/use-cases/results.md#d107---actual-time-and-approved-schedule-discrepancy-evidence).
+
+D048 allows late entry and distinguishes actual from scheduled kickoff, while QĐ3.1 requires a validly scheduled Match. Choose explicit reason/source evidence for an earlier kickoff, a different local kickoff date or a contradictory later approved revision, with independent review in UC18. Retain the reviewed schedule basis/history and block official confirmation while validity remains unresolved. Same-day delay uses existing report evidence/display without a new reason for every late minute.
+
+Alternatives were requiring UC14 correction for every discrepancy, or accepting actual times without extra discrepancy evidence. Mandatory prior UC14 can be impossible after play or under the future-kickoff gate; unconstrained acceptance hides mistaken Match selection or erroneous schedule decisions. The selected policy supports factual late entry while adding evidence/review and a need to reconcile a later erroneous amendment. It does not silently restore an old revision, release a future allocation, authorize retroactive scheduling or bypass Postponed. PHASE 4/PHASE 5 allocation reconciliation remains the next explicit branch, preserving D061/D062/D067 and module ownership until then.
+
+## PHASE 5 preparation extension - Q116-Q118
+
+**Status:** accepted for these three individual decisions. **Approver:** Team Leader. **Date:** 2026-12-10 (Asia/Bangkok). **Approval evidence:** The Team Leader explicitly stated: "Tôi đồng ý Q116-A, Q117-A và Q118-A." This approves the complete recommended packages from Round 3, not the deferred eligibility-review authority/outcomes or no-impact summary-restoration choice. Preparation and final shared understanding remain incomplete.
+
+### Q116 - Pending progression correction and report disposition
+
+**Decision:** D108. **Current owner:** [pending correction/report policy](../../context/use-cases/results.md#d108---pending-progression-correction-and-report-disposition).
+
+Choose one pending progression-correction proposal per Match coexisting with one pending report, with a submitted-proposal gate on initial confirmation/new submission/reviewed fact changes. On approved reversal, atomically return the pending initial report, preserve its immutable content and require a validated successor. Draft proposals do not block; rejection/withdrawal does not undo progression or alter the report. Alternatives were requiring manual report withdrawal first, or allowing first valid commit to win. The selected package avoids official recognition while a submitted factual dispute exists and removes a manual coordination step, accepting cross-workflow transaction complexity and linked processing history. Typed proposals, exact basis, editor exclusion, receipts and rollback elaborate D095/D096; they do not create a generic workflow engine or UC19 shortcut.
+
+### Q117 - Result-approved schedule reconciliation
+
+**Decision:** D109. **Current owner:** [Scheduling reconciliation](../../context/use-cases/scheduling.md#d109---result-approved-reconciliation-of-erroneous-later-schedules).
+
+Choose explicit evidence-backed reconciliation within independent UC18, or UC19 when correction newly exposes the anomaly, over keeping every case blocked until a separate scheduling-correction capability is approved. Recognizing valid historical play alone is insufficient: current ALLOCATED future revisions would continue to occupy club/stadium capacity. Scheduling therefore creates a current-time reconciliation record/revision that releases the erroneous future commitment, preserving historical approvals/no-play evidence and stable identity rather than silently restoring an earlier pointer.
+
+The release commits with the official source/statistics/history/audit under caller-owned orchestration. This is an explicitly approved narrow extension of D061/D062, not an automatic schedule change caused by actual kickoff. It adds typed origins, history/read-projection and migration/restore regression obligations to PHASE 4/PHASE 5/PHASE 10. Invalid historical validity, unresolved identity/conflict or a Postponed bypass remains rejected. The authorizing report version is immutable historical provenance; later unrelated corrections use the new current official pointer for statistics without rewriting that origin.
+
+### Q118 - Eligibility-impact review finalization gate
+
+**Decision:** D110. **Current owner:** [summary/closure readiness](../../context/use-cases/publication.md#d110---unresolved-eligibility-impact-review-and-finalization-readiness).
+
+Choose an unresolved-review gate on summary confirmation/reconfirmation and closure even without a pending UC19 proposal, instead of finalizing solely from unchanged current Official Results. Retain current official outcomes/statistics; an existing confirmed summary snapshot is preserved but held for review and cannot establish closure readiness. This prevents final conclusions from ignoring a known unresolved source impact, accepting that a real violation outside first-version remedies may keep that season unfinalized. It does not introduce forfeits, eligibility waivers or fabricated event removal. Review authority/outcomes and restoration versus reconfirmation after true no-impact remain separate questions. PHASE 3/PHASE 5 supply real impacts, PHASE 7 consumes them and PHASE 2 enforces the final gate; review freshness must not be disguised as a statistical source change.
+
+## PHASE 5 preparation extension - Q119-Q120
+
+**Status:** accepted for these two individual decisions. **Approver:** Team Leader. **Date:** 2026-12-10 (Asia/Bangkok). **Approval evidence:** The Team Leader explicitly stated: "Tôi đồng ý Q119-A và Q120-A." This approves the full Round 4 recommendations. Independent final review and final shared-understanding confirmation remain separate gates; these individual decisions do not authorize Specification, implementation or publication.
+
+### Q119 - Eligibility-impact review authority and outcomes
+
+**Decision:** D111. **Current owner:** [Match Results review disposition](../../context/use-cases/results.md#d111---evidence-backed-eligibility-impact-review-disposition).
+
+Choose Results Officer preparation and independent assigned Season Manager decision, excluding every review preparer/editor, over allowing the Results Officer to self-resolve no-impact findings. Bind exact affected report/corrected-source basis and evidence. Verified no impact can resolve the hold; UC19 required stays held until valid approved correction and fresh reassessment; unresolved/out-of-scope stays blocked. Return/reject/withdraw is not resolution of the underlying cause.
+
+This prevents a generic checkbox from legitimizing an actual eligibility violation, at the cost of independent staffing/review. No forfeiture, sanction, fabricated event removal or expanded delegation is selected. Open/reopening is required for seasonal resolution; permitted shared-master work can expose Closed-season impacts without reopening or rewriting history. An explicit unresolved remedy is an operational exception for that season, not a reason to leave the intended first-version behavior undefined or declare all Specification work blocked. PHASE 3 retains source authority, PHASE 5 owns sporting review and PHASE 2/PHASE 7 consume its exact readiness effects.
+
+### Q120 - Unchanged summary eligibility after no-impact review
+
+**Decision:** D112. **Current owner:** [summary eligibility restoration](../../context/use-cases/publication.md#d112---restoring-unchanged-summary-eligibility-after-no-impact-review).
+
+Choose clearing only the review hold after valid no-impact disposition and exact unchanged-basis checks, rather than always requiring a successor summary/reconfirmation after every hold. Preserve the existing confirmed snapshot; restore eligibility only when no other hold remains, regulation/current official-report/ranking-resolution/statistical basis is identical and all D073/D074 gates pass. Never clear unrelated Needs reconfirmation state. Changed official references still require a successor and independent reconfirmation even when aggregate totals are equal.
+
+The choice avoids redundant confirmation of an unchanged snapshot while requiring complete source identity/freshness and concurrency checks. Audit preserves the hold and its removal. Restoration does not close the season, alter official results or manufacture a new confirmation. This is a narrow extension of D110; it does not weaken D073's changed-source rule or D074's separate closure authority.
+
+## Q121 - Final shared understanding
+
+**Status:** confirmed. **Approver:** Team Leader. **Date:** 2026-12-10 (Asia/Bangkok). After three independent final reviews passed and minor documentation findings were corrected, the Team Leader replied: "Q121 — Đúng." ("Correct") to the consolidated shared understanding and agreement to end grilling.
+
+This confirms the synchronized approved D104-D112 packages, unchanged underlying sporting rules, UC16-UC20 scope/exclusions, transactional/authority contracts, cross-phase extensions, operational inputs and evidence limits. The [readiness report](../../context/phase-5-readiness.md#readiness-and-change-inventory) is READY FOR SPECIFICATION at the preparation level. Q121 is not another architecture decision and does not establish implementation, performance or software acceptance. It does not authorize creating Specifications, Plans, Tasks, Issues, production code, migrations or Git publication. Historical round-specific pending statements above describe their actual interview milestones; Q121 closes the final preparation gate.
+
 ## Event minutes, scores and referee basis
 
 **Status:** accepted. **Approver:** Team Leader. **Date:** 2026-10-25 (Asia/Bangkok). **Interview:** grouped Q65, option A; Context decision [D065](../../context/use-cases/results.md#d065---structured-event-minutes-score-checks-and-referee-signature-references).

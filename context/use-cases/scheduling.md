@@ -373,7 +373,25 @@ Implementation Plan.
   approval; retained previous timing is historical. Approved return changes Postponed
   to Not started with complete D101/D103-valid allocation. In progress/Ended and
   official-report references are read gates owned by PHASE 5, not UC14-editable fields.
+  [D104](results.md#d104---explicit-recording-of-actual-match-progression) owns their
+  explicit actual-progression recording; report return/withdrawal alone does not reset
+  that recorded fact. [D106](results.md#d106---correction-of-mistakenly-recorded-match-progression)
+  owns mistaken-fact correction authority; [D107](results.md#d107---actual-time-and-approved-schedule-discrepancy-evidence)
+  owns discrepancy evidence. [D109](#d109---result-approved-reconciliation-of-erroneous-later-schedules)
+  owns the narrowly evidenced reconciliation of a contradictory later revision/allocation;
+  no generic schedule rewrite or retroactive UC14 is authorized.
   Late data entry under D063 means missing reports cannot prove no play occurred.
+
+### D109 - Result-approved reconciliation of erroneous later schedules
+
+**Status:** CONFIRMED by the Team Leader on 2026-12-10 (Asia/Bangkok), Q117-A. [Approval, alternatives and rationale](../../docs/adr/0013-match-report-and-official-result-lifecycles.md#q117---result-approved-schedule-reconciliation).
+
+- **Narrow eligibility:** During independent UC18 approval, or UC19 approval when a correction newly exposes the anomaly, permit explicit reconciliation when evidence proves that the same Match actually played under a valid approved historical schedule basis and a later amendment wrongly treated it as unplayed. Bind the historical basis, erroneous later current revision, its decision/no-play evidence, actual times and discrepancy reason. Unproved validity, wrong Match identity or an unresolved conflict still blocks approval.
+- **Scheduling-owned effect:** Through its protected internal service, Scheduling creates a reconciliation record/revision at the current processing time and releases the erroneous future planning commitment. Preserve all prior revisions and decision evidence. Do not backdate a schedule, delete/rewrite the erroneous revision, silently restore the old pointer or treat the Match as Postponed/cancelled. Ordinary kickoff discrepancies do not automatically release allocations.
+- **Atomic coordination:** The result use-case transaction commits the explicit reconciliation, resulting current schedule revision, official report pointer, full-season statistics, affected history/review effects and audit together, or none. Include all affected season/Match/club/stadium resources under D096. Match identity, clubs, round and initial approved fixture remain unchanged; Results does not write Scheduling tables directly.
+- **Historical provenance versus current sources:** Retain the exact approved report version that authorized a reconciliation. A later ordinary UC19 change may replace the current official pointer without changing that immutable origin. Revalidate corrected actual-time/discrepancy facts against retained reconciliation evidence; do not create another reconciliation, repoint its origin or treat its historical report as current statistical input merely because the official pointer changed.
+- **Preserved boundaries:** No direct Postponed-to-In-progress path, generic historical schedule editor, automatic override of no-play evidence or new UC/role is added. The explicit approved reconciliation is the limited exception to ordinary D061 actual-time/schedule independence, not an implicit side effect of entering actual kickoff.
+- **Verification implications:** Prove that an erroneous future commitment stops blocking other eligible fixtures, all old revisions/decisions remain readable, missing/invalid evidence rejects, failed statistics/audit rolls back release, wrong-Match references reject, and later score/card corrections retain original reconciliation provenance.
 
 ### Reviewed basis, evidence and projection
 
