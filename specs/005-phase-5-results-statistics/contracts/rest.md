@@ -144,10 +144,14 @@ Queries see a coherent revision/source set, not a mixture of report pointer befo
 
 ## Error and recovery families
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:2aec75abc35d9dd5602ceb8462f72d5e1ee622c55af522c19f4d101db502535b -->
+
 | HTTP/code family | Observable handling |
 |---|---|
 | 400 `INVALID_INPUT`, `VALIDATION_FAILED` | Malformed/unknown fields, wrong typed values, invalid identifiers/minutes or local structural validation. Keep valid input; request full validation for saved business findings. |
-| 401 `AUTH_REQUIRED`, `SESSION_EXPIRED`, `PERMISSION_CHANGED` | Clear stale session/view capability hints; preserve unsent safe form state per existing policy. No automatic write retry after relogin. |
+| 401 `AUTH_REQUIRED`, `SESSION_EXPIRED`, `PERMISSION_CHANGED` | Clear all internal in-memory data, including unsent form data and stale session/view capability hints; require login. No automatic write retry after relogin. |
 | 403 `ACCESS_DENIED`, existing CSRF/Origin rejection | Valid identity lacks action/independence/integrity. No mutation or private disclosure; reload capabilities when appropriate. |
 | 404 existing concealed-not-found family | Missing/unreadable object; do not confirm existence in another season. |
 | 409 `REVISION_CONFLICT`, `BASIS_CHANGED`, `STATE_CONFLICT` | Reload/review exact changed target; never silently rebase/reapprove. Distinguish current official baseline change, pending-reversal gate and changed reviewed source with safe blocked reasons. |
@@ -156,6 +160,8 @@ Queries see a coherent revision/source set, not a mixture of report pointer befo
 | 429 | Existing throttling; no auto-approval retry. |
 | 500 `INTERNAL_ERROR` | Safe message/request trace. A transport/response failure can be an unknown outcome; do not promise rollback without evidence. |
 | 503 `TRANSACTION_UNAVAILABLE`, `DEPENDENCY_UNAVAILABLE`, `MAINTENANCE` | Unresolved technical outcome/source/maintenance. Preserve intent; use exact same-key reconciliation only when permitted, never infer rollback from one empty receipt read. |
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 Client freezes target/body/key while a receipt-bearing outcome is uncertain, disables conflicting edits and offers explicit same-intent retry or authorized reload/reconciliation. Acknowledged success followed by refresh failure is a refresh recovery state, not failed command. Re-read committed revision/history before allowing a new intent; validation/basis/session conflict stops automatic replay. GET/creation/list absence alone is not proof of rollback. The execution contract defines settlement of in-flight receipts and safe same-intent replay. FR-033–035/060/063; SC-004–008.
 
