@@ -125,6 +125,8 @@ The Team Leader explicitly replied in this chat on 2026-12-10 (Asia/Bangkok):
 > Duyệt bố cục T002 như đề xuất
 
 This approves the seven illustrated arrangements, documented state variants and
-reuse/route choices above. T002 is complete locally. This is design approval only;
+reuse/route choices above. T002 is complete and its approved proposal is published at
+`01123f808db055dc09df7f5c73382eb337a9ef53`; see [publication evidence](t001-t003-publication.md).
+This synchronization note remains local. This is design approval only;
 it is not frontend implementation, publication, workflow verification or PHASE
 acceptance. Existing PHASE checklist markers and operational gates are preserved.

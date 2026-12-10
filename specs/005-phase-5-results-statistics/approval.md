@@ -1,5 +1,23 @@
 # PHASE 5 Approval and Task Issue Register
 
+## Current execution/publication update — 2026-12-10
+
+T001–T003 are complete and published (3/69) at
+`01123f808db055dc09df7f5c73382eb337a9ef53` on live
+`refs/heads/chore/phase-5-implementation-setup`. T002's concrete layout was separately
+approved by the Team Leader; see the [actual approval](../../docs/verification/phase-5/ui-design.md#approval-record).
+[Publication and per-criterion evidence](../../docs/verification/phase-5/t001-t003-publication.md)
+verifies8 implementation blobs and25 tested SHA-256 identities. #211–#213 tracker
+synchronization is verified: all3 Issues CLOSED/COMPLETED,1/1 criterion checked each, `completed` present, `ready-for-agent` absent and one evidence comment each. T004–T069 remain unchecked. PHASE5 business software
+remains NOT_STARTED and no software acceptance is inferred.
+
+The sections below preserve the original artifact/Issue-creation milestone.
+Its then-local/pending-source statements are historical. Those approved artifacts
+were subsequently published at `68e194ac4317af5864af6d77cdabcefa4a15f170` and their
+Issue source links updated, as preserved in the live Issue bodies. Original review
+artifact identities and source pins below are not rewritten to represent execution.
+New synchronization edits remain local until separately committed/pushed.
+
 ## Explicit approval
 
 **Status:** Specification APPROVED; Plan APPROVED; all 69 Tasks APPROVED.
@@ -13,13 +31,13 @@ This separately approves the [Specification](spec.md), [Plan](plan.md) and [Task
 
 The generation analysis found 80/80 FR/SC requirements covered, 69 sequential Tasks, no unmapped Task, no invalid dependency, 42/42 model clauses retained and no reported finding requiring remediation. Those are document-analysis results, not software test results. Q112–Q121 preparation approvals and Q98's historical scope remain distinct.
 
-## Scope and retained gates
+## Historical approval scope and retained gates
 
 This instruction authorizes recording approval, synchronizing related documents and creating one GitHub Issue per approved Task under [the conventions](../../docs/agents/issue-tracker.md). It does not execute implementation, change the selected architecture, approve a concrete new UI layout, satisfy operational inputs, accept software or publish Git commits/branches.
 
 PHASE 5 implementation remains `NOT_STARTED`; all 69 execution checkboxes remain unchecked. Only the actual Specification/Plan/Task-Issue documentation milestones may be checked in [the Phase ledger](../../context/progress-checker.md#phase-5---official-results-and-statistics). Actual implementation/security/concurrency/browser/performance/recovery and Team Leader Phase acceptance evidence remain required.
 
-## Publication method and evidence
+## Historical Issue publication method and evidence
 
 All 69 Task Issues have been created and their content, labels, states and native dependencies verified by remote read-back on 2026-12-10 (Asia/Bangkok). The approved files are local and uncommitted on `phase-5-architecture-and-spectification`, at unchanged implementation HEAD `221cb20c627fe10a99f814cb36586d31826aa4f0`. Each Issue contains its exact approved Task, unchecked acceptance criteria, requirement trace and earlier Task dependencies. It references the canonical Specification/Plan/Tasks paths and their intended repository locations, explicitly labelled pending Git publication. Those file links are not claimed to be remotely available; local approval records own the approved documents until separately authorized Git publication.
 
@@ -27,7 +45,7 @@ Automatic approval review rejected a bundled operation that would also have uplo
 
 GitHub `ready-for-agent` is a triage label for approved scoped work; it does not mean dependencies are already complete or implementation is authorized by this publication operation. Dependencies remain authoritative in tasks.md and must be satisfied before execution.
 
-## Verified Task/Issue mapping
+## Canonical Task/Issue mapping (initial publication evidence retained)
 
 Remote read-back verified exactly one Issue for each approved Task: 69/69 unique identities, exact approved Task bodies and requirement traces, all OPEN with ready-for-agent, all 156 acceptance criteria unchecked, and all 138 native blocking relationships matching the canonical Depends lists. No duplicate canonical Task or unexpected blocker was found.
 
@@ -122,7 +140,7 @@ The SHA-256 values below identify the exact eleven review artifacts as delivered
 | `tasks.md` | `43f1628704603e5c7a89eabf23049ed338c05a87fd84f9c483131e728c1435f3` |
 | `verification.md` | `fe5719f88d5d10d0b5474a1f615ca424894d9acec90ee7bd54d4c05523bad4e4` |
 
-## Publication verification outcome
+## Historical initial Issue-publication verification outcome
 
 **PASS — 2026-12-10 (Asia/Bangkok).** GitHub Issues [#211](https://github.com/quocthai912/Whistle-EPL/issues/211) through [#279](https://github.com/quocthai912/Whistle-EPL/issues/279) are published and mapped one-to-one to T001–T069 above. Every Task line in tasks.md also carries its own Issue link. The 138 directed blockers were created through GitHub's native dependencies API and read back per Issue, including zero-blocker Tasks. Final remote body/title/label/state reconciliation found zero errors. No full artifact snapshots or comments were uploaded. Intended repository source links remain explicitly PENDING GIT PUBLICATION.
 

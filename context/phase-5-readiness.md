@@ -324,9 +324,18 @@ implementation tests, performance PASS, deployment or software acceptance is mad
 
 ## Subsequent Specification, Plan and Tasks approval
 
+**Subsequent setup publication, 2026-12-10:** T001–T003 are complete and published
+at `01123f808db055dc09df7f5c73382eb337a9ef53` on live
+`refs/heads/chore/phase-5-implementation-setup`; see
+[publication/criteria evidence](../docs/verification/phase-5/t001-t003-publication.md).
+This includes the separately approved T002 concrete design and independent test
+oracles, not Results business functionality. Implementation remains NOT_STARTED
+for the Phase's UC16–UC20 software scope; remaining checkboxes/gates are preserved.
+Issues #211–#213 are verified CLOSED/COMPLETED with all3 criteria checked and completed labels; these synchronization edits are local.
+
 After this preparation report was completed, the requested five-step Spec Kit document workflow produced the PHASE 5 package. On 2026-12-10 (Asia/Bangkok), the Team Leader separately approved its Specification, Plan and all 69 Tasks and authorized one GitHub Issue per Task. The [approval and Issue register](../specs/005-phase-5-results-statistics/approval.md) records the exact instruction, current artifact status and verified publication. This subsequent milestone supersedes the preparation-era pending Specification approval without changing Q121's historical scope. Implementation remains NOT_STARTED; only fulfilled document/tracker checklist items may advance.
 
-## Changed-file inventory and publication state
+## Historical preparation changed-file inventory and publication state
 
 The sixteen-file inventory below records the completed preparation milestone. HEAD remains the fixed review baseline; this preparation work is uncommitted in Git. Later Specification documents and GitHub Issue snapshots are tracked by the separate approval register above, rather than retroactively counted as preparation deliverables.
 

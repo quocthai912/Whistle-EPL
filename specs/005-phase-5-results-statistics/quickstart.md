@@ -1,5 +1,13 @@
 # PHASE 5 Validation and Run Guide
 
+**Execution update, 2026-12-10:** T001–T003 setup/design/oracle work is published at
+`01123f808db055dc09df7f5c73382eb337a9ef53`; see [baseline](../../docs/verification/phase-5/baseline.md)
+and [publication evidence](../../docs/verification/phase-5/t001-t003-publication.md).
+The four guarded profile names and actor slots now exist; the Phase5 Playwright
+matcher is registered and T002 layout approval is recorded. Results application
+code, live Phase5 E2E suites, load/recovery tools and full report manifests remain
+later Tasks. Planning-era statements below describe the document-generation snapshot.
+
 **Status**: APPROVED guide under the Team Leader's Plan approval on 2026-12-10; see [approval evidence](approval.md). PHASE 5 application code, fixture/load/recovery tools and tests described as planned below do not exist yet. No listed check, migration, seed, benchmark or workflow was executed by document generation. [Specification](spec.md), [research](research.md), [verification](verification.md), [REST](contracts/rest.md), [execution](contracts/execution.md) and [UI](contracts/ui.md) define the intended package.
 
 ## Prerequisites and target separation
@@ -36,7 +44,7 @@ pnpm test:ops
 
 ## Browser registration and execution
 
-Implementation must extend the existing `playwright.config.ts` `testMatch` to `phase-5-*.spec.ts` and add real PHASE 5 workflow fixtures/suites. Its current matcher ends at PHASE 4. Preserve actual `chrome`/`msedge` channels, same-origin trusted HTTPS, strict TLS, single-worker isolation and the existing disabled credential-bearing DOM/trace/screenshot/video diagnostics.
+T001 has extended `playwright.config.ts` `testMatch` to `phase-5-*.spec.ts` at the verified publication above. Real PHASE 5 workflow fixtures/suites remain later Tasks. Preserve actual `chrome`/`msedge` channels, same-origin trusted HTTPS, strict TLS, single-worker isolation and the existing disabled credential-bearing DOM/trace/screenshot/video diagnostics.
 
 Supply protected `E2E_BASE_URL`, `E2E_TEST_DATABASE_URL`, `E2E_RESET_ACK=RESET_ISOLATED_TEST_DATABASE` and isolated `E2E_MEDIA_ROOT` matching the running backend's media root. Global setup requires a dedicated `whistle_test_browser_*` target separate from integration/restore, and media under a temporary or `.verification` directory. Provision/trust the current local CA explicitly; do not inherit another session's trust or disable certificate checks.
 

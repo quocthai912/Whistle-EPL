@@ -1,8 +1,11 @@
 # PHASE 5 setup, UI design approval and independent oracle — T001–T003
 
-Date: 2026-12-10 (Asia/Bangkok). Task Issues #211–#213 were freshly read with
-`gh issue view`; all were OPEN. This delivery is local, uncommitted and unpublished.
-No Issue closure, remote update, deployment or PHASE acceptance is claimed.
+Date: 2026-12-10 (Asia/Bangkok). Original implementation verification read Issues #211–#213 OPEN. The delivery
+is now verified published at `01123f808db055dc09df7f5c73382eb337a9ef53` on live
+`refs/heads/chore/phase-5-implementation-setup`; all8 blobs and25 source/migration
+identities match. [Publication/Issue reconciliation](t001-t003-publication.md)
+records #211–#213 verified CLOSED/COMPLETED, all3 criteria checked, correct labels and one evidence comment each. New synchronization edits are local;
+no merge, deployment or PHASE acceptance is claimed.
 
 ## Identity, inputs and retained gates
 
@@ -180,9 +183,8 @@ and their unfinished work has not been duplicated as new Convergence tasks.
 with `-RequireSpec -RequireTasks -IncludeTasks`; no before/after converge hooks
 exist. This scoped reconciliation does not declare the whole feature converged.
 
-T001–T003 are locally marked `[X]` (3/69) after actual T002 approval. GitHub
-Issues remain OPEN until verified publication and the separate completion workflow;
-no Issue messages/edits or premature closure were performed. All PHASE progress
+T001–T003 are marked `[X]` (3/69), with publication verified after actual T002
+approval. Tracker synchronization is verified in the linked publication report: #211–#213 CLOSED/COMPLETED with all3 criteria checked. All PHASE progress
 checklist markers/statuses and retained operational gates remain unchanged.
 
 ## Migration file identities (SHA-256)

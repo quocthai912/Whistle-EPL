@@ -1,5 +1,12 @@
 # PHASE 5 UI Responsibility and Interaction Contract
 
+**Concrete design update, 2026-12-10:** The Team Leader separately approved the
+[T002 seven-view proposal and state variants](../../../docs/verification/phase-5/ui-design.md#approval-record).
+It is published at `01123f808db055dc09df7f5c73382eb337a9ef53`; the
+[publication record](../../../docs/verification/phase-5/t001-t003-publication.md)
+retains source verification. The behavioral contract below is unchanged; approval
+of the proposal does not establish frontend implementation or browser acceptance.
+
 **Status**: APPROVED behavioral contract under the Team Leader's Plan approval on 2026-12-10; see [approval evidence](../approval.md). This document does not approve a new layout, complete mockup or UI implementation. Apply [build-ui-ux](../../../.agents/skills/build-ui-ux/SKILL.md), audit affected component families and obtain the required concrete design approval before implementing a new or substantially rearranged surface.
 
 Owners: [Specification](../spec.md), [Results](../../../context/use-cases/results.md), [UI conventions](../../../.agents/skills/build-ui-ux/references/component-map.md). [REST](rest.md) owns transport/DTOs and [execution](execution.md) owns command/transaction semantics. Presentation cannot grant authority or replace server validation.
