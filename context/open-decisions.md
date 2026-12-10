@@ -21,8 +21,11 @@ The [publication and pre-main review](../docs/verification/phase-4/t039-t040-pub
 records completed final verification and the 2026-12-09 explicit Team Leader PHASE 4
 acceptance. PHASE 4 is `COMPLETED`; O09/O12/O13 retain only their applicable operational,
 human-usability and later-Phase scope. The T037 local-demo waiver does not establish
-production performance acceptance. Publishing the local finalization records and main-PR
-CI/human merge remain release steps; later Phase statuses are unchanged.
+production performance acceptance. The 2026-12-10 live verification confirms finalization
+publication through PR #208 and development-to-main merge through PR #209, with four
+successful main CI gates; [baseline evidence](phase-5-readiness.md#baseline-and-evidence-limits)
+records the exact revisions. Those are no longer open release steps. Applicable
+operational/human-usability/later-Phase inputs remain open; later Phase statuses are unchanged.
 
 ## Actual inputs and unexecuted preparation
 

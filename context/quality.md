@@ -159,7 +159,30 @@ All intake endpoints above use Asia/Ho_Chi_Minh and D024 UTC storage; cutoff/bir
 
 Retain the three TT-02 viewports, TD-01 representative-user trials, TT-03 valid-record/field-preservation requirements, HQ-01-HQ-04 and BM-01/BM-07 thresholds exactly. Source rows above remain unchanged. Backend integration verification uses PostgreSQL rather than a different in-memory database to assert locking/FK/transaction behavior. Execute boundary/race/failure cases and complete media/backup restore drills for the selected profile. Approved test tools are listed once in D097; selecting a runner, fixture or machine is not evidence of a passed test.
 
+## D105 - Result-write performance measurement protocol
+
+**Status:** CONFIRMED by the Team Leader on 2026-12-10 (Asia/Bangkok), Q113-A. [Approval, alternatives and rationale](../docs/adr/0013-match-report-and-official-result-lifecycles.md#q113---result-write-performance-protocol). This is a separately approved extension of D090/D097 measurement design, not a claim that their lookup-load row already specified concurrent writes. The original HQ-02 source requirement remains unchanged.
+
+- **Environment and data:** Use the D097 reference host (4 vCPU, 8 GiB RAM, SSD) and D090/D097 full-season fixtures. Run 20 concurrent authorized users, with a 1-minute warm-up followed by 10 minutes measured. Record actual environment, fixture configuration/version and operation manifest.
+- **Separate command groups:** Measure valid initial confirmations and valid official-result corrections as separate groups; include a same-season contention campaign so season-lock waiting is visible. Each group must achieve at least 95% of valid updates within 2 seconds. Do not hide a slow group behind another group's faster results.
+- **Timing boundary:** Measure request-to-response latency after the successful commit, including lock waiting, the complete synchronous full-season rebuild and required atomic history/review/audit effects. API and browser evidence remain separate under D097; timing only the calculation function does not satisfy this protocol.
+- **Valid workload and setup:** Prepare reproducible waves of valid initial confirmations; repeatedly calling UC18 on an already official Match is not a valid confirmation sample. Keep fixture preparation/reset outside the latency sample and explicitly disclose the waves, resets, measurement gaps and achieved workload. Use full-season correction fixtures and preserve command identity/reconciliation rules.
+- **Outcome accounting:** Report successful valid updates, conflicts and failures separately, with counts and latency distributions; conflicts/failures must not be used to hide the valid-update success ratio. Preserve accuracy/no-partial-state checks. A fast failed/rejected request is not a successful HQ-02 update.
+- **Architecture and acceptance boundary:** Retain D083 full-season transactional recalculation and D096 concurrency/retry rules. This decision supplies a measurement protocol, not a performance PASS, a new operational default or a waiver. PHASE 4's HQ-01 local-demo waiver does not apply. HQ-04 and applicable historical/multi-season acceptance remain unchanged.
+
 ## Root source-quality verification contract
+
+PHASE 5/PHASE 10 verify [D108](use-cases/results.md#d108---pending-progression-correction-and-report-disposition)
+pending gates and atomic report return, [D109](use-cases/scheduling.md#d109---result-approved-reconciliation-of-erroneous-later-schedules)
+reconciliation/allocation/history consistency and [D110](use-cases/publication.md#d110---unresolved-eligibility-impact-review-and-finalization-readiness)
+review-driven summary/closure readiness without falsely advancing statistical freshness.
+PHASE 2/PHASE 4/PHASE 7 retain their respective closure, allocation and summary regression
+obligations. [D111](use-cases/results.md#d111---evidence-backed-eligibility-impact-review-disposition)
+and [D112](use-cases/publication.md#d112---restoring-unchanged-summary-eligibility-after-no-impact-review)
+now require independent evidence-backed disposition, persistent unresolved causes and
+exact-basis-only hold removal. Verify equal totals with changed report references still
+require reconfirmation. These cross-references neither alter source thresholds nor claim
+executed verification.
 
 PHASE 1 must establish D097's root pnpm lint, pnpm typecheck and pnpm format commands for both frontend/backend. Owning Phases run the relevant source checks and meaningful tests as changes require; retain real outputs/revisions/environment in evidence. Formatting scopes exclude Context/ADR documents and generated artifacts. No command was installed or executed as a software check during this interview, and no Phase checkbox/status is completed by approving this contract.
 

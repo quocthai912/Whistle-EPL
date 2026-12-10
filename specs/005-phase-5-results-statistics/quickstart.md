@@ -1,0 +1,96 @@
+# PHASE 5 Validation and Run Guide
+
+**Status**: APPROVED guide under the Team Leader's Plan approval on 2026-12-10; see [approval evidence](approval.md). PHASE 5 application code, fixture/load/recovery tools and tests described as planned below do not exist yet. No listed check, migration, seed, benchmark or workflow was executed by document generation. [Specification](spec.md), [research](research.md), [verification](verification.md), [REST](contracts/rest.md), [execution](contracts/execution.md) and [UI](contracts/ui.md) define the intended package.
+
+## Prerequisites and target separation
+
+1. Specification/Plan/Tasks approval is recorded in [approval.md](approval.md); verify its Task/Issue mapping before starting an authorized implementation task. Document generation and Q121 alone did not supply that approval. Record the actual source/tree and compare approved PHASE 1–4 contracts with the delivered revision; retain the concrete UI approval and operational gates.
+2. Use the locked manifests: Node 24.14.0, pnpm 10.33.2 and the repository's pinned dependencies. Reference operations use Ubuntu Server 24.04 LTS, Docker/Compose, PostgreSQL 17.11/client tools, Bash/Python and the selected trusted HTTPS profile. Follow [installation](../../docs/operations/installation.md), [maintenance](../../docs/operations/maintenance.md) and existing protected operator configuration. No new dependency or provider is selected here.
+3. Positively identify distinct integration, browser, performance and restore targets. Test runners require `NODE_ENV=test`, explicit loopback host/port, `whistle_test_*` names and no ambiguous alias of an operational database. Keep credentials in protected configuration, never evidence, commands or committed fixture data. The runner's optional operational `DATABASE_URL` must not alias its test target; configure the backend process and migration process through their own selected isolated profiles.
+4. Existing migration commands operate on `DATABASE_URL`: select the positively verified isolated migration profile before running them. Use committed migrations, never `db push` or edits to published migration history. Install complete Results/Statistics schema, providers and writer registration together; partial introduction is unavailable, not empty or ready.
+5. Prepare isolated D090/D097 full-season data: 20 clubs, 38 rounds, 380 published stable Matches, at least 600 Player Profiles, declared eligibility/calendar/point/Q/R settings, authorized media/fallbacks and distinct staff. Controlled trusted clock and fixture settings are test inputs, not operational defaults/backdated business approvals. Real workflow acceptance must execute the owning actions even when terminal fixtures isolate other tests.
+
+## Existing commands
+
+These commands are already declared in the repository. Run them from the repository root only in the appropriate protected isolated environment after implementation; read their actual output rather than copying historical totals.
+
+```powershell
+pnpm install --frozen-lockfile
+pnpm db:validate
+pnpm db:generate
+pnpm db:migrate
+pnpm db:status
+pnpm verify:native
+pnpm verify:client
+pnpm lint
+pnpm typecheck
+pnpm format:check
+pnpm build
+pnpm test:unit
+pnpm test:integration
+pnpm verify:commands
+pnpm test:ops
+```
+
+`pnpm format:check` is nonmutating; the formatting contract excludes these Context/specification Markdown documents. Integration uses `TEST_DATABASE_URL` and the existing PostgreSQL isolation guard. `pnpm test:ops` exercises operational unit/regression tests; it is not the actual protected Linux restore drill. Root `pnpm test:load` measures authentication, not PHASE 5 result writes.
+
+## Browser registration and execution
+
+Implementation must extend the existing `playwright.config.ts` `testMatch` to `phase-5-*.spec.ts` and add real PHASE 5 workflow fixtures/suites. Its current matcher ends at PHASE 4. Preserve actual `chrome`/`msedge` channels, same-origin trusted HTTPS, strict TLS, single-worker isolation and the existing disabled credential-bearing DOM/trace/screenshot/video diagnostics.
+
+Supply protected `E2E_BASE_URL`, `E2E_TEST_DATABASE_URL`, `E2E_RESET_ACK=RESET_ISOLATED_TEST_DATABASE` and isolated `E2E_MEDIA_ROOT` matching the running backend's media root. Global setup requires a dedicated `whistle_test_browser_*` target separate from integration/restore, and media under a temporary or `.verification` directory. Provision/trust the current local CA explicitly; do not inherit another session's trust or disable certificate checks.
+
+After the planned suite exists and matcher is registered:
+
+```powershell
+pnpm test:e2e tests/e2e/phase-5-results.spec.ts --project=chrome --project=edge
+pnpm test:e2e
+```
+
+The focused file above is a planned implementation path. The full command verifies registered suites, not unregistered files. Record actual browser versions, scenarios and viewport counts separately from API/domain assertions; simulated HTTP component tests do not establish live backend/browser workflows.
+
+## Reproducible workflow walkthrough
+
+1. Execute actual upstream setup/approval for a valid season, regulations, registrations and published Matches. Demonstrate separate preparer/approver accounts and current season/object scope.
+2. Save incomplete BM3 without progression or official contributions. Explicitly record actual play, including both transitions after the Match; exercise future/end-order and Postponed/Closed rejection. Complete historical appearances, match-position goalkeeper, events, score and referee/reference/signature evidence; submit the exact version.
+3. Independently confirm it. Compare complete totals/history with the manual oracle; verify first-result freeze, current official pointer and an independent database reader's all-or-nothing view. Reconcile the same intent after response loss without another contribution.
+4. Prepare a reasoned exact-baseline correction, keeping the old official outcome pending return/reject/withdraw. Revalidate corrected kickoff/catalog/registration, independently approve and observe full-season recalculation and required downstream review effects.
+5. Submit a factual progression correction alongside a pending report. Verify draft versus submitted gates, independent all-editor exclusion, atomic fact repair/report return, preserved submitted/draft events and validated successor; rejected/withdrawn proposals leave facts/content unchanged.
+6. Establish valid historical R1 and erroneous later future R2. Review exact discrepancy/no-play evidence inside UC18/UC19; observe Scheduling-owned current-time release and immutable history. Inject failure and reject unresolved validity/identity/Postponed bypass. Later ordinary correction retains the original reconciliation provenance while reviewing current sources.
+7. Correct an actual registration/player source and discover genuine affected report causes. Exercise independent verified no impact, UC19 required plus valid correction/fresh assessment, and unresolved/out-of-scope. Returned/rejected/withdrawn proposals must not clear causes. Verify summary/closure readiness with no UC19 pending, other holds, exact unchanged basis and V1→V2 equal-totals reconfirmation.
+8. Exercise races across two confirmations/corrections, different Matches in one season, UC14/progression, transfer/source correction, activation/closure and permission revocation while waiting. Official A must not block valid unstarted B adjustment; unavailable required sources still block. No failure leaves partial official/statistical/reconciliation/report-return/review/audit/receipt effects.
+9. Exercise Vietnamese form feedback, preserved input, long dynamic lists, exact-version review, keyboard/focus, confirmation/cancel, dirty navigation, stale/unknown outcomes and session loss on both browsers at all three required viewports. Extend actual Results delegated-capability projection as described in the [UI contract](contracts/ui.md).
+
+## Planned HQ-02 fixture and load entry points
+
+Implementation deliverables, not existing executable commands:
+
+| Planned path | Responsibility / guard |
+|---|---|
+| `backend/scripts/prepare-phase5-results.cjs` | Explicit test-only fixture construction/manifest; require `NODE_ENV=test`, a dedicated loopback `whistle_test_phase5_results` target, protected absolute manifest path/media root, explicit reset acknowledgement and no operational alias; reject symlink/overlap/ambiguous targets |
+| `tests/performance/phase-5-results.js` | Separate `confirmation`/`correction` campaigns, strict isolated HTTPS origin, protected fixture manifest and trusted CA; no authentication-load alias or timer-only calculator measurement |
+
+The planned environment contract is `PHASE5_FIXTURE` (protected absolute manifest), `PHASE5_ISOLATED=ISOLATED_PHASE5_RESULTS`, `PHASE5_ORIGIN` (explicit loopback HTTPS origin), `PHASE5_CAMPAIGN` (`confirmation` or `correction`), `SSL_CERT_FILE` (trusted public CA), and fixture-only `PHASE5_RESET_ACK=RESET_ISOLATED_PHASE5_RESULTS`. Preparation also uses the existing `TEST_DATABASE_URL`, `MEDIA_STORAGE_PROFILE=local` and isolated absolute `MEDIA_ROOT`; never print synthetic credentials or weaken real access controls.
+
+Only after those tools and the protected profile are implemented, the intended invocations are:
+
+```powershell
+node backend/scripts/prepare-phase5-results.cjs
+k6 run tests/performance/phase-5-results.js
+```
+
+Run the latter separately for each selected campaign using its matching immutable manifest. [Research R09](research.md#r09--executable-finite-confirmation-benchmark) and [verification](verification.md#hq-02-declared-workload-and-accounting) define fifteen waves at 0,40,…,560 seconds in a full 600-second measured window, 20 authorized decision users and a separate 60-second warm-up season. Initial confirmation starts at 80 official plus 300 pending; correction uses a separate 380-official season and fresh partner-prepared proposals. No reset occurs during measurement. Log helper/preparation requests, wave timing/gaps, completed counts and correctness. An incomplete campaign is not PASS; no failed valid update, timeout or replay is substituted with a fast successful sample. Each command group retains ≥95% valid intents completed correctly within two seconds, including all waits/full commit. PHASE 4's HQ-01 waiver does not apply.
+
+## Planned recovery extension
+
+Extend the existing guarded set-format/profile inventory, fixture verifier and restore regressions for Results rows, current pointers, immutable histories, reconciliation, review causes/holds and projections. Do not label a PHASE 4 backup profile as result-complete. Planned entry point:
+
+```bash
+bash ops/backup/tests/phase-5-recovery.sh
+```
+
+This file and its `phase-5-recovery-preflight.cjs`/`phase-5-recovery.cjs` helpers are future deliverables. They must require an explicit protected Linux test `OPS_CONFIG_FILE`, `OPS_PROFILE=test`, `OPS_ISOLATED=yes`, dedicated loopback `whistle_test_phase5_restore*` target, matching database/media roots and protected `PHASE5_RECOVERY_FIXTURE`. Retain admission/drain, complete same-set validation, interrupted-restore maintenance gates, selected-set resume and fresh-login checks from existing owners. Verify current official source versus restored projections before exposing them as current; do not silently recalculate inside an ordinary read. This scoped regression is distinct from full PHASE 10 BM-07/deployment/off-host acceptance.
+
+## Evidence handoff
+
+Use `docs/verification/phase-5/` for future concise verification/acceptance reports and ignored `.verification/` for safe transient artifacts. Record source/tree/migration identities, actual environment/versions, isolated target identifiers, approved fixture/clock/manifest, exact commands, expected/actual outcomes, failures/resolution and each FR/SC trace. Retain raw safe performance/error counts and screenshots only at the authorized capture scope. Independent review, published Task completion, required CI, explicit Team Leader Phase acceptance and operational handoff remain distinct gates; this guide marks none complete.

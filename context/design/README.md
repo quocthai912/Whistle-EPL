@@ -41,6 +41,14 @@ the final gate assessment, without authorizing Specification or implementation.
 
 ## Confirmed decisions
 
+Q112-A/Q113-A separately confirm D104/D105 on 2026-12-10; [approval provenance](../README.md#phase-5-preparation-decisions---q112-q113) is distinct from Q98. Subsequent rounds and [Q121](../README.md#q121---phase-5-final-shared-understanding) completed the PHASE 5 preparation interview and final human gate.
+
+Q114-A/Q115-A separately confirm D106/D107 on the same date; [Round 2 approval](../README.md#phase-5-preparation-decisions---q114-q115) preserves the deferred disposition branches.
+
+Q116-A/Q117-A/Q118-A separately confirm D108-D110; [Round 3 approval](../README.md#phase-5-preparation-decisions---q116-q118) preserves the remaining review-disposition and summary-restoration choices.
+
+Q119-A/Q120-A separately confirm D111/D112; [Round 4 approval](../README.md#phase-5-preparation-decisions---q119-q120) resolves those choices. Three independent final reviews passed, and Q121 confirms final shared understanding; [preparation is READY FOR SPECIFICATION](../phase-5-readiness.md#readiness-and-change-inventory), with Specification execution separately authorized.
+
 | ID | Current rule owner | Approval/rationale |
 |---|---|---|
 | D001 | [Modular, layered monolithic backend](architecture.md#d001---modular-layered-monolithic-backend) | [0001](../../docs/adr/0001-modular-layered-backend.md#d001-english-evidence) |
@@ -146,6 +154,15 @@ the final gate assessment, without authorizing Specification or implementation.
 | D101 | [Schedule date boundaries and future kickoff validation](../use-cases/scheduling.md#d101---schedule-date-boundaries-and-future-kickoff-validation) | [0012 / Q107-Q108](../../docs/adr/0012-schedule-generation-scope-and-drafts.md#q107-q108---season-dates-and-new-kickoff-validation) |
 | D102 | [Competing pending schedule-adjustment proposals](../use-cases/scheduling.md#d102---competing-pending-schedule-adjustment-proposals) | [0012 / Q109](../../docs/adr/0012-schedule-generation-scope-and-drafts.md#q109---competing-pending-adjustment-proposals) |
 | D103 | [Continuity of discontinued-stadium allocations](../use-cases/scheduling.md#d103---continuity-of-discontinued-stadium-allocations) | [0012 / Q110](../../docs/adr/0012-schedule-generation-scope-and-drafts.md#q110---discontinued-stadium-allocation-continuity) |
+| D104 | [Explicit recording of actual Match progression](../use-cases/results.md#d104---explicit-recording-of-actual-match-progression) | [0013 / Q112](../../docs/adr/0013-match-report-and-official-result-lifecycles.md#q112---explicit-actual-match-progression) |
+| D105 | [Result-write performance measurement](../quality.md#d105---result-write-performance-measurement-protocol) | [0013 / Q113](../../docs/adr/0013-match-report-and-official-result-lifecycles.md#q113---result-write-performance-protocol) |
+| D106 | [Correction of mistaken Match progression](../use-cases/results.md#d106---correction-of-mistakenly-recorded-match-progression) | [0013 / Q114](../../docs/adr/0013-match-report-and-official-result-lifecycles.md#q114---mistaken-progression-correction-authority) |
+| D107 | [Actual-time and schedule-discrepancy evidence](../use-cases/results.md#d107---actual-time-and-approved-schedule-discrepancy-evidence) | [0013 / Q115](../../docs/adr/0013-match-report-and-official-result-lifecycles.md#q115---actual-time-discrepancy-evidence-and-review) |
+| D108 | [Pending progression correction/report disposition](../use-cases/results.md#d108---pending-progression-correction-and-report-disposition) | [0013 / Q116](../../docs/adr/0013-match-report-and-official-result-lifecycles.md#q116---pending-progression-correction-and-report-disposition) |
+| D109 | [Result-approved schedule reconciliation](../use-cases/scheduling.md#d109---result-approved-reconciliation-of-erroneous-later-schedules) | [0013 / Q117](../../docs/adr/0013-match-report-and-official-result-lifecycles.md#q117---result-approved-schedule-reconciliation) |
+| D110 | [Eligibility-impact review finalization gate](../use-cases/publication.md#d110---unresolved-eligibility-impact-review-and-finalization-readiness) | [0013 / Q118](../../docs/adr/0013-match-report-and-official-result-lifecycles.md#q118---eligibility-impact-review-finalization-gate) |
+| D111 | [Evidence-backed impact-review disposition](../use-cases/results.md#d111---evidence-backed-eligibility-impact-review-disposition) | [0013 / Q119](../../docs/adr/0013-match-report-and-official-result-lifecycles.md#q119---eligibility-impact-review-authority-and-outcomes) |
+| D112 | [Unchanged-summary eligibility restoration](../use-cases/publication.md#d112---restoring-unchanged-summary-eligibility-after-no-impact-review) | [0013 / Q120](../../docs/adr/0013-match-report-and-official-result-lifecycles.md#q120---unchanged-summary-eligibility-after-no-impact-review) |
 
 ## Other confirmed instructions
 

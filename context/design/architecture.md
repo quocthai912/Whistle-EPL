@@ -353,7 +353,8 @@ Registration intervals are typed columns on immutable versions, selected through
 | ScheduleDraftItem | scheduleVersionId U -> ScheduleVersion, roundNumber I, homeClubId U -> Club, awayClubId U -> Club, scheduledAt Z?, stadiumId U? -> Stadium | Unique(scheduleVersionId,homeClubId,awayClubId); check home != away. Confirmed regeneration creates new rows/version, clears manual allocations and retains old rows. |
 | Round | seasonId U -> Season, number I | Unique(seasonId,number); approved round numbering under D093. |
 | Match | seasonId U -> Season, roundId U -> Round, homeClubId U -> Club, awayClubId U -> Club, approvedDraftItemId U -> ScheduleDraftItem, state, currentScheduleRevisionId U? -> MatchScheduleRevision, officialReportVersionId U? -> MatchReportVersion | Unique(seasonId,homeClubId,awayClubId), unique approvedDraftItemId; home != away, same-season round. Create only at initial schedule approval; current pointers must belong to this Match. No independent editable official score columns. |
-| MatchScheduleRevision | matchId U -> Match, number I, scheduledAt Z?, stadiumId U? -> Stadium, allocationState text, initialVersionId U? -> ScheduleVersion, changeVersionId U? -> ScheduleChangeVersion | Unique(matchId,number); initial approval requires complete allocation. Postponement can release allocation while retaining previous approved timing as history, without publishing an unapproved replacement. Exactly one typed originating version. |
+| MatchScheduleRevision | matchId U -> Match, number I, scheduledAt Z?, stadiumId U? -> Stadium, allocationState text, initialVersionId U? -> ScheduleVersion, changeVersionId U? -> ScheduleChangeVersion, reconciliationId U? -> MatchScheduleReconciliation | Unique(matchId,number); initial approval requires complete allocation. Exactly one typed origin: initial version, change version or approved D109 reconciliation. Reconciliation releases the erroneous commitment while preserving prior revision history; it does not backdate or restore an old pointer. |
+| MatchScheduleReconciliation | matchId U -> Match, historicalScheduleRevisionId U -> MatchScheduleRevision, erroneousScheduleRevisionId U -> MatchScheduleRevision, authorizingReportVersionId U -> MatchReportVersion, approvedBy U -> Account, reason T(2000), supportingBasis T(2000) | D109 Scheduling-owned record. All references belong to the same Match/season; authorizing report is the exact independently approved UC18/UC19 version. Resulting current-time revision is RELEASED and has this unique typed origin. Preserve prior timing/venue only as labelled historical context. Immutable origin remains valid provenance after unrelated later official corrections. |
 | ScheduleChangeCase | seasonId U -> Season | Typed UC14 adjustment/postponement/return-to-schedule case. |
 | ScheduleChangeVersion | version envelope, action text, reason T(2000)?, supportingBasis T(2000)? | Whole-proposal approval; action-specific fields follow D062/D067. |
 | ScheduleChangeItem | changeVersionId U -> ScheduleChangeVersion, matchId U -> Match, expectedScheduleRevisionId U -> MatchScheduleRevision, proposedAt Z?, proposedStadiumId U? -> Stadium | Unique(changeVersionId,matchId); season coherence and expected current revision. New allocation required for rescheduling, not invented for postponement. |
@@ -375,9 +376,22 @@ when the owning later Phase adds that protected relationship.
 
 ### Results and projections dictionary
 
+[D104](../use-cases/results.md#d104---explicit-recording-of-actual-match-progression),
+[D106](../use-cases/results.md#d106---correction-of-mistakenly-recorded-match-progression)
+and [D107](../use-cases/results.md#d107---actual-time-and-approved-schedule-discrepancy-evidence)
+add explicit progression, mistaken-fact approval and discrepancy-evidence responsibilities.
+[D108](../use-cases/results.md#d108---pending-progression-correction-and-report-disposition)
+and [D109](../use-cases/scheduling.md#d109---result-approved-reconciliation-of-erroneous-later-schedules)
+now settle proposal/report coexistence and Scheduling reconciliation. The typed additions
+below elaborate D095 under these approved policies, not a general workflow engine.
+
 | Model | Columns beyond the common definitions | Keys, constraints and milestone |
 |---|---|---|
 | MatchReportCase | matchId U -> Match | Unique matchId. One report case, multiple versions; Match's officialReportVersionId is the authoritative confirmed-version pointer. |
+| MatchProgressionCorrectionCase | matchId U -> Match | Unique matchId; typed D106/D108 proposal history with Match/season context. Separate from MatchReportCase and UC19. |
+| MatchProgressionCorrectionVersion | version envelope, expectedMatchRevision bigint, reviewedReportVersionId U? -> MatchReportVersion, reviewedScheduleRevisionId U -> MatchScheduleRevision, beforeState text, proposedState text, beforeKickoff Z?, beforeEnd Z?, proposedKickoff Z?, proposedEnd Z?, correctionReason T(2000)?, supportingBasis T(2000)? | Same-Match references and D106 factual reversal only; require reason/evidence before submission. One submitted pending progression correction per Match, independent of the report pending limit. Use typed editor membership under the common envelope. Pending gates and atomic report return follow D108. Exact recorded-fact storage/SQL mapping remains engineering elaboration; reviewed facts cannot be inferred from mutable draft content alone. |
+| MatchReportProgressionReturn | reportVersionId U PK -> MatchReportVersion, correctionVersionId U -> MatchProgressionCorrectionVersion | Same-Match, approved D108 correction link for the processing return; historical submitted report content is not edited. Ordinary return remains available without this automatic-return link. |
+| MatchReportScheduleBasis | reportVersionId U PK -> MatchReportVersion, reviewedScheduleRevisionId U -> MatchScheduleRevision, historicalScheduleRevisionId U? -> MatchScheduleRevision, discrepancyReason T(2000)?, reconciliationRequested B | Same-Match D107/D109 source basis. Reconciliation proposal references/reason are submitted content, immutable during review; the independent decision targets those exact facts. Historical validity must be established at actual kickoff, not by treating an old revision as current today. Original-report/signature evidence remains on MatchReportVersion. |
 | MatchReportVersion | version envelope, baseOfficialReportVersionId U? -> MatchReportVersion, correctionReason T(2000)?, actualKickoff Z?, actualEnd Z?, regulationVersionId U? -> RegulationVersion, enteredHomeScore I?, enteredAwayScore I?, refereeName T(200)?, originalReportReference T(500)?, signatureCheckedBy U? -> Account, signatureCheckedAt Z?, officialSnapshot J? | If both set, actualEnd > actualKickoff; nonnegative entered scores. D063-D065 require times/appearances/events/referee basis and derived-score match before submission/confirmation. UC19 correction metadata follows the mapping below; entered scores remain version content, not a second official source. |
 | Appearance | reportVersionId U -> MatchReportVersion, playerId U -> Player, clubId U -> Club, registrationVersionId U -> RegistrationVersion, shirtNumber I, matchPositionCode -> Position.code, recordedName T(200)?, officialSnapshot J? | Unique(reportVersionId,playerId); shirt 1-99; registration player/club/season coherence and kickoff containment. Exactly one GK/team at the required milestone, not on an incomplete draft. |
 | GoalEvent | reportVersionId U -> MatchReportVersion, appearanceId U -> Appearance, goalTypeId U -> GoalType, mainMinute I, addedMinute I | Exact same-version appearance; applicable catalog FK/basis, D065 minute constraints. Credited club and personal-goal treatment derive from appearance/type, not editable competing attribution fields. No unique player/minute/type tuple. |
@@ -389,14 +403,52 @@ when the owning later Phase adds that protected relationship.
 
 Versioned report confirmation/correction advances Season.statisticsRevision and rebuilds both projections with that revision in the initiating transaction. Their sourceRevision identifies freshness, not a replacement sporting source. After restore/rebuild, verify them against current official report pointers before presenting them as current. An individual report correction still follows UC19 and cannot be performed by editing a projection row.
 
+The approved D108/D109 additions require future additive migrations for typed origins,
+scoped FKs, snapshot-source guards, permitted Match writes, history projections and
+restore validation. Preserve published migration history; current two-origin guards are
+not evidence that reconciliation is implemented. An origin reference remains historical
+provenance even when a later official pointer changes. D108's processing return must
+not be implemented as an edit to submitted report content.
+
+A normal UC19 successor reviews the current schedule revision (including an existing
+reconciliation revision), retaining historical/erroneous bases through typed provenance.
+Do not copy an old report's formerly current schedule ID as if it were still current;
+do not mutate that old report to refresh it. Reconciliation origin and first-official
+freeze milestones remain historical facts distinct from current statistical sources.
+
 ### Ranking, summary and publication dictionary
+
+[D110](../use-cases/publication.md#d110---unresolved-eligibility-impact-review-and-finalization-readiness)
+requires genuine typed eligibility-impact review facts and a summary review hold distinct
+from D073 official-source reconfirmation. Review opening/change must invalidate stale
+summary/closure readiness even when Season.statisticsRevision does not change. Do not
+advance that statistics counter merely to represent review metadata. The approved
+[D111](../use-cases/results.md#d111---evidence-backed-eligibility-impact-review-disposition)
+and [D112](../use-cases/publication.md#d112---restoring-unchanged-summary-eligibility-after-no-impact-review)
+now govern decisions and narrow hold removal. Resolution derives from a valid
+evidence-backed disposition and current basis, never a generic writable RESOLVED flag.
+
+| Typed review source/model | Columns and binding rules | Semantics |
+|---|---|---|
+| PlayerMasterCorrectionBasis | playerId U -> Player, sourcePlayerRevision bigint, correctedFacts J, correctionReason T(2000), recordedBy U -> Account, recordedAt Z | Registry-owned immutable provenance for an existing D036 correction. Capture the typed player facts needed for impact assessment, not a generic workflow payload. Source change and this basis commit together; an audit reference may supplement but cannot replace the typed business basis. |
+| ResultEligibilityReviewCase | matchId U -> Match, affectedReportVersionId U -> MatchReportVersion, registrationCorrectionVersionId U? -> RegistrationCorrectionVersion, playerMasterCorrectionBasisId U? -> PlayerMasterCorrectionBasis, currentDecisionVersionId U? -> ResultEligibilityReviewVersion | Exactly one typed source-cause branch; Match/report and applicable registration/player/season references must agree. Current decision uses same-case composite FK. Preserve the underlying impact independently of returned/rejected/withdrawn review proposals. Multiple genuine causes remain distinct holds. |
+| ResultEligibilityReviewVersion | version envelope, assessedReportVersionId U? -> MatchReportVersion, disposition text?, evidence T(2000)?, rationale T(2000)?, reviewedSourceBasis J? | D111 typed independent proposal/decision; require exact current assessed report and corrected source basis before decision. Disposition is verified no impact, UC19 required or unresolved/out of scope. Only a valid evidenced resolution removes the cause's hold. Use typed editor membership; changed sources cannot silently inherit an old no-impact decision. |
+| ResultEligibilityReviewRegistrationBasis | reviewVersionId U -> ResultEligibilityReviewVersion, registrationVersionId U -> RegistrationVersion | Composite PK(reviewVersionId,registrationVersionId); typed exact assessed registration versions with correct player/club/season scope. Fixed snapshots supplement these FKs rather than carrying competing unrestricted source IDs. |
+
+PlayerMasterCorrectionBasis is provenance for the existing master correction, not a new
+source approval workflow. Its fixed snapshot schema must preserve the relevant D092
+types/identities and before/after assessment basis under D036/D095. Physical SQL and
+readiness revision/fingerprint representation remain Plan elaboration; no generic
+AuditRecord object locator or mutable current Player row alone supplies exact history.
+Review-case grouping/uniqueness must prevent replay duplicates without merging distinct
+source corrections or losing an unresolved cause.
 
 | Model | Columns beyond the common definitions | Keys, constraints and milestone |
 |---|---|---|
 | RankingResolutionCase | seasonId U -> Season, currentApprovedVersionId U? -> RankingResolutionVersion, needsReview B | D071 tied-group resolution, not another regular-season Match. |
 | RankingResolutionVersion | version envelope, basisStatisticsRevision bigint?, playedOn D?, playoffSummary T(2000)?, originalReference T(500)?, sourceSnapshot J? | Required D071 group/positions/source basis before submission/approval; official source change can require review without rewriting this version. |
 | RankingResolutionClub | resolutionVersionId U -> RankingResolutionVersion, clubId U -> Club, affectedPosition I, resolvedOrder I | Composite PK(resolutionVersionId,clubId), unique(version,affectedPosition) and unique(version,resolvedOrder) where representing a strict approved order; cover exactly the affected group, no outside rank changes. |
-| SeasonSummaryCase | seasonId U -> Season, currentConfirmedVersionId U? -> SeasonSummaryVersion, needsReconfirmation B | Unique seasonId; confirmed basis changes trigger D073 reconfirmation, not silent overwrite/season closure. |
+| SeasonSummaryCase | seasonId U -> Season, currentConfirmedVersionId U? -> SeasonSummaryVersion, needsReconfirmation B, needsEligibilityReview B | Unique seasonId. D110 review hold is backed by genuine review facts, separate from D073 changed-basis reconfirmation. D112 may clear only the applicable hold after exact unchanged-basis checks; never edit the confirmed snapshot or erase another reconfirmation cause. |
 | SeasonSummaryVersion | version envelope, basisStatisticsRevision bigint?, sourceSnapshot J?, reportDate D? | D073 exact source snapshot/approval. Shared award recipients/podium classifications are validated snapshot arrays, not one forced player/club field. |
 | NewsItem | seasonId U -> Season, currentPublishedVersionId U? -> NewsVersion, state | Exactly one season; D077 Draft/Published/Withdrawn semantics and preserved history. |
 | NewsVersion | version envelope, title T(200)?, body T(20000)?, publishedAt Z?, withdrawnAt Z?, withdrawalReason T(2000)? | Required title/body on publication; plain text. D077 permits self-publication and Closed-season exception; no added independent approver. |
@@ -813,7 +865,7 @@ Read Committed plus explicit compatible shared/exclusive row/guard locking remai
 
 The maintenance protocol covers file staging/reference switches and session/security-state writers as applicable, not just the final SQL statement. Guard metadata is a technical admission mechanism, never a new business permission. Keep the gate active across D088's complete snapshot/restore procedure; failure must not silently open an unsafe partial restore. Exact SQL primitive placement is implementation-plan elaboration under this order, not a different policy.
 
-The application use-case layer opens/owns the transaction and passes its transaction context to owning module services. Called services do not independently commit cross-module changes. Official report pointer, D083 season rebuild/sourceRevision, D071/D073 review markers and required D094 audit commit together. At most three total executions are permitted for transient transaction failures known to have rolled back; business/authorization/revision errors are not retried. Do not turn D089 later job recovery into an unbounded request retry loop.
+The application use-case layer opens/owns the transaction and passes its transaction context to owning module services. Called services do not independently commit cross-module changes. Official report pointer, D083 season rebuild/sourceRevision, D071/D073 review markers and required D094 audit commit together. D108 also commits approved progression correction and pending-report return together; applicable D109 reconciliation/release joins the initiating UC18/UC19 transaction. D110 review facts participate in current summary/closure readiness checks even when statistical sources are unchanged. At most three total executions are permitted for transient transaction failures known to have rolled back; business/authorization/revision errors are not retried. Do not turn D089 later job recovery into an unbounded request retry loop.
 
 #### Stable response/error mapping
 
