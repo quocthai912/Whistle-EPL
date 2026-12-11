@@ -1,5 +1,9 @@
 import type { Prisma } from '../generated/prisma/client';
 import type { LockResource } from '../platform/transaction-context';
+import {
+  assessRecordedRegistration,
+  discoverRecordedRegistration,
+} from '../registry-registration/registration-results-eligibility';
 import type {
   DependencyModuleRegistration,
   DependencyProvider,
@@ -155,7 +159,7 @@ export const targetMatchResultsProvider: DependencyProvider<'targetMatchResults'
  */
 export const resultImpactReviewsProvider: DependencyProvider<'resultImpactReviews'> = {
   async discoverLocks(_db, request) {
-    return seasonLock(request.seasonId);
+    return discoverImpactReviewLocks(_db, request.seasonId);
   },
   async read(context, request) {
     context.assertLockCoverage(seasonLock(request.seasonId));
@@ -168,10 +172,14 @@ export const resultImpactReviewsProvider: DependencyProvider<'resultImpactReview
         currentDecisionVersionId: string | null;
         disposition: string | null;
         unresolved: boolean;
+        eligibilityBasisDigest: string | null;
+        playerId: string;
+        officialReportVersionId: string | null;
       }>
     >`
       SELECT c.id AS "caseId",c.match_id AS "matchId",c.affected_report_version_id AS "affectedReportVersionId",
       c.current_decision_version_id AS "currentDecisionVersionId",v.disposition,
+      v.eligibility_basis_digest AS "eligibilityBasisDigest",coalesce(pb.player_id,pr.player_id) AS "playerId",m.official_report_version_id AS "officialReportVersionId",
       NOT coalesce(v.state='APPROVED' AND v.disposition='VERIFIED_NO_IMPACT' AND v.assessed_report_version_id=m.official_report_version_id
         AND v.reviewed_source_basis->>'sourceCauseId'=coalesce(c.registration_correction_version_id,c.player_master_correction_basis_id)::text
         AND v.reviewed_source_basis->>'sourceRevision'=coalesce(p.revision,rv.revision)::text,false) AS unresolved
@@ -180,8 +188,22 @@ export const resultImpactReviewsProvider: DependencyProvider<'resultImpactReview
       LEFT JOIN player_master_correction_basis pb ON pb.id=c.player_master_correction_basis_id
       LEFT JOIN player p ON p.id=pb.player_id
       LEFT JOIN registration_correction_version rc ON rc.id=c.registration_correction_version_id
+      LEFT JOIN player_registration pr ON pr.id=rc.registration_id
       LEFT JOIN registration_version rv ON rv.id=rc.proposed_version_id
       WHERE c.season_id=${request.seasonId}::uuid ORDER BY c.id`;
+    const assessedCauses = [];
+    for (const row of causes) {
+      const { eligibilityBasisDigest, playerId, officialReportVersionId, ...cause } = row;
+      if (!cause.unresolved) {
+        cause.unresolved =
+          !eligibilityBasisDigest ||
+          !officialReportVersionId ||
+          eligibilityBasisDigest !==
+            (await assessRecordedRegistration(context, officialReportVersionId, playerId))
+              .eligibilityBasisDigest;
+      }
+      assessedCauses.push(cause);
+    }
     const holds = (
       await context.db.seasonSummaryEligibilityHold.findMany({
         where: { seasonId: request.seasonId },
@@ -192,7 +214,7 @@ export const resultImpactReviewsProvider: DependencyProvider<'resultImpactReview
       released: row.releasedAt !== null,
     }));
     return {
-      facts: { reviewRevision: String(season.resultReviewRevision), causes, holds },
+      facts: { reviewRevision: String(season.resultReviewRevision), causes: assessedCauses, holds },
       basis: {
         owner: 'match-results',
         sourceRevision: String(season.resultReviewRevision),
@@ -209,6 +231,44 @@ export const resultImpactReviewsProvider: DependencyProvider<'resultImpactReview
     };
   },
 };
+
+/** Discover Registry sources before admission; never acquire these locks during a read. */
+export async function discoverImpactReviewLocks(
+  db: Prisma.TransactionClient,
+  seasonId: string,
+): Promise<LockResource[]> {
+  const causes = await db.resultEligibilityReviewCase.findMany({
+    where: { seasonId },
+    include: {
+      playerMasterCorrectionBasis: true,
+      registrationCorrectionVersion: {
+        include: { correctionCase: { include: { registration: true } } },
+      },
+    },
+  });
+  const locks: LockResource[] = seasonLock(seasonId);
+  for (const cause of causes) {
+    const match = await db.match.findUniqueOrThrow({ where: { id: cause.matchId } });
+    const playerId =
+      cause.playerMasterCorrectionBasis?.playerId ??
+      cause.registrationCorrectionVersion!.correctionCase.registration.playerId;
+    locks.push(
+      { kind: 'match', key: match.id, mode: 'shared' },
+      { kind: 'resultEligibilityReviewCase', key: cause.id, mode: 'shared' },
+    );
+    if (cause.currentDecisionVersionId)
+      locks.push({
+        kind: 'resultEligibilityReviewVersion',
+        key: cause.currentDecisionVersionId,
+        mode: 'shared',
+      });
+    if (match.officialReportVersionId)
+      locks.push(
+        ...(await discoverRecordedRegistration(db, match.officialReportVersionId, playerId)),
+      );
+  }
+  return locks;
+}
 
 export async function resultMasterImpactIds(
   db: Prisma.TransactionClient,

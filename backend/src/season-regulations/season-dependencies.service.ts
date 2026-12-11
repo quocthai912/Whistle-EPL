@@ -215,7 +215,7 @@ function validImmutableJson(value: unknown): boolean {
   return Object.values(value).every(validImmutableJson);
 }
 
-function validSummarySnapshot(value: unknown): value is SeasonSummarySourceSnapshot {
+export function validSummarySnapshot(value: unknown): value is SeasonSummarySourceSnapshot {
   if (!isRecord(value) || !exactKeys(value, ['basis', 'content'])) return false;
   const basis = value.basis;
   const content = value.content;
