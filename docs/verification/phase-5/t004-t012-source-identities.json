@@ -1,0 +1,237 @@
+{
+  "reviewBase": "3901ae912bc730ec106e0a517c0cf2aca0c167c8",
+  "date": "2026-12-11",
+  "publishedMigrations": 20,
+  "unchangedPublishedMigrations": 20,
+  "implementationFiles": [
+    {
+      "path": "backend/prisma/migrations/202612100001_phase5_results_foundation/migration.sql",
+      "sha256": "07a0be16be0eb2c2ab0fc900ee277250eaf480ab7c221124ed9114ff8328a93b",
+      "gitBlob": "ae88e9a673f47dc73ef1b5fd794ac7139621d7bf",
+      "committedSha256": "d2fd0c00d86a2fdbcea77287edb9ff8b4920d7273833b0aa8ddb49974eaa0b9c"
+    },
+    {
+      "path": "backend/prisma/migrations/202612100002_phase5_results_integrity/migration.sql",
+      "sha256": "3eb73d60c093c0417eeda30aad51cc64c78d6cda13e109655399a1efdb22abfa",
+      "gitBlob": "d3e729f6ca2da27551dfa603fcee3bd463fb60a0",
+      "committedSha256": "448500f5d56fb9a7c5f8ef86818a5bb3c4a9ea34afe4fd516f67900c0653ceac"
+    },
+    {
+      "path": "backend/prisma/schema.prisma",
+      "sha256": "28cd82af76a4ec86b3ff6b208ca83347f8b2b3e6c81226e574ce92ea380f086e",
+      "gitBlob": "913de607889c07be2285375f38b4d2d87b57c02e",
+      "committedSha256": "28cd82af76a4ec86b3ff6b208ca83347f8b2b3e6c81226e574ce92ea380f086e"
+    },
+    {
+      "path": "backend/src/app.module.ts",
+      "sha256": "68df5967c4a43af7c67f60ee4f2e15ccc6a4e078bf04456321744a5f543b6750",
+      "gitBlob": "4f98d3fe2532cf0c161a6b8946ed116525d49679",
+      "committedSha256": "68df5967c4a43af7c67f60ee4f2e15ccc6a4e078bf04456321744a5f543b6750"
+    },
+    {
+      "path": "backend/src/audit/audit-payload.policy.ts",
+      "sha256": "5dc08d1f1e337671de9a0d9cf8d510c596d61a4856a4c627febebe50d3ae2d70",
+      "gitBlob": "592801bcd166f875ae7d365377e5bafbb4a3e924",
+      "committedSha256": "5dc08d1f1e337671de9a0d9cf8d510c596d61a4856a4c627febebe50d3ae2d70"
+    },
+    {
+      "path": "backend/src/audit/business-history.service.ts",
+      "sha256": "30a51826a8853da15c133a4056a8c6e971969be8b64c438c97911182bd444d2d",
+      "gitBlob": "98b7142a4ba6985363b6efca5132c75c74ec870d",
+      "committedSha256": "30a51826a8853da15c133a4056a8c6e971969be8b64c438c97911182bd444d2d"
+    },
+    {
+      "path": "backend/src/audit/results-audit.policy.ts",
+      "sha256": "a383f737ce59fae1775174c2baa14d873235196bd9ba77d747a63af9b12cceaf",
+      "gitBlob": "0ae02c2bdff4bdf9c9f441783227aec05cd444a8",
+      "committedSha256": "a383f737ce59fae1775174c2baa14d873235196bd9ba77d747a63af9b12cceaf"
+    },
+    {
+      "path": "backend/src/match-results/results-dependency-facts.ts",
+      "sha256": "8e3bdebf5ed28298ba6d0af3bf0a931d925289bc0daf02906e9b39284031671d",
+      "gitBlob": "6b6e42fff7f6981ac7bb395abf0a3d208e59aee0",
+      "committedSha256": "8e3bdebf5ed28298ba6d0af3bf0a931d925289bc0daf02906e9b39284031671d"
+    },
+    {
+      "path": "backend/src/match-results/results-execution.ts",
+      "sha256": "28f0bbc86cdc9e9ee42d203afe229fcab02dd55170b4dea31ccb0a07b44b4cd3",
+      "gitBlob": "a07f4f37fe12df429bad6debfbd4bce0f2a3226d",
+      "committedSha256": "28f0bbc86cdc9e9ee42d203afe229fcab02dd55170b4dea31ccb0a07b44b4cd3"
+    },
+    {
+      "path": "backend/src/platform/command-receipt.service.ts",
+      "sha256": "214a7dba3a66034a9f4b433c28f09bd790b48b247b706675e3f1b3bb875233bb",
+      "gitBlob": "eb50087b5a12563ad972f8d062e56009c1bcff5b",
+      "committedSha256": "214a7dba3a66034a9f4b433c28f09bd790b48b247b706675e3f1b3bb875233bb"
+    },
+    {
+      "path": "backend/src/platform/transaction-context.ts",
+      "sha256": "12f6a3de31ae49f965e349cb1fa22d41e464a5d09d0d865bf4fa40eacd44744b",
+      "gitBlob": "f093ae4514e37b931b76c31379320332ca53fb36",
+      "committedSha256": "12f6a3de31ae49f965e349cb1fa22d41e464a5d09d0d865bf4fa40eacd44744b"
+    },
+    {
+      "path": "backend/src/registry-registration/registration-dependency-facts.ts",
+      "sha256": "71d6a03196545cd984b8f7a1a32a429ff9d22fee7c129b6fd17697db7d604957",
+      "gitBlob": "12cab179357814bf1c4ef3e4514b120dcc5d64f5",
+      "committedSha256": "71d6a03196545cd984b8f7a1a32a429ff9d22fee7c129b6fd17697db7d604957"
+    },
+    {
+      "path": "backend/src/season-regulations/results-schema-catalog.ts",
+      "sha256": "66f42368c7465a3e02dee891c125e70017d0ed1cdddb42bd883fad641ea066ad",
+      "gitBlob": "5a7eb721763c5e5a57686dd2f8b9091766f0b692",
+      "committedSha256": "66f42368c7465a3e02dee891c125e70017d0ed1cdddb42bd883fad641ea066ad"
+    },
+    {
+      "path": "backend/src/season-regulations/season-dependencies.port.ts",
+      "sha256": "3818c92c501aaf6b4892aa02a8a73a38b8a60b1aa0c376a649157e3a61b65ae7",
+      "gitBlob": "82abb7772b24802f95b488d72bfa98890c438785",
+      "committedSha256": "3818c92c501aaf6b4892aa02a8a73a38b8a60b1aa0c376a649157e3a61b65ae7"
+    },
+    {
+      "path": "backend/src/season-regulations/season-dependencies.service.ts",
+      "sha256": "9f81b39df930ebca4fc363425fed305e37c3bde31d825a3e9866e2f22bc8f5e0",
+      "gitBlob": "c6db9d7f97af51eed823ed0b1152cb33656ac183",
+      "committedSha256": "9f81b39df930ebca4fc363425fed305e37c3bde31d825a3e9866e2f22bc8f5e0"
+    },
+    {
+      "path": "backend/src/statistics-reporting/achievement-calculation.ts",
+      "sha256": "fd73133b36da62e8fffd05becc9b259175b7ca558ca91b81450c821d848fe25a",
+      "gitBlob": "e343b427faaf09b7e59c947ebaf59153dfae2848",
+      "committedSha256": "fd73133b36da62e8fffd05becc9b259175b7ca558ca91b81450c821d848fe25a"
+    },
+    {
+      "path": "backend/src/statistics-reporting/season-statistics.service.ts",
+      "sha256": "916dd03eb8f8716fd98088d6eb2c97b7206e0925d5913eab7871ae0df85bccaa",
+      "gitBlob": "947bff295d4ea9ee087dc8cfbc19752cec7d2fae",
+      "committedSha256": "916dd03eb8f8716fd98088d6eb2c97b7206e0925d5913eab7871ae0df85bccaa"
+    },
+    {
+      "path": "backend/src/statistics-reporting/standings-calculation.ts",
+      "sha256": "4dc14232640ca2624caf5c10f7fe8940f5cde7dcbc5a9f3bcb9788b2b6868105",
+      "gitBlob": "aee14a534c7d1d2bf99d8f1a785212d4bb8a5841",
+      "committedSha256": "4dc14232640ca2624caf5c10f7fe8940f5cde7dcbc5a9f3bcb9788b2b6868105"
+    },
+    {
+      "path": "backend/src/statistics-reporting/statistics-dependency-facts.ts",
+      "sha256": "404e70d61e665aed4795dc3c4f127e97ac92e36bb7f7e920644352447de32043",
+      "gitBlob": "5911a95043968a913a6abffbbbbf941898fa4320",
+      "committedSha256": "404e70d61e665aed4795dc3c4f127e97ac92e36bb7f7e920644352447de32043"
+    },
+    {
+      "path": "backend/tests/fixtures/phase-1-fixtures.ts",
+      "sha256": "216b62a8102d5b6474dddaefd537f8378c4fe3d1ec6bb790183511faeebe0257",
+      "gitBlob": "0bdb5ec0d97b23697ff9fc2ae091f2bed1795448",
+      "committedSha256": "216b62a8102d5b6474dddaefd537f8378c4fe3d1ec6bb790183511faeebe0257"
+    },
+    {
+      "path": "backend/tests/fixtures/phase-5-schema.ts",
+      "sha256": "6e6480804032a2537262b0c40c198d32e89ca9fa030c86d1add9d511ae48515d",
+      "gitBlob": "aa8338204099bed7ec3416598c651428110ecdd8",
+      "committedSha256": "6e6480804032a2537262b0c40c198d32e89ca9fa030c86d1add9d511ae48515d"
+    },
+    {
+      "path": "backend/tests/integration/phase-2-masters.spec.ts",
+      "sha256": "0d8c907b46dae75f9eee22da1b9f2b751e90f835a942cf672a28dc33d2a1f493",
+      "gitBlob": "469693fef281dcd9a1ac3b9147708a9b6c032271",
+      "committedSha256": "0d8c907b46dae75f9eee22da1b9f2b751e90f835a942cf672a28dc33d2a1f493"
+    },
+    {
+      "path": "backend/tests/integration/phase-2-security.spec.ts",
+      "sha256": "eaedf9f0c4e0d7aa7fc9daf5ea6cdcf905d6caca6b2368b4305e3ffa110421bb",
+      "gitBlob": "41ee7a21652124fb314aadaf03d86bbfa986bd29",
+      "committedSha256": "eaedf9f0c4e0d7aa7fc9daf5ea6cdcf905d6caca6b2368b4305e3ffa110421bb"
+    },
+    {
+      "path": "backend/tests/integration/phase-3-execution.spec.ts",
+      "sha256": "f459a26cabd3fc6c4bdb420d1c06957759ce09e09c99bc86ff9e412a58d57a16",
+      "gitBlob": "026a1492140a16a34ffdffb410f2a899d224ccdd",
+      "committedSha256": "f459a26cabd3fc6c4bdb420d1c06957759ce09e09c99bc86ff9e412a58d57a16"
+    },
+    {
+      "path": "backend/tests/integration/phase-3-phase-2-contracts.spec.ts",
+      "sha256": "1b30b0759b667bfa1922efefb897d9576eb2ad5e5c0c926e0918681d2d99f4ba",
+      "gitBlob": "d228cd50e09e9fa84d36ea3cd635451ebb532244",
+      "committedSha256": "1b30b0759b667bfa1922efefb897d9576eb2ad5e5c0c926e0918681d2d99f4ba"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-adjustments.spec.ts",
+      "sha256": "e1e0d94c8d2caaf79e75b0a560e21fb14823955a13c63818f386c677114ed957",
+      "gitBlob": "dc87a2101f04d2f38b8c3185b6da8f5d7a55c97d",
+      "committedSha256": "e1e0d94c8d2caaf79e75b0a560e21fb14823955a13c63818f386c677114ed957"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-dependency-facts.spec.ts",
+      "sha256": "dd240d2006f876860ab9c454fee8f91d65fa13bb6874d1ad47db3dd822517c9f",
+      "gitBlob": "d4fa10daf42433016d2e73f92915e087980a2f29",
+      "committedSha256": "dd240d2006f876860ab9c454fee8f91d65fa13bb6874d1ad47db3dd822517c9f"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-postponement.spec.ts",
+      "sha256": "3b358bcd1ce47fb4131e7f16e5a0a9395939c7671a0051cff5dc898dfd578218",
+      "gitBlob": "e725c0d4a48eacbc4ec2e82d6bebaf501331ef7e",
+      "committedSha256": "3b358bcd1ce47fb4131e7f16e5a0a9395939c7671a0051cff5dc898dfd578218"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-registration-integration.spec.ts",
+      "sha256": "447d348459ae78f1093e7419be9fbbe54aec59194cc87855b6fbd108823b753f",
+      "gitBlob": "00f73f4d533b8497c1db0615c4ad4080f9884238",
+      "committedSha256": "447d348459ae78f1093e7419be9fbbe54aec59194cc87855b6fbd108823b753f"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-season-integration.spec.ts",
+      "sha256": "a84ffa13236886d9d8c3376039703ac3a3b055a380defdaa53862b6713d2afd8",
+      "gitBlob": "ce1471cf8f99de2b778d848ef4c4a12ef1f745e4",
+      "committedSha256": "a84ffa13236886d9d8c3376039703ac3a3b055a380defdaa53862b6713d2afd8"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-source-availability.spec.ts",
+      "sha256": "fb80b159ce6f7cc180f6a0f719f6f70064dcc8f121720b72c077a1d1e2ff9f75",
+      "gitBlob": "8d251e9ea614d6ea7f395c3f37cb18bf6dac2e70",
+      "committedSha256": "fb80b159ce6f7cc180f6a0f719f6f70064dcc8f121720b72c077a1d1e2ff9f75"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-dependencies.spec.ts",
+      "sha256": "9456534151364a5bd0a4ac6f64583f5e5082dc22736bf313362c5f3970045e86",
+      "gitBlob": "06a30622a43dc57a4a16427dfb6822453e393fd2",
+      "committedSha256": "9456534151364a5bd0a4ac6f64583f5e5082dc22736bf313362c5f3970045e86"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-execution.spec.ts",
+      "sha256": "3f83e8acaba98afb2b35167dff41ee42d3c2c51f7975d3ac63f01c1a3dc6859c",
+      "gitBlob": "60074a6f5a1f8f4870041e06a05d3ac5ddb31ca2",
+      "committedSha256": "3f83e8acaba98afb2b35167dff41ee42d3c2c51f7975d3ac63f01c1a3dc6859c"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-schema.spec.ts",
+      "sha256": "348bce0fd1e4da1d4f7481ac2fab6bf1f4ae1ee8397c6e33b8b3e2240fac723e",
+      "gitBlob": "d145eb139e292b49069d278fc1c1cefd878b1313",
+      "committedSha256": "348bce0fd1e4da1d4f7481ac2fab6bf1f4ae1ee8397c6e33b8b3e2240fac723e"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-statistics.spec.ts",
+      "sha256": "ff9bd194ccf9616d67975accfd67e51589ae5546c3909753d4260a5de7935859",
+      "gitBlob": "13e1683a3142c5baf5321dfb6b3a7ebf979d8e20",
+      "committedSha256": "ff9bd194ccf9616d67975accfd67e51589ae5546c3909753d4260a5de7935859"
+    },
+    {
+      "path": "backend/tests/unit/phase-5-achievements.spec.ts",
+      "sha256": "dac7eeb04158f30a1ae6b2890e5d0874f6937deae27de899f4dfd868db9c6e15",
+      "gitBlob": "35ed090a600cf6335b5d0185fd20546d4756fed7",
+      "committedSha256": "dac7eeb04158f30a1ae6b2890e5d0874f6937deae27de899f4dfd868db9c6e15"
+    },
+    {
+      "path": "backend/tests/unit/phase-5-standings.spec.ts",
+      "sha256": "beedc9d17afde71da3cbdc4434bd6bfa5172de49dfea232db2b667bb93d9f78a",
+      "gitBlob": "c1f8127e0bbba3f9e8048e24df3d33c03f56a2b3",
+      "committedSha256": "beedc9d17afde71da3cbdc4434bd6bfa5172de49dfea232db2b667bb93d9f78a"
+    }
+  ],
+  "implementationCommitHead": "b2e731b44862f459fc516fb62ab67e5eb988bfaf",
+  "sha256Meaning": "Verified pre-commit worktree bytes; retained as originally tested.",
+  "committedSha256Meaning": "Committed Git blob bytes after Git text line-ending normalization.",
+  "lineEndingNormalizedFiles": [
+    "backend/prisma/migrations/202612100001_phase5_results_foundation/migration.sql",
+    "backend/prisma/migrations/202612100002_phase5_results_integrity/migration.sql"
+  ]
+}

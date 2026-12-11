@@ -1,0 +1,545 @@
+{
+  "date": "2026-12-11",
+  "reviewBase": "3901ae912bc730ec106e0a517c0cf2aca0c167c8",
+  "sourceIdentities": "docs/verification/phase-5/t004-t012-source-identities.json",
+  "unchangedPublishedMigrations": 20,
+  "quality": {
+    "lintExitCode": 0,
+    "typecheckExitCode": 0,
+    "formatCheckExitCode": 0,
+    "buildExitCode": 0,
+    "freshMigrationDeployCount": 22,
+    "prismaSchemaDiff": "empty",
+    "changedBackendFiles": 37
+  },
+  "schema": {
+    "suites": 1,
+    "passedSuites": 1,
+    "failedSuites": 0,
+    "tests": 38,
+    "passedTests": 38,
+    "failedTests": 0,
+    "pendingTests": 0
+  },
+  "genericCiControlSchema": {
+    "suites": 1,
+    "passedSuites": 1,
+    "failedSuites": 0,
+    "tests": 38,
+    "passedTests": 38,
+    "failedTests": 0,
+    "pendingTests": 0
+  },
+  "initialBroadIntegration": {
+    "suites": 58,
+    "passedSuites": 53,
+    "failedSuites": 5,
+    "tests": 443,
+    "passedTests": 437,
+    "failedTests": 6,
+    "pendingTests": 0
+  },
+  "broadFailures": [
+    {
+      "file": "backend/tests/integration/phase-4-postponement.spec.ts",
+      "failedTests": 1
+    },
+    {
+      "file": "backend/tests/integration/phase-4-season-integration.spec.ts",
+      "failedTests": 2
+    },
+    {
+      "file": "backend/tests/integration/phase-4-adjustments.spec.ts",
+      "failedTests": 1
+    },
+    {
+      "file": "backend/tests/integration/phase-4-dependency-facts.spec.ts",
+      "failedTests": 1
+    },
+    {
+      "file": "backend/tests/integration/phase-2-masters.spec.ts",
+      "failedTests": 1
+    }
+  ],
+  "regressionRecheck": {
+    "suites": 14,
+    "passedSuites": 14,
+    "failedSuites": 0,
+    "tests": 163,
+    "passedTests": 163,
+    "failedTests": 0,
+    "pendingTests": 0
+  },
+  "finalIntegrationCoverageAcrossRuns": {
+    "suites": 58,
+    "tests": 443,
+    "passedTests": 443,
+    "allPassed": true,
+    "suitesDetails": [
+      {
+        "file": "backend/tests/integration/phase-5-dependencies.spec.ts",
+        "status": "passed",
+        "tests": 2,
+        "passed": 2
+      },
+      {
+        "file": "backend/tests/integration/phase-4-initial-approval.spec.ts",
+        "status": "passed",
+        "tests": 17,
+        "passed": 17
+      },
+      {
+        "file": "backend/tests/integration/phase-4-postponement.spec.ts",
+        "status": "passed",
+        "tests": 9,
+        "passed": 9
+      },
+      {
+        "file": "backend/tests/integration/phase-4-season-integration.spec.ts",
+        "status": "passed",
+        "tests": 7,
+        "passed": 7
+      },
+      {
+        "file": "backend/tests/integration/phase-4-security.spec.ts",
+        "status": "passed",
+        "tests": 22,
+        "passed": 22
+      },
+      {
+        "file": "backend/tests/integration/phase-4-drafts.spec.ts",
+        "status": "passed",
+        "tests": 9,
+        "passed": 9
+      },
+      {
+        "file": "backend/tests/integration/phase-4-adjustments.spec.ts",
+        "status": "passed",
+        "tests": 31,
+        "passed": 31
+      },
+      {
+        "file": "backend/tests/integration/phase-4-history-projection.spec.ts",
+        "status": "passed",
+        "tests": 4,
+        "passed": 4
+      },
+      {
+        "file": "backend/tests/integration/phase-3-phase-2-contracts.spec.ts",
+        "status": "passed",
+        "tests": 12,
+        "passed": 12
+      },
+      {
+        "file": "backend/tests/integration/phase-4-registration-integration.spec.ts",
+        "status": "passed",
+        "tests": 3,
+        "passed": 3
+      },
+      {
+        "file": "backend/tests/integration/phase-4-fixtures.spec.ts",
+        "status": "passed",
+        "tests": 2,
+        "passed": 2
+      },
+      {
+        "file": "backend/tests/integration/phase-3-bm1-corrections.spec.ts",
+        "status": "passed",
+        "tests": 7,
+        "passed": 7
+      },
+      {
+        "file": "backend/tests/integration/phase-2-security.spec.ts",
+        "status": "passed",
+        "tests": 23,
+        "passed": 23
+      },
+      {
+        "file": "backend/tests/integration/delegation.spec.ts",
+        "status": "passed",
+        "tests": 16,
+        "passed": 16
+      },
+      {
+        "file": "backend/tests/integration/phase-3-transfers.spec.ts",
+        "status": "passed",
+        "tests": 10,
+        "passed": 10
+      },
+      {
+        "file": "backend/tests/integration/phase-2-seasons.spec.ts",
+        "status": "passed",
+        "tests": 19,
+        "passed": 19
+      },
+      {
+        "file": "backend/tests/integration/phase-2-regulations.spec.ts",
+        "status": "passed",
+        "tests": 12,
+        "passed": 12
+      },
+      {
+        "file": "backend/tests/integration/phase-3-cross-workflow.spec.ts",
+        "status": "passed",
+        "tests": 9,
+        "passed": 9
+      },
+      {
+        "file": "backend/tests/integration/phase-2-regulations-draft.spec.ts",
+        "status": "passed",
+        "tests": 10,
+        "passed": 10
+      },
+      {
+        "file": "backend/tests/integration/phase-5-schema.spec.ts",
+        "status": "passed",
+        "tests": 38,
+        "passed": 38
+      },
+      {
+        "file": "backend/tests/integration/phase-4-dependency-facts.spec.ts",
+        "status": "passed",
+        "tests": 3,
+        "passed": 3
+      },
+      {
+        "file": "backend/tests/integration/auth-session.spec.ts",
+        "status": "passed",
+        "tests": 28,
+        "passed": 28
+      },
+      {
+        "file": "backend/tests/integration/phase-2-media.spec.ts",
+        "status": "passed",
+        "tests": 3,
+        "passed": 3
+      },
+      {
+        "file": "backend/tests/integration/phase-3-registration-corrections.spec.ts",
+        "status": "passed",
+        "tests": 5,
+        "passed": 5
+      },
+      {
+        "file": "backend/tests/integration/phase-4-recovery.spec.ts",
+        "status": "passed",
+        "tests": 1,
+        "passed": 1
+      },
+      {
+        "file": "backend/tests/integration/phase-3-club-intake.spec.ts",
+        "status": "passed",
+        "tests": 4,
+        "passed": 4
+      },
+      {
+        "file": "backend/tests/integration/phase-5-statistics.spec.ts",
+        "status": "passed",
+        "tests": 2,
+        "passed": 2
+      },
+      {
+        "file": "backend/tests/integration/phase-3-confirmation.spec.ts",
+        "status": "passed",
+        "tests": 7,
+        "passed": 7
+      },
+      {
+        "file": "backend/tests/integration/schema.spec.ts",
+        "status": "passed",
+        "tests": 9,
+        "passed": 9
+      },
+      {
+        "file": "backend/tests/integration/fixture-isolation.spec.ts",
+        "status": "passed",
+        "tests": 2,
+        "passed": 2
+      },
+      {
+        "file": "backend/tests/integration/phase-4-execution.spec.ts",
+        "status": "passed",
+        "tests": 11,
+        "passed": 11
+      },
+      {
+        "file": "backend/tests/integration/atomic-admin.spec.ts",
+        "status": "passed",
+        "tests": 5,
+        "passed": 5
+      },
+      {
+        "file": "backend/tests/integration/phase-3-intake-exceptions.spec.ts",
+        "status": "passed",
+        "tests": 2,
+        "passed": 2
+      },
+      {
+        "file": "backend/tests/integration/phase-3-players.spec.ts",
+        "status": "passed",
+        "tests": 4,
+        "passed": 4
+      },
+      {
+        "file": "backend/tests/integration/delegation-boundaries.spec.ts",
+        "status": "passed",
+        "tests": 2,
+        "passed": 2
+      },
+      {
+        "file": "backend/tests/integration/account-administration.spec.ts",
+        "status": "passed",
+        "tests": 3,
+        "passed": 3
+      },
+      {
+        "file": "backend/tests/integration/phase-3-execution.spec.ts",
+        "status": "passed",
+        "tests": 6,
+        "passed": 6
+      },
+      {
+        "file": "backend/tests/integration/phase-3-portrait-recovery.spec.ts",
+        "status": "passed",
+        "tests": 3,
+        "passed": 3
+      },
+      {
+        "file": "backend/tests/integration/phase-2-masters.spec.ts",
+        "status": "passed",
+        "tests": 6,
+        "passed": 6
+      },
+      {
+        "file": "backend/tests/integration/audit-access.spec.ts",
+        "status": "passed",
+        "tests": 3,
+        "passed": 3
+      },
+      {
+        "file": "backend/tests/integration/phase-4-source-availability.spec.ts",
+        "status": "passed",
+        "tests": 18,
+        "passed": 18
+      },
+      {
+        "file": "backend/tests/integration/phase-3-portraits.spec.ts",
+        "status": "passed",
+        "tests": 2,
+        "passed": 2
+      },
+      {
+        "file": "backend/tests/integration/audit-changes.spec.ts",
+        "status": "passed",
+        "tests": 2,
+        "passed": 2
+      },
+      {
+        "file": "backend/tests/integration/security-regression.spec.ts",
+        "status": "passed",
+        "tests": 2,
+        "passed": 2
+      },
+      {
+        "file": "backend/tests/integration/permission-races.spec.ts",
+        "status": "passed",
+        "tests": 2,
+        "passed": 2
+      },
+      {
+        "file": "backend/tests/integration/phase-2-club-availability.spec.ts",
+        "status": "passed",
+        "tests": 1,
+        "passed": 1
+      },
+      {
+        "file": "backend/tests/integration/phase-4-schema.spec.ts",
+        "status": "passed",
+        "tests": 16,
+        "passed": 16
+      },
+      {
+        "file": "backend/tests/integration/phase-2-stadium-availability.spec.ts",
+        "status": "passed",
+        "tests": 1,
+        "passed": 1
+      },
+      {
+        "file": "backend/tests/integration/login-throttle.spec.ts",
+        "status": "passed",
+        "tests": 4,
+        "passed": 4
+      },
+      {
+        "file": "backend/tests/integration/phase-3-portrait-races.spec.ts",
+        "status": "passed",
+        "tests": 1,
+        "passed": 1
+      },
+      {
+        "file": "backend/tests/integration/transaction-foundation.spec.ts",
+        "status": "passed",
+        "tests": 8,
+        "passed": 8
+      },
+      {
+        "file": "backend/tests/integration/phase-4-fixture-reset.spec.ts",
+        "status": "passed",
+        "tests": 1,
+        "passed": 1
+      },
+      {
+        "file": "backend/tests/integration/phase-5-execution.spec.ts",
+        "status": "passed",
+        "tests": 3,
+        "passed": 3
+      },
+      {
+        "file": "backend/tests/integration/operator-access.spec.ts",
+        "status": "passed",
+        "tests": 2,
+        "passed": 2
+      },
+      {
+        "file": "backend/tests/integration/technical-cleanup.spec.ts",
+        "status": "passed",
+        "tests": 3,
+        "passed": 3
+      },
+      {
+        "file": "backend/tests/integration/maintenance.spec.ts",
+        "status": "passed",
+        "tests": 1,
+        "passed": 1
+      },
+      {
+        "file": "backend/tests/integration/command-receipt.spec.ts",
+        "status": "passed",
+        "tests": 3,
+        "passed": 3
+      },
+      {
+        "file": "backend/tests/integration/phase-4-postgres-cleanup.spec.ts",
+        "status": "passed",
+        "tests": 2,
+        "passed": 2
+      }
+    ]
+  },
+  "scopedRestore": {
+    "status": "PASS",
+    "postgres": "17.11 (Debian 17.11-1.pgdg12+2)",
+    "publicTables": 90,
+    "enabledTriggers": 120,
+    "rows": 369,
+    "officialSeasons": [
+      {
+        "sourceRevision": "2",
+        "reports": 1,
+        "clubs": 2,
+        "players": 2
+      }
+    ],
+    "allRestoreDigestsEqual": true,
+    "staleProjectionRejected": true,
+    "rebuildEquivalent": true,
+    "protectedTablesUnchanged": true
+  },
+  "rootUnits": {
+    "command": "pnpm test:unit",
+    "initialConcurrentRun": {
+      "exitCode": 1,
+      "backendPassed": 148,
+      "frontendPassed": 237,
+      "frontendFailed": 9
+    },
+    "finalRunWithoutConcurrentIntegration": {
+      "exitCode": 0,
+      "backendSuites": 19,
+      "backendPassed": 148,
+      "frontendFiles": 25,
+      "frontendPassed": 246,
+      "frontendFailed": 0
+    },
+    "frontendCodeOrTestsChanged": false
+  },
+  "review": {
+    "standardsOpenFindings": 0,
+    "specOpenFindings": 0
+  },
+  "scopedConvergence": {
+    "tasks": "T004–T012",
+    "outcome": "converged",
+    "newTasks": 0,
+    "wholeFeatureComplete": false
+  },
+  "logIdentities": [
+    {
+      "localIgnoredPath": ".verification/foundation/integration-final-v2.log",
+      "sha256": "b56f9d2630bdf4503896d62692c1968dfc7fa6824238315b890a87353a7d7470"
+    },
+    {
+      "localIgnoredPath": ".verification/foundation/regression-recheck.log",
+      "sha256": "d46d1523b2297f8e750ad00c399bae5ad3d6c2636b3d66fbfa8c6bc5353b330d"
+    },
+    {
+      "localIgnoredPath": ".verification/foundation/schema-final.log",
+      "sha256": "f5316070a39bb142c291fd64f34932a52c7d48fc62bad1629c06e6fb81c6441c"
+    },
+    {
+      "localIgnoredPath": ".verification/foundation/schema-ci-control.log",
+      "sha256": "091e95226df50edd463882f90529d4c50157a947b8568067c62060b2de1ea56a"
+    },
+    {
+      "localIgnoredPath": ".verification/foundation/unit-final.log",
+      "sha256": "5cb5f815e38558919c415d621119d22706eb8a73cb529d31b8b18d96eaed84d2"
+    },
+    {
+      "localIgnoredPath": ".verification/foundation/unit-recheck.log",
+      "sha256": "836d48e30a1c97712de7b1fe32a1e8c3148262eed74314affc0a4ec03402b105"
+    },
+    {
+      "localIgnoredPath": ".verification/foundation/build-final.log",
+      "sha256": "e61dd1de5927c9aed4c494f076bc8ce0e01efbc7b1d6331befc061dca3850e18"
+    },
+    {
+      "localIgnoredPath": ".verification/foundation/lint-last.log",
+      "sha256": "aa142940e11453ace9ff83b6c6e2b68cc61f6065c4124507ed2c1d165d43fd6e"
+    },
+    {
+      "localIgnoredPath": ".verification/foundation/typecheck-last.log",
+      "sha256": "48c9de559c1c43577e81b0d8447b6cc580048a227bebf89bab133d1443005584"
+    },
+    {
+      "localIgnoredPath": ".verification/foundation/format-final.log",
+      "sha256": "82beca0823ba8b94188abab54312bd731c739f3d1494784da6aa9b8e5031fd1d"
+    },
+    {
+      "localIgnoredPath": ".verification/foundation/restore-check.log",
+      "sha256": "481a7f8b8272acd25b07a018dea4d5bd6553b073e580ee1ae089ddd176f51836"
+    }
+  ],
+  "localImplementationCommits": [
+    {
+      "hash": "d357faf7c75917dc6c5098ff2b53d45fd8b0a47d",
+      "subject": "feat(results): add typed schema and integrity guards",
+      "files": 8
+    },
+    {
+      "hash": "f265c050b52576adc0b7fa220280731485ed6822",
+      "subject": "feat(results): add command execution and audit safeguards",
+      "files": 7
+    },
+    {
+      "hash": "3b021d95cbe4c32918d44a3e2075f8db64e8b3f9",
+      "subject": "feat(statistics): add standings and achievement calculators",
+      "files": 4
+    },
+    {
+      "hash": "b2e731b44862f459fc516fb62ab67e5eb988bfaf",
+      "subject": "feat(results): wire sources and transactional statistics rebuild",
+      "files": 18
+    }
+  ],
+  "publicationStatus": "Grouped local commits; no push or Issue update in this step."
+}
