@@ -534,10 +534,20 @@ function validFacts<K extends DependencyKind>(
         value.references.every(
           (reference) =>
             isRecord(reference) &&
-            exactKeys(reference, ['catalogCode', 'sourceVersionId', 'enabledWhenRecorded']) &&
+            exactKeys(reference, [
+              'catalogCode',
+              'sourceVersionId',
+              'reportVersionId',
+              'catalogKind',
+              'catalogTypeId',
+              'enabledWhenRecorded',
+            ]) &&
             typeof reference.catalogCode === 'string' &&
             reference.catalogCode.length > 0 &&
             isUuid(reference.sourceVersionId) &&
+            isUuid(reference.reportVersionId) &&
+            isUuid(reference.catalogTypeId) &&
+            (reference.catalogKind === 'GOAL' || reference.catalogKind === 'CARD') &&
             typeof reference.enabledWhenRecorded === 'boolean',
         )
       );
@@ -667,8 +677,12 @@ function requiredFactReferences(
       ].filter(isUuid);
     }
     case 'referencedCatalogUsage':
-      return (value as DependencyFactsMap['referencedCatalogUsage']).references.map(
-        (reference) => reference.sourceVersionId,
+      return (value as DependencyFactsMap['referencedCatalogUsage']).references.flatMap(
+        (reference) => [
+          reference.sourceVersionId,
+          reference.reportVersionId,
+          reference.catalogTypeId,
+        ],
       );
     case 'masterImpact':
     case 'schedulingMasterImpact':
@@ -948,11 +962,13 @@ export class SeasonDependenciesService implements SeasonDependenciesPort {
         !validFacts(kind, observed.facts) ||
         (kind === 'targetMatchResults' &&
           JSON.stringify(
-            [...(request as DependencyRequestMap['targetMatchResults']).matchIds].sort(),
+            (request as DependencyRequestMap['targetMatchResults']).matchIds
+              .map((id) => id.toLowerCase())
+              .sort(),
           ) !==
             JSON.stringify(
               (observed.facts as DependencyFactsMap['targetMatchResults']).matches
-                .map((row) => row.matchId)
+                .map((row) => row.matchId.toLowerCase())
                 .sort(),
             )) ||
         !factBasis(observed.basis, dependencySources[kind].owner) ||

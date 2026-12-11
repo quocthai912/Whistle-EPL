@@ -42,20 +42,28 @@ export async function assessReportSchedule(
     where: { matchId: match.id },
     orderBy: { number: 'asc' },
   });
-  if (!basis || !current) add('SCHEDULE_REQUIRED', 'Cần cơ sở lịch đã phê duyệt.');
-  else if (basis.reviewedScheduleRevisionId !== current.id)
-    add('SCHEDULE_REVIEW_CHANGED', 'Lịch hiện hành đã thay đổi, cần xem xét lại.');
   const retained = current?.reconciliationId
     ? await context.db.matchScheduleReconciliation.findUnique({
         where: { id: current.reconciliationId },
       })
     : null;
-  const historicalId = basis?.reconciliationRequested
-    ? basis.historicalScheduleRevisionId
-    : retained?.historicalScheduleRevisionId;
-  const erroneousId = basis?.reconciliationRequested
-    ? current?.id
-    : retained?.erroneousScheduleRevisionId;
+  const retainedAuthorizer =
+    !!retained &&
+    retained.authorizingReportVersionId === report.id &&
+    !!basis?.reconciliationRequested &&
+    basis.reviewedScheduleRevisionId === retained.erroneousScheduleRevisionId &&
+    basis.historicalScheduleRevisionId === retained.historicalScheduleRevisionId;
+  if (!basis || !current) add('SCHEDULE_REQUIRED', 'Cần cơ sở lịch đã phê duyệt.');
+  else if (basis.reviewedScheduleRevisionId !== current.id && !retainedAuthorizer)
+    add('SCHEDULE_REVIEW_CHANGED', 'Lịch hiện hành đã thay đổi, cần xem xét lại.');
+  const historicalId =
+    basis?.reconciliationRequested && !retainedAuthorizer
+      ? basis.historicalScheduleRevisionId
+      : retained?.historicalScheduleRevisionId;
+  const erroneousId =
+    basis?.reconciliationRequested && !retainedAuthorizer
+      ? current?.id
+      : retained?.erroneousScheduleRevisionId;
   const historical = historicalId
     ? (revisions.find((row) => row.id === historicalId) ?? null)
     : null;
@@ -105,6 +113,7 @@ export async function assessReportSchedule(
       );
     if (
       basis?.reconciliationRequested &&
+      !retainedAuthorizer &&
       (retained ||
         current?.allocationState !== 'ALLOCATED' ||
         !basis.discrepancyReason?.trim() ||

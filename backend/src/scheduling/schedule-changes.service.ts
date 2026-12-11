@@ -213,17 +213,11 @@ export class ScheduleChangesService {
         for (const item of found?.versions.flatMap((v) => v.items) ?? [])
           if (item.expectedScheduleRevision.stadiumId)
             locks.push({ kind: 'stadium', key: item.expectedScheduleRevision.stadiumId, mode });
-        const season = await db.season.findUnique({
-          where: { id: sid },
-          select: { currentRegulationVersionId: true },
+        const source = await this.dependencies.discover('targetMatchResults', db, {
+          seasonId: sid,
+          matchIds: [...new Set(items.map((item) => item.matchId))].sort(),
         });
-        if (season?.currentRegulationVersionId) {
-          const source = await this.dependencies.discover('officialResultFreeze', db, {
-            seasonId: sid,
-            candidateVersionId: season.currentRegulationVersionId,
-          });
-          if (source.status === 'KNOWN') locks.push(...source.locks);
-        }
+        if (source.status === 'KNOWN') locks.push(...source.locks);
         return locks;
       },
       authorize: async (context, actor) => {
@@ -987,19 +981,20 @@ export class ScheduleChangesService {
   private async validation(context: TransactionContext, v: Version, actor: string) {
     const season = await context.db.season.findUniqueOrThrow({ where: { id: v.seasonId } });
     if (!season.currentRegulationVersionId) throw conflict('BASIS_CHANGED');
-    const results = await this.dependencies.read('officialResultFreeze', context, {
+    const results = await this.dependencies.read('targetMatchResults', context, {
       seasonId: v.seasonId,
-      candidateVersionId: season.currentRegulationVersionId,
+      matchIds: v.items.map((item) => item.matchId),
     });
-    if (
-      results.status === 'UNAVAILABLE' ||
-      (results.status === 'KNOWN' && results.facts.confirmedReportVersionIds.length > 0)
-    )
+    if (results.status !== 'KNOWN')
       throw new ApplicationError(
         503,
         'DEPENDENCY_UNAVAILABLE',
         'Chưa thể xác minh điều kiện kết quả chính thức của các trận.',
       );
+    // Started/ended states retain the existing per-fixture STATE_CONFLICT findings below.
+    // The official-history gate remains scoped to these exact target Matches.
+    if (results.facts.matches.some((match) => match.officialReportVersionId))
+      throw conflict('BASIS_CHANGED');
     const initial = await context.db.scheduleCase.findUniqueOrThrow({
       where: { seasonId: v.seasonId },
       include: {

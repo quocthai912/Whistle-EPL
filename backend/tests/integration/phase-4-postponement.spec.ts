@@ -702,41 +702,30 @@ describe('PHASE 4 match postponement, return and D103 continuity through HTTP', 
     const originalRead = SeasonDependenciesService.prototype.read;
     const confirmedResultSpy = jest
       .spyOn(SeasonDependenciesService.prototype, 'read')
-      .mockImplementation(function (this: SeasonDependenciesService, kind, context, request) {
-        if (kind === 'officialResultFreeze') {
+      .mockImplementation(async function (this: SeasonDependenciesService, kind, context, request) {
+        if (kind === 'targetMatchResults' && 'matchIds' in request) {
           const reportId = randomUUID();
-          return Promise.resolve({
-            status: 'KNOWN',
+          const facts = await originalRead.call(this, kind, context, request);
+          if (facts.status !== 'KNOWN' || !('matches' in facts.facts))
+            throw new Error('Target facts unavailable in isolated fixture');
+          return {
+            ...facts,
             facts: {
-              firstOfficialReportVersionId: reportId,
-              firstConfirmedAt: '2026-08-10T10:00:00.000Z',
-              basisRegulationVersionId: f.regulationVersionId,
-              frozenRules: {
-                clubCount: 4,
-                winPoints: 3,
-                drawPoints: 1,
-                lossPoints: 0,
-                rankingPriority: ['POINTS', 'GOAL_DIFFERENCE', 'GOALS_FOR'],
-                qualificationCount: 1,
-                relegationCount: 1,
-              },
-              confirmedReportVersionIds: [reportId],
+              matches: facts.facts.matches.map((match) => ({
+                ...match,
+                officialReportVersionId: reportId,
+              })),
             },
-            basis: {
-              owner: 'match-results',
-              sourceRevision: '1',
-              references: [reportId, f.regulationVersionId],
-            },
-            locks: [],
-          }) as ReturnType<SeasonDependenciesService['read']>;
+          } as Awaited<ReturnType<SeasonDependenciesService['read']>>;
         }
         return originalRead.call(this, kind, context, request);
       });
     try {
-      await fixture
+      const postponed = await fixture
         .apiRequest(f.manager, 'post', `${p.path}/approve`, p.input, randomUUID())
-        .expect(503);
-      await fixture
+        .expect(409);
+      expect(postponed.body.error.code).toBe('BASIS_CHANGED');
+      const returned = await fixture
         .apiRequest(
           f.manager,
           'post',
@@ -744,7 +733,8 @@ describe('PHASE 4 match postponement, return and D103 continuity through HTTP', 
           pendingReturn.input,
           randomUUID(),
         )
-        .expect(503);
+        .expect(409);
+      expect(returned.body.error.code).toBe('BASIS_CHANGED');
     } finally {
       confirmedResultSpy.mockRestore();
     }

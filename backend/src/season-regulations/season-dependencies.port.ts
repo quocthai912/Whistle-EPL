@@ -176,6 +176,9 @@ export type DependencyFactsMap = {
     references: readonly {
       catalogCode: string;
       sourceVersionId: string;
+      reportVersionId: string;
+      catalogKind: 'GOAL' | 'CARD';
+      catalogTypeId: string;
       enabledWhenRecorded: boolean;
     }[];
   };

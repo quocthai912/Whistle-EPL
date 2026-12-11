@@ -495,7 +495,7 @@ describe('PHASE 4 exact-basis adjustments through HTTP', () => {
               context,
               request,
             ) {
-              if (kind === 'officialResultFreeze') fixture.clock.set(due);
+              if (kind === 'targetMatchResults') fixture.clock.set(due);
               return read.call(this, kind, context, request);
             })
           : jest

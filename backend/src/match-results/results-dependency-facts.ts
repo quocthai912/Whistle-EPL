@@ -96,12 +96,19 @@ export const referencedCatalogUsageProvider: DependencyProvider<'referencedCatal
   async read(context, request) {
     context.assertLockCoverage(seasonLock(request.seasonId));
     const rows = await context.db.$queryRaw<
-      Array<{ catalogCode: string; sourceVersionId: string; enabledWhenRecorded: boolean }>
+      Array<{
+        catalogCode: string;
+        sourceVersionId: string;
+        reportVersionId: string;
+        catalogKind: 'GOAL' | 'CARD';
+        catalogTypeId: string;
+        enabledWhenRecorded: boolean;
+      }>
     >`
-      SELECT t.code AS "catalogCode",r.id AS "sourceVersionId",t.enabled AS "enabledWhenRecorded"
+      SELECT t.code AS "catalogCode",t.regulation_version_id AS "sourceVersionId",r.id AS "reportVersionId",'GOAL'::text AS "catalogKind",t.id AS "catalogTypeId",t.enabled AS "enabledWhenRecorded"
       FROM goal_event e JOIN match_report_version r ON r.id=e.report_version_id JOIN goal_type t ON t.id=e.goal_type_id
       WHERE r.season_id=${request.seasonId}::uuid AND t.code=ANY(${[...request.catalogCodes]}::text[])
-      UNION SELECT t.code,r.id,t.enabled FROM card_event e JOIN match_report_version r ON r.id=e.report_version_id
+      UNION SELECT t.code,t.regulation_version_id,r.id,'CARD'::text,t.id,t.enabled FROM card_event e JOIN match_report_version r ON r.id=e.report_version_id
       JOIN card_type t ON t.id=e.card_type_id WHERE r.season_id=${request.seasonId}::uuid AND t.code=ANY(${[...request.catalogCodes]}::text[])
       ORDER BY "catalogCode","sourceVersionId"`;
     const season = await context.db.season.findUniqueOrThrow({ where: { id: request.seasonId } });
@@ -110,7 +117,9 @@ export const referencedCatalogUsageProvider: DependencyProvider<'referencedCatal
       basis: {
         owner: 'match-results',
         sourceRevision: String(season.statisticsRevision),
-        references: references(rows.map((row) => row.sourceVersionId)),
+        references: references(
+          rows.flatMap((row) => [row.sourceVersionId, row.reportVersionId, row.catalogTypeId]),
+        ),
       },
     };
   },
