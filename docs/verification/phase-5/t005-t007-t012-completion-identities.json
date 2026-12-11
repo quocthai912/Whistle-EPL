@@ -2,7 +2,49 @@
   "date": "2026-12-11",
   "timeZone": "Asia/Bangkok",
   "reviewBase": "7140c9be79a3c8943c38427d24839db624895a50",
-  "publication": "Uncommitted local working tree",
+  "publication": {
+    "status": "VERIFIED_PUBLISHED",
+    "commit": "b2610527cf64ea6169c573926faca0ccdc1cd357",
+    "remoteRef": "refs/heads/feat/phase-5-results-foundation",
+    "liveRefSha": "b2610527cf64ea6169c573926faca0ccdc1cd357",
+    "verification": "t005-t007-t012-publication-checks.json",
+    "trackerSynchronization": "VERIFIED_CLOSED_COMPLETED",
+    "synchronizationEdits": "LOCAL_UNCOMMITTED",
+    "issues": [
+      {
+        "task": "T005",
+        "number": 215,
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checkedCriteria": 24,
+        "comment": "https://github.com/quocthai912/Whistle-EPL/issues/215#issuecomment-7621521271"
+      },
+      {
+        "task": "T006",
+        "number": 216,
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checkedCriteria": 9,
+        "comment": "https://github.com/quocthai912/Whistle-EPL/issues/216#issuecomment-7621535055"
+      },
+      {
+        "task": "T007",
+        "number": 217,
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checkedCriteria": 9,
+        "comment": "https://github.com/quocthai912/Whistle-EPL/issues/217#issuecomment-7621561383"
+      },
+      {
+        "task": "T012",
+        "number": 222,
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checkedCriteria": 5,
+        "comment": "https://github.com/quocthai912/Whistle-EPL/issues/222#issuecomment-7621584845"
+      }
+    ]
+  },
   "implementationSourceCount": 45,
   "sources": [
     {
@@ -385,5 +427,6 @@
     "execution": "PASS",
     "syntaxCheck": "PASS",
     "independentSafetyReviewFindings": 0
-  }
+  },
+  "testedPublicationState": "Uncommitted local working tree"
 }
