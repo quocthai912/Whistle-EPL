@@ -1,3 +1,4 @@
+import { ResultImpactService } from '../match-results/result-impact.service';
 import { createHash, randomUUID } from 'node:crypto';
 import { isISO8601 } from 'class-validator';
 import type { Request } from 'express';
@@ -653,6 +654,7 @@ export class RegistrationPlansService {
     private readonly activation: RegulationActivationService,
     private readonly intake: RegistrationIntakeService,
     private readonly audit: AuditWriterService,
+    private readonly resultImpact: ResultImpactService,
   ) {}
 
   private async discoverPairedPlanLocks(
@@ -1361,7 +1363,7 @@ export class RegistrationPlansService {
             { kind: 'playerRegistration', key: caseId, mode: 'exclusive' },
             { kind: 'registrationVersion', key: versionId, mode: 'exclusive' },
           ],
-          discover: async (db) => {
+          discover: async (db: Prisma.TransactionClient): Promise<LockResource[]> => {
             const reg = await db.playerRegistration.findUnique({
               where: { id: caseId },
               select: { seasonId: true, playerId: true, clubId: true },
@@ -1383,6 +1385,7 @@ export class RegistrationPlansService {
                 key: o.id,
                 mode: 'exclusive' as const,
               })),
+              ...(await this.resultImpact.discoverRegistration(db, caseId)),
             ];
           },
           authorize: async (context, accountId) => {
@@ -1405,150 +1408,151 @@ export class RegistrationPlansService {
             reason,
           },
         },
-        async (context, command) => {
-          const reg = await context.db.playerRegistration.findUnique({
-            where: { id: caseId },
-          });
-          if (!reg) throw missing();
-          await requireOpenSeason(context, reg.seasonId);
+        async (context, command) =>
+          this.resultImpact.coordinateRegistration(context, caseId, async () => {
+            const reg = await context.db.playerRegistration.findUnique({
+              where: { id: caseId },
+            });
+            if (!reg) throw missing();
+            await requireOpenSeason(context, reg.seasonId);
 
-          const version = await context.db.registrationVersion.findFirst({
-            where: { id: versionId, caseId },
-          });
-          if (!version) throw missing();
-          assertRevision(version.revision, expectedRevision);
+            const version = await context.db.registrationVersion.findFirst({
+              where: { id: versionId, caseId },
+            });
+            if (!version) throw missing();
+            assertRevision(version.revision, expectedRevision);
 
-          if (reg.currentValidatedVersionId !== version.id || version.state !== 'VALID') {
-            throw conflict(
-              'STATE_CONFLICT',
-              'Chỉ có thể chấm dứt phiên bản đăng ký hợp lệ đang giữ vai trò chính thức hiện hành.',
-            );
-          }
-          if (!version.playingStart || !isActivePlayingDisposition(version.playingDisposition)) {
-            throw conflict(
-              'STATE_CONFLICT',
-              'Phiên bản đăng ký này không còn ở trạng thái hiệu lực thi đấu để chấm dứt.',
-            );
-          }
-
-          await context.recheckAuthority();
-          const now = await context.now();
-          const effectiveAt = effectiveMode === 'IMMEDIATE' ? now : requestedInstant!;
-
-          // FR-018: do not orphan an active prospective paired transfer by mutating one side independently
-          const activeTransfer = await resolveActivePairedTransferStrict(context.db, caseId);
-          if (activeTransfer && activeTransfer.latest.effectiveAt.getTime() > now.getTime()) {
-            throw planConflict(
-              'DEPENDENT_PLAN',
-              'CONFLICT_DEPENDENCY',
-              'Hồ sơ này đang gắn với kế hoạch chuyển nhượng tương lai chưa có hiệu lực; vui lòng điều chỉnh hoặc hủy kế hoạch chuyển nhượng trước khi chấm dứt độc lập.',
-            );
-          }
-
-          if (effectiveAt.getTime() < now.getTime()) {
-            throw planConflict(
-              'PLAYING_INTERVAL',
-              'BACKDATING_FORBIDDEN',
-              'Không được chấm dứt hồi tố trước thời điểm hệ thống ghi nhận quyết định.',
-            );
-          }
-          if (effectiveAt.getTime() <= version.playingStart.getTime()) {
-            throw planConflict(
-              'PLAYING_INTERVAL',
-              'INVALID_INTERVAL_BOUND',
-              'Thời điểm chấm dứt phải lớn hơn thời điểm bắt đầu hiệu lực thi đấu; để hủy kế hoạch chưa bắt đầu vui lòng dùng thao tác hủy kế hoạch tương lai.',
-            );
-          }
-          if (version.playingEnd !== null) {
-            if (version.playingEnd.getTime() <= now.getTime()) {
-              throw planConflict(
-                'PLAYING_INTERVAL',
-                'ALREADY_ENDED',
-                'Khoảng hiệu lực thi đấu của hồ sơ này đã kết thúc.',
+            if (reg.currentValidatedVersionId !== version.id || version.state !== 'VALID') {
+              throw conflict(
+                'STATE_CONFLICT',
+                'Chỉ có thể chấm dứt phiên bản đăng ký hợp lệ đang giữ vai trò chính thức hiện hành.',
               );
             }
-            if (effectiveAt.getTime() >= version.playingEnd.getTime()) {
+            if (!version.playingStart || !isActivePlayingDisposition(version.playingDisposition)) {
+              throw conflict(
+                'STATE_CONFLICT',
+                'Phiên bản đăng ký này không còn ở trạng thái hiệu lực thi đấu để chấm dứt.',
+              );
+            }
+
+            await context.recheckAuthority();
+            const now = await context.now();
+            const effectiveAt = effectiveMode === 'IMMEDIATE' ? now : requestedInstant!;
+
+            // FR-018: do not orphan an active prospective paired transfer by mutating one side independently
+            const activeTransfer = await resolveActivePairedTransferStrict(context.db, caseId);
+            if (activeTransfer && activeTransfer.latest.effectiveAt.getTime() > now.getTime()) {
+              throw planConflict(
+                'DEPENDENT_PLAN',
+                'CONFLICT_DEPENDENCY',
+                'Hồ sơ này đang gắn với kế hoạch chuyển nhượng tương lai chưa có hiệu lực; vui lòng điều chỉnh hoặc hủy kế hoạch chuyển nhượng trước khi chấm dứt độc lập.',
+              );
+            }
+
+            if (effectiveAt.getTime() < now.getTime()) {
+              throw planConflict(
+                'PLAYING_INTERVAL',
+                'BACKDATING_FORBIDDEN',
+                'Không được chấm dứt hồi tố trước thời điểm hệ thống ghi nhận quyết định.',
+              );
+            }
+            if (effectiveAt.getTime() <= version.playingStart.getTime()) {
               throw planConflict(
                 'PLAYING_INTERVAL',
                 'INVALID_INTERVAL_BOUND',
-                'Thời điểm chấm dứt mới phải sớm hơn thời điểm kết thúc hiện tại của đăng ký.',
+                'Thời điểm chấm dứt phải lớn hơn thời điểm bắt đầu hiệu lực thi đấu; để hủy kế hoạch chưa bắt đầu vui lòng dùng thao tác hủy kế hoạch tương lai.',
               );
             }
-          }
+            if (version.playingEnd !== null) {
+              if (version.playingEnd.getTime() <= now.getTime()) {
+                throw planConflict(
+                  'PLAYING_INTERVAL',
+                  'ALREADY_ENDED',
+                  'Khoảng hiệu lực thi đấu của hồ sơ này đã kết thúc.',
+                );
+              }
+              if (effectiveAt.getTime() >= version.playingEnd.getTime()) {
+                throw planConflict(
+                  'PLAYING_INTERVAL',
+                  'INVALID_INTERVAL_BOUND',
+                  'Thời điểm chấm dứt mới phải sớm hơn thời điểm kết thúc hiện tại của đăng ký.',
+                );
+              }
+            }
 
-          const latest = await context.db.registrationVersion.findFirst({
-            where: { caseId },
-            orderBy: { versionNumber: 'desc' },
-            select: { versionNumber: true },
-          });
-          const nextVersionNumber = (latest?.versionNumber ?? version.versionNumber) + 1;
-          const nextVersionId = randomUUID();
+            const latest = await context.db.registrationVersion.findFirst({
+              where: { caseId },
+              orderBy: { versionNumber: 'desc' },
+              select: { versionNumber: true },
+            });
+            const nextVersionNumber = (latest?.versionNumber ?? version.versionNumber) + 1;
+            const nextVersionId = randomUUID();
 
-          const created = await createSuccessorRegistrationVersion(context, version, {
-            id: nextVersionId,
-            versionNumber: nextVersionNumber,
-            actorId: command.accountId,
-            now,
-            reason,
-            playingStart: version.playingStart,
-            playingEnd: effectiveAt,
-            playingDisposition: 'ACTIVE',
-            planEvent: {
-              kind: 'TERMINATION',
-              predecessorVersionId: version.id,
-              effectiveAt: effectiveAt.toISOString(),
-              reason,
-            },
-          });
-
-          await context.db.playerRegistration.update({
-            where: { id: caseId },
-            data: {
-              currentValidatedVersionId: nextVersionId,
-              revision: { increment: 1 },
-              updatedAt: now,
-            },
-          });
-
-          await this.audit.append(context, {
-            action: 'PLAYER_REGISTRATION_TERMINATED',
-            actor: { kind: 'ACCOUNT', accountId: command.accountId },
-            objectKind: 'PlayerRegistration',
-            objectId: caseId,
-            seasonId: reg.seasonId,
-            outcome: 'SUCCESS',
-            reason,
-            before: {
-              caseId,
-              versionId: version.id,
-              versionNumber: version.versionNumber,
-              playingStart: version.playingStart.toISOString(),
-              playingEnd: version.playingEnd?.toISOString() ?? null,
-            },
-            after: {
-              caseId,
-              clubId: reg.clubId,
-              playerId: reg.playerId,
-              versionId: nextVersionId,
+            const created = await createSuccessorRegistrationVersion(context, version, {
+              id: nextVersionId,
               versionNumber: nextVersionNumber,
-              predecessorVersionId: version.id,
-              playingStart: version.playingStart.toISOString(),
-              playingEnd: effectiveAt.toISOString(),
-              effectiveAt: effectiveAt.toISOString(),
-              decidedAt: now.toISOString(),
+              actorId: command.accountId,
+              now,
+              reason,
+              playingStart: version.playingStart,
+              playingEnd: effectiveAt,
               playingDisposition: 'ACTIVE',
-            },
-          });
+              planEvent: {
+                kind: 'TERMINATION',
+                predecessorVersionId: version.id,
+                effectiveAt: effectiveAt.toISOString(),
+                reason,
+              },
+            });
 
-          return {
-            status: 200,
-            data: {
-              id: caseId,
-              revision: created.revision.toString(),
-              relatedId: nextVersionId,
-            },
-          };
-        },
+            await context.db.playerRegistration.update({
+              where: { id: caseId },
+              data: {
+                currentValidatedVersionId: nextVersionId,
+                revision: { increment: 1 },
+                updatedAt: now,
+              },
+            });
+
+            await this.audit.append(context, {
+              action: 'PLAYER_REGISTRATION_TERMINATED',
+              actor: { kind: 'ACCOUNT', accountId: command.accountId },
+              objectKind: 'PlayerRegistration',
+              objectId: caseId,
+              seasonId: reg.seasonId,
+              outcome: 'SUCCESS',
+              reason,
+              before: {
+                caseId,
+                versionId: version.id,
+                versionNumber: version.versionNumber,
+                playingStart: version.playingStart.toISOString(),
+                playingEnd: version.playingEnd?.toISOString() ?? null,
+              },
+              after: {
+                caseId,
+                clubId: reg.clubId,
+                playerId: reg.playerId,
+                versionId: nextVersionId,
+                versionNumber: nextVersionNumber,
+                predecessorVersionId: version.id,
+                playingStart: version.playingStart.toISOString(),
+                playingEnd: effectiveAt.toISOString(),
+                effectiveAt: effectiveAt.toISOString(),
+                decidedAt: now.toISOString(),
+                playingDisposition: 'ACTIVE',
+              },
+            });
+
+            return {
+              status: 200,
+              data: {
+                id: caseId,
+                revision: created.revision.toString(),
+                relatedId: nextVersionId,
+              },
+            };
+          }),
         async (context, outcome) => {
           const v = await context.db.registrationVersion.findUnique({
             where: { id: outcome.data.relatedId! },
@@ -1692,7 +1696,7 @@ export class RegistrationPlansService {
                 ]
               : []),
           ],
-          discover: async (db) => {
+          discover: async (db: Prisma.TransactionClient): Promise<LockResource[]> => {
             const oldReg = await db.playerRegistration.findUnique({
               where: { id: caseId },
               select: { seasonId: true, playerId: true, clubId: true },
@@ -1723,6 +1727,17 @@ export class RegistrationPlansService {
               { kind: 'player', key: oldReg.playerId, mode: 'exclusive' },
               { kind: 'club', key: oldReg.clubId, mode: 'exclusive' },
               { kind: 'club', key: destClubId, mode: 'exclusive' },
+              ...(await this.resultImpact.discoverRegistration(
+                db,
+                caseId,
+                [
+                  inlineDestSeasonId,
+                  destCaseIdInput
+                    ? (await db.playerRegistration.findUnique({ where: { id: destCaseIdInput } }))
+                        ?.seasonId
+                    : undefined,
+                ].filter((value): value is string => typeof value === 'string'),
+              )),
             ];
           },
           authorize: async (context, accountId) => {
@@ -1809,597 +1824,621 @@ export class RegistrationPlansService {
             },
           };
         },
-        async (context, command) => {
-          const oldReg = await context.db.playerRegistration.findUnique({
-            where: { id: caseId },
-            include: {
-              season: { select: { id: true, code: true, name: true, state: true } },
-              club: { select: { id: true, code: true, name: true, abbreviation: true } },
-              player: {
-                select: {
-                  id: true,
-                  code: true,
-                  fullName: true,
-                  birthDate: true,
-                  nationalityCode: true,
-                  positionCode: true,
+        async (context, command) =>
+          this.resultImpact.coordinateRegistration(
+            context,
+            caseId,
+            async () => {
+              const oldReg = await context.db.playerRegistration.findUnique({
+                where: { id: caseId },
+                include: {
+                  season: { select: { id: true, code: true, name: true, state: true } },
+                  club: { select: { id: true, code: true, name: true, abbreviation: true } },
+                  player: {
+                    select: {
+                      id: true,
+                      code: true,
+                      fullName: true,
+                      birthDate: true,
+                      nationalityCode: true,
+                      positionCode: true,
+                    },
+                  },
                 },
-              },
-            },
-          });
-          if (!oldReg) throw missing();
+              });
+              if (!oldReg) throw missing();
 
-          // Source season must be OPEN (source club MAY be discontinued under D099/FR-017!)
-          await requireOpenSeason(context, oldReg.seasonId);
+              // Source season must be OPEN (source club MAY be discontinued under D099/FR-017!)
+              await requireOpenSeason(context, oldReg.seasonId);
 
-          const oldVersion = await context.db.registrationVersion.findFirst({
-            where: { id: oldVersionId, caseId },
-          });
-          if (!oldVersion) throw missing();
-          assertRevision(oldVersion.revision, expectedRevision);
+              const oldVersion = await context.db.registrationVersion.findFirst({
+                where: { id: oldVersionId, caseId },
+              });
+              if (!oldVersion) throw missing();
+              assertRevision(oldVersion.revision, expectedRevision);
 
-          if (oldReg.currentValidatedVersionId !== oldVersion.id || oldVersion.state !== 'VALID') {
-            throw conflict(
-              'STATE_CONFLICT',
-              'Chỉ có thể chuyển nhượng từ phiên bản đăng ký hợp lệ đang giữ vai trò chính thức hiện hành.',
-            );
-          }
-          if (
-            !oldVersion.playingStart ||
-            !isActivePlayingDisposition(oldVersion.playingDisposition)
-          ) {
-            throw conflict(
-              'STATE_CONFLICT',
-              'Đăng ký nguồn không còn ở trạng thái hiệu lực thi đấu để chuyển câu lạc bộ.',
-            );
-          }
+              if (
+                oldReg.currentValidatedVersionId !== oldVersion.id ||
+                oldVersion.state !== 'VALID'
+              ) {
+                throw conflict(
+                  'STATE_CONFLICT',
+                  'Chỉ có thể chuyển nhượng từ phiên bản đăng ký hợp lệ đang giữ vai trò chính thức hiện hành.',
+                );
+              }
+              if (
+                !oldVersion.playingStart ||
+                !isActivePlayingDisposition(oldVersion.playingDisposition)
+              ) {
+                throw conflict(
+                  'STATE_CONFLICT',
+                  'Đăng ký nguồn không còn ở trạng thái hiệu lực thi đấu để chuyển câu lạc bộ.',
+                );
+              }
 
-          // Block starting a second competing prospective transfer while an active future transfer exists
-          const existingPaired = await resolveActivePairedTransferStrict(context.db, caseId);
-          if (existingPaired) {
-            const checkNow = await context.now();
-            if (existingPaired.latest.effectiveAt.getTime() > checkNow.getTime()) {
-              throw conflict(
-                'STATE_CONFLICT',
-                'Hồ sơ nguồn đang gắn với một kế hoạch chuyển nhượng chưa hiệu lực; hãy điều chỉnh hoặc hủy kế hoạch hiện tại trước.',
-              );
-            }
-          }
-
-          let destSeasonId: string;
-          let destClubId: string;
-          let existingDestReg: {
-            id: string;
-            seasonId: string;
-            clubId: string;
-            playerId: string;
-            currentValidatedVersionId: string | null;
-          } | null = null;
-          let existingDestVersion: Prisma.RegistrationVersionGetPayload<object> | null = null;
-
-          if (destCaseIdInput && destVersionIdInput) {
-            existingDestReg = await context.db.playerRegistration.findUnique({
-              where: { id: destCaseIdInput },
-              select: {
-                id: true,
-                seasonId: true,
-                clubId: true,
-                playerId: true,
-                currentValidatedVersionId: true,
-              },
-            });
-            if (!existingDestReg) throw missing();
-            if (existingDestReg.playerId !== oldReg.playerId) {
-              throw conflict(
-                'STATE_CONFLICT',
-                'Hồ sơ đăng ký đích không thuộc cùng một cầu thủ với hồ sơ nguồn.',
-              );
-            }
-            if (existingDestReg.currentValidatedVersionId) {
-              throw conflict(
-                'STATE_CONFLICT',
-                'Hồ sơ đăng ký đích đã được xác nhận hợp lệ trước đó.',
-              );
-            }
-            existingDestVersion = await context.db.registrationVersion.findFirst({
-              where: { id: destVersionIdInput, caseId: destCaseIdInput },
-            });
-            if (!existingDestVersion) throw missing();
-            assertRevision(existingDestVersion.revision, destExpectedRevInput!);
-            if (existingDestVersion.state !== 'RECEIVED') {
-              throw conflict(
-                'STATE_CONFLICT',
-                'Phiên bản đăng ký đích phải đang ở trạng thái Đã tiếp nhận trước khi ghép chuyển nhượng.',
-              );
-            }
-            destSeasonId = existingDestReg.seasonId;
-            destClubId = existingDestReg.clubId;
-          } else {
-            destSeasonId = inlineDestSeasonId!;
-            destClubId = inlineDestClubId!;
-          }
-
-          if (destSeasonId === oldReg.seasonId && destClubId === oldReg.clubId) {
-            throw conflict(
-              'STATE_CONFLICT',
-              'Câu lạc bộ đích trong cùng mùa giải phải khác câu lạc bộ hiện tại của cầu thủ.',
-            );
-          }
-
-          // Destination season must be OPEN and have a resolved effective regulation (D052/D076/D089)
-          const { regulation: destRegulation, resolvedAt: now } =
-            await resolveEffectiveRegulationWithInstant(context, destSeasonId, this.activation);
-
-          // Destination club MUST be available for new use under D099 (source club is NOT re-checked!)
-          await assertMastersAvailableForNewUse(context, { clubId: destClubId });
-
-          const effectiveAt = effectiveMode === 'IMMEDIATE' ? now : requestedInstant!;
-
-          // Source termination boundary checks (NO backdating, NO empty/reversed source interval)
-          if (effectiveAt.getTime() < now.getTime()) {
-            throw planConflict(
-              'PLAYING_INTERVAL',
-              'BACKDATING_FORBIDDEN',
-              'Thời điểm chuyển câu lạc bộ không được ở quá khứ so với thời điểm hệ thống ghi nhận.',
-            );
-          }
-          if (effectiveAt.getTime() <= oldVersion.playingStart.getTime()) {
-            throw planConflict(
-              'PLAYING_INTERVAL',
-              'INVALID_INTERVAL_BOUND',
-              'Thời điểm chuyển câu lạc bộ phải lớn hơn thời điểm bắt đầu hiệu lực của đăng ký nguồn.',
-            );
-          }
-          if (oldVersion.playingEnd !== null) {
-            if (oldVersion.playingEnd.getTime() <= now.getTime()) {
-              throw planConflict(
-                'PLAYING_INTERVAL',
-                'ALREADY_ENDED',
-                'Đăng ký nguồn đã kết thúc hiệu lực thi đấu và không thể chuyển tiếp.',
-              );
-            }
-            if (effectiveAt.getTime() > oldVersion.playingEnd.getTime()) {
-              throw planConflict(
-                'PLAYING_INTERVAL',
-                'INVALID_INTERVAL_BOUND',
-                'Thời điểm chuyển câu lạc bộ không được vượt quá thời điểm kết thúc đã xác nhận của đăng ký nguồn.',
-              );
-            }
-          }
-
-          let destShirtNumber: number | null;
-          let destPlayingEnd: Date | null;
-          let destNonHomegrownOptIn: boolean;
-          let destEvidence: HomegrownEvidenceInput | null;
-          let destReceipt: {
-            receivedAt: Date;
-            receiptTimingStatus: 'ON_TIME' | 'LATE';
-            receiptRegulationVersionId: string;
-            receiptWindowId: string | null;
-            approvedExceptionVersionId: string | null;
-          };
-
-          if (existingDestVersion) {
-            if (
-              !existingDestVersion.playingStart ||
-              existingDestVersion.playingStart.getTime() !== effectiveAt.getTime()
-            ) {
-              throw conflict(
-                'STATE_CONFLICT',
-                'Thời điểm bắt đầu hiệu lực của phiên bản đích đã tiếp nhận phải trùng khớp chính xác với thời điểm chuyển câu lạc bộ.',
-              );
-            }
-            const { receiptExceptionVersionId } =
-              await this.intake.requireTimelyOrApprovedException(
-                context,
-                'PLAYER_REGISTRATION',
-                destSeasonId,
-                existingDestVersion,
-              );
-            destShirtNumber = existingDestVersion.shirtNumber;
-            destPlayingEnd = existingDestVersion.playingEnd;
-            destNonHomegrownOptIn = existingDestVersion.nonHomegrownOptIn;
-            const hasExistingEv =
-              existingDestVersion.evidenceBranch !== null ||
-              existingDestVersion.qualifyingValue !== null ||
-              !!existingDestVersion.evidenceSummary ||
-              !!existingDestVersion.evidenceReference ||
-              existingDestVersion.affiliatedAssociationBasis !== null;
-            destEvidence = hasExistingEv
-              ? {
-                  evidenceBranch:
-                    existingDestVersion.evidenceBranch as HomegrownEvidenceBranch | null,
-                  qualifyingValue: existingDestVersion.qualifyingValue,
-                  evidenceSummary: existingDestVersion.evidenceSummary,
-                  evidenceReference: existingDestVersion.evidenceReference,
-                  affiliatedAssociationBasis: existingDestVersion.affiliatedAssociationBasis,
-                  verifiedBy: existingDestVersion.verifiedBy,
-                  verifiedAt: existingDestVersion.verifiedAt,
-                  verifiedRegulationVersionId: existingDestVersion.decisionRegulationVersionId,
+              // Block starting a second competing prospective transfer while an active future transfer exists
+              const existingPaired = await resolveActivePairedTransferStrict(context.db, caseId);
+              if (existingPaired) {
+                const checkNow = await context.now();
+                if (existingPaired.latest.effectiveAt.getTime() > checkNow.getTime()) {
+                  throw conflict(
+                    'STATE_CONFLICT',
+                    'Hồ sơ nguồn đang gắn với một kế hoạch chuyển nhượng chưa hiệu lực; hãy điều chỉnh hoặc hủy kế hoạch hiện tại trước.',
+                  );
                 }
-              : null;
-            destReceipt = {
-              receivedAt: existingDestVersion.receivedAt!,
-              receiptTimingStatus: existingDestVersion.receiptTimingStatus as 'ON_TIME' | 'LATE',
-              receiptRegulationVersionId: existingDestVersion.receiptRegulationVersionId!,
-              receiptWindowId: existingDestVersion.receiptWindowId,
-              approvedExceptionVersionId: receiptExceptionVersionId,
-            };
-          } else {
-            const timing = this.intake.assessReceiptTiming(
-              destRegulation.registrationWindows,
-              'PLAYER_CHANGE',
-              now,
-            );
-            if (timing.receiptTimingStatus !== 'ON_TIME') {
-              throw planConflict(
-                'RECEIPT_WINDOW',
-                'OUTSIDE_WINDOW',
-                'Mùa giải đích đang ngoài khung thời gian tiếp nhận thay đổi cầu thủ; để chuyển ngoài hạn cần tiếp nhận hồ sơ đích và được phê duyệt ngoại lệ tiếp nhận cho đúng phiên bản đó.',
-              );
-            }
-            destShirtNumber = input.shirtNumber!;
-            destPlayingEnd = requestedPlayingEnd ?? null;
-            destNonHomegrownOptIn = input.nonHomegrownOptIn ?? false;
-            destEvidence = resolveInlineHomegrownEvidence(
-              input,
-              command.accountId,
-              now,
-              destRegulation.id,
-            );
-            destReceipt = {
-              receivedAt: now,
-              receiptTimingStatus: 'ON_TIME',
-              receiptRegulationVersionId: destRegulation.id,
-              receiptWindowId: timing.receiptWindowId,
-              approvedExceptionVersionId: null,
-            };
-          }
+              }
 
-          if (!isValidPlayingInterval({ start: effectiveAt, end: destPlayingEnd })) {
-            throw invalid(
-              'Khoảng thời gian hiệu lực đăng ký đích [bắt đầu, kết thúc) không hợp lệ.',
-            );
-          }
+              let destSeasonId: string;
+              let destClubId: string;
+              let existingDestReg: {
+                id: string;
+                seasonId: string;
+                clubId: string;
+                playerId: string;
+                currentValidatedVersionId: string | null;
+              } | null = null;
+              let existingDestVersion: Prisma.RegistrationVersionGetPayload<object> | null = null;
 
-          const [destSeason, destClub, destClubApp, rawIntervals] = await Promise.all([
-            context.db.season.findUnique({
-              where: { id: destSeasonId },
-              select: { id: true, code: true, name: true },
-            }),
-            context.db.club.findUnique({
-              where: { id: destClubId },
-              select: {
-                id: true,
-                code: true,
-                name: true,
-                abbreviation: true,
-                discontinuedAt: true,
-              },
-            }),
-            context.db.clubApplication.findUnique({
-              where: { seasonId_clubId: { seasonId: destSeasonId, clubId: destClubId } },
-              select: { id: true, currentAcceptedVersionId: true },
-            }),
-            loadCompetitionAndClubIntervals(context.db, {
-              seasonId: destSeasonId,
-              clubId: destClubId,
-              playerId: oldReg.playerId,
-              excludeRegistrationIds: existingDestReg ? [existingDestReg.id] : [],
-            }),
-          ]);
-          if (!destSeason || !destClub) throw missing();
+              if (destCaseIdInput && destVersionIdInput) {
+                existingDestReg = await context.db.playerRegistration.findUnique({
+                  where: { id: destCaseIdInput },
+                  select: {
+                    id: true,
+                    seasonId: true,
+                    clubId: true,
+                    playerId: true,
+                    currentValidatedVersionId: true,
+                  },
+                });
+                if (!existingDestReg) throw missing();
+                if (existingDestReg.playerId !== oldReg.playerId) {
+                  throw conflict(
+                    'STATE_CONFLICT',
+                    'Hồ sơ đăng ký đích không thuộc cùng một cầu thủ với hồ sơ nguồn.',
+                  );
+                }
+                if (existingDestReg.currentValidatedVersionId) {
+                  throw conflict(
+                    'STATE_CONFLICT',
+                    'Hồ sơ đăng ký đích đã được xác nhận hợp lệ trước đó.',
+                  );
+                }
+                existingDestVersion = await context.db.registrationVersion.findFirst({
+                  where: { id: destVersionIdInput, caseId: destCaseIdInput },
+                });
+                if (!existingDestVersion) throw missing();
+                assertRevision(existingDestVersion.revision, destExpectedRevInput!);
+                if (existingDestVersion.state !== 'RECEIVED') {
+                  throw conflict(
+                    'STATE_CONFLICT',
+                    'Phiên bản đăng ký đích phải đang ở trạng thái Đã tiếp nhận trước khi ghép chuyển nhượng.',
+                  );
+                }
+                destSeasonId = existingDestReg.seasonId;
+                destClubId = existingDestReg.clubId;
+              } else {
+                destSeasonId = inlineDestSeasonId!;
+                destClubId = inlineDestClubId!;
+              }
 
-          const projectedPlayerIntervals: ExistingRegistrationInterval[] =
-            rawIntervals.existingPlayerIntervals.map((interval) =>
-              interval.registrationId === oldReg.id
-                ? { ...interval, playingEnd: effectiveAt }
-                : interval,
-            );
+              if (destSeasonId === oldReg.seasonId && destClubId === oldReg.clubId) {
+                throw conflict(
+                  'STATE_CONFLICT',
+                  'Câu lạc bộ đích trong cùng mùa giải phải khác câu lạc bộ hiện tại của cầu thủ.',
+                );
+              }
 
-          const assessment = assessRegistrationEligibility({
-            mode: 'CONFIRMATION',
-            seasonId: destSeasonId,
-            clubId: destClubId,
-            playerId: oldReg.playerId,
-            regulation: toRegulationBasis(destRegulation),
-            clubParticipation: {
-              clubExists: true,
-              hasApprovedApplication: !!destClubApp?.currentAcceptedVersionId,
-              acceptedApplicationVersionId: destClubApp?.currentAcceptedVersionId ?? null,
-              clubDiscontinued: destClub.discontinuedAt !== null,
-            },
-            receipt: destReceipt,
-            player: {
-              id: oldReg.player.id,
-              birthDateIso: formatDateOnly(oldReg.player.birthDate),
-            },
-            candidate: {
-              registrationId: existingDestReg?.id,
-              shirtNumber: destShirtNumber,
-              playingStart: effectiveAt,
-              playingEnd: destPlayingEnd,
-              nonHomegrownOptIn: destNonHomegrownOptIn,
-              homegrownEvidence: destEvidence,
-            },
-            existingPlayerIntervals: projectedPlayerIntervals,
-            existingClubSeasonIntervals: rawIntervals.existingClubSeasonIntervals,
-          });
+              // Destination season must be OPEN and have a resolved effective regulation (D052/D076/D089)
+              const { regulation: destRegulation, resolvedAt: now } =
+                await resolveEffectiveRegulationWithInstant(context, destSeasonId, this.activation);
 
-          if (!assessment.eligibleForConfirmation) {
-            throw buildEligibilityRejectionError(assessment);
-          }
+              // Destination club MUST be available for new use under D099 (source club is NOT re-checked!)
+              await assertMastersAvailableForNewUse(context, { clubId: destClubId });
 
-          // --- ATOMIC PAIRED WRITE ---
-          const oldLatest = await context.db.registrationVersion.findFirst({
-            where: { caseId: oldReg.id },
-            orderBy: { versionNumber: 'desc' },
-            select: { versionNumber: true },
-          });
-          const oldAfterVersionNumber = (oldLatest?.versionNumber ?? oldVersion.versionNumber) + 1;
-          const oldAfterVersionId = randomUUID();
-          const newCaseId = existingDestReg?.id ?? randomUUID();
-          const newVersionId = existingDestVersion?.id ?? randomUUID();
-          const transferOperationId = randomUUID();
+              const effectiveAt = effectiveMode === 'IMMEDIATE' ? now : requestedInstant!;
 
-          const oldAfterCreated = await createSuccessorRegistrationVersion(context, oldVersion, {
-            id: oldAfterVersionId,
-            versionNumber: oldAfterVersionNumber,
-            actorId: command.accountId,
-            now,
-            reason,
-            playingStart: oldVersion.playingStart,
-            playingEnd: effectiveAt,
-            playingDisposition: 'ACTIVE',
-            planEvent: {
-              kind: 'TRANSFER_OUT',
-              transferOperationId,
-              counterpartCaseId: newCaseId,
-              predecessorVersionId: oldVersion.id,
-              effectiveAt: effectiveAt.toISOString(),
-              reason,
-            },
-          });
+              // Source termination boundary checks (NO backdating, NO empty/reversed source interval)
+              if (effectiveAt.getTime() < now.getTime()) {
+                throw planConflict(
+                  'PLAYING_INTERVAL',
+                  'BACKDATING_FORBIDDEN',
+                  'Thời điểm chuyển câu lạc bộ không được ở quá khứ so với thời điểm hệ thống ghi nhận.',
+                );
+              }
+              if (effectiveAt.getTime() <= oldVersion.playingStart.getTime()) {
+                throw planConflict(
+                  'PLAYING_INTERVAL',
+                  'INVALID_INTERVAL_BOUND',
+                  'Thời điểm chuyển câu lạc bộ phải lớn hơn thời điểm bắt đầu hiệu lực của đăng ký nguồn.',
+                );
+              }
+              if (oldVersion.playingEnd !== null) {
+                if (oldVersion.playingEnd.getTime() <= now.getTime()) {
+                  throw planConflict(
+                    'PLAYING_INTERVAL',
+                    'ALREADY_ENDED',
+                    'Đăng ký nguồn đã kết thúc hiệu lực thi đấu và không thể chuyển tiếp.',
+                  );
+                }
+                if (effectiveAt.getTime() > oldVersion.playingEnd.getTime()) {
+                  throw planConflict(
+                    'PLAYING_INTERVAL',
+                    'INVALID_INTERVAL_BOUND',
+                    'Thời điểm chuyển câu lạc bộ không được vượt quá thời điểm kết thúc đã xác nhận của đăng ký nguồn.',
+                  );
+                }
+              }
 
-          await context.db.playerRegistration.update({
-            where: { id: oldReg.id },
-            data: {
-              currentValidatedVersionId: oldAfterVersionId,
-              revision: { increment: 1 },
-              updatedAt: now,
-            },
-          });
+              let destShirtNumber: number | null;
+              let destPlayingEnd: Date | null;
+              let destNonHomegrownOptIn: boolean;
+              let destEvidence: HomegrownEvidenceInput | null;
+              let destReceipt: {
+                receivedAt: Date;
+                receiptTimingStatus: 'ON_TIME' | 'LATE';
+                receiptRegulationVersionId: string;
+                receiptWindowId: string | null;
+                approvedExceptionVersionId: string | null;
+              };
 
-          const newVersionNumber = existingDestVersion?.versionNumber ?? 1;
-          const destSnapshot: Prisma.InputJsonObject = {
-            capturedAt: now.toISOString(),
-            season: { id: destSeason.id, code: destSeason.code, name: destSeason.name },
-            club: {
-              id: destClub.id,
-              code: destClub.code,
-              name: destClub.name,
-              abbreviation: destClub.abbreviation,
-              acceptedApplicationVersionId: destClubApp?.currentAcceptedVersionId ?? null,
-            },
-            player: {
-              id: oldReg.player.id,
-              code: oldReg.player.code,
-              fullName: oldReg.player.fullName,
-              birthDate: formatDateOnly(oldReg.player.birthDate),
-              nationalityCode: oldReg.player.nationalityCode,
-              positionCode: oldReg.player.positionCode,
-            },
-            registration: {
-              caseId: newCaseId,
-              versionId: newVersionId,
-              versionNumber: newVersionNumber,
-              shirtNumber: destShirtNumber,
-              playingStart: effectiveAt.toISOString(),
-              playingEnd: destPlayingEnd?.toISOString() ?? null,
-              u21Finding: assessment.u21Finding,
-              homegrownFinding: assessment.homegrownFinding,
-              nonHomegrownOptIn: destNonHomegrownOptIn,
-              playingDisposition: 'ACTIVE',
-            },
-            basis: {
-              receiptRegulationVersionId: destReceipt.receiptRegulationVersionId,
-              receiptTimingStatus: destReceipt.receiptTimingStatus,
-              receiptWindowId: destReceipt.receiptWindowId,
-              receiptExceptionVersionId: destReceipt.approvedExceptionVersionId,
-              decisionRegulationVersionId: destRegulation.id,
-              squadLimit: assessment.squadLimit,
-              nonHomegrownLimit: assessment.nonHomegrownLimit,
-            },
-            planEvent: {
-              kind: 'TRANSFER_IN',
-              transferOperationId,
-              counterpartCaseId: oldReg.id,
-              effectiveAt: effectiveAt.toISOString(),
-              reason,
-            },
-            criteria: assessment.criteria.map((c) => ({
-              criterion: c.criterion,
-              status: c.status,
-              reason: c.reason,
-              regulationVersionId: c.regulationVersionId,
-            })),
-          };
+              if (existingDestVersion) {
+                if (
+                  !existingDestVersion.playingStart ||
+                  existingDestVersion.playingStart.getTime() !== effectiveAt.getTime()
+                ) {
+                  throw conflict(
+                    'STATE_CONFLICT',
+                    'Thời điểm bắt đầu hiệu lực của phiên bản đích đã tiếp nhận phải trùng khớp chính xác với thời điểm chuyển câu lạc bộ.',
+                  );
+                }
+                const { receiptExceptionVersionId } =
+                  await this.intake.requireTimelyOrApprovedException(
+                    context,
+                    'PLAYER_REGISTRATION',
+                    destSeasonId,
+                    existingDestVersion,
+                  );
+                destShirtNumber = existingDestVersion.shirtNumber;
+                destPlayingEnd = existingDestVersion.playingEnd;
+                destNonHomegrownOptIn = existingDestVersion.nonHomegrownOptIn;
+                const hasExistingEv =
+                  existingDestVersion.evidenceBranch !== null ||
+                  existingDestVersion.qualifyingValue !== null ||
+                  !!existingDestVersion.evidenceSummary ||
+                  !!existingDestVersion.evidenceReference ||
+                  existingDestVersion.affiliatedAssociationBasis !== null;
+                destEvidence = hasExistingEv
+                  ? {
+                      evidenceBranch:
+                        existingDestVersion.evidenceBranch as HomegrownEvidenceBranch | null,
+                      qualifyingValue: existingDestVersion.qualifyingValue,
+                      evidenceSummary: existingDestVersion.evidenceSummary,
+                      evidenceReference: existingDestVersion.evidenceReference,
+                      affiliatedAssociationBasis: existingDestVersion.affiliatedAssociationBasis,
+                      verifiedBy: existingDestVersion.verifiedBy,
+                      verifiedAt: existingDestVersion.verifiedAt,
+                      verifiedRegulationVersionId: existingDestVersion.decisionRegulationVersionId,
+                    }
+                  : null;
+                destReceipt = {
+                  receivedAt: existingDestVersion.receivedAt!,
+                  receiptTimingStatus: existingDestVersion.receiptTimingStatus as
+                    'ON_TIME' | 'LATE',
+                  receiptRegulationVersionId: existingDestVersion.receiptRegulationVersionId!,
+                  receiptWindowId: existingDestVersion.receiptWindowId,
+                  approvedExceptionVersionId: receiptExceptionVersionId,
+                };
+              } else {
+                const timing = this.intake.assessReceiptTiming(
+                  destRegulation.registrationWindows,
+                  'PLAYER_CHANGE',
+                  now,
+                );
+                if (timing.receiptTimingStatus !== 'ON_TIME') {
+                  throw planConflict(
+                    'RECEIPT_WINDOW',
+                    'OUTSIDE_WINDOW',
+                    'Mùa giải đích đang ngoài khung thời gian tiếp nhận thay đổi cầu thủ; để chuyển ngoài hạn cần tiếp nhận hồ sơ đích và được phê duyệt ngoại lệ tiếp nhận cho đúng phiên bản đó.',
+                  );
+                }
+                destShirtNumber = input.shirtNumber!;
+                destPlayingEnd = requestedPlayingEnd ?? null;
+                destNonHomegrownOptIn = input.nonHomegrownOptIn ?? false;
+                destEvidence = resolveInlineHomegrownEvidence(
+                  input,
+                  command.accountId,
+                  now,
+                  destRegulation.id,
+                );
+                destReceipt = {
+                  receivedAt: now,
+                  receiptTimingStatus: 'ON_TIME',
+                  receiptRegulationVersionId: destRegulation.id,
+                  receiptWindowId: timing.receiptWindowId,
+                  approvedExceptionVersionId: null,
+                };
+              }
 
-          if (existingDestVersion && existingDestReg) {
-            await context.db.registrationVersion.update({
-              where: { id: existingDestVersion.id },
-              data: {
-                state: 'VALID',
-                decidedAt: now,
-                decidedBy: command.accountId,
-                decisionReason: reason,
-                u21Finding: assessment.u21Finding,
-                homegrownFinding: assessment.homegrownFinding,
-                decisionRegulationVersionId: destRegulation.id,
-                officialSnapshot: destSnapshot,
-                playingDisposition: 'ACTIVE',
-                revision: { increment: 1 },
-              },
-            });
-            await context.db.playerRegistration.update({
-              where: { id: existingDestReg.id },
-              data: {
-                currentValidatedVersionId: existingDestVersion.id,
-                currentDraftVersionId: null,
-                revision: { increment: 1 },
-                updatedAt: now,
-              },
-            });
-          } else {
-            await context.db.playerRegistration.create({
-              data: {
-                id: newCaseId,
+              if (!isValidPlayingInterval({ start: effectiveAt, end: destPlayingEnd })) {
+                throw invalid(
+                  'Khoảng thời gian hiệu lực đăng ký đích [bắt đầu, kết thúc) không hợp lệ.',
+                );
+              }
+
+              const [destSeason, destClub, destClubApp, rawIntervals] = await Promise.all([
+                context.db.season.findUnique({
+                  where: { id: destSeasonId },
+                  select: { id: true, code: true, name: true },
+                }),
+                context.db.club.findUnique({
+                  where: { id: destClubId },
+                  select: {
+                    id: true,
+                    code: true,
+                    name: true,
+                    abbreviation: true,
+                    discontinuedAt: true,
+                  },
+                }),
+                context.db.clubApplication.findUnique({
+                  where: { seasonId_clubId: { seasonId: destSeasonId, clubId: destClubId } },
+                  select: { id: true, currentAcceptedVersionId: true },
+                }),
+                loadCompetitionAndClubIntervals(context.db, {
+                  seasonId: destSeasonId,
+                  clubId: destClubId,
+                  playerId: oldReg.playerId,
+                  excludeRegistrationIds: existingDestReg ? [existingDestReg.id] : [],
+                }),
+              ]);
+              if (!destSeason || !destClub) throw missing();
+
+              const projectedPlayerIntervals: ExistingRegistrationInterval[] =
+                rawIntervals.existingPlayerIntervals.map((interval) =>
+                  interval.registrationId === oldReg.id
+                    ? { ...interval, playingEnd: effectiveAt }
+                    : interval,
+                );
+
+              const assessment = assessRegistrationEligibility({
+                mode: 'CONFIRMATION',
                 seasonId: destSeasonId,
                 clubId: destClubId,
                 playerId: oldReg.playerId,
-                createdAt: now,
-                updatedAt: now,
-              },
-            });
-            await context.db.registrationVersion.create({
-              data: {
-                id: newVersionId,
+                regulation: toRegulationBasis(destRegulation),
+                clubParticipation: {
+                  clubExists: true,
+                  hasApprovedApplication: !!destClubApp?.currentAcceptedVersionId,
+                  acceptedApplicationVersionId: destClubApp?.currentAcceptedVersionId ?? null,
+                  clubDiscontinued: destClub.discontinuedAt !== null,
+                },
+                receipt: destReceipt,
+                player: {
+                  id: oldReg.player.id,
+                  birthDateIso: formatDateOnly(oldReg.player.birthDate),
+                },
+                candidate: {
+                  registrationId: existingDestReg?.id,
+                  shirtNumber: destShirtNumber,
+                  playingStart: effectiveAt,
+                  playingEnd: destPlayingEnd,
+                  nonHomegrownOptIn: destNonHomegrownOptIn,
+                  homegrownEvidence: destEvidence,
+                },
+                existingPlayerIntervals: projectedPlayerIntervals,
+                existingClubSeasonIntervals: rawIntervals.existingClubSeasonIntervals,
+              });
+
+              if (!assessment.eligibleForConfirmation) {
+                throw buildEligibilityRejectionError(assessment);
+              }
+
+              // --- ATOMIC PAIRED WRITE ---
+              const oldLatest = await context.db.registrationVersion.findFirst({
+                where: { caseId: oldReg.id },
+                orderBy: { versionNumber: 'desc' },
+                select: { versionNumber: true },
+              });
+              const oldAfterVersionNumber =
+                (oldLatest?.versionNumber ?? oldVersion.versionNumber) + 1;
+              const oldAfterVersionId = randomUUID();
+              const newCaseId = existingDestReg?.id ?? randomUUID();
+              const newVersionId = existingDestVersion?.id ?? randomUUID();
+              const transferOperationId = randomUUID();
+
+              const oldAfterCreated = await createSuccessorRegistrationVersion(
+                context,
+                oldVersion,
+                {
+                  id: oldAfterVersionId,
+                  versionNumber: oldAfterVersionNumber,
+                  actorId: command.accountId,
+                  now,
+                  reason,
+                  playingStart: oldVersion.playingStart,
+                  playingEnd: effectiveAt,
+                  playingDisposition: 'ACTIVE',
+                  planEvent: {
+                    kind: 'TRANSFER_OUT',
+                    transferOperationId,
+                    counterpartCaseId: newCaseId,
+                    predecessorVersionId: oldVersion.id,
+                    effectiveAt: effectiveAt.toISOString(),
+                    reason,
+                  },
+                },
+              );
+
+              await context.db.playerRegistration.update({
+                where: { id: oldReg.id },
+                data: {
+                  currentValidatedVersionId: oldAfterVersionId,
+                  revision: { increment: 1 },
+                  updatedAt: now,
+                },
+              });
+
+              const newVersionNumber = existingDestVersion?.versionNumber ?? 1;
+              const destSnapshot: Prisma.InputJsonObject = {
+                capturedAt: now.toISOString(),
+                season: { id: destSeason.id, code: destSeason.code, name: destSeason.name },
+                club: {
+                  id: destClub.id,
+                  code: destClub.code,
+                  name: destClub.name,
+                  abbreviation: destClub.abbreviation,
+                  acceptedApplicationVersionId: destClubApp?.currentAcceptedVersionId ?? null,
+                },
+                player: {
+                  id: oldReg.player.id,
+                  code: oldReg.player.code,
+                  fullName: oldReg.player.fullName,
+                  birthDate: formatDateOnly(oldReg.player.birthDate),
+                  nationalityCode: oldReg.player.nationalityCode,
+                  positionCode: oldReg.player.positionCode,
+                },
+                registration: {
+                  caseId: newCaseId,
+                  versionId: newVersionId,
+                  versionNumber: newVersionNumber,
+                  shirtNumber: destShirtNumber,
+                  playingStart: effectiveAt.toISOString(),
+                  playingEnd: destPlayingEnd?.toISOString() ?? null,
+                  u21Finding: assessment.u21Finding,
+                  homegrownFinding: assessment.homegrownFinding,
+                  nonHomegrownOptIn: destNonHomegrownOptIn,
+                  playingDisposition: 'ACTIVE',
+                },
+                basis: {
+                  receiptRegulationVersionId: destReceipt.receiptRegulationVersionId,
+                  receiptTimingStatus: destReceipt.receiptTimingStatus,
+                  receiptWindowId: destReceipt.receiptWindowId,
+                  receiptExceptionVersionId: destReceipt.approvedExceptionVersionId,
+                  decisionRegulationVersionId: destRegulation.id,
+                  squadLimit: assessment.squadLimit,
+                  nonHomegrownLimit: assessment.nonHomegrownLimit,
+                },
+                planEvent: {
+                  kind: 'TRANSFER_IN',
+                  transferOperationId,
+                  counterpartCaseId: oldReg.id,
+                  effectiveAt: effectiveAt.toISOString(),
+                  reason,
+                },
+                criteria: assessment.criteria.map((c) => ({
+                  criterion: c.criterion,
+                  status: c.status,
+                  reason: c.reason,
+                  regulationVersionId: c.regulationVersionId,
+                })),
+              };
+
+              if (existingDestVersion && existingDestReg) {
+                await context.db.registrationVersion.update({
+                  where: { id: existingDestVersion.id },
+                  data: {
+                    state: 'VALID',
+                    decidedAt: now,
+                    decidedBy: command.accountId,
+                    decisionReason: reason,
+                    u21Finding: assessment.u21Finding,
+                    homegrownFinding: assessment.homegrownFinding,
+                    decisionRegulationVersionId: destRegulation.id,
+                    officialSnapshot: destSnapshot,
+                    playingDisposition: 'ACTIVE',
+                    revision: { increment: 1 },
+                  },
+                });
+                await context.db.playerRegistration.update({
+                  where: { id: existingDestReg.id },
+                  data: {
+                    currentValidatedVersionId: existingDestVersion.id,
+                    currentDraftVersionId: null,
+                    revision: { increment: 1 },
+                    updatedAt: now,
+                  },
+                });
+              } else {
+                await context.db.playerRegistration.create({
+                  data: {
+                    id: newCaseId,
+                    seasonId: destSeasonId,
+                    clubId: destClubId,
+                    playerId: oldReg.playerId,
+                    createdAt: now,
+                    updatedAt: now,
+                  },
+                });
+                await context.db.registrationVersion.create({
+                  data: {
+                    id: newVersionId,
+                    seasonId: destSeasonId,
+                    caseId: newCaseId,
+                    versionNumber: 1,
+                    preparedBy: command.accountId,
+                    state: 'VALID',
+                    receivedAt: destReceipt.receivedAt,
+                    decidedAt: now,
+                    decidedBy: command.accountId,
+                    decisionReason: reason,
+                    shirtNumber: destShirtNumber,
+                    playingStart: effectiveAt,
+                    playingEnd: destPlayingEnd,
+                    u21Finding: assessment.u21Finding,
+                    homegrownFinding: assessment.homegrownFinding,
+                    nonHomegrownOptIn: destNonHomegrownOptIn,
+                    evidenceBranch: destEvidence?.evidenceBranch ?? null,
+                    qualifyingValue: destEvidence?.qualifyingValue ?? null,
+                    evidenceSummary: destEvidence?.evidenceSummary ?? null,
+                    evidenceReference: destEvidence?.evidenceReference ?? null,
+                    affiliatedAssociationBasis: destEvidence?.affiliatedAssociationBasis ?? null,
+                    verifiedBy: destEvidence?.verifiedBy ?? null,
+                    verifiedAt: destEvidence?.verifiedAt ?? null,
+                    receiptRegulationVersionId: destReceipt.receiptRegulationVersionId,
+                    receiptTimingStatus: destReceipt.receiptTimingStatus,
+                    receiptWindowId: destReceipt.receiptWindowId,
+                    decisionRegulationVersionId: destRegulation.id,
+                    officialSnapshot: destSnapshot,
+                    playingDisposition: 'ACTIVE',
+                    notes: notes ?? null,
+                    createdAt: now,
+                  },
+                });
+                await context.db.playerRegistration.update({
+                  where: { id: newCaseId },
+                  data: { currentValidatedVersionId: newVersionId, updatedAt: now },
+                });
+              }
+
+              await context.db.transferOperation.create({
+                data: {
+                  id: transferOperationId,
+                  playerId: oldReg.playerId,
+                  oldCaseId: oldReg.id,
+                  newCaseId,
+                  oldBeforeVersionId: oldVersion.id,
+                  oldAfterVersionId,
+                  newVersionId,
+                  effectiveAt,
+                  operationKind: 'TRANSFER',
+                  reason,
+                  actorId: command.accountId,
+                  createdAt: now,
+                },
+              });
+
+              await this.audit.append(context, {
+                action: 'PLAYER_TRANSFER_EXECUTED',
+                actor: { kind: 'ACCOUNT', accountId: command.accountId },
+                objectKind: 'PlayerRegistration',
+                objectId: oldReg.id,
+                seasonId: oldReg.seasonId,
+                outcome: 'SUCCESS',
+                reason,
+                before: {
+                  caseId: oldReg.id,
+                  versionId: oldVersion.id,
+                  versionNumber: oldVersion.versionNumber,
+                  playingStart: oldVersion.playingStart.toISOString(),
+                  playingEnd: oldVersion.playingEnd?.toISOString() ?? null,
+                },
+                after: {
+                  caseId: oldReg.id,
+                  clubId: oldReg.clubId,
+                  playerId: oldReg.playerId,
+                  versionId: oldAfterVersionId,
+                  versionNumber: oldAfterVersionNumber,
+                  predecessorVersionId: oldVersion.id,
+                  counterpartCaseId: newCaseId,
+                  counterpartClubId: destClubId,
+                  counterpartSeasonId: destSeasonId,
+                  transferOperationId,
+                  role: 'SOURCE',
+                  shirtNumber: oldVersion.shirtNumber,
+                  playingStart: oldVersion.playingStart.toISOString(),
+                  playingEnd: effectiveAt.toISOString(),
+                  effectiveAt: effectiveAt.toISOString(),
+                  decidedAt: now.toISOString(),
+                  playingDisposition: 'ACTIVE',
+                },
+              });
+
+              await this.audit.append(context, {
+                action: 'PLAYER_TRANSFER_EXECUTED',
+                actor: { kind: 'ACCOUNT', accountId: command.accountId },
+                objectKind: 'PlayerRegistration',
+                objectId: newCaseId,
                 seasonId: destSeasonId,
-                caseId: newCaseId,
-                versionNumber: 1,
-                preparedBy: command.accountId,
-                state: 'VALID',
-                receivedAt: destReceipt.receivedAt,
-                decidedAt: now,
-                decidedBy: command.accountId,
-                decisionReason: reason,
-                shirtNumber: destShirtNumber,
-                playingStart: effectiveAt,
-                playingEnd: destPlayingEnd,
-                u21Finding: assessment.u21Finding,
-                homegrownFinding: assessment.homegrownFinding,
-                nonHomegrownOptIn: destNonHomegrownOptIn,
-                evidenceBranch: destEvidence?.evidenceBranch ?? null,
-                qualifyingValue: destEvidence?.qualifyingValue ?? null,
-                evidenceSummary: destEvidence?.evidenceSummary ?? null,
-                evidenceReference: destEvidence?.evidenceReference ?? null,
-                affiliatedAssociationBasis: destEvidence?.affiliatedAssociationBasis ?? null,
-                verifiedBy: destEvidence?.verifiedBy ?? null,
-                verifiedAt: destEvidence?.verifiedAt ?? null,
-                receiptRegulationVersionId: destReceipt.receiptRegulationVersionId,
-                receiptTimingStatus: destReceipt.receiptTimingStatus,
-                receiptWindowId: destReceipt.receiptWindowId,
-                decisionRegulationVersionId: destRegulation.id,
-                officialSnapshot: destSnapshot,
-                playingDisposition: 'ACTIVE',
-                notes: notes ?? null,
-                createdAt: now,
-              },
-            });
-            await context.db.playerRegistration.update({
-              where: { id: newCaseId },
-              data: { currentValidatedVersionId: newVersionId, updatedAt: now },
-            });
-          }
+                outcome: 'SUCCESS',
+                reason,
+                before: {
+                  caseId: newCaseId,
+                  versionId: existingDestVersion?.id ?? null,
+                  versionNumber: existingDestVersion?.versionNumber ?? 0,
+                  playingStart: existingDestVersion?.playingStart?.toISOString() ?? null,
+                  playingEnd: existingDestVersion?.playingEnd?.toISOString() ?? null,
+                },
+                after: {
+                  caseId: newCaseId,
+                  clubId: destClubId,
+                  playerId: oldReg.playerId,
+                  versionId: newVersionId,
+                  versionNumber: newVersionNumber,
+                  counterpartCaseId: oldReg.id,
+                  counterpartClubId: oldReg.clubId,
+                  counterpartSeasonId: oldReg.seasonId,
+                  transferOperationId,
+                  role: 'DESTINATION',
+                  shirtNumber: destShirtNumber,
+                  playingStart: effectiveAt.toISOString(),
+                  playingEnd: destPlayingEnd?.toISOString() ?? null,
+                  effectiveAt: effectiveAt.toISOString(),
+                  decidedAt: now.toISOString(),
+                  decisionRegulationVersionId: destRegulation.id,
+                  playingDisposition: 'ACTIVE',
+                },
+              });
 
-          await context.db.transferOperation.create({
-            data: {
-              id: transferOperationId,
-              playerId: oldReg.playerId,
-              oldCaseId: oldReg.id,
-              newCaseId,
-              oldBeforeVersionId: oldVersion.id,
-              oldAfterVersionId,
-              newVersionId,
-              effectiveAt,
-              operationKind: 'TRANSFER',
-              reason,
-              actorId: command.accountId,
-              createdAt: now,
+              return {
+                status: 200,
+                data: {
+                  id: oldReg.id,
+                  revision: oldAfterCreated.revision.toString(),
+                  relatedId: transferOperationId,
+                },
+              };
             },
-          });
-
-          await this.audit.append(context, {
-            action: 'PLAYER_TRANSFER_EXECUTED',
-            actor: { kind: 'ACCOUNT', accountId: command.accountId },
-            objectKind: 'PlayerRegistration',
-            objectId: oldReg.id,
-            seasonId: oldReg.seasonId,
-            outcome: 'SUCCESS',
-            reason,
-            before: {
-              caseId: oldReg.id,
-              versionId: oldVersion.id,
-              versionNumber: oldVersion.versionNumber,
-              playingStart: oldVersion.playingStart.toISOString(),
-              playingEnd: oldVersion.playingEnd?.toISOString() ?? null,
-            },
-            after: {
-              caseId: oldReg.id,
-              clubId: oldReg.clubId,
-              playerId: oldReg.playerId,
-              versionId: oldAfterVersionId,
-              versionNumber: oldAfterVersionNumber,
-              predecessorVersionId: oldVersion.id,
-              counterpartCaseId: newCaseId,
-              counterpartClubId: destClubId,
-              counterpartSeasonId: destSeasonId,
-              transferOperationId,
-              role: 'SOURCE',
-              shirtNumber: oldVersion.shirtNumber,
-              playingStart: oldVersion.playingStart.toISOString(),
-              playingEnd: effectiveAt.toISOString(),
-              effectiveAt: effectiveAt.toISOString(),
-              decidedAt: now.toISOString(),
-              playingDisposition: 'ACTIVE',
-            },
-          });
-
-          await this.audit.append(context, {
-            action: 'PLAYER_TRANSFER_EXECUTED',
-            actor: { kind: 'ACCOUNT', accountId: command.accountId },
-            objectKind: 'PlayerRegistration',
-            objectId: newCaseId,
-            seasonId: destSeasonId,
-            outcome: 'SUCCESS',
-            reason,
-            before: {
-              caseId: newCaseId,
-              versionId: existingDestVersion?.id ?? null,
-              versionNumber: existingDestVersion?.versionNumber ?? 0,
-              playingStart: existingDestVersion?.playingStart?.toISOString() ?? null,
-              playingEnd: existingDestVersion?.playingEnd?.toISOString() ?? null,
-            },
-            after: {
-              caseId: newCaseId,
-              clubId: destClubId,
-              playerId: oldReg.playerId,
-              versionId: newVersionId,
-              versionNumber: newVersionNumber,
-              counterpartCaseId: oldReg.id,
-              counterpartClubId: oldReg.clubId,
-              counterpartSeasonId: oldReg.seasonId,
-              transferOperationId,
-              role: 'DESTINATION',
-              shirtNumber: destShirtNumber,
-              playingStart: effectiveAt.toISOString(),
-              playingEnd: destPlayingEnd?.toISOString() ?? null,
-              effectiveAt: effectiveAt.toISOString(),
-              decidedAt: now.toISOString(),
-              decisionRegulationVersionId: destRegulation.id,
-              playingDisposition: 'ACTIVE',
-            },
-          });
-
-          return {
-            status: 200,
-            data: {
-              id: oldReg.id,
-              revision: oldAfterCreated.revision.toString(),
-              relatedId: transferOperationId,
-            },
-          };
-        },
+            [
+              inlineDestSeasonId,
+              destCaseIdInput
+                ? (
+                    await context.db.playerRegistration.findUnique({
+                      where: { id: destCaseIdInput },
+                    })
+                  )?.seasonId
+                : undefined,
+            ].filter((value): value is string => typeof value === 'string'),
+          ),
         async (context, outcome) => {
           const op = await context.db.transferOperation.findUnique({
             where: { id: outcome.data.relatedId! },
@@ -2502,7 +2541,10 @@ export class RegistrationPlansService {
             { kind: 'playerRegistration', key: caseId, mode: 'exclusive' },
             { kind: 'registrationVersion', key: versionId, mode: 'exclusive' },
           ],
-          discover: (db) => this.discoverPairedPlanLocks(db, caseId, requestedOpId),
+          discover: async (db: Prisma.TransactionClient): Promise<LockResource[]> => [
+            ...(await this.discoverPairedPlanLocks(db, caseId, requestedOpId)),
+            ...(await this.resultImpact.discoverRegistration(db, caseId)),
+          ],
           authorize: (context, accountId, now) =>
             this.authorizePairedPlanMutation(
               context,
@@ -2514,151 +2556,431 @@ export class RegistrationPlansService {
             ),
         },
         intent,
-        async (context, command) => {
-          const targetReg = await context.db.playerRegistration.findUnique({
-            where: { id: caseId },
-            include: {
-              player: {
-                select: {
-                  id: true,
-                  code: true,
-                  fullName: true,
-                  birthDate: true,
-                  nationalityCode: true,
-                  positionCode: true,
+        async (context, command) =>
+          this.resultImpact.coordinateRegistration(context, caseId, async () => {
+            const targetReg = await context.db.playerRegistration.findUnique({
+              where: { id: caseId },
+              include: {
+                player: {
+                  select: {
+                    id: true,
+                    code: true,
+                    fullName: true,
+                    birthDate: true,
+                    nationalityCode: true,
+                    positionCode: true,
+                  },
                 },
               },
-            },
-          });
-          if (!targetReg) throw missing();
+            });
+            if (!targetReg) throw missing();
 
-          const targetVersion = await context.db.registrationVersion.findFirst({
-            where: { id: versionId, caseId },
-          });
-          if (!targetVersion) throw missing();
-          assertRevision(targetVersion.revision, expectedRevision);
-
-          if (
-            targetReg.currentValidatedVersionId !== targetVersion.id ||
-            targetVersion.state !== 'VALID'
-          ) {
-            throw conflict(
-              'STATE_CONFLICT',
-              'Chỉ có thể điều chỉnh kế hoạch trên phiên bản đăng ký hợp lệ hiện hành.',
-            );
-          }
-          if (
-            !targetVersion.playingStart ||
-            !isActivePlayingDisposition(targetVersion.playingDisposition)
-          ) {
-            throw conflict('STATE_CONFLICT', 'Hồ sơ này không còn ở trạng thái kế hoạch hiệu lực.');
-          }
-
-          const chain = await resolveActivePairedTransferStrict(context.db, caseId, requestedOpId);
-          if (requestedOpId && !chain) {
-            throw conflict(
-              'STATE_CONFLICT',
-              'Không tìm thấy kế hoạch chuyển nhượng tương ứng còn hiệu lực.',
-            );
-          }
-
-          // --- CASE A: PAIRED PROSPECTIVE TRANSFER PLAN CHANGE ---
-          if (chain) {
-            const { latest, root } = chain;
-            const [oldCase, newCase] = await Promise.all([
-              context.db.playerRegistration.findUnique({ where: { id: latest.oldCaseId } }),
-              context.db.playerRegistration.findUnique({ where: { id: latest.newCaseId } }),
-            ]);
-            if (!oldCase || !newCase) throw missing();
+            const targetVersion = await context.db.registrationVersion.findFirst({
+              where: { id: versionId, caseId },
+            });
+            if (!targetVersion) throw missing();
+            assertRevision(targetVersion.revision, expectedRevision);
 
             if (
-              oldCase.currentValidatedVersionId !== latest.oldAfterVersionId ||
-              newCase.currentValidatedVersionId !== latest.newVersionId
+              targetReg.currentValidatedVersionId !== targetVersion.id ||
+              targetVersion.state !== 'VALID'
             ) {
               throw conflict(
                 'STATE_CONFLICT',
-                'Một trong hai hồ sơ của kế hoạch chuyển nhượng đã có thay đổi độc lập khác; không thể điều chỉnh cặp chuyển nhượng này.',
+                'Chỉ có thể điều chỉnh kế hoạch trên phiên bản đăng ký hợp lệ hiện hành.',
               );
             }
-
-            const [oldVer, newVer, rootOldBeforeVer] = await Promise.all([
-              context.db.registrationVersion.findUnique({
-                where: { id: latest.oldAfterVersionId },
-              }),
-              context.db.registrationVersion.findUnique({ where: { id: latest.newVersionId } }),
-              context.db.registrationVersion.findUnique({ where: { id: root.oldBeforeVersionId } }),
-            ]);
             if (
-              !oldVer ||
-              !newVer ||
-              !rootOldBeforeVer ||
-              !oldVer.playingStart ||
-              !newVer.playingStart
+              !targetVersion.playingStart ||
+              !isActivePlayingDisposition(targetVersion.playingDisposition)
             ) {
-              throw missing();
-            }
-
-            await requireOpenSeason(context, oldCase.seasonId);
-            const { regulation: destReg, resolvedAt: now } =
-              await resolveEffectiveRegulationWithInstant(
-                context,
-                newCase.seasonId,
-                this.activation,
-              );
-
-            if (now.getTime() >= latest.effectiveAt.getTime()) {
               throw conflict(
                 'STATE_CONFLICT',
-                'Kế hoạch chuyển nhượng đã đến thời điểm bắt đầu hiệu lực thi đấu; sai sót cần xử lý qua quy trình đính chính hồ sơ.',
+                'Hồ sơ này không còn ở trạng thái kế hoạch hiệu lực.',
               );
             }
 
-            const newEffectiveAt = requestedStart ?? latest.effectiveAt;
-            const newDestEnd = requestedEnd !== undefined ? requestedEnd : newVer.playingEnd;
-            const newDestShirt =
+            const chain = await resolveActivePairedTransferStrict(
+              context.db,
+              caseId,
+              requestedOpId,
+            );
+            if (requestedOpId && !chain) {
+              throw conflict(
+                'STATE_CONFLICT',
+                'Không tìm thấy kế hoạch chuyển nhượng tương ứng còn hiệu lực.',
+              );
+            }
+
+            // --- CASE A: PAIRED PROSPECTIVE TRANSFER PLAN CHANGE ---
+            if (chain) {
+              const { latest, root } = chain;
+              const [oldCase, newCase] = await Promise.all([
+                context.db.playerRegistration.findUnique({ where: { id: latest.oldCaseId } }),
+                context.db.playerRegistration.findUnique({ where: { id: latest.newCaseId } }),
+              ]);
+              if (!oldCase || !newCase) throw missing();
+
+              if (
+                oldCase.currentValidatedVersionId !== latest.oldAfterVersionId ||
+                newCase.currentValidatedVersionId !== latest.newVersionId
+              ) {
+                throw conflict(
+                  'STATE_CONFLICT',
+                  'Một trong hai hồ sơ của kế hoạch chuyển nhượng đã có thay đổi độc lập khác; không thể điều chỉnh cặp chuyển nhượng này.',
+                );
+              }
+
+              const [oldVer, newVer, rootOldBeforeVer] = await Promise.all([
+                context.db.registrationVersion.findUnique({
+                  where: { id: latest.oldAfterVersionId },
+                }),
+                context.db.registrationVersion.findUnique({ where: { id: latest.newVersionId } }),
+                context.db.registrationVersion.findUnique({
+                  where: { id: root.oldBeforeVersionId },
+                }),
+              ]);
+              if (
+                !oldVer ||
+                !newVer ||
+                !rootOldBeforeVer ||
+                !oldVer.playingStart ||
+                !newVer.playingStart
+              ) {
+                throw missing();
+              }
+
+              await requireOpenSeason(context, oldCase.seasonId);
+              const { regulation: destReg, resolvedAt: now } =
+                await resolveEffectiveRegulationWithInstant(
+                  context,
+                  newCase.seasonId,
+                  this.activation,
+                );
+
+              if (now.getTime() >= latest.effectiveAt.getTime()) {
+                throw conflict(
+                  'STATE_CONFLICT',
+                  'Kế hoạch chuyển nhượng đã đến thời điểm bắt đầu hiệu lực thi đấu; sai sót cần xử lý qua quy trình đính chính hồ sơ.',
+                );
+              }
+
+              const newEffectiveAt = requestedStart ?? latest.effectiveAt;
+              const newDestEnd = requestedEnd !== undefined ? requestedEnd : newVer.playingEnd;
+              const newDestShirt =
+                input.shirtNumber !== undefined && input.shirtNumber !== null
+                  ? input.shirtNumber
+                  : newVer.shirtNumber;
+
+              if (
+                newEffectiveAt.getTime() === latest.effectiveAt.getTime() &&
+                (newDestEnd?.getTime() ?? null) === (newVer.playingEnd?.getTime() ?? null) &&
+                newDestShirt === newVer.shirtNumber
+              ) {
+                throw invalid('Thông tin điều chỉnh trùng với kế hoạch hiện tại.');
+              }
+              if (newEffectiveAt.getTime() < now.getTime()) {
+                throw planConflict(
+                  'PLAYING_INTERVAL',
+                  'BACKDATING_FORBIDDEN',
+                  'Thời điểm hiệu lực mới của chuyển nhượng không được ở quá khứ.',
+                );
+              }
+              if (newEffectiveAt.getTime() <= oldVer.playingStart.getTime()) {
+                throw planConflict(
+                  'PLAYING_INTERVAL',
+                  'INVALID_INTERVAL_BOUND',
+                  'Thời điểm chuyển mới phải lớn hơn thời điểm bắt đầu hiệu lực của đăng ký nguồn.',
+                );
+              }
+              // FR-017: never extend source past its originally confirmed pre-transfer playingEnd
+              if (
+                rootOldBeforeVer.playingEnd !== null &&
+                newEffectiveAt.getTime() > rootOldBeforeVer.playingEnd.getTime()
+              ) {
+                throw planConflict(
+                  'PLAYING_INTERVAL',
+                  'INVALID_INTERVAL_BOUND',
+                  'Thời điểm chuyển mới không được vượt quá thời điểm kết thúc ban đầu của đăng ký nguồn.',
+                );
+              }
+              if (!isValidPlayingInterval({ start: newEffectiveAt, end: newDestEnd })) {
+                throw invalid('Khoảng thời gian hiệu lực mới của đăng ký đích không hợp lệ.');
+              }
+
+              // D053 window gate on prospective plan change in destination season
+              const timing = this.intake.assessReceiptTiming(
+                destReg.registrationWindows,
+                'PLAYER_CHANGE',
+                now,
+              );
+              if (timing.receiptTimingStatus !== 'ON_TIME') {
+                throw planConflict(
+                  'RECEIPT_WINDOW',
+                  'OUTSIDE_WINDOW',
+                  'Điều chỉnh kế hoạch chuyển nhượng tương lai đang thực hiện ngoài khung thời gian tiếp nhận thay đổi cầu thủ của quy định hiện hành.',
+                );
+              }
+
+              await assertMastersAvailableForNewUse(context, { clubId: newCase.clubId });
+
+              // Validate OLD side if transfer date moved LATER (extending oldCase's interval)
+              if (newEffectiveAt.getTime() > latest.effectiveAt.getTime()) {
+                await this.assertExistingRegistrationIntervalValid(context, {
+                  reg: oldCase,
+                  version: oldVer,
+                  proposedStart: oldVer.playingStart,
+                  proposedEnd: newEffectiveAt,
+                  proposedShirt: oldVer.shirtNumber,
+                  excludeRegistrationIds: [oldCase.id, newCase.id],
+                  contextLabel: 'kéo dài khoảng hiệu lực hồ sơ nguồn khi dời ngày chuyển nhượng',
+                });
+              }
+
+              const destAssessment = await this.assertDestinationEligibilityForPlan(context, {
+                reg: newCase,
+                version: newVer,
+                player: targetReg.player,
+                regulation: destReg,
+                playingStart: newEffectiveAt,
+                playingEnd: newDestEnd,
+                shirtNumber: newDestShirt,
+                timing,
+                now,
+                projectedIntervalOverride: {
+                  registrationId: oldCase.id,
+                  playingStart: oldVer.playingStart,
+                  playingEnd: newEffectiveAt,
+                },
+              });
+
+              const [oldMax, newMax] = await Promise.all([
+                context.db.registrationVersion.findFirst({
+                  where: { caseId: oldCase.id },
+                  orderBy: { versionNumber: 'desc' },
+                  select: { versionNumber: true },
+                }),
+                context.db.registrationVersion.findFirst({
+                  where: { caseId: newCase.id },
+                  orderBy: { versionNumber: 'desc' },
+                  select: { versionNumber: true },
+                }),
+              ]);
+
+              const nextOldVerNum = (oldMax?.versionNumber ?? oldVer.versionNumber) + 1;
+              const nextNewVerNum = (newMax?.versionNumber ?? newVer.versionNumber) + 1;
+              const nextOldVerId = randomUUID();
+              const nextNewVerId = randomUUID();
+              const nextOpId = randomUUID();
+
+              const createdOld = await createSuccessorRegistrationVersion(context, oldVer, {
+                id: nextOldVerId,
+                versionNumber: nextOldVerNum,
+                actorId: command.accountId,
+                now,
+                reason,
+                playingStart: oldVer.playingStart,
+                playingEnd: newEffectiveAt,
+                playingDisposition: 'ACTIVE',
+                planEvent: {
+                  kind: 'TRANSFER_PLAN_CHANGE_SOURCE',
+                  transferOperationId: nextOpId,
+                  supersedesOperationId: latest.id,
+                  effectiveAt: newEffectiveAt.toISOString(),
+                  reason,
+                },
+              });
+
+              const createdNew = await createSuccessorRegistrationVersion(context, newVer, {
+                id: nextNewVerId,
+                versionNumber: nextNewVerNum,
+                actorId: command.accountId,
+                now,
+                reason,
+                playingStart: newEffectiveAt,
+                playingEnd: newDestEnd,
+                shirtNumber: newDestShirt,
+                u21Finding: destAssessment.u21Finding,
+                homegrownFinding: destAssessment.homegrownFinding,
+                receivedAt: now,
+                receiptRegulationVersionId: destReg.id,
+                receiptTimingStatus: 'ON_TIME',
+                receiptWindowId: timing.receiptWindowId,
+                decisionRegulationVersionId: destReg.id,
+                playingDisposition: 'ACTIVE',
+                revalidatedBasis: {
+                  receiptRegulationVersionId: destReg.id,
+                  receiptTimingStatus: 'ON_TIME',
+                  receiptWindowId: timing.receiptWindowId,
+                  receiptExceptionVersionId: null,
+                  decisionRegulationVersionId: destReg.id,
+                  assessment: destAssessment,
+                },
+                planEvent: {
+                  kind: 'TRANSFER_PLAN_CHANGE_DESTINATION',
+                  transferOperationId: nextOpId,
+                  supersedesOperationId: latest.id,
+                  effectiveAt: newEffectiveAt.toISOString(),
+                  reason,
+                },
+              });
+
+              await context.db.playerRegistration.update({
+                where: { id: oldCase.id },
+                data: {
+                  currentValidatedVersionId: nextOldVerId,
+                  revision: { increment: 1 },
+                  updatedAt: now,
+                },
+              });
+              await context.db.playerRegistration.update({
+                where: { id: newCase.id },
+                data: {
+                  currentValidatedVersionId: nextNewVerId,
+                  revision: { increment: 1 },
+                  updatedAt: now,
+                },
+              });
+
+              await context.db.transferOperation.create({
+                data: {
+                  id: nextOpId,
+                  playerId: oldCase.playerId,
+                  oldCaseId: oldCase.id,
+                  newCaseId: newCase.id,
+                  oldBeforeVersionId: oldVer.id,
+                  oldAfterVersionId: nextOldVerId,
+                  newVersionId: nextNewVerId,
+                  effectiveAt: newEffectiveAt,
+                  operationKind: 'PLAN_CHANGE',
+                  reason,
+                  actorId: command.accountId,
+                  supersedesOperationId: latest.id,
+                  createdAt: now,
+                },
+              });
+
+              await this.audit.append(context, {
+                action: 'PLAYER_REGISTRATION_PLAN_CHANGED',
+                actor: { kind: 'ACCOUNT', accountId: command.accountId },
+                objectKind: 'PlayerRegistration',
+                objectId: oldCase.id,
+                seasonId: oldCase.seasonId,
+                outcome: 'SUCCESS',
+                reason,
+                before: {
+                  caseId: oldCase.id,
+                  versionId: oldVer.id,
+                  versionNumber: oldVer.versionNumber,
+                  playingStart: oldVer.playingStart.toISOString(),
+                  playingEnd: oldVer.playingEnd?.toISOString() ?? null,
+                },
+                after: {
+                  caseId: oldCase.id,
+                  clubId: oldCase.clubId,
+                  playerId: oldCase.playerId,
+                  versionId: nextOldVerId,
+                  versionNumber: nextOldVerNum,
+                  predecessorVersionId: oldVer.id,
+                  counterpartCaseId: newCase.id,
+                  transferOperationId: nextOpId,
+                  playingStart: oldVer.playingStart.toISOString(),
+                  playingEnd: newEffectiveAt.toISOString(),
+                  effectiveAt: newEffectiveAt.toISOString(),
+                  decidedAt: now.toISOString(),
+                  playingDisposition: 'ACTIVE',
+                },
+              });
+
+              await this.audit.append(context, {
+                action: 'PLAYER_REGISTRATION_PLAN_CHANGED',
+                actor: { kind: 'ACCOUNT', accountId: command.accountId },
+                objectKind: 'PlayerRegistration',
+                objectId: newCase.id,
+                seasonId: newCase.seasonId,
+                outcome: 'SUCCESS',
+                reason,
+                before: {
+                  caseId: newCase.id,
+                  versionId: newVer.id,
+                  versionNumber: newVer.versionNumber,
+                  shirtNumber: newVer.shirtNumber,
+                  playingStart: newVer.playingStart.toISOString(),
+                  playingEnd: newVer.playingEnd?.toISOString() ?? null,
+                },
+                after: {
+                  caseId: newCase.id,
+                  clubId: newCase.clubId,
+                  playerId: newCase.playerId,
+                  versionId: nextNewVerId,
+                  versionNumber: nextNewVerNum,
+                  predecessorVersionId: newVer.id,
+                  counterpartCaseId: oldCase.id,
+                  transferOperationId: nextOpId,
+                  shirtNumber: newDestShirt,
+                  playingStart: newEffectiveAt.toISOString(),
+                  playingEnd: newDestEnd?.toISOString() ?? null,
+                  effectiveAt: newEffectiveAt.toISOString(),
+                  decidedAt: now.toISOString(),
+                  decisionRegulationVersionId: destReg.id,
+                  playingDisposition: 'ACTIVE',
+                },
+              });
+
+              return {
+                status: 200,
+                data: {
+                  id: caseId,
+                  revision:
+                    caseId === newCase.id
+                      ? createdNew.revision.toString()
+                      : createdOld.revision.toString(),
+                  relatedId: nextOpId,
+                },
+              };
+            }
+
+            // --- CASE B: STANDALONE PROSPECTIVE REGISTRATION PLAN CHANGE ---
+            const { regulation, resolvedAt: now } = await resolveEffectiveRegulationWithInstant(
+              context,
+              targetReg.seasonId,
+              this.activation,
+            );
+            if (now.getTime() >= targetVersion.playingStart.getTime()) {
+              throw planConflict(
+                'PLAYING_INTERVAL',
+                'ALREADY_EFFECTIVE',
+                'Hồ sơ đã bắt đầu hiệu lực thi đấu; không thể thay đổi theo quy trình kế hoạch tương lai.',
+              );
+            }
+
+            const newStart = requestedStart ?? targetVersion.playingStart;
+            const newEnd = requestedEnd !== undefined ? requestedEnd : targetVersion.playingEnd;
+            const newShirt =
               input.shirtNumber !== undefined && input.shirtNumber !== null
                 ? input.shirtNumber
-                : newVer.shirtNumber;
+                : targetVersion.shirtNumber;
 
             if (
-              newEffectiveAt.getTime() === latest.effectiveAt.getTime() &&
-              (newDestEnd?.getTime() ?? null) === (newVer.playingEnd?.getTime() ?? null) &&
-              newDestShirt === newVer.shirtNumber
+              newStart.getTime() === targetVersion.playingStart.getTime() &&
+              (newEnd?.getTime() ?? null) === (targetVersion.playingEnd?.getTime() ?? null) &&
+              newShirt === targetVersion.shirtNumber
             ) {
               throw invalid('Thông tin điều chỉnh trùng với kế hoạch hiện tại.');
             }
-            if (newEffectiveAt.getTime() < now.getTime()) {
+            if (newStart.getTime() < now.getTime()) {
               throw planConflict(
                 'PLAYING_INTERVAL',
                 'BACKDATING_FORBIDDEN',
-                'Thời điểm hiệu lực mới của chuyển nhượng không được ở quá khứ.',
+                'Thời điểm bắt đầu hiệu lực mới của kế hoạch không được ở quá khứ.',
               );
             }
-            if (newEffectiveAt.getTime() <= oldVer.playingStart.getTime()) {
-              throw planConflict(
-                'PLAYING_INTERVAL',
-                'INVALID_INTERVAL_BOUND',
-                'Thời điểm chuyển mới phải lớn hơn thời điểm bắt đầu hiệu lực của đăng ký nguồn.',
-              );
-            }
-            // FR-017: never extend source past its originally confirmed pre-transfer playingEnd
-            if (
-              rootOldBeforeVer.playingEnd !== null &&
-              newEffectiveAt.getTime() > rootOldBeforeVer.playingEnd.getTime()
-            ) {
-              throw planConflict(
-                'PLAYING_INTERVAL',
-                'INVALID_INTERVAL_BOUND',
-                'Thời điểm chuyển mới không được vượt quá thời điểm kết thúc ban đầu của đăng ký nguồn.',
-              );
-            }
-            if (!isValidPlayingInterval({ start: newEffectiveAt, end: newDestEnd })) {
-              throw invalid('Khoảng thời gian hiệu lực mới của đăng ký đích không hợp lệ.');
+            if (!isValidPlayingInterval({ start: newStart, end: newEnd })) {
+              throw invalid('Khoảng thời gian hiệu lực mới [bắt đầu, kết thúc) không hợp lệ.');
             }
 
-            // D053 window gate on prospective plan change in destination season
             const timing = this.intake.assessReceiptTiming(
-              destReg.registrationWindows,
+              regulation.registrationWindows,
               'PLAYER_CHANGE',
               now,
             );
@@ -2666,145 +2988,69 @@ export class RegistrationPlansService {
               throw planConflict(
                 'RECEIPT_WINDOW',
                 'OUTSIDE_WINDOW',
-                'Điều chỉnh kế hoạch chuyển nhượng tương lai đang thực hiện ngoài khung thời gian tiếp nhận thay đổi cầu thủ của quy định hiện hành.',
+                'Điều chỉnh kế hoạch đăng ký tương lai đang thực hiện ngoài khung thời gian tiếp nhận thay đổi cầu thủ của quy định hiện hành.',
               );
             }
 
-            await assertMastersAvailableForNewUse(context, { clubId: newCase.clubId });
-
-            // Validate OLD side if transfer date moved LATER (extending oldCase's interval)
-            if (newEffectiveAt.getTime() > latest.effectiveAt.getTime()) {
-              await this.assertExistingRegistrationIntervalValid(context, {
-                reg: oldCase,
-                version: oldVer,
-                proposedStart: oldVer.playingStart,
-                proposedEnd: newEffectiveAt,
-                proposedShirt: oldVer.shirtNumber,
-                excludeRegistrationIds: [oldCase.id, newCase.id],
-                contextLabel: 'kéo dài khoảng hiệu lực hồ sơ nguồn khi dời ngày chuyển nhượng',
-              });
-            }
-
-            const destAssessment = await this.assertDestinationEligibilityForPlan(context, {
-              reg: newCase,
-              version: newVer,
+            await assertMastersAvailableForNewUse(context, { clubId: targetReg.clubId });
+            const assessment = await this.assertDestinationEligibilityForPlan(context, {
+              reg: targetReg,
+              version: targetVersion,
               player: targetReg.player,
-              regulation: destReg,
-              playingStart: newEffectiveAt,
-              playingEnd: newDestEnd,
-              shirtNumber: newDestShirt,
+              regulation,
+              playingStart: newStart,
+              playingEnd: newEnd,
+              shirtNumber: newShirt,
               timing,
               now,
-              projectedIntervalOverride: {
-                registrationId: oldCase.id,
-                playingStart: oldVer.playingStart,
-                playingEnd: newEffectiveAt,
-              },
             });
 
-            const [oldMax, newMax] = await Promise.all([
-              context.db.registrationVersion.findFirst({
-                where: { caseId: oldCase.id },
-                orderBy: { versionNumber: 'desc' },
-                select: { versionNumber: true },
-              }),
-              context.db.registrationVersion.findFirst({
-                where: { caseId: newCase.id },
-                orderBy: { versionNumber: 'desc' },
-                select: { versionNumber: true },
-              }),
-            ]);
+            const latest = await context.db.registrationVersion.findFirst({
+              where: { caseId },
+              orderBy: { versionNumber: 'desc' },
+              select: { versionNumber: true },
+            });
+            const nextVerNum = (latest?.versionNumber ?? targetVersion.versionNumber) + 1;
+            const nextVerId = randomUUID();
 
-            const nextOldVerNum = (oldMax?.versionNumber ?? oldVer.versionNumber) + 1;
-            const nextNewVerNum = (newMax?.versionNumber ?? newVer.versionNumber) + 1;
-            const nextOldVerId = randomUUID();
-            const nextNewVerId = randomUUID();
-            const nextOpId = randomUUID();
-
-            const createdOld = await createSuccessorRegistrationVersion(context, oldVer, {
-              id: nextOldVerId,
-              versionNumber: nextOldVerNum,
+            const created = await createSuccessorRegistrationVersion(context, targetVersion, {
+              id: nextVerId,
+              versionNumber: nextVerNum,
               actorId: command.accountId,
               now,
               reason,
-              playingStart: oldVer.playingStart,
-              playingEnd: newEffectiveAt,
-              playingDisposition: 'ACTIVE',
-              planEvent: {
-                kind: 'TRANSFER_PLAN_CHANGE_SOURCE',
-                transferOperationId: nextOpId,
-                supersedesOperationId: latest.id,
-                effectiveAt: newEffectiveAt.toISOString(),
-                reason,
-              },
-            });
-
-            const createdNew = await createSuccessorRegistrationVersion(context, newVer, {
-              id: nextNewVerId,
-              versionNumber: nextNewVerNum,
-              actorId: command.accountId,
-              now,
-              reason,
-              playingStart: newEffectiveAt,
-              playingEnd: newDestEnd,
-              shirtNumber: newDestShirt,
-              u21Finding: destAssessment.u21Finding,
-              homegrownFinding: destAssessment.homegrownFinding,
+              playingStart: newStart,
+              playingEnd: newEnd,
+              shirtNumber: newShirt,
+              u21Finding: assessment.u21Finding,
+              homegrownFinding: assessment.homegrownFinding,
               receivedAt: now,
-              receiptRegulationVersionId: destReg.id,
+              receiptRegulationVersionId: regulation.id,
               receiptTimingStatus: 'ON_TIME',
               receiptWindowId: timing.receiptWindowId,
-              decisionRegulationVersionId: destReg.id,
+              decisionRegulationVersionId: regulation.id,
               playingDisposition: 'ACTIVE',
               revalidatedBasis: {
-                receiptRegulationVersionId: destReg.id,
+                receiptRegulationVersionId: regulation.id,
                 receiptTimingStatus: 'ON_TIME',
                 receiptWindowId: timing.receiptWindowId,
                 receiptExceptionVersionId: null,
-                decisionRegulationVersionId: destReg.id,
-                assessment: destAssessment,
+                decisionRegulationVersionId: regulation.id,
+                assessment,
               },
               planEvent: {
-                kind: 'TRANSFER_PLAN_CHANGE_DESTINATION',
-                transferOperationId: nextOpId,
-                supersedesOperationId: latest.id,
-                effectiveAt: newEffectiveAt.toISOString(),
+                kind: 'STANDALONE_PLAN_CHANGE',
+                predecessorVersionId: targetVersion.id,
                 reason,
               },
             });
 
             await context.db.playerRegistration.update({
-              where: { id: oldCase.id },
+              where: { id: caseId },
               data: {
-                currentValidatedVersionId: nextOldVerId,
+                currentValidatedVersionId: nextVerId,
                 revision: { increment: 1 },
                 updatedAt: now,
-              },
-            });
-            await context.db.playerRegistration.update({
-              where: { id: newCase.id },
-              data: {
-                currentValidatedVersionId: nextNewVerId,
-                revision: { increment: 1 },
-                updatedAt: now,
-              },
-            });
-
-            await context.db.transferOperation.create({
-              data: {
-                id: nextOpId,
-                playerId: oldCase.playerId,
-                oldCaseId: oldCase.id,
-                newCaseId: newCase.id,
-                oldBeforeVersionId: oldVer.id,
-                oldAfterVersionId: nextOldVerId,
-                newVersionId: nextNewVerId,
-                effectiveAt: newEffectiveAt,
-                operationKind: 'PLAN_CHANGE',
-                reason,
-                actorId: command.accountId,
-                supersedesOperationId: latest.id,
-                createdAt: now,
               },
             });
 
@@ -2812,65 +3058,30 @@ export class RegistrationPlansService {
               action: 'PLAYER_REGISTRATION_PLAN_CHANGED',
               actor: { kind: 'ACCOUNT', accountId: command.accountId },
               objectKind: 'PlayerRegistration',
-              objectId: oldCase.id,
-              seasonId: oldCase.seasonId,
+              objectId: caseId,
+              seasonId: targetReg.seasonId,
               outcome: 'SUCCESS',
               reason,
               before: {
-                caseId: oldCase.id,
-                versionId: oldVer.id,
-                versionNumber: oldVer.versionNumber,
-                playingStart: oldVer.playingStart.toISOString(),
-                playingEnd: oldVer.playingEnd?.toISOString() ?? null,
+                caseId,
+                versionId: targetVersion.id,
+                versionNumber: targetVersion.versionNumber,
+                shirtNumber: targetVersion.shirtNumber,
+                playingStart: targetVersion.playingStart.toISOString(),
+                playingEnd: targetVersion.playingEnd?.toISOString() ?? null,
               },
               after: {
-                caseId: oldCase.id,
-                clubId: oldCase.clubId,
-                playerId: oldCase.playerId,
-                versionId: nextOldVerId,
-                versionNumber: nextOldVerNum,
-                predecessorVersionId: oldVer.id,
-                counterpartCaseId: newCase.id,
-                transferOperationId: nextOpId,
-                playingStart: oldVer.playingStart.toISOString(),
-                playingEnd: newEffectiveAt.toISOString(),
-                effectiveAt: newEffectiveAt.toISOString(),
+                caseId,
+                clubId: targetReg.clubId,
+                playerId: targetReg.playerId,
+                versionId: nextVerId,
+                versionNumber: nextVerNum,
+                predecessorVersionId: targetVersion.id,
+                shirtNumber: newShirt,
+                playingStart: newStart.toISOString(),
+                playingEnd: newEnd?.toISOString() ?? null,
                 decidedAt: now.toISOString(),
-                playingDisposition: 'ACTIVE',
-              },
-            });
-
-            await this.audit.append(context, {
-              action: 'PLAYER_REGISTRATION_PLAN_CHANGED',
-              actor: { kind: 'ACCOUNT', accountId: command.accountId },
-              objectKind: 'PlayerRegistration',
-              objectId: newCase.id,
-              seasonId: newCase.seasonId,
-              outcome: 'SUCCESS',
-              reason,
-              before: {
-                caseId: newCase.id,
-                versionId: newVer.id,
-                versionNumber: newVer.versionNumber,
-                shirtNumber: newVer.shirtNumber,
-                playingStart: newVer.playingStart.toISOString(),
-                playingEnd: newVer.playingEnd?.toISOString() ?? null,
-              },
-              after: {
-                caseId: newCase.id,
-                clubId: newCase.clubId,
-                playerId: newCase.playerId,
-                versionId: nextNewVerId,
-                versionNumber: nextNewVerNum,
-                predecessorVersionId: newVer.id,
-                counterpartCaseId: oldCase.id,
-                transferOperationId: nextOpId,
-                shirtNumber: newDestShirt,
-                playingStart: newEffectiveAt.toISOString(),
-                playingEnd: newDestEnd?.toISOString() ?? null,
-                effectiveAt: newEffectiveAt.toISOString(),
-                decidedAt: now.toISOString(),
-                decisionRegulationVersionId: destReg.id,
+                decisionRegulationVersionId: regulation.id,
                 playingDisposition: 'ACTIVE',
               },
             });
@@ -2879,170 +3090,11 @@ export class RegistrationPlansService {
               status: 200,
               data: {
                 id: caseId,
-                revision:
-                  caseId === newCase.id
-                    ? createdNew.revision.toString()
-                    : createdOld.revision.toString(),
-                relatedId: nextOpId,
+                revision: created.revision.toString(),
+                relatedId: nextVerId,
               },
             };
-          }
-
-          // --- CASE B: STANDALONE PROSPECTIVE REGISTRATION PLAN CHANGE ---
-          const { regulation, resolvedAt: now } = await resolveEffectiveRegulationWithInstant(
-            context,
-            targetReg.seasonId,
-            this.activation,
-          );
-          if (now.getTime() >= targetVersion.playingStart.getTime()) {
-            throw planConflict(
-              'PLAYING_INTERVAL',
-              'ALREADY_EFFECTIVE',
-              'Hồ sơ đã bắt đầu hiệu lực thi đấu; không thể thay đổi theo quy trình kế hoạch tương lai.',
-            );
-          }
-
-          const newStart = requestedStart ?? targetVersion.playingStart;
-          const newEnd = requestedEnd !== undefined ? requestedEnd : targetVersion.playingEnd;
-          const newShirt =
-            input.shirtNumber !== undefined && input.shirtNumber !== null
-              ? input.shirtNumber
-              : targetVersion.shirtNumber;
-
-          if (
-            newStart.getTime() === targetVersion.playingStart.getTime() &&
-            (newEnd?.getTime() ?? null) === (targetVersion.playingEnd?.getTime() ?? null) &&
-            newShirt === targetVersion.shirtNumber
-          ) {
-            throw invalid('Thông tin điều chỉnh trùng với kế hoạch hiện tại.');
-          }
-          if (newStart.getTime() < now.getTime()) {
-            throw planConflict(
-              'PLAYING_INTERVAL',
-              'BACKDATING_FORBIDDEN',
-              'Thời điểm bắt đầu hiệu lực mới của kế hoạch không được ở quá khứ.',
-            );
-          }
-          if (!isValidPlayingInterval({ start: newStart, end: newEnd })) {
-            throw invalid('Khoảng thời gian hiệu lực mới [bắt đầu, kết thúc) không hợp lệ.');
-          }
-
-          const timing = this.intake.assessReceiptTiming(
-            regulation.registrationWindows,
-            'PLAYER_CHANGE',
-            now,
-          );
-          if (timing.receiptTimingStatus !== 'ON_TIME') {
-            throw planConflict(
-              'RECEIPT_WINDOW',
-              'OUTSIDE_WINDOW',
-              'Điều chỉnh kế hoạch đăng ký tương lai đang thực hiện ngoài khung thời gian tiếp nhận thay đổi cầu thủ của quy định hiện hành.',
-            );
-          }
-
-          await assertMastersAvailableForNewUse(context, { clubId: targetReg.clubId });
-          const assessment = await this.assertDestinationEligibilityForPlan(context, {
-            reg: targetReg,
-            version: targetVersion,
-            player: targetReg.player,
-            regulation,
-            playingStart: newStart,
-            playingEnd: newEnd,
-            shirtNumber: newShirt,
-            timing,
-            now,
-          });
-
-          const latest = await context.db.registrationVersion.findFirst({
-            where: { caseId },
-            orderBy: { versionNumber: 'desc' },
-            select: { versionNumber: true },
-          });
-          const nextVerNum = (latest?.versionNumber ?? targetVersion.versionNumber) + 1;
-          const nextVerId = randomUUID();
-
-          const created = await createSuccessorRegistrationVersion(context, targetVersion, {
-            id: nextVerId,
-            versionNumber: nextVerNum,
-            actorId: command.accountId,
-            now,
-            reason,
-            playingStart: newStart,
-            playingEnd: newEnd,
-            shirtNumber: newShirt,
-            u21Finding: assessment.u21Finding,
-            homegrownFinding: assessment.homegrownFinding,
-            receivedAt: now,
-            receiptRegulationVersionId: regulation.id,
-            receiptTimingStatus: 'ON_TIME',
-            receiptWindowId: timing.receiptWindowId,
-            decisionRegulationVersionId: regulation.id,
-            playingDisposition: 'ACTIVE',
-            revalidatedBasis: {
-              receiptRegulationVersionId: regulation.id,
-              receiptTimingStatus: 'ON_TIME',
-              receiptWindowId: timing.receiptWindowId,
-              receiptExceptionVersionId: null,
-              decisionRegulationVersionId: regulation.id,
-              assessment,
-            },
-            planEvent: {
-              kind: 'STANDALONE_PLAN_CHANGE',
-              predecessorVersionId: targetVersion.id,
-              reason,
-            },
-          });
-
-          await context.db.playerRegistration.update({
-            where: { id: caseId },
-            data: {
-              currentValidatedVersionId: nextVerId,
-              revision: { increment: 1 },
-              updatedAt: now,
-            },
-          });
-
-          await this.audit.append(context, {
-            action: 'PLAYER_REGISTRATION_PLAN_CHANGED',
-            actor: { kind: 'ACCOUNT', accountId: command.accountId },
-            objectKind: 'PlayerRegistration',
-            objectId: caseId,
-            seasonId: targetReg.seasonId,
-            outcome: 'SUCCESS',
-            reason,
-            before: {
-              caseId,
-              versionId: targetVersion.id,
-              versionNumber: targetVersion.versionNumber,
-              shirtNumber: targetVersion.shirtNumber,
-              playingStart: targetVersion.playingStart.toISOString(),
-              playingEnd: targetVersion.playingEnd?.toISOString() ?? null,
-            },
-            after: {
-              caseId,
-              clubId: targetReg.clubId,
-              playerId: targetReg.playerId,
-              versionId: nextVerId,
-              versionNumber: nextVerNum,
-              predecessorVersionId: targetVersion.id,
-              shirtNumber: newShirt,
-              playingStart: newStart.toISOString(),
-              playingEnd: newEnd?.toISOString() ?? null,
-              decidedAt: now.toISOString(),
-              decisionRegulationVersionId: regulation.id,
-              playingDisposition: 'ACTIVE',
-            },
-          });
-
-          return {
-            status: 200,
-            data: {
-              id: caseId,
-              revision: created.revision.toString(),
-              relatedId: nextVerId,
-            },
-          };
-        },
+          }),
         async (context, outcome) => {
           const op = await context.db.transferOperation.findUnique({
             where: { id: outcome.data.relatedId! },
@@ -3136,7 +3188,10 @@ export class RegistrationPlansService {
             { kind: 'playerRegistration', key: caseId, mode: 'exclusive' },
             { kind: 'registrationVersion', key: versionId, mode: 'exclusive' },
           ],
-          discover: (db) => this.discoverPairedPlanLocks(db, caseId, requestedOpId),
+          discover: async (db: Prisma.TransactionClient): Promise<LockResource[]> => [
+            ...(await this.discoverPairedPlanLocks(db, caseId, requestedOpId)),
+            ...(await this.resultImpact.discoverRegistration(db, caseId)),
+          ],
           authorize: (context, accountId, now) =>
             this.authorizePairedPlanMutation(
               context,
@@ -3148,191 +3203,320 @@ export class RegistrationPlansService {
             ),
         },
         intent,
-        async (context, command) => {
-          const targetReg = await context.db.playerRegistration.findUnique({
-            where: { id: caseId },
-          });
-          if (!targetReg) throw missing();
+        async (context, command) =>
+          this.resultImpact.coordinateRegistration(context, caseId, async () => {
+            const targetReg = await context.db.playerRegistration.findUnique({
+              where: { id: caseId },
+            });
+            if (!targetReg) throw missing();
 
-          const targetVersion = await context.db.registrationVersion.findFirst({
-            where: { id: versionId, caseId },
-          });
-          if (!targetVersion) throw missing();
-          assertRevision(targetVersion.revision, expectedRevision);
-
-          if (
-            targetReg.currentValidatedVersionId !== targetVersion.id ||
-            targetVersion.state !== 'VALID'
-          ) {
-            throw conflict(
-              'STATE_CONFLICT',
-              'Chỉ có thể hủy kế hoạch trên phiên bản đăng ký hợp lệ hiện hành.',
-            );
-          }
-          if (
-            !targetVersion.playingStart ||
-            !isActivePlayingDisposition(targetVersion.playingDisposition)
-          ) {
-            throw conflict(
-              'STATE_CONFLICT',
-              'Kế hoạch đăng ký này đã bị hủy hoặc không còn hiệu lực.',
-            );
-          }
-
-          const chain = await resolveActivePairedTransferStrict(context.db, caseId, requestedOpId);
-          if (requestedOpId && !chain) {
-            throw conflict(
-              'STATE_CONFLICT',
-              'Không tìm thấy kế hoạch chuyển nhượng tương ứng để hủy.',
-            );
-          }
-
-          // --- CASE A: PAIRED PROSPECTIVE TRANSFER CANCELLATION WITH RESTORATION VALIDATION ---
-          if (chain) {
-            const { latest, root } = chain;
-            const [oldCase, newCase] = await Promise.all([
-              context.db.playerRegistration.findUnique({ where: { id: latest.oldCaseId } }),
-              context.db.playerRegistration.findUnique({ where: { id: latest.newCaseId } }),
-            ]);
-            if (!oldCase || !newCase) throw missing();
-
-            await requireOpenSeason(context, oldCase.seasonId);
-            await requireOpenSeason(context, newCase.seasonId);
+            const targetVersion = await context.db.registrationVersion.findFirst({
+              where: { id: versionId, caseId },
+            });
+            if (!targetVersion) throw missing();
+            assertRevision(targetVersion.revision, expectedRevision);
 
             if (
-              oldCase.currentValidatedVersionId !== latest.oldAfterVersionId ||
-              newCase.currentValidatedVersionId !== latest.newVersionId
+              targetReg.currentValidatedVersionId !== targetVersion.id ||
+              targetVersion.state !== 'VALID'
             ) {
-              throw planConflict(
-                'DEPENDENT_PLAN',
-                'CONFLICT_DEPENDENCY',
-                'Không thể hủy chuyển nhượng vì một trong hai hồ sơ đã phát sinh phiên bản hoặc kế hoạch phụ thuộc khác; cần xử lý bản ghi phụ thuộc trước.',
-              );
-            }
-
-            const [oldAfterVer, newVer, rootOldBeforeVer] = await Promise.all([
-              context.db.registrationVersion.findUnique({
-                where: { id: latest.oldAfterVersionId },
-              }),
-              context.db.registrationVersion.findUnique({ where: { id: latest.newVersionId } }),
-              context.db.registrationVersion.findUnique({ where: { id: root.oldBeforeVersionId } }),
-            ]);
-            if (
-              !oldAfterVer ||
-              !newVer ||
-              !rootOldBeforeVer ||
-              !oldAfterVer.playingStart ||
-              !newVer.playingStart
-            ) {
-              throw missing();
-            }
-
-            await context.recheckAuthority();
-            const now = await context.now();
-            if (now.getTime() >= latest.effectiveAt.getTime()) {
               throw conflict(
                 'STATE_CONFLICT',
-                'Kế hoạch chuyển nhượng đã bắt đầu hiệu lực thi đấu; không thể hủy theo quy trình kế hoạch tương lai.',
+                'Chỉ có thể hủy kế hoạch trên phiên bản đăng ký hợp lệ hiện hành.',
+              );
+            }
+            if (
+              !targetVersion.playingStart ||
+              !isActivePlayingDisposition(targetVersion.playingDisposition)
+            ) {
+              throw conflict(
+                'STATE_CONFLICT',
+                'Kế hoạch đăng ký này đã bị hủy hoặc không còn hiệu lực.',
               );
             }
 
-            const restoredEnd = rootOldBeforeVer.playingEnd;
-            await this.assertExistingRegistrationIntervalValid(context, {
-              reg: oldCase,
-              version: oldAfterVer,
-              proposedStart: oldAfterVer.playingStart,
-              proposedEnd: restoredEnd,
-              proposedShirt: oldAfterVer.shirtNumber,
-              excludeRegistrationIds: [oldCase.id, newCase.id],
-              contextLabel: 'khôi phục thời điểm kết thúc trước chuyển nhượng của hồ sơ nguồn',
-            });
+            const chain = await resolveActivePairedTransferStrict(
+              context.db,
+              caseId,
+              requestedOpId,
+            );
+            if (requestedOpId && !chain) {
+              throw conflict(
+                'STATE_CONFLICT',
+                'Không tìm thấy kế hoạch chuyển nhượng tương ứng để hủy.',
+              );
+            }
 
-            const [oldMax, newMax] = await Promise.all([
-              context.db.registrationVersion.findFirst({
-                where: { caseId: oldCase.id },
-                orderBy: { versionNumber: 'desc' },
-                select: { versionNumber: true },
-              }),
-              context.db.registrationVersion.findFirst({
-                where: { caseId: newCase.id },
-                orderBy: { versionNumber: 'desc' },
-                select: { versionNumber: true },
-              }),
-            ]);
+            // --- CASE A: PAIRED PROSPECTIVE TRANSFER CANCELLATION WITH RESTORATION VALIDATION ---
+            if (chain) {
+              const { latest, root } = chain;
+              const [oldCase, newCase] = await Promise.all([
+                context.db.playerRegistration.findUnique({ where: { id: latest.oldCaseId } }),
+                context.db.playerRegistration.findUnique({ where: { id: latest.newCaseId } }),
+              ]);
+              if (!oldCase || !newCase) throw missing();
 
-            const nextOldVerNum = (oldMax?.versionNumber ?? oldAfterVer.versionNumber) + 1;
-            const nextNewVerNum = (newMax?.versionNumber ?? newVer.versionNumber) + 1;
-            const restoredOldVerId = randomUUID();
-            const cancelledNewVerId = randomUUID();
-            const cancelOpId = randomUUID();
+              await requireOpenSeason(context, oldCase.seasonId);
+              await requireOpenSeason(context, newCase.seasonId);
 
-            const createdOld = await createSuccessorRegistrationVersion(context, oldAfterVer, {
-              id: restoredOldVerId,
-              versionNumber: nextOldVerNum,
-              actorId: command.accountId,
-              now,
-              reason,
-              playingStart: oldAfterVer.playingStart,
-              playingEnd: restoredEnd,
-              playingDisposition: 'ACTIVE',
-              planEvent: {
-                kind: 'TRANSFER_PLAN_CANCEL_RESTORED',
-                transferOperationId: cancelOpId,
-                supersedesOperationId: latest.id,
-                restoredPlayingEnd: restoredEnd?.toISOString() ?? null,
+              if (
+                oldCase.currentValidatedVersionId !== latest.oldAfterVersionId ||
+                newCase.currentValidatedVersionId !== latest.newVersionId
+              ) {
+                throw planConflict(
+                  'DEPENDENT_PLAN',
+                  'CONFLICT_DEPENDENCY',
+                  'Không thể hủy chuyển nhượng vì một trong hai hồ sơ đã phát sinh phiên bản hoặc kế hoạch phụ thuộc khác; cần xử lý bản ghi phụ thuộc trước.',
+                );
+              }
+
+              const [oldAfterVer, newVer, rootOldBeforeVer] = await Promise.all([
+                context.db.registrationVersion.findUnique({
+                  where: { id: latest.oldAfterVersionId },
+                }),
+                context.db.registrationVersion.findUnique({ where: { id: latest.newVersionId } }),
+                context.db.registrationVersion.findUnique({
+                  where: { id: root.oldBeforeVersionId },
+                }),
+              ]);
+              if (
+                !oldAfterVer ||
+                !newVer ||
+                !rootOldBeforeVer ||
+                !oldAfterVer.playingStart ||
+                !newVer.playingStart
+              ) {
+                throw missing();
+              }
+
+              await context.recheckAuthority();
+              const now = await context.now();
+              if (now.getTime() >= latest.effectiveAt.getTime()) {
+                throw conflict(
+                  'STATE_CONFLICT',
+                  'Kế hoạch chuyển nhượng đã bắt đầu hiệu lực thi đấu; không thể hủy theo quy trình kế hoạch tương lai.',
+                );
+              }
+
+              const restoredEnd = rootOldBeforeVer.playingEnd;
+              await this.assertExistingRegistrationIntervalValid(context, {
+                reg: oldCase,
+                version: oldAfterVer,
+                proposedStart: oldAfterVer.playingStart,
+                proposedEnd: restoredEnd,
+                proposedShirt: oldAfterVer.shirtNumber,
+                excludeRegistrationIds: [oldCase.id, newCase.id],
+                contextLabel: 'khôi phục thời điểm kết thúc trước chuyển nhượng của hồ sơ nguồn',
+              });
+
+              const [oldMax, newMax] = await Promise.all([
+                context.db.registrationVersion.findFirst({
+                  where: { caseId: oldCase.id },
+                  orderBy: { versionNumber: 'desc' },
+                  select: { versionNumber: true },
+                }),
+                context.db.registrationVersion.findFirst({
+                  where: { caseId: newCase.id },
+                  orderBy: { versionNumber: 'desc' },
+                  select: { versionNumber: true },
+                }),
+              ]);
+
+              const nextOldVerNum = (oldMax?.versionNumber ?? oldAfterVer.versionNumber) + 1;
+              const nextNewVerNum = (newMax?.versionNumber ?? newVer.versionNumber) + 1;
+              const restoredOldVerId = randomUUID();
+              const cancelledNewVerId = randomUUID();
+              const cancelOpId = randomUUID();
+
+              const createdOld = await createSuccessorRegistrationVersion(context, oldAfterVer, {
+                id: restoredOldVerId,
+                versionNumber: nextOldVerNum,
+                actorId: command.accountId,
+                now,
                 reason,
-              },
-            });
+                playingStart: oldAfterVer.playingStart,
+                playingEnd: restoredEnd,
+                playingDisposition: 'ACTIVE',
+                planEvent: {
+                  kind: 'TRANSFER_PLAN_CANCEL_RESTORED',
+                  transferOperationId: cancelOpId,
+                  supersedesOperationId: latest.id,
+                  restoredPlayingEnd: restoredEnd?.toISOString() ?? null,
+                  reason,
+                },
+              });
 
-            const createdNew = await createSuccessorRegistrationVersion(context, newVer, {
-              id: cancelledNewVerId,
-              versionNumber: nextNewVerNum,
+              const createdNew = await createSuccessorRegistrationVersion(context, newVer, {
+                id: cancelledNewVerId,
+                versionNumber: nextNewVerNum,
+                actorId: command.accountId,
+                now,
+                reason,
+                playingStart: newVer.playingStart,
+                playingEnd: newVer.playingEnd,
+                playingDisposition: 'CANCELLED_BEFORE_EFFECTIVITY',
+                planEvent: {
+                  kind: 'TRANSFER_PLAN_CANCELLED',
+                  transferOperationId: cancelOpId,
+                  supersedesOperationId: latest.id,
+                  reason,
+                },
+              });
+
+              await context.db.playerRegistration.update({
+                where: { id: oldCase.id },
+                data: {
+                  currentValidatedVersionId: restoredOldVerId,
+                  revision: { increment: 1 },
+                  updatedAt: now,
+                },
+              });
+              await context.db.playerRegistration.update({
+                where: { id: newCase.id },
+                data: {
+                  currentValidatedVersionId: cancelledNewVerId,
+                  revision: { increment: 1 },
+                  updatedAt: now,
+                },
+              });
+
+              await context.db.transferOperation.create({
+                data: {
+                  id: cancelOpId,
+                  playerId: oldCase.playerId,
+                  oldCaseId: oldCase.id,
+                  newCaseId: newCase.id,
+                  oldBeforeVersionId: oldAfterVer.id,
+                  oldAfterVersionId: restoredOldVerId,
+                  newVersionId: cancelledNewVerId,
+                  effectiveAt: latest.effectiveAt,
+                  operationKind: 'PLAN_CANCEL',
+                  reason,
+                  actorId: command.accountId,
+                  supersedesOperationId: latest.id,
+                  createdAt: now,
+                },
+              });
+
+              await this.audit.append(context, {
+                action: 'PLAYER_REGISTRATION_PLAN_CANCELLED',
+                actor: { kind: 'ACCOUNT', accountId: command.accountId },
+                objectKind: 'PlayerRegistration',
+                objectId: oldCase.id,
+                seasonId: oldCase.seasonId,
+                outcome: 'SUCCESS',
+                reason,
+                before: {
+                  caseId: oldCase.id,
+                  versionId: oldAfterVer.id,
+                  versionNumber: oldAfterVer.versionNumber,
+                  playingStart: oldAfterVer.playingStart.toISOString(),
+                  playingEnd: oldAfterVer.playingEnd?.toISOString() ?? null,
+                },
+                after: {
+                  caseId: oldCase.id,
+                  clubId: oldCase.clubId,
+                  playerId: oldCase.playerId,
+                  versionId: restoredOldVerId,
+                  versionNumber: nextOldVerNum,
+                  predecessorVersionId: oldAfterVer.id,
+                  counterpartCaseId: newCase.id,
+                  transferOperationId: cancelOpId,
+                  playingStart: oldAfterVer.playingStart.toISOString(),
+                  playingEnd: restoredEnd?.toISOString() ?? null,
+                  effectiveAt: latest.effectiveAt.toISOString(),
+                  decidedAt: now.toISOString(),
+                  playingDisposition: 'ACTIVE',
+                },
+              });
+
+              await this.audit.append(context, {
+                action: 'PLAYER_REGISTRATION_PLAN_CANCELLED',
+                actor: { kind: 'ACCOUNT', accountId: command.accountId },
+                objectKind: 'PlayerRegistration',
+                objectId: newCase.id,
+                seasonId: newCase.seasonId,
+                outcome: 'SUCCESS',
+                reason,
+                before: {
+                  caseId: newCase.id,
+                  versionId: newVer.id,
+                  versionNumber: newVer.versionNumber,
+                  playingStart: newVer.playingStart.toISOString(),
+                  playingEnd: newVer.playingEnd?.toISOString() ?? null,
+                  playingDisposition: newVer.playingDisposition ?? 'ACTIVE',
+                },
+                after: {
+                  caseId: newCase.id,
+                  clubId: newCase.clubId,
+                  playerId: newCase.playerId,
+                  versionId: cancelledNewVerId,
+                  versionNumber: nextNewVerNum,
+                  predecessorVersionId: newVer.id,
+                  counterpartCaseId: oldCase.id,
+                  transferOperationId: cancelOpId,
+                  playingStart: newVer.playingStart.toISOString(),
+                  playingEnd: newVer.playingEnd?.toISOString() ?? null,
+                  effectiveAt: latest.effectiveAt.toISOString(),
+                  decidedAt: now.toISOString(),
+                  playingDisposition: 'CANCELLED_BEFORE_EFFECTIVITY',
+                },
+              });
+
+              return {
+                status: 200,
+                data: {
+                  id: caseId,
+                  revision:
+                    caseId === newCase.id
+                      ? createdNew.revision.toString()
+                      : createdOld.revision.toString(),
+                  relatedId: cancelOpId,
+                },
+              };
+            }
+
+            // --- CASE B: STANDALONE PROSPECTIVE REGISTRATION PLAN CANCELLATION ---
+            await requireOpenSeason(context, targetReg.seasonId);
+            await context.recheckAuthority();
+            const now = await context.now();
+            if (now.getTime() >= targetVersion.playingStart.getTime()) {
+              throw conflict(
+                'STATE_CONFLICT',
+                'Hồ sơ đã bắt đầu hiệu lực thi đấu; không thể hủy theo quy trình kế hoạch tương lai.',
+              );
+            }
+
+            const latest = await context.db.registrationVersion.findFirst({
+              where: { caseId },
+              orderBy: { versionNumber: 'desc' },
+              select: { versionNumber: true },
+            });
+            const nextVerNum = (latest?.versionNumber ?? targetVersion.versionNumber) + 1;
+            const nextVerId = randomUUID();
+
+            const created = await createSuccessorRegistrationVersion(context, targetVersion, {
+              id: nextVerId,
+              versionNumber: nextVerNum,
               actorId: command.accountId,
               now,
               reason,
-              playingStart: newVer.playingStart,
-              playingEnd: newVer.playingEnd,
+              playingStart: targetVersion.playingStart,
+              playingEnd: targetVersion.playingEnd,
               playingDisposition: 'CANCELLED_BEFORE_EFFECTIVITY',
               planEvent: {
-                kind: 'TRANSFER_PLAN_CANCELLED',
-                transferOperationId: cancelOpId,
-                supersedesOperationId: latest.id,
+                kind: 'STANDALONE_PLAN_CANCELLED',
+                predecessorVersionId: targetVersion.id,
                 reason,
               },
             });
 
             await context.db.playerRegistration.update({
-              where: { id: oldCase.id },
+              where: { id: caseId },
               data: {
-                currentValidatedVersionId: restoredOldVerId,
+                currentValidatedVersionId: nextVerId,
                 revision: { increment: 1 },
                 updatedAt: now,
-              },
-            });
-            await context.db.playerRegistration.update({
-              where: { id: newCase.id },
-              data: {
-                currentValidatedVersionId: cancelledNewVerId,
-                revision: { increment: 1 },
-                updatedAt: now,
-              },
-            });
-
-            await context.db.transferOperation.create({
-              data: {
-                id: cancelOpId,
-                playerId: oldCase.playerId,
-                oldCaseId: oldCase.id,
-                newCaseId: newCase.id,
-                oldBeforeVersionId: oldAfterVer.id,
-                oldAfterVersionId: restoredOldVerId,
-                newVersionId: cancelledNewVerId,
-                effectiveAt: latest.effectiveAt,
-                operationKind: 'PLAN_CANCEL',
-                reason,
-                actorId: command.accountId,
-                supersedesOperationId: latest.id,
-                createdAt: now,
               },
             });
 
@@ -3340,62 +3524,27 @@ export class RegistrationPlansService {
               action: 'PLAYER_REGISTRATION_PLAN_CANCELLED',
               actor: { kind: 'ACCOUNT', accountId: command.accountId },
               objectKind: 'PlayerRegistration',
-              objectId: oldCase.id,
-              seasonId: oldCase.seasonId,
+              objectId: caseId,
+              seasonId: targetReg.seasonId,
               outcome: 'SUCCESS',
               reason,
               before: {
-                caseId: oldCase.id,
-                versionId: oldAfterVer.id,
-                versionNumber: oldAfterVer.versionNumber,
-                playingStart: oldAfterVer.playingStart.toISOString(),
-                playingEnd: oldAfterVer.playingEnd?.toISOString() ?? null,
+                caseId,
+                versionId: targetVersion.id,
+                versionNumber: targetVersion.versionNumber,
+                playingStart: targetVersion.playingStart.toISOString(),
+                playingEnd: targetVersion.playingEnd?.toISOString() ?? null,
+                playingDisposition: targetVersion.playingDisposition ?? 'ACTIVE',
               },
               after: {
-                caseId: oldCase.id,
-                clubId: oldCase.clubId,
-                playerId: oldCase.playerId,
-                versionId: restoredOldVerId,
-                versionNumber: nextOldVerNum,
-                predecessorVersionId: oldAfterVer.id,
-                counterpartCaseId: newCase.id,
-                transferOperationId: cancelOpId,
-                playingStart: oldAfterVer.playingStart.toISOString(),
-                playingEnd: restoredEnd?.toISOString() ?? null,
-                effectiveAt: latest.effectiveAt.toISOString(),
-                decidedAt: now.toISOString(),
-                playingDisposition: 'ACTIVE',
-              },
-            });
-
-            await this.audit.append(context, {
-              action: 'PLAYER_REGISTRATION_PLAN_CANCELLED',
-              actor: { kind: 'ACCOUNT', accountId: command.accountId },
-              objectKind: 'PlayerRegistration',
-              objectId: newCase.id,
-              seasonId: newCase.seasonId,
-              outcome: 'SUCCESS',
-              reason,
-              before: {
-                caseId: newCase.id,
-                versionId: newVer.id,
-                versionNumber: newVer.versionNumber,
-                playingStart: newVer.playingStart.toISOString(),
-                playingEnd: newVer.playingEnd?.toISOString() ?? null,
-                playingDisposition: newVer.playingDisposition ?? 'ACTIVE',
-              },
-              after: {
-                caseId: newCase.id,
-                clubId: newCase.clubId,
-                playerId: newCase.playerId,
-                versionId: cancelledNewVerId,
-                versionNumber: nextNewVerNum,
-                predecessorVersionId: newVer.id,
-                counterpartCaseId: oldCase.id,
-                transferOperationId: cancelOpId,
-                playingStart: newVer.playingStart.toISOString(),
-                playingEnd: newVer.playingEnd?.toISOString() ?? null,
-                effectiveAt: latest.effectiveAt.toISOString(),
+                caseId,
+                clubId: targetReg.clubId,
+                playerId: targetReg.playerId,
+                versionId: nextVerId,
+                versionNumber: nextVerNum,
+                predecessorVersionId: targetVersion.id,
+                playingStart: targetVersion.playingStart.toISOString(),
+                playingEnd: targetVersion.playingEnd?.toISOString() ?? null,
                 decidedAt: now.toISOString(),
                 playingDisposition: 'CANCELLED_BEFORE_EFFECTIVITY',
               },
@@ -3405,98 +3554,11 @@ export class RegistrationPlansService {
               status: 200,
               data: {
                 id: caseId,
-                revision:
-                  caseId === newCase.id
-                    ? createdNew.revision.toString()
-                    : createdOld.revision.toString(),
-                relatedId: cancelOpId,
+                revision: created.revision.toString(),
+                relatedId: nextVerId,
               },
             };
-          }
-
-          // --- CASE B: STANDALONE PROSPECTIVE REGISTRATION PLAN CANCELLATION ---
-          await requireOpenSeason(context, targetReg.seasonId);
-          await context.recheckAuthority();
-          const now = await context.now();
-          if (now.getTime() >= targetVersion.playingStart.getTime()) {
-            throw conflict(
-              'STATE_CONFLICT',
-              'Hồ sơ đã bắt đầu hiệu lực thi đấu; không thể hủy theo quy trình kế hoạch tương lai.',
-            );
-          }
-
-          const latest = await context.db.registrationVersion.findFirst({
-            where: { caseId },
-            orderBy: { versionNumber: 'desc' },
-            select: { versionNumber: true },
-          });
-          const nextVerNum = (latest?.versionNumber ?? targetVersion.versionNumber) + 1;
-          const nextVerId = randomUUID();
-
-          const created = await createSuccessorRegistrationVersion(context, targetVersion, {
-            id: nextVerId,
-            versionNumber: nextVerNum,
-            actorId: command.accountId,
-            now,
-            reason,
-            playingStart: targetVersion.playingStart,
-            playingEnd: targetVersion.playingEnd,
-            playingDisposition: 'CANCELLED_BEFORE_EFFECTIVITY',
-            planEvent: {
-              kind: 'STANDALONE_PLAN_CANCELLED',
-              predecessorVersionId: targetVersion.id,
-              reason,
-            },
-          });
-
-          await context.db.playerRegistration.update({
-            where: { id: caseId },
-            data: {
-              currentValidatedVersionId: nextVerId,
-              revision: { increment: 1 },
-              updatedAt: now,
-            },
-          });
-
-          await this.audit.append(context, {
-            action: 'PLAYER_REGISTRATION_PLAN_CANCELLED',
-            actor: { kind: 'ACCOUNT', accountId: command.accountId },
-            objectKind: 'PlayerRegistration',
-            objectId: caseId,
-            seasonId: targetReg.seasonId,
-            outcome: 'SUCCESS',
-            reason,
-            before: {
-              caseId,
-              versionId: targetVersion.id,
-              versionNumber: targetVersion.versionNumber,
-              playingStart: targetVersion.playingStart.toISOString(),
-              playingEnd: targetVersion.playingEnd?.toISOString() ?? null,
-              playingDisposition: targetVersion.playingDisposition ?? 'ACTIVE',
-            },
-            after: {
-              caseId,
-              clubId: targetReg.clubId,
-              playerId: targetReg.playerId,
-              versionId: nextVerId,
-              versionNumber: nextVerNum,
-              predecessorVersionId: targetVersion.id,
-              playingStart: targetVersion.playingStart.toISOString(),
-              playingEnd: targetVersion.playingEnd?.toISOString() ?? null,
-              decidedAt: now.toISOString(),
-              playingDisposition: 'CANCELLED_BEFORE_EFFECTIVITY',
-            },
-          });
-
-          return {
-            status: 200,
-            data: {
-              id: caseId,
-              revision: created.revision.toString(),
-              relatedId: nextVerId,
-            },
-          };
-        },
+          }),
         async (context, outcome) => {
           const op = await context.db.transferOperation.findUnique({
             where: { id: outcome.data.relatedId! },

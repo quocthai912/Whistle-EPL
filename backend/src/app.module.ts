@@ -1,4 +1,13 @@
 import { resultsDependencyModule } from './match-results/results-dependency-facts';
+import { ResultImpactService } from './match-results/result-impact.service';
+import { SummaryEligibilityService } from './statistics-reporting/summary-eligibility.service';
+import { EligibilityReviewsService } from './match-results/eligibility-reviews.service';
+import { MatchReportsService } from './match-results/match-reports.service';
+import { MatchProgressionService } from './match-results/match-progression.service';
+import { ProgressionCorrectionsService } from './match-results/progression-corrections.service';
+import { ResultDecisionsService } from './match-results/result-decisions.service';
+import { ScheduleReconciliationService } from './scheduling/schedule-reconciliation.service';
+import { SeasonStatistics } from './statistics-reporting/season-statistics.service';
 import { statisticsDependencyModule } from './statistics-reporting/statistics-dependency-facts';
 import { Controller, Get, Module, ServiceUnavailableException } from '@nestjs/common';
 import { DatabaseService } from './platform/database.service';
@@ -183,12 +192,108 @@ class ReadinessController {
     },
     {
       provide: PlayersService,
-      inject: [HttpBusinessExecutionAdapter, AuditWriterService, BusinessHistoryService],
+      inject: [
+        HttpBusinessExecutionAdapter,
+        AuditWriterService,
+        BusinessHistoryService,
+        ResultImpactService,
+      ],
       useFactory: (
         execution: HttpBusinessExecutionAdapter,
         audit: AuditWriterService,
         history: BusinessHistoryService,
-      ) => new PlayersService(execution, audit, history),
+        resultImpact: ResultImpactService,
+      ) => new PlayersService(execution, audit, history, resultImpact),
+    },
+    {
+      provide: SummaryEligibilityService,
+      inject: [AuditWriterService, SeasonDependenciesService],
+      useFactory: (audit: AuditWriterService, dependencies: SeasonDependenciesService) =>
+        new SummaryEligibilityService(audit, dependencies),
+    },
+    { provide: SeasonStatistics, useFactory: () => new SeasonStatistics() },
+    {
+      provide: ScheduleReconciliationService,
+      inject: [AuditWriterService],
+      useFactory: (audit: AuditWriterService) => new ScheduleReconciliationService(audit),
+    },
+    {
+      provide: MatchReportsService,
+      inject: [BusinessExecutionService, RegulationActivationService, AuditWriterService],
+      useFactory: (
+        execution: BusinessExecutionService,
+        activation: RegulationActivationService,
+        audit: AuditWriterService,
+      ) => new MatchReportsService(execution, activation, audit),
+    },
+    {
+      provide: MatchProgressionService,
+      inject: [BusinessExecutionService, RegulationActivationService, AuditWriterService],
+      useFactory: (
+        execution: BusinessExecutionService,
+        activation: RegulationActivationService,
+        audit: AuditWriterService,
+      ) => new MatchProgressionService(execution, activation, audit),
+    },
+    {
+      provide: ProgressionCorrectionsService,
+      inject: [BusinessExecutionService, RegulationActivationService, AuditWriterService],
+      useFactory: (
+        execution: BusinessExecutionService,
+        activation: RegulationActivationService,
+        audit: AuditWriterService,
+      ) => new ProgressionCorrectionsService(execution, activation, audit),
+    },
+    {
+      provide: ResultDecisionsService,
+      inject: [
+        BusinessExecutionService,
+        RegulationActivationService,
+        AuditWriterService,
+        SeasonStatistics,
+        ScheduleReconciliationService,
+        ResultImpactService,
+        SummaryEligibilityService,
+      ],
+      useFactory: (
+        execution: BusinessExecutionService,
+        activation: RegulationActivationService,
+        audit: AuditWriterService,
+        statistics: SeasonStatistics,
+        reconciliation: ScheduleReconciliationService,
+        impact: ResultImpactService,
+        summaries: SummaryEligibilityService,
+      ) =>
+        new ResultDecisionsService(
+          execution,
+          activation,
+          audit,
+          statistics,
+          reconciliation,
+          impact,
+          summaries,
+        ),
+    },
+    {
+      provide: ResultImpactService,
+      inject: [AuditWriterService, SummaryEligibilityService],
+      useFactory: (audit: AuditWriterService, summaries: SummaryEligibilityService) =>
+        new ResultImpactService(audit, summaries),
+    },
+    {
+      provide: EligibilityReviewsService,
+      inject: [
+        BusinessExecutionService,
+        RegulationActivationService,
+        AuditWriterService,
+        SummaryEligibilityService,
+      ],
+      useFactory: (
+        execution: BusinessExecutionService,
+        activation: RegulationActivationService,
+        audit: AuditWriterService,
+        summaries: SummaryEligibilityService,
+      ) => new EligibilityReviewsService(execution, activation, audit, summaries),
     },
     {
       provide: PlayerPortraitsService,
@@ -242,6 +347,7 @@ class ReadinessController {
         RegistrationIntakeService,
         AuditWriterService,
         BusinessHistoryService,
+        ResultImpactService,
       ],
       useFactory: (
         execution: HttpBusinessExecutionAdapter,
@@ -249,7 +355,8 @@ class ReadinessController {
         intake: RegistrationIntakeService,
         audit: AuditWriterService,
         history: BusinessHistoryService,
-      ) => new PlayerRegistrationsService(execution, activation, intake, audit, history),
+        impact: ResultImpactService,
+      ) => new PlayerRegistrationsService(execution, activation, intake, audit, impact, history),
     },
     {
       provide: RegistrationPlansService,
@@ -258,13 +365,15 @@ class ReadinessController {
         RegulationActivationService,
         RegistrationIntakeService,
         AuditWriterService,
+        ResultImpactService,
       ],
       useFactory: (
         execution: HttpBusinessExecutionAdapter,
         activation: RegulationActivationService,
         intake: RegistrationIntakeService,
         audit: AuditWriterService,
-      ) => new RegistrationPlansService(execution, activation, intake, audit),
+        impact: ResultImpactService,
+      ) => new RegistrationPlansService(execution, activation, intake, audit, impact),
     },
     {
       provide: RegistrationCorrectionsService,
@@ -273,13 +382,15 @@ class ReadinessController {
         RegulationActivationService,
         RegistrationIntakeService,
         AuditWriterService,
+        ResultImpactService,
       ],
       useFactory: (
         execution: HttpBusinessExecutionAdapter,
         activation: RegulationActivationService,
         intake: RegistrationIntakeService,
         audit: AuditWriterService,
-      ) => new RegistrationCorrectionsService(execution, activation, intake, audit),
+        resultImpact: ResultImpactService,
+      ) => new RegistrationCorrectionsService(execution, activation, intake, audit, resultImpact),
     },
     {
       provide: MasterCorrectionImpactService,
