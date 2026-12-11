@@ -1,3 +1,8 @@
+import {
+  createPhase5SchemaSeason,
+  confirmPhase5Report,
+  phase5ReportFixtures,
+} from '../fixtures/phase-5-schema';
 import { randomUUID } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -8,13 +13,16 @@ import {
   SeasonDependenciesService,
 } from '../../src/season-regulations/season-dependencies.service';
 import { selectPhase5TestProfile } from '../fixtures/phase-5-results';
+import { assertIsolatedTarget } from '../fixtures/isolated-target.guard';
 
 /** T004 is a RED authoring task. T005–T010 supply the missing schema/capabilities.
  * SQL is the agreed interface here; these fixtures do not prove business workflows.
  * Run against a guarded PHASE 5 integration profile with CREATE DATABASE permission.
  */
 describe('PHASE 5 additive Results schema contracts (T004)', () => {
-  const { databaseUrl } = selectPhase5TestProfile('integration');
+  // CI's generic isolated database is a control connection only. All test SQL
+  // runs in the separately admitted PHASE 5 database created below.
+  const databaseUrl = assertIsolatedTarget(process.env.TEST_DATABASE_URL ?? '');
   const target = new URL(databaseUrl);
   const databaseName = `whistle_test_phase5_integration_schema_${randomUUID().replaceAll('-', '').slice(0, 16)}`;
   target.pathname = `/${databaseName}`;
@@ -122,331 +130,17 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
   }
 
   async function scheduledSeason(label: string) {
-    const seasonId = randomUUID();
-    const regulationCaseId = randomUUID();
-    const regulationId = randomUUID();
-    const scheduleCaseId = randomUUID();
-    const scheduleId = randomUUID();
-    const stadiumId = randomUUID();
-    await db.query(
-      `INSERT INTO season(id,code,name,competition_name,start_date,end_date)
-       VALUES($1,$2,$2,'Schema fixture','2026-08-01','2027-05-31')`,
-      [seasonId, `P5_${label}`],
-    );
-    await db.query('INSERT INTO regulation_case(id,season_id) VALUES($1,$2)', [
-      regulationCaseId,
-      seasonId,
-    ]);
-    await db.query(
-      `INSERT INTO regulation_version(id,season_id,case_id,version_number,prepared_by)
-       VALUES($1,$2,$3,1,$4)`,
-      [regulationId, seasonId, regulationCaseId, actor],
-    );
-    const goalType = randomUUID();
-    const cardType = randomUUID();
-    await db.query(
-      `INSERT INTO goal_type(id,regulation_version_id,code,name,is_own_goal,enabled)
-       VALUES($1,$2,'A','Ordinary goal',false,true)`,
-      [goalType, regulationId],
-    );
-    await db.query(
-      `INSERT INTO card_type(id,regulation_version_id,code,name,meaning,enabled)
-       VALUES($1,$2,'Y','Yellow card','YELLOW',true)`,
-      [cardType, regulationId],
-    );
-    await db.query(
-      `INSERT INTO ranking_priority(regulation_version_id,position,criterion_code)
-       VALUES($1,1,'POINTS'),($1,2,'GOAL_DIFFERENCE'),($1,3,'GOALS_FOR')`,
-      [regulationId],
-    );
-    // Historical approved basis is a controlled fixture, not evidence of UC06.
-    await db.query(
-      `UPDATE regulation_version SET state='EFFECTIVE',effective_mode='IMMEDIATE',
-       submitted_at='2026-07-19T00:00:00Z',approved_at='2026-07-20T00:00:00Z',
-       decided_at='2026-07-20T00:00:00Z',decided_by=$2,active_from='2026-08-01T00:00:00Z',
-       squad_limit=25,non_homegrown_limit=17,homegrown_seasons=3,homegrown_months=36,
-       homegrown_age_start=15,homegrown_age_end=21,u21_cutoff='2005-01-01',club_count=4,
-       format_code='DOUBLE_ROUND_ROBIN',legs=2,planned_minutes=120,preparation_minutes=30,
-       release_minutes=30,win_points=3,draw_points=1,loss_points=0,
-       qualification_count=0,relegation_count=1 WHERE id=$1`,
-      [regulationId, decider],
-    );
-    // A second approved historical catalog in the SAME season distinguishes
-    // exact regulation context from a weaker season-only event check.
-    const otherRegulationId = randomUUID();
-    const otherGoalType = randomUUID();
-    const otherCardType = randomUUID();
-    await db.query(
-      `INSERT INTO regulation_version(id,season_id,case_id,version_number,prepared_by)
-       VALUES($1,$2,$3,2,$4)`,
-      [otherRegulationId, seasonId, regulationCaseId, actor],
-    );
-    await db.query(
-      `INSERT INTO goal_type(id,regulation_version_id,code,name,is_own_goal,enabled)
-       VALUES($1,$2,'A','Other approved goal catalog',false,true)`,
-      [otherGoalType, otherRegulationId],
-    );
-    await db.query(
-      `INSERT INTO card_type(id,regulation_version_id,code,name,meaning,enabled)
-       VALUES($1,$2,'Y','Other approved card catalog','YELLOW',true)`,
-      [otherCardType, otherRegulationId],
-    );
-    await db.query(
-      `UPDATE regulation_version SET state='SUPERSEDED',effective_mode='IMMEDIATE',
-       submitted_at='2026-07-01T00:00:00Z',approved_at='2026-07-02T00:00:00Z',
-       decided_at='2026-07-02T00:00:00Z',decided_by=$2,
-       active_from='2026-07-02T00:00:00Z',active_until='2026-08-01T00:00:00Z' WHERE id=$1`,
-      [otherRegulationId, decider],
-    );
-    await db.query('INSERT INTO stadium(id,code,name) VALUES($1,$2,$2)', [
-      stadiumId,
-      `GROUND_${label}`,
-    ]);
-    await db.query('INSERT INTO schedule_case(id,season_id) VALUES($1,$2)', [
-      scheduleCaseId,
-      seasonId,
-    ]);
-    await db.query(
-      `INSERT INTO schedule_version(id,season_id,case_id,version_number,prepared_by,regulation_version_id)
-       VALUES($1,$2,$3,1,$4,$5)`,
-      [scheduleId, seasonId, scheduleCaseId, actor, regulationId],
-    );
-    const clubs = [];
-    for (let index = 0; index < 2; index++) {
-      const clubId = randomUUID();
-      const applicationId = randomUUID();
-      const applicationVersionId = randomUUID();
-      const playerId = randomUUID();
-      const registrationId = randomUUID();
-      const registrationVersionId = randomUUID();
-      const name = `Club ${label}${index}`;
-      const abbreviation = `${label}${index}`;
-      await db.query('INSERT INTO club(id,code,name,abbreviation) VALUES($1,$2,$3,$4)', [
-        clubId,
-        `P5_${label}${index}`,
-        name,
-        abbreviation,
-      ]);
-      await db.query('INSERT INTO club_application(id,season_id,club_id) VALUES($1,$2,$3)', [
-        applicationId,
-        seasonId,
-        clubId,
-      ]);
-      await db.query(
-        `INSERT INTO club_application_version(id,season_id,case_id,version_number,prepared_by,home_stadium_id)
-         VALUES($1,$2,$3,1,$4,$5)`,
-        [applicationVersionId, seasonId, applicationId, actor, stadiumId],
-      );
-      await db.query(
-        `INSERT INTO schedule_version_participation_basis(id,season_id,schedule_version_id,club_id,
-         club_application_id,approved_application_version_id,home_stadium_id)
-         VALUES($1,$2,$3,$4,$5,$6,$7)`,
-        [
-          randomUUID(),
-          seasonId,
-          scheduleId,
-          clubId,
-          applicationId,
-          applicationVersionId,
-          stadiumId,
-        ],
-      );
-      await db.query(
-        `INSERT INTO player(id,code,full_name,birth_date,nationality_code,position_code)
-         VALUES($1,$2,$2,'2000-01-01','ENG','GK')`,
-        [playerId, `P5_${label}${index}`],
-      );
-      await db.query(
-        'INSERT INTO player_registration(id,season_id,club_id,player_id) VALUES($1,$2,$3,$4)',
-        [registrationId, seasonId, clubId, playerId],
-      );
-      await db.query(
-        `INSERT INTO registration_version(id,season_id,case_id,version_number,prepared_by,state,
-         shirt_number,playing_start,playing_end)
-         VALUES($1,$2,$3,1,$4,'VALID',1,'2026-08-01T00:00:00Z','2027-06-01T00:00:00Z')`,
-        [registrationVersionId, seasonId, registrationId, actor],
-      );
-      clubs.push({
-        clubId,
-        applicationId,
-        applicationVersionId,
-        playerId,
-        registrationId,
-        registrationVersionId,
-        name,
-        abbreviation,
-      });
-    }
-    const matches = [];
-    for (let number = 1; number <= 2; number++) {
-      const roundId = randomUUID();
-      const matchId = randomUUID();
-      const itemId = randomUUID();
-      const revisionId = randomUUID();
-      const home = clubs[number === 1 ? 0 : 1];
-      const away = clubs[number === 1 ? 1 : 0];
-      await db.query(
-        `INSERT INTO schedule_draft_item(id,season_id,schedule_version_id,round_number,
-         home_club_id,away_club_id,scheduled_at,stadium_id)
-         VALUES($1,$2,$3,$4,$5,$6,'2026-08-20T10:00:00Z',$7)`,
-        [itemId, seasonId, scheduleId, number, home.clubId, away.clubId, stadiumId],
-      );
-      matches.push({ roundId, matchId, itemId, revisionId, number, home, away });
-    }
-    await db.query("UPDATE schedule_version SET state='PENDING',submitted_at=now() WHERE id=$1", [
-      scheduleId,
-    ]);
-    await db.query(
-      `UPDATE schedule_version SET state='APPROVED',decided_at=now(),decided_by=$1,
-       official_snapshot=$2 WHERE id=$3`,
-      [
-        actor,
-        JSON.stringify({
-          schemaVersion: 1,
-          source: { scheduleVersionId: scheduleId, regulationVersionId: regulationId },
-          participationBasis: clubs.map((club) => ({
-            club: { id: club.clubId, name: club.name, abbreviation: club.abbreviation },
-            clubApplicationId: club.applicationId,
-            approvedApplicationVersionId: club.applicationVersionId,
-            homeStadiumId: stadiumId,
-          })),
-          stadiums: [{ id: stadiumId, code: `GROUND_${label}`, name: `GROUND_${label}` }],
-        }),
-        scheduleId,
-      ],
-    );
-    for (const match of matches) {
-      await db.query('INSERT INTO round(id,season_id,number) VALUES($1,$2,$3)', [
-        match.roundId,
-        seasonId,
-        match.number,
-      ]);
-      await db.query(
-        `INSERT INTO match(id,season_id,round_id,home_club_id,away_club_id,approved_draft_item_id,initial_version_id)
-         VALUES($1,$2,$3,$4,$5,$6,$7)`,
-        [
-          match.matchId,
-          seasonId,
-          match.roundId,
-          match.home.clubId,
-          match.away.clubId,
-          match.itemId,
-          scheduleId,
-        ],
-      );
-      await db.query(
-        `INSERT INTO match_schedule_revision(id,season_id,match_id,number,scheduled_at,stadium_id,
-         allocation_state,initial_version_id,official_snapshot)
-         VALUES($1,$2,$3,1,'2026-08-20T10:00:00Z',$4,'ALLOCATED',$5,$6)`,
-        [
-          match.revisionId,
-          seasonId,
-          match.matchId,
-          stadiumId,
-          scheduleId,
-          JSON.stringify({
-            schemaVersion: 1,
-            source: { initialVersionId: scheduleId, approvedDraftItemId: match.itemId },
-            homeClub: {
-              id: match.home.clubId,
-              name: match.home.name,
-              abbreviation: match.home.abbreviation,
-            },
-            awayClub: {
-              id: match.away.clubId,
-              name: match.away.name,
-              abbreviation: match.away.abbreviation,
-            },
-            stadium: { id: stadiumId, code: `GROUND_${label}`, name: `GROUND_${label}` },
-          }),
-        ],
-      );
-      await db.query('UPDATE match SET current_schedule_revision_id=$1 WHERE id=$2', [
-        match.revisionId,
-        match.matchId,
-      ]);
-    }
-    return {
-      seasonId,
-      regulationId,
-      goalType,
-      cardType,
-      otherGoalType,
-      otherCardType,
-      clubs,
-      matches,
-      scheduleId,
-    };
+    return createPhase5SchemaSeason(db, actor, decider, label);
   }
 
   async function draft(f = a, match = f.matches[0]) {
-    const caseId = randomUUID();
-    const versionId = randomUUID();
-    await db.query('INSERT INTO match_report_case(id,season_id,match_id) VALUES($1,$2,$3)', [
-      caseId,
-      f.seasonId,
-      match.matchId,
-    ]);
-    await db.query(
-      `INSERT INTO match_report_version(id,season_id,case_id,match_id,version_number,prepared_by)
-       VALUES($1,$2,$3,$4,1,$5)`,
-      [versionId, f.seasonId, caseId, match.matchId, actor],
-    );
-    return { caseId, versionId, matchId: match.matchId };
+    return phase5ReportFixtures(db, actor, a).draft(f, match);
   }
-
   async function appearance(versionId: string, club = a.clubs[0]) {
-    const id = randomUUID();
-    await db.query(
-      `INSERT INTO appearance(id,report_version_id,player_id,club_id,registration_case_id,
-       registration_version_id,shirt_number,match_position_code) VALUES($1,$2,$3,$4,$5,$6,1,'GK')`,
-      [id, versionId, club.playerId, club.clubId, club.registrationId, club.registrationVersionId],
-    );
-    return id;
+    return phase5ReportFixtures(db, actor, a).appearance(versionId, club);
   }
-
   async function pending() {
-    const report = await draft();
-    await db.query('UPDATE match_report_version SET regulation_version_id=$1 WHERE id=$2', [
-      a.regulationId,
-      report.versionId,
-    ]);
-    const appearanceId = await appearance(report.versionId);
-    await appearance(report.versionId, a.clubs[1]);
-    const goalId = randomUUID();
-    const cardId = randomUUID();
-    await db.query(
-      `INSERT INTO goal_event(id,report_version_id,appearance_id,goal_type_id,main_minute,added_minute)
-       VALUES($1,$2,$3,$4,45,2)`,
-      [goalId, report.versionId, appearanceId, a.goalType],
-    );
-    await db.query(
-      `INSERT INTO card_event(id,report_version_id,appearance_id,card_type_id,main_minute,added_minute)
-       VALUES($1,$2,$3,$4,90,1)`,
-      [cardId, report.versionId, appearanceId, a.cardType],
-    );
-    await db.query(
-      `INSERT INTO match_report_schedule_basis(report_version_id,match_id,reviewed_schedule_revision_id)
-       VALUES($1,$2,$3)`,
-      [report.versionId, report.matchId, a.matches[0].revisionId],
-    );
-    await db.query(
-      `UPDATE match SET state='ENDED',actual_kickoff='2026-08-20T10:00:00Z',
-       actual_end='2026-08-20T12:00:00Z',revision=revision+1 WHERE id=$1`,
-      [report.matchId],
-    );
-    await db.query(
-      `UPDATE match_report_version SET actual_kickoff='2026-08-20T10:00:00Z',
-       actual_end='2026-08-20T12:00:00Z',regulation_version_id=$1,entered_home_score=1,
-       entered_away_score=0,referee_name='Fixture referee',original_report_reference='BM3 fixture',
-       signature_checked_by=$2,signature_checked_at=now() WHERE id=$3`,
-      [a.regulationId, actor, report.versionId],
-    );
-    await db.query(
-      "UPDATE match_report_version SET state='PENDING',submitted_at=now() WHERE id=$1",
-      [report.versionId],
-    );
-    return { ...report, appearanceId, goalId, cardId };
+    return phase5ReportFixtures(db, actor, a).pending();
   }
 
   it('preserves populated PHASE 4 Match identities, schedules and genuine null actual defaults (C05/C42)', async () => {
@@ -725,8 +419,17 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
        referee_name,original_report_reference,signature_checked_by,signature_checked_at
        FROM match_report_version WHERE id=$2`,
       [randomUUID(), report.versionId],
-      ['23505'],
+      ['23505', '23514'],
     );
+    const pendingIndex =
+      await db.query(`SELECT array_agg(a.attname::text ORDER BY k.ordinality) AS columns,pg_get_expr(i.indpred,i.indrelid) AS predicate
+      FROM pg_index i JOIN pg_class c ON c.oid=i.indrelid JOIN pg_namespace n ON n.oid=c.relnamespace
+      CROSS JOIN LATERAL unnest(i.indkey) WITH ORDINALITY k(attnum,ordinality) JOIN pg_attribute a ON a.attrelid=c.oid AND a.attnum=k.attnum
+      WHERE n.nspname='public' AND c.relname='match_report_version' AND i.indisunique AND pg_get_expr(i.indpred,i.indrelid) LIKE '%PENDING%'
+      GROUP BY i.indexrelid,pg_get_expr(i.indpred,i.indrelid),i.indrelid`);
+    expect(pendingIndex.rows).toEqual([
+      { columns: ['case_id'], predicate: "(state = 'PENDING'::text)" },
+    ]);
     const before = (
       await db.query(
         'SELECT entered_home_score,actual_kickoff,original_report_reference FROM match_report_version WHERE id=$1',
@@ -798,6 +501,52 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
     await rejected("UPDATE card_type SET meaning='RED' WHERE id=$1", [a.cardType], ['23514']);
   });
 
+  it('binds immutable eligibility causes and summary holds to the same official player/season context (C34/C39)', async () => {
+    const report = await pending();
+    await confirmPhase5Report(db, report.versionId, decider);
+    const cause = randomUUID();
+    const wrongCause = randomUUID();
+    const review = randomUUID();
+    const summary = randomUUID();
+    for (const [id, player] of [
+      [cause, a.clubs[0].playerId],
+      [wrongCause, b.clubs[0].playerId],
+    ])
+      await db.query(
+        `INSERT INTO player_master_correction_basis(id,player_id,source_player_revision,corrected_facts,correction_reason,recorded_by) VALUES($1,$2,2,$3,'Fixture correction',$4)`,
+        [
+          id,
+          player,
+          JSON.stringify({
+            schemaVersion: 1,
+            before: { fullName: 'Before' },
+            after: { fullName: 'After' },
+          }),
+          actor,
+        ],
+      );
+    await rejected(
+      `INSERT INTO result_eligibility_review_case(id,season_id,match_id,affected_report_version_id,player_master_correction_basis_id) VALUES($1,$2,$3,$4,$5)`,
+      [randomUUID(), a.seasonId, report.matchId, report.versionId, wrongCause],
+    );
+    await db.query(
+      `INSERT INTO result_eligibility_review_case(id,season_id,match_id,affected_report_version_id,player_master_correction_basis_id) VALUES($1,$2,$3,$4,$5)`,
+      [review, a.seasonId, report.matchId, report.versionId, cause],
+    );
+    await rejected(
+      'UPDATE result_eligibility_review_case SET player_master_correction_basis_id=$1 WHERE id=$2',
+      [wrongCause, review],
+      ['23514'],
+    );
+    await db.query('INSERT INTO season_summary_case(id,season_id) VALUES($1,$2)', [
+      summary,
+      b.seasonId,
+    ]);
+    await rejected(
+      'INSERT INTO season_summary_eligibility_hold(summary_case_id,review_case_id,season_id) VALUES($1,$2,$3)',
+      [summary, review, a.seasonId],
+    );
+  });
   it('reports the complete Results-owned relation catalog, not just old shared Match (FR-058/C41)', async () => {
     const expected = [
       'match_report_case',
@@ -811,6 +560,224 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
     ];
     const actual = await new PostgresRelationCatalog().existing(database.client, expected);
     expect(actual).toEqual(expected);
+  });
+  it('retains hold identity and refuses release by an undecided review (C39/C40)', async () => {
+    const report = await pending();
+    await confirmPhase5Report(db, report.versionId, decider);
+    const cause = randomUUID();
+    const review = randomUUID();
+    const version = randomUUID();
+    const summary = randomUUID();
+    await db.query(
+      `INSERT INTO player_master_correction_basis(id,player_id,source_player_revision,corrected_facts,correction_reason,recorded_by) VALUES($1,$2,2,$3,'Fixture correction',$4)`,
+      [
+        cause,
+        a.clubs[0].playerId,
+        JSON.stringify({
+          schemaVersion: 1,
+          before: { fullName: 'Before' },
+          after: { fullName: 'After' },
+        }),
+        actor,
+      ],
+    );
+    await db.query(
+      `INSERT INTO result_eligibility_review_case(id,season_id,match_id,affected_report_version_id,player_master_correction_basis_id) VALUES($1,$2,$3,$4,$5)`,
+      [review, a.seasonId, report.matchId, report.versionId, cause],
+    );
+    await db.query(
+      `INSERT INTO result_eligibility_review_version(id,season_id,case_id,version_number,prepared_by) VALUES($1,$2,$3,1,$4)`,
+      [version, a.seasonId, review, actor],
+    );
+    await db.query('INSERT INTO season_summary_case(id,season_id) VALUES($1,$2)', [
+      summary,
+      a.seasonId,
+    ]);
+    await db.query(
+      'INSERT INTO season_summary_eligibility_hold(summary_case_id,review_case_id,season_id) VALUES($1,$2,$3)',
+      [summary, review, a.seasonId],
+    );
+    await rejected(
+      'UPDATE season_summary_eligibility_hold SET released_at=now(),released_by_review_version_id=$1 WHERE summary_case_id=$2',
+      [version, summary],
+      ['23514'],
+    );
+    await rejected(
+      "UPDATE season_summary_eligibility_hold SET opened_at=opened_at-interval '1 day' WHERE summary_case_id=$1",
+      [summary],
+      ['23514'],
+    );
+    await rejected(
+      'DELETE FROM season_summary_eligibility_hold WHERE summary_case_id=$1',
+      [summary],
+      ['23514'],
+    );
+    await db.query('UPDATE match SET official_report_version_id=$1 WHERE id=$2', [
+      report.versionId,
+      report.matchId,
+    ]);
+    const sourceRevision = (
+      await db.query('SELECT revision FROM player WHERE id=$1', [a.clubs[0].playerId])
+    ).rows[0].revision;
+    await db.query(
+      `UPDATE result_eligibility_review_version SET assessed_report_version_id=$1,evidence='Reviewed source evidence',rationale='No sporting impact',reviewed_source_basis=$2,disposition='VERIFIED_NO_IMPACT' WHERE id=$3`,
+      [
+        report.versionId,
+        JSON.stringify({ schemaVersion: 1, sourceCauseId: cause, sourceRevision }),
+        version,
+      ],
+    );
+    await db.query(
+      "UPDATE result_eligibility_review_version SET state='PENDING',submitted_at=now() WHERE id=$1",
+      [version],
+    );
+    await db.query(
+      "UPDATE result_eligibility_review_version SET state='APPROVED',decided_at=clock_timestamp(),decided_by=$1 WHERE id=$2",
+      [decider, version],
+    );
+    await db.query(
+      'UPDATE result_eligibility_review_case SET current_decision_version_id=$1 WHERE id=$2',
+      [version, review],
+    );
+    await db.query('SAVEPOINT changed_source');
+    await db.query('UPDATE player SET revision=revision+1 WHERE id=$1', [a.clubs[0].playerId]);
+    await rejected(
+      'UPDATE season_summary_eligibility_hold SET released_at=clock_timestamp(),released_by_review_version_id=$1 WHERE summary_case_id=$2',
+      [version, summary],
+      ['23514'],
+    );
+    await db.query('ROLLBACK TO SAVEPOINT changed_source');
+    await db.query('RELEASE SAVEPOINT changed_source');
+    await db.query(
+      'UPDATE season_summary_eligibility_hold SET released_at=clock_timestamp(),released_by_review_version_id=$1 WHERE summary_case_id=$2',
+      [version, summary],
+    );
+  });
+  it('requires an independently submitted version before a report decision (C04)', async () => {
+    const report = await phase5ReportFixtures(db, actor, a).pending(false);
+    await expect(confirmPhase5Report(db, report.versionId, decider)).rejects.toMatchObject({
+      code: '23514',
+    });
+  });
+  it('freezes the exact first confirmation time and immutable applicable approved ranking regulation (C27)', async () => {
+    const first = await pending();
+    await confirmPhase5Report(db, first.versionId, decider);
+    const second = await phase5ReportFixtures(db, actor, {
+      ...a,
+      matches: [a.matches[1], a.matches[0]],
+    }).pending();
+    await confirmPhase5Report(db, second.versionId, decider);
+    const draftRule = randomUUID();
+    await db.query(
+      `INSERT INTO regulation_version(id,season_id,case_id,version_number,prepared_by) SELECT $1,season_id,case_id,3,$2 FROM regulation_version WHERE id=$3`,
+      [draftRule, actor, a.regulationId],
+    );
+    const insert = `INSERT INTO season_result_freeze(season_id,first_official_report_version_id,first_confirmed_at,ranking_regulation_version_id) SELECT season_id,id,decided_at,$1 FROM match_report_version WHERE id=$2`;
+    await rejected(insert, [draftRule, first.versionId], ['23514']);
+    await rejected(
+      `INSERT INTO season_result_freeze(season_id,first_official_report_version_id,first_confirmed_at,ranking_regulation_version_id) SELECT season_id,id,decided_at+interval '1 day',$1 FROM match_report_version WHERE id=$2`,
+      [a.regulationId, first.versionId],
+      ['23514'],
+    );
+    await rejected(insert, [a.regulationId, second.versionId], ['23514']);
+    await db.query(insert, [a.regulationId, first.versionId]);
+  });
+  it('permits the evidenced Ended-to-Not-started correction while guarding pending reviewed facts (D106/C26)', async () => {
+    const report = await pending();
+    const correctionCase = randomUUID();
+    const correction = randomUUID();
+    await db.query(
+      'INSERT INTO match_progression_correction_case(id,season_id,match_id) VALUES($1,$2,$3)',
+      [correctionCase, a.seasonId, report.matchId],
+    );
+    await db.query(
+      `INSERT INTO match_progression_correction_version(id,season_id,case_id,match_id,version_number,prepared_by,expected_match_revision,reviewed_report_version_id,reviewed_schedule_revision_id,before_state,proposed_state,before_kickoff,before_end,correction_reason,supporting_basis)
+      SELECT $1,season_id,$2,id,1,$3,revision,$4,current_schedule_revision_id,state,'NOT_STARTED',actual_kickoff,actual_end,'The Match never began','Independent factual evidence' FROM match WHERE id=$5`,
+      [correction, correctionCase, actor, report.versionId, report.matchId],
+    );
+    await db.query('SAVEPOINT invalid_accepted');
+    await db.query(
+      'UPDATE match_progression_correction_case SET current_accepted_version_id=$1 WHERE id=$2',
+      [correction, correctionCase],
+    );
+    await rejected('SET CONSTRAINTS ALL IMMEDIATE', [], ['23514']);
+    await db.query('ROLLBACK TO SAVEPOINT invalid_accepted');
+    await db.query('RELEASE SAVEPOINT invalid_accepted');
+    await db.query(
+      "UPDATE match_progression_correction_version SET state='PENDING',submitted_at=now() WHERE id=$1",
+      [correction],
+    );
+    await rejected(
+      "UPDATE match SET actual_end=actual_end+interval '1 minute' WHERE id=$1",
+      [report.matchId],
+      ['23514'],
+    );
+    await db.query(
+      "UPDATE match_progression_correction_version SET state='APPROVED',decided_at=clock_timestamp(),decided_by=$1 WHERE id=$2",
+      [decider, correction],
+    );
+    await db.query(
+      'UPDATE match_progression_correction_case SET current_accepted_version_id=$1 WHERE id=$2',
+      [correction, correctionCase],
+    );
+    await db.query('SAVEPOINT invalid_return_link');
+    await db.query(
+      'INSERT INTO match_report_progression_return(report_version_id,correction_version_id,match_id) VALUES($1,$2,$3)',
+      [report.versionId, correction, report.matchId],
+    );
+    await rejected('SET CONSTRAINTS ALL IMMEDIATE', [], ['23514']);
+    await db.query('ROLLBACK TO SAVEPOINT invalid_return_link');
+    await db.query('RELEASE SAVEPOINT invalid_return_link');
+    await db.query(
+      "UPDATE match SET state='NOT_STARTED',actual_kickoff=NULL,actual_end=NULL,revision=revision+1 WHERE id=$1",
+      [report.matchId],
+    );
+    await db.query(
+      "UPDATE match_report_version SET state='RETURNED',decided_at=clock_timestamp(),decided_by=$1,decision_reason='Approved false-start reversal' WHERE id=$2",
+      [decider, report.versionId],
+    );
+    await db.query(
+      'INSERT INTO match_report_progression_return(report_version_id,correction_version_id,match_id) VALUES($1,$2,$3)',
+      [report.versionId, correction, report.matchId],
+    );
+    await db.query('SET CONSTRAINTS ALL IMMEDIATE');
+    expect(
+      (
+        await db.query('SELECT state,actual_kickoff,actual_end FROM match WHERE id=$1', [
+          report.matchId,
+        ])
+      ).rows[0],
+    ).toEqual({ state: 'NOT_STARTED', actual_kickoff: null, actual_end: null });
+    expect(
+      (
+        await db.query('SELECT state,entered_home_score FROM match_report_version WHERE id=$1', [
+          report.versionId,
+        ])
+      ).rows[0],
+    ).toEqual({ state: 'RETURNED', entered_home_score: 1 });
+  });
+  it('rejects undeclared nested snapshot content and malformed Appearance snapshots (C23)', async () => {
+    const report = await pending();
+    await db.query('SAVEPOINT valid_snapshot');
+    const snapshot = await confirmPhase5Report(db, report.versionId, decider);
+    await db.query('ROLLBACK TO SAVEPOINT valid_snapshot');
+    await db.query('RELEASE SAVEPOINT valid_snapshot');
+    const invalid = {
+      ...snapshot,
+      referee: { ...snapshot.referee, unrequestedSecret: 'must not enter history' },
+    };
+    await rejected(
+      "UPDATE match_report_version SET state='CONFIRMED',decided_at=now(),decided_by=$1,official_snapshot=$2 WHERE id=$3",
+      [decider, JSON.stringify(invalid), report.versionId],
+      ['23514'],
+    );
+    const other = await draft(a, a.matches[1]);
+    const id = await appearance(other.versionId);
+    await rejected(
+      'UPDATE appearance SET official_snapshot=$1 WHERE id=$2',
+      [JSON.stringify({ schemaVersion: 1, rawRequest: { arbitrary: true } }), id],
+      ['23514'],
+    );
   });
   it('does not report installed report tables without an adapter as absent or empty-ready (FR-058)', async () => {
     const dependencies = new SeasonDependenciesService({ registeredWriters: [] });

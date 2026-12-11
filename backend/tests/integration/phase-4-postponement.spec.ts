@@ -604,11 +604,15 @@ describe('PHASE 4 match postponement, return and D103 continuity through HTTP', 
     // Controlled Match states representing PHASE 5 progression (not UC14-writable).
     await fixture.database.client.match.update({
       where: { id: startedMatch.id },
-      data: { state: 'IN_PROGRESS' },
+      data: { state: 'IN_PROGRESS', actualKickoff: new Date('2026-08-10T09:00:00Z') },
     });
     await fixture.database.client.match.update({
       where: { id: endedMatch.id },
-      data: { state: 'ENDED' },
+      data: {
+        state: 'ENDED',
+        actualKickoff: new Date('2026-08-10T09:00:00Z'),
+        actualEnd: new Date('2026-08-10T09:01:00Z'),
+      },
     });
 
     for (const ineligible of [startedMatch, endedMatch]) {
@@ -756,7 +760,11 @@ describe('PHASE 4 match postponement, return and D103 continuity through HTTP', 
       async (db) => {
         await db.match.update({
           where: { id: racedMatch.id },
-          data: { state: 'IN_PROGRESS', revision: { increment: 1 } },
+          data: {
+            state: 'IN_PROGRESS',
+            actualKickoff: new Date('2026-08-10T09:00:00Z'),
+            revision: { increment: 1 },
+          },
         });
       },
     );

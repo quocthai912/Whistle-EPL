@@ -824,7 +824,11 @@ describe('PHASE 4 exact-basis adjustments through HTTP', () => {
           if (gate === 'state')
             await db.match.update({
               where: { id: f.matches[0].id },
-              data: { state: 'IN_PROGRESS', revision: { increment: 1 } },
+              data: {
+                state: 'IN_PROGRESS',
+                actualKickoff: new Date('2026-08-10T09:00:00Z'),
+                revision: { increment: 1 },
+              },
             });
           if (gate === 'authority')
             await db.seasonRoleAssignment.updateMany({
