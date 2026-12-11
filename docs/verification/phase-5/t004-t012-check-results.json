@@ -465,13 +465,27 @@
   },
   "review": {
     "standardsOpenFindings": 0,
-    "specOpenFindings": 0
+    "specOpenFindings": 0,
+    "scope": "Historical scoped implementation reviews before the full Issue-criterion audit; not proof of every copied criterion.",
+    "acceptanceAuditIncompleteTasks": [
+      "T005",
+      "T006",
+      "T007",
+      "T012"
+    ]
   },
   "scopedConvergence": {
     "tasks": "T004–T012",
-    "outcome": "converged",
+    "outcome": "superseded_by_full_issue_criterion_audit",
     "newTasks": 0,
-    "wholeFeatureComplete": false
+    "wholeFeatureComplete": false,
+    "historicalOutcome": "converged",
+    "remainingFullCriterionGaps": [
+      "T005",
+      "T006",
+      "T007",
+      "T012"
+    ]
   },
   "logIdentities": [
     {
@@ -541,5 +555,64 @@
       "files": 18
     }
   ],
-  "publicationStatus": "Grouped local commits; no push or Issue update in this step."
+  "publicationStatus": "Live d61cd4d publication verified; #218–#221 CLOSED/COMPLETED with8 checked criteria; #215/#216/#217/#222 remain OPEN; synchronization edits local and uncommitted.",
+  "publicationVerification": {
+    "verifiedDate": "2026-12-11",
+    "repository": "quocthai912/Whistle-EPL",
+    "remoteRef": "refs/heads/feat/phase-5-results-foundation",
+    "resolvedLiveSha": "d61cd4d6d85c1f1c8ff44815c0c137481e4168dc",
+    "remoteTreeSha": "8f421edde66a9d9a8f40d627a0eceff4bc331df1",
+    "liveTreeChangedBlobsVerified": 43,
+    "manifestImplementationBlobsVerified": 37,
+    "unchangedPublishedMigrationsVerified": 20,
+    "hostedCiRunsReturned": 0,
+    "finalLiveSha": "d61cd4d6d85c1f1c8ff44815c0c137481e4168dc",
+    "finalVerifiedAtUtc": "2026-12-11T05:38:16.567817+00:00"
+  },
+  "issueCriterionAudit": {
+    "supportedTasks": [
+      "T004",
+      "T008",
+      "T009",
+      "T010",
+      "T011"
+    ],
+    "incompleteTasks": [
+      "T005",
+      "T006",
+      "T007",
+      "T012"
+    ],
+    "supportedPhaseTaskCount": 8,
+    "phaseTaskCount": 69,
+    "eligibleIssueUpdates": [
+      218,
+      219,
+      220,
+      221
+    ],
+    "eligibleCriteria": 8,
+    "trackerSync": "verified_partial_completion",
+    "evidence": "docs/verification/phase-5/t004-t012-issue-evidence.json",
+    "synchronizationEdits": "local and uncommitted",
+    "newlyCompletedIssues": [
+      218,
+      219,
+      220,
+      221
+    ],
+    "newlyCheckedCriteria": 8,
+    "blockedIssuesUnchanged": [
+      215,
+      216,
+      217,
+      222
+    ],
+    "phaseTaskIssues": {
+      "total": 69,
+      "closed": 8,
+      "open": 61
+    },
+    "verifiedReadback": "docs/verification/phase-5/t004-t012-issue-evidence.json"
+  }
 }

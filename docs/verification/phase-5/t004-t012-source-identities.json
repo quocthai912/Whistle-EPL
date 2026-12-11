@@ -233,5 +233,64 @@
   "lineEndingNormalizedFiles": [
     "backend/prisma/migrations/202612100001_phase5_results_foundation/migration.sql",
     "backend/prisma/migrations/202612100002_phase5_results_integrity/migration.sql"
-  ]
+  ],
+  "publicationVerification": {
+    "verifiedDate": "2026-12-11",
+    "repository": "quocthai912/Whistle-EPL",
+    "remoteRef": "refs/heads/feat/phase-5-results-foundation",
+    "resolvedLiveSha": "d61cd4d6d85c1f1c8ff44815c0c137481e4168dc",
+    "remoteTreeSha": "8f421edde66a9d9a8f40d627a0eceff4bc331df1",
+    "liveTreeChangedBlobsVerified": 43,
+    "manifestImplementationBlobsVerified": 37,
+    "unchangedPublishedMigrationsVerified": 20,
+    "hostedCiRunsReturned": 0,
+    "finalLiveSha": "d61cd4d6d85c1f1c8ff44815c0c137481e4168dc",
+    "finalVerifiedAtUtc": "2026-12-11T05:38:16.567817+00:00"
+  },
+  "issueCriterionAudit": {
+    "supportedTasks": [
+      "T004",
+      "T008",
+      "T009",
+      "T010",
+      "T011"
+    ],
+    "incompleteTasks": [
+      "T005",
+      "T006",
+      "T007",
+      "T012"
+    ],
+    "supportedPhaseTaskCount": 8,
+    "phaseTaskCount": 69,
+    "eligibleIssueUpdates": [
+      218,
+      219,
+      220,
+      221
+    ],
+    "eligibleCriteria": 8,
+    "trackerSync": "verified_partial_completion",
+    "evidence": "docs/verification/phase-5/t004-t012-issue-evidence.json",
+    "synchronizationEdits": "local and uncommitted",
+    "newlyCompletedIssues": [
+      218,
+      219,
+      220,
+      221
+    ],
+    "newlyCheckedCriteria": 8,
+    "blockedIssuesUnchanged": [
+      215,
+      216,
+      217,
+      222
+    ],
+    "phaseTaskIssues": {
+      "total": 69,
+      "closed": 8,
+      "open": 61
+    },
+    "verifiedReadback": "docs/verification/phase-5/t004-t012-issue-evidence.json"
+  }
 }

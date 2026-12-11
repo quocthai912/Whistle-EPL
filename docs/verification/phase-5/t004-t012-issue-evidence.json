@@ -1,0 +1,902 @@
+{
+  "verifiedDate": "2026-12-11",
+  "repository": "quocthai912/Whistle-EPL",
+  "remoteRef": "refs/heads/feat/phase-5-results-foundation",
+  "resolvedLiveSha": "d61cd4d6d85c1f1c8ff44815c0c137481e4168dc",
+  "remoteTreeSha": "8f421edde66a9d9a8f40d627a0eceff4bc331df1",
+  "reviewBase": "3901ae912bc730ec106e0a517c0cf2aca0c167c8",
+  "implementationCommits": [
+    {
+      "sha": "d357faf7c75917dc6c5098ff2b53d45fd8b0a47d",
+      "subject": "feat(results): add typed schema and integrity guards"
+    },
+    {
+      "sha": "f265c050b52576adc0b7fa220280731485ed6822",
+      "subject": "feat(results): add command execution and audit safeguards"
+    },
+    {
+      "sha": "3b021d95cbe4c32918d44a3e2075f8db64e8b3f9",
+      "subject": "feat(statistics): add standings and achievement calculators"
+    },
+    {
+      "sha": "b2e731b44862f459fc516fb62ab67e5eb988bfaf",
+      "subject": "feat(results): wire sources and transactional statistics rebuild"
+    },
+    {
+      "sha": "d61cd4d6d85c1f1c8ff44815c0c137481e4168dc",
+      "subject": "docs(phase-5): record T004-T012 completion and verification"
+    }
+  ],
+  "liveTreeChangedBlobsVerified": 43,
+  "manifestImplementationBlobsVerified": 37,
+  "unchangedPublishedMigrationsVerified": 20,
+  "hostedCiRunsReturned": 0,
+  "newlyEligibleIssues": [
+    218,
+    219,
+    220,
+    221
+  ],
+  "newlyEligibleCriteria": 8,
+  "alreadyCompleteIssue": 214,
+  "blockedIssues": [
+    215,
+    216,
+    217,
+    222
+  ],
+  "issues": [
+    {
+      "issue": 214,
+      "task": "T004",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/214",
+      "initialState": "CLOSED",
+      "criteriaSnapshot": "\r\n- [x] Write failing scoped-FK/immutable-content/source-catalog migration tests in `backend/tests/integration/phase-5-schema.spec.ts`; include wrong Match/season/case/player/catalog and legacy identity-guard behavior.\r\n\r\n",
+      "normalizedCriteriaSha256": "8c6efc191774bfce66b564691feafe44e9d4949217d5395879b22094c6f7f1a1",
+      "criteriaCount": 1,
+      "eligible": false,
+      "alreadyComplete": true,
+      "outcome": "retained_existing_completion",
+      "criterionEvidence": [
+        {
+          "criterion": "- [x] Write failing scoped-FK/immutable-content/source-catalog migration tests in `backend/tests/integration/phase-5-schema.spec.ts`; include wrong Match/season/case/player/catalog and legacy identity-guard behavior.",
+          "outcome": "supported_historical_authoring",
+          "evidence": "Already CLOSED/COMPLETED with1/1 checked and one historical0ca1048 publication/evidence comment. Retain that valid RED-authoring completion; current SQL suite is38/38 GREEN after dependent foundation work."
+        }
+      ],
+      "observedFinal": {
+        "issue": 214,
+        "task": "T004",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checked": 1,
+        "unchecked": 0,
+        "labels": [
+          "completed"
+        ],
+        "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/214#issuecomment-7592990378",
+        "outcome": "retained_existing_completion",
+        "criteriaSha256IgnoringCheckboxState": "8c6efc191774bfce66b564691feafe44e9d4949217d5395879b22094c6f7f1a1",
+        "outsideAcceptancePreserved": true,
+        "nativeDependencies": null
+      }
+    },
+    {
+      "issue": 215,
+      "task": "T005",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/215",
+      "initialState": "OPEN",
+      "criteriaSnapshot": "\r\n- [ ] Add Match actual fields, report case/version/editor/schedule-basis and appearance/event models in `backend/prisma/schema.prisma` and `backend/prisma/migrations/202612100001_phase5_results_foundation/migration.sql`; include field/null/milestone and protected metadata constraints below.\r\n- [ ] C01: \"Use UUID-v4 identities, UTC instants, protected server actors/times and the declared integer/boolean/date types; revisions and version numbers are not client-assigned business facts.\"\r\n- [ ] C02: \"Apply D092 NFC/text normalization, names 1–200, references 1–500 and required reasons/evidence/rationale 1–2000 Unicode code points; required text is nonblank and optional missing text remains null.\"\r\n- [ ] C03: \"Require positive aggregate/version revisions and case-unique positive version numbers; enforce typed parent, predecessor and pointer context with scoped keys/FKs rather than UUID existence alone.\"\r\n- [ ] C04: \"Keep submitted/decided version content and children immutable, permit only authorized processing transitions with state-consistent submit/decision metadata and required return/reject reasons, preserve successor ancestry and every actual/inherited editor, and exclude all proposal contributors from independent approval.\"\r\n- [ ] C05: \"Preserve published Match identity/round/pairing and the four states NOT_STARTED, POSTPONED, IN_PROGRESS, ENDED; UC14 cannot edit actual progression or bypass the approved Postponed return.\"\r\n- [ ] C06: \"Current Match facts are null/null in NOT_STARTED or POSTPONED, kickoff-only in IN_PROGRESS and kickoff/end in ENDED; actual end is strictly after kickoff and newly recorded actual instants are not future.\"\r\n- [ ] C07: \"Only explicit actual recording, approved factual reversal or valid UC19 changes Match actual facts; ordinary Draft save, submit, return and withdrawal do not, and every fact change records typed before/after history atomically.\"\r\n- [ ] C08: \"Create at most one MatchReportCase per Match, same-context case/version pointers and at most one PENDING report version; the selected Draft and current Official Result are distinct references.\"\r\n- [ ] C09: \"Report states are DRAFT, PENDING, CONFIRMED, RETURNED, WITHDRAWN or REJECTED; corrected resubmission creates a successor and historical CONFIRMED versions do not become current by state alone.\"\r\n- [ ] C10: \"Allow incomplete Draft scalars or absent children, but validate every stored child and require complete ended-report content plus agreement with recorded Match facts at initial submit/confirm; UC19 applies changed facts only at approval.\"\r\n- [ ] C11: \"Bind report event catalogs to the same-season approved regulation effective at actual kickoff and revalidate corrected kickoff without automatic event remapping or deletion.\"\r\n- [ ] C12: \"Match officialReportVersionId references its own CONFIRMED report version; UC18 targets the exact current PENDING version with no prior official result and UC19 checks the exact same-case current official baseline.\"\r\n- [ ] C13: \"Initial versions have no correction baseline/reason; UC19 submission requires immutable baseOfficialReportVersionId and nonblank correctionReason, and a changed baseline yields BASIS_CHANGED without silent rebasing.\"\r\n- [ ] C14: \"Keep same-Match reviewed schedule basis and triggered discrepancy evidence in immutable submitted content; reconciliation requests additionally bind the proved historical basis and erroneous reviewed current revision.\"\r\n- [ ] C15: \"Each Appearance has one report/player identity unique per report version, belongs to one of the Match's two clubs and has exact same-player/club/season registration context.\"\r\n- [ ] C16: \"Assess corrected registration eligibility at actual kickoff using validated half-open playing intervals; later transfer/current membership cannot reattribute historical appearances or replace their retained basis.\"\r\n- [ ] C17: \"Use the applicable registration shirt in 1–99 and the approved match-position catalog; require a nonempty list and exactly one report-position goalkeeper per team at submit/confirm without extra lineup/substitution rules.\"\r\n- [ ] C18: \"Goal/card events reference an Appearance in the exact same report version and a type in its applicable catalog; credited club and personal-goal treatment derive from Appearance and immutable type meaning.\"\r\n- [ ] C19: \"Event mainMinute is an integer 1–90 and addedMinute a nonnegative integer, positive only at mainMinute 45 or 90; 45+added sorts before minute 46 with no invented added-time cap.\"\r\n- [ ] C20: \"Retain independent UUID identities for legitimate equal-looking events, impose no player/minute/type uniqueness, and update/replay an identified event without creating another event.\"\r\n- [ ] C21: \"Entered scores are nonnegative and equal valid goal-derived totals before submit/confirm; own goals benefit the opponent and never the scorer's personal total.\"\r\n- [ ] C22: \"Require referee name, original-report reference and protected signature-check actor/time before submission; preserve their basis in confirmed history without mandatory scan/digital signature.\"\r\n- [ ] C23: \"Validate fixed schema-versioned selective snapshots, preserve historical descriptors and typed source references, and populate protected confirmation metadata without rewriting submitted content or using JSON in place of core FKs.\"\r\n\r\n",
+      "normalizedCriteriaSha256": "5bc4d5ff05bfe5dd0d6d27996ad63e6eae10d7b76b75afb3f0f2bc2c8e08e6b3",
+      "criteriaCount": 24,
+      "eligible": false,
+      "alreadyComplete": false,
+      "outcome": "open_full_criteria_not_satisfied_unchanged",
+      "blocker": {
+        "task": "T005",
+        "clauses": [
+          "C07",
+          "C10",
+          "C11",
+          "C12",
+          "C13",
+          "C16",
+          "C17",
+          "C21"
+        ],
+        "gap": "The scalar/scope schema exists, but report submission has no production validation/coordinator for Match-fact agreement, effective kickoff catalog and interval/shirt/GK/goal-derived-score validation, exact current approval baselines or atomic actual-fact history. guard_report_milestone checks required scalars only; report-validation.ts, match-reports.service.ts and match-progression.service.ts are absent.",
+        "owners": [
+          "T015",
+          "T016",
+          "T030"
+        ]
+      },
+      "criterionEvidence": [
+        {
+          "criterion": "- [ ] Add Match actual fields, report case/version/editor/schedule-basis and appearance/event models in `backend/prisma/schema.prisma` and `backend/prisma/migrations/202612100001_phase5_results_foundation/migration.sql`; include field/null/milestone and protected metadata constraints below.",
+          "outcome": "model_evidence_present_not_used_to_close_partial_issue",
+          "evidence": "Existing foundation report and published schema/tests cover this model/kernel aspect. The Issue remains wholly ineligible because listed full criteria are unmet; no acceptance boxes are changed in this run."
+        },
+        {
+          "criterion": "- [ ] C01: \"Use UUID-v4 identities, UTC instants, protected server actors/times and the declared integer/boolean/date types; revisions and version numbers are not client-assigned business facts.\"",
+          "outcome": "model_evidence_present_not_used_to_close_partial_issue",
+          "evidence": "Existing foundation report and published schema/tests cover this model/kernel aspect. The Issue remains wholly ineligible because listed full criteria are unmet; no acceptance boxes are changed in this run."
+        },
+        {
+          "criterion": "- [ ] C02: \"Apply D092 NFC/text normalization, names 1–200, references 1–500 and required reasons/evidence/rationale 1–2000 Unicode code points; required text is nonblank and optional missing text remains null.\"",
+          "outcome": "model_evidence_present_not_used_to_close_partial_issue",
+          "evidence": "Existing foundation report and published schema/tests cover this model/kernel aspect. The Issue remains wholly ineligible because listed full criteria are unmet; no acceptance boxes are changed in this run."
+        },
+        {
+          "criterion": "- [ ] C03: \"Require positive aggregate/version revisions and case-unique positive version numbers; enforce typed parent, predecessor and pointer context with scoped keys/FKs rather than UUID existence alone.\"",
+          "outcome": "model_evidence_present_not_used_to_close_partial_issue",
+          "evidence": "Existing foundation report and published schema/tests cover this model/kernel aspect. The Issue remains wholly ineligible because listed full criteria are unmet; no acceptance boxes are changed in this run."
+        },
+        {
+          "criterion": "- [ ] C04: \"Keep submitted/decided version content and children immutable, permit only authorized processing transitions with state-consistent submit/decision metadata and required return/reject reasons, preserve successor ancestry and every actual/inherited editor, and exclude all proposal contributors from independent approval.\"",
+          "outcome": "model_evidence_present_not_used_to_close_partial_issue",
+          "evidence": "Existing foundation report and published schema/tests cover this model/kernel aspect. The Issue remains wholly ineligible because listed full criteria are unmet; no acceptance boxes are changed in this run."
+        },
+        {
+          "criterion": "- [ ] C05: \"Preserve published Match identity/round/pairing and the four states NOT_STARTED, POSTPONED, IN_PROGRESS, ENDED; UC14 cannot edit actual progression or bypass the approved Postponed return.\"",
+          "outcome": "model_evidence_present_not_used_to_close_partial_issue",
+          "evidence": "Existing foundation report and published schema/tests cover this model/kernel aspect. The Issue remains wholly ineligible because listed full criteria are unmet; no acceptance boxes are changed in this run."
+        },
+        {
+          "criterion": "- [ ] C06: \"Current Match facts are null/null in NOT_STARTED or POSTPONED, kickoff-only in IN_PROGRESS and kickoff/end in ENDED; actual end is strictly after kickoff and newly recorded actual instants are not future.\"",
+          "outcome": "model_evidence_present_not_used_to_close_partial_issue",
+          "evidence": "Existing foundation report and published schema/tests cover this model/kernel aspect. The Issue remains wholly ineligible because listed full criteria are unmet; no acceptance boxes are changed in this run."
+        },
+        {
+          "criterion": "- [ ] C07: \"Only explicit actual recording, approved factual reversal or valid UC19 changes Match actual facts; ordinary Draft save, submit, return and withdrawal do not, and every fact change records typed before/after history atomically.\"",
+          "outcome": "full_criterion_not_established",
+          "evidence": "The scalar/scope schema exists, but report submission has no production validation/coordinator for Match-fact agreement, effective kickoff catalog and interval/shirt/GK/goal-derived-score validation, exact current approval baselines or atomic actual-fact history. guard_report_milestone checks required scalars only; report-validation.ts, match-reports.service.ts and match-progression.service.ts are absent."
+        },
+        {
+          "criterion": "- [ ] C08: \"Create at most one MatchReportCase per Match, same-context case/version pointers and at most one PENDING report version; the selected Draft and current Official Result are distinct references.\"",
+          "outcome": "model_evidence_present_not_used_to_close_partial_issue",
+          "evidence": "Existing foundation report and published schema/tests cover this model/kernel aspect. The Issue remains wholly ineligible because listed full criteria are unmet; no acceptance boxes are changed in this run."
+        },
+        {
+          "criterion": "- [ ] C09: \"Report states are DRAFT, PENDING, CONFIRMED, RETURNED, WITHDRAWN or REJECTED; corrected resubmission creates a successor and historical CONFIRMED versions do not become current by state alone.\"",
+          "outcome": "model_evidence_present_not_used_to_close_partial_issue",
+          "evidence": "Existing foundation report and published schema/tests cover this model/kernel aspect. The Issue remains wholly ineligible because listed full criteria are unmet; no acceptance boxes are changed in this run."
+        },
+        {
+          "criterion": "- [ ] C10: \"Allow incomplete Draft scalars or absent children, but validate every stored child and require complete ended-report content plus agreement with recorded Match facts at initial submit/confirm; UC19 applies changed facts only at approval.\"",
+          "outcome": "full_criterion_not_established",
+          "evidence": "The scalar/scope schema exists, but report submission has no production validation/coordinator for Match-fact agreement, effective kickoff catalog and interval/shirt/GK/goal-derived-score validation, exact current approval baselines or atomic actual-fact history. guard_report_milestone checks required scalars only; report-validation.ts, match-reports.service.ts and match-progression.service.ts are absent."
+        },
+        {
+          "criterion": "- [ ] C11: \"Bind report event catalogs to the same-season approved regulation effective at actual kickoff and revalidate corrected kickoff without automatic event remapping or deletion.\"",
+          "outcome": "full_criterion_not_established",
+          "evidence": "The scalar/scope schema exists, but report submission has no production validation/coordinator for Match-fact agreement, effective kickoff catalog and interval/shirt/GK/goal-derived-score validation, exact current approval baselines or atomic actual-fact history. guard_report_milestone checks required scalars only; report-validation.ts, match-reports.service.ts and match-progression.service.ts are absent."
+        },
+        {
+          "criterion": "- [ ] C12: \"Match officialReportVersionId references its own CONFIRMED report version; UC18 targets the exact current PENDING version with no prior official result and UC19 checks the exact same-case current official baseline.\"",
+          "outcome": "full_criterion_not_established",
+          "evidence": "The scalar/scope schema exists, but report submission has no production validation/coordinator for Match-fact agreement, effective kickoff catalog and interval/shirt/GK/goal-derived-score validation, exact current approval baselines or atomic actual-fact history. guard_report_milestone checks required scalars only; report-validation.ts, match-reports.service.ts and match-progression.service.ts are absent."
+        },
+        {
+          "criterion": "- [ ] C13: \"Initial versions have no correction baseline/reason; UC19 submission requires immutable baseOfficialReportVersionId and nonblank correctionReason, and a changed baseline yields BASIS_CHANGED without silent rebasing.\"",
+          "outcome": "full_criterion_not_established",
+          "evidence": "The scalar/scope schema exists, but report submission has no production validation/coordinator for Match-fact agreement, effective kickoff catalog and interval/shirt/GK/goal-derived-score validation, exact current approval baselines or atomic actual-fact history. guard_report_milestone checks required scalars only; report-validation.ts, match-reports.service.ts and match-progression.service.ts are absent."
+        },
+        {
+          "criterion": "- [ ] C14: \"Keep same-Match reviewed schedule basis and triggered discrepancy evidence in immutable submitted content; reconciliation requests additionally bind the proved historical basis and erroneous reviewed current revision.\"",
+          "outcome": "model_evidence_present_not_used_to_close_partial_issue",
+          "evidence": "Existing foundation report and published schema/tests cover this model/kernel aspect. The Issue remains wholly ineligible because listed full criteria are unmet; no acceptance boxes are changed in this run."
+        },
+        {
+          "criterion": "- [ ] C15: \"Each Appearance has one report/player identity unique per report version, belongs to one of the Match's two clubs and has exact same-player/club/season registration context.\"",
+          "outcome": "model_evidence_present_not_used_to_close_partial_issue",
+          "evidence": "Existing foundation report and published schema/tests cover this model/kernel aspect. The Issue remains wholly ineligible because listed full criteria are unmet; no acceptance boxes are changed in this run."
+        },
+        {
+          "criterion": "- [ ] C16: \"Assess corrected registration eligibility at actual kickoff using validated half-open playing intervals; later transfer/current membership cannot reattribute historical appearances or replace their retained basis.\"",
+          "outcome": "full_criterion_not_established",
+          "evidence": "The scalar/scope schema exists, but report submission has no production validation/coordinator for Match-fact agreement, effective kickoff catalog and interval/shirt/GK/goal-derived-score validation, exact current approval baselines or atomic actual-fact history. guard_report_milestone checks required scalars only; report-validation.ts, match-reports.service.ts and match-progression.service.ts are absent."
+        },
+        {
+          "criterion": "- [ ] C17: \"Use the applicable registration shirt in 1–99 and the approved match-position catalog; require a nonempty list and exactly one report-position goalkeeper per team at submit/confirm without extra lineup/substitution rules.\"",
+          "outcome": "full_criterion_not_established",
+          "evidence": "The scalar/scope schema exists, but report submission has no production validation/coordinator for Match-fact agreement, effective kickoff catalog and interval/shirt/GK/goal-derived-score validation, exact current approval baselines or atomic actual-fact history. guard_report_milestone checks required scalars only; report-validation.ts, match-reports.service.ts and match-progression.service.ts are absent."
+        },
+        {
+          "criterion": "- [ ] C18: \"Goal/card events reference an Appearance in the exact same report version and a type in its applicable catalog; credited club and personal-goal treatment derive from Appearance and immutable type meaning.\"",
+          "outcome": "model_evidence_present_not_used_to_close_partial_issue",
+          "evidence": "Existing foundation report and published schema/tests cover this model/kernel aspect. The Issue remains wholly ineligible because listed full criteria are unmet; no acceptance boxes are changed in this run."
+        },
+        {
+          "criterion": "- [ ] C19: \"Event mainMinute is an integer 1–90 and addedMinute a nonnegative integer, positive only at mainMinute 45 or 90; 45+added sorts before minute 46 with no invented added-time cap.\"",
+          "outcome": "model_evidence_present_not_used_to_close_partial_issue",
+          "evidence": "Existing foundation report and published schema/tests cover this model/kernel aspect. The Issue remains wholly ineligible because listed full criteria are unmet; no acceptance boxes are changed in this run."
+        },
+        {
+          "criterion": "- [ ] C20: \"Retain independent UUID identities for legitimate equal-looking events, impose no player/minute/type uniqueness, and update/replay an identified event without creating another event.\"",
+          "outcome": "model_evidence_present_not_used_to_close_partial_issue",
+          "evidence": "Existing foundation report and published schema/tests cover this model/kernel aspect. The Issue remains wholly ineligible because listed full criteria are unmet; no acceptance boxes are changed in this run."
+        },
+        {
+          "criterion": "- [ ] C21: \"Entered scores are nonnegative and equal valid goal-derived totals before submit/confirm; own goals benefit the opponent and never the scorer's personal total.\"",
+          "outcome": "full_criterion_not_established",
+          "evidence": "The scalar/scope schema exists, but report submission has no production validation/coordinator for Match-fact agreement, effective kickoff catalog and interval/shirt/GK/goal-derived-score validation, exact current approval baselines or atomic actual-fact history. guard_report_milestone checks required scalars only; report-validation.ts, match-reports.service.ts and match-progression.service.ts are absent."
+        },
+        {
+          "criterion": "- [ ] C22: \"Require referee name, original-report reference and protected signature-check actor/time before submission; preserve their basis in confirmed history without mandatory scan/digital signature.\"",
+          "outcome": "model_evidence_present_not_used_to_close_partial_issue",
+          "evidence": "Existing foundation report and published schema/tests cover this model/kernel aspect. The Issue remains wholly ineligible because listed full criteria are unmet; no acceptance boxes are changed in this run."
+        },
+        {
+          "criterion": "- [ ] C23: \"Validate fixed schema-versioned selective snapshots, preserve historical descriptors and typed source references, and populate protected confirmation metadata without rewriting submitted content or using JSON in place of core FKs.\"",
+          "outcome": "model_evidence_present_not_used_to_close_partial_issue",
+          "evidence": "Existing foundation report and published schema/tests cover this model/kernel aspect. The Issue remains wholly ineligible because listed full criteria are unmet; no acceptance boxes are changed in this run."
+        }
+      ],
+      "observedFinal": {
+        "issue": 215,
+        "task": "T005",
+        "state": "OPEN",
+        "stateReason": "",
+        "checked": 0,
+        "unchecked": 24,
+        "labels": [
+          "ready-for-agent"
+        ],
+        "commentUrl": null,
+        "outcome": "open_full_criteria_not_satisfied_unchanged",
+        "criteriaSha256IgnoringCheckboxState": "5bc4d5ff05bfe5dd0d6d27996ad63e6eae10d7b76b75afb3f0f2bc2c8e08e6b3",
+        "outsideAcceptancePreserved": true,
+        "nativeDependencies": null
+      }
+    },
+    {
+      "issue": 216,
+      "task": "T006",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/216",
+      "initialState": "OPEN",
+      "criteriaSnapshot": "\r\n- [ ] Add immutable freeze, club/player projections, separate review revision and progression-correction/return-link models in `backend/prisma/schema.prisma` and the same foundation migration; keep distinct pending slots and signed configured points.\r\n- [ ] C24: \"Keep one progression-correction case and at most one PENDING reversal per Match, separate from the report pending slot; bind exact reviewed Match/report/schedule facts and require reason/evidence at submission.\"\r\n- [ ] C25: \"Progression correction uses DRAFT/PENDING/APPROVED/RETURNED/REJECTED/WITHDRAWN and independent authorized approval only before an Official Result for proved false end/start reversal, never real interruption, cancellation or official invalidation.\"\r\n- [ ] C26: \"A PENDING reversal blocks UC18/new report submission/reviewed-fact mutation; approval atomically returns a pending initial report with one same-Match correction link and unchanged content, while rejection/withdrawal changes no facts/content.\"\r\n- [ ] C27: \"Create one immutable same-season SeasonResultFreeze from the first confirmed report/time and exact ranking regulation; corrections/reopening cannot reset its points/ranking/Q/R basis.\"\r\n- [ ] C28: \"Historical confirmed references retain the first freeze report, while statistical input includes only each Match's current official version and excludes Drafts, pending proposals, superseded history and playoff outcomes.\"\r\n- [ ] C29: \"Club projection keys are season/club, cover approved participants and carry one sourceRevision; counts/goals are nonnegative, played equals wins+draws+losses, goalDifference equals goalsFor−goalsAgainst, and points/difference remain signed.\"\r\n- [ ] C30: \"Player projection keys are season/player with nonnegative goals/cleanSheets and sourceRevision, include official appearances, exclude own goals from personal scoring and credit the report goalkeeper once per clean-sheet Match without currentClubId.\"\r\n- [ ] C31: \"Advance nonnegative statisticsRevision once per successful official change and atomically commit current facts/pointer, full-season projections/sourceRevision, required freeze/reconciliation/review/history/audit and receipt effects; failure leaves the prior complete state.\"\r\n\r\n",
+      "normalizedCriteriaSha256": "da94cb99e06e617969cb648d4f1dc01ef6750282c8354e65da1fa237ad9aefbd",
+      "criteriaCount": 9,
+      "eligible": false,
+      "alreadyComplete": false,
+      "outcome": "open_full_criteria_not_satisfied_unchanged",
+      "blocker": {
+        "task": "T006",
+        "clauses": [
+          "C25",
+          "C26",
+          "C31"
+        ],
+        "gap": "Progression states, independent-editor guards and return links exist, but no production progression approval coordinates actual facts, the pending initial report return/link, full official effects, history and receipt atomically. progression-corrections.service.ts and result-decisions.service.ts are absent.",
+        "owners": [
+          "T023",
+          "T030",
+          "T042"
+        ]
+      },
+      "criterionEvidence": [
+        {
+          "criterion": "- [ ] Add immutable freeze, club/player projections, separate review revision and progression-correction/return-link models in `backend/prisma/schema.prisma` and the same foundation migration; keep distinct pending slots and signed configured points.",
+          "outcome": "model_evidence_present_not_used_to_close_partial_issue",
+          "evidence": "Existing foundation report and published schema/tests cover this model/kernel aspect. The Issue remains wholly ineligible because listed full criteria are unmet; no acceptance boxes are changed in this run."
+        },
+        {
+          "criterion": "- [ ] C24: \"Keep one progression-correction case and at most one PENDING reversal per Match, separate from the report pending slot; bind exact reviewed Match/report/schedule facts and require reason/evidence at submission.\"",
+          "outcome": "model_evidence_present_not_used_to_close_partial_issue",
+          "evidence": "Existing foundation report and published schema/tests cover this model/kernel aspect. The Issue remains wholly ineligible because listed full criteria are unmet; no acceptance boxes are changed in this run."
+        },
+        {
+          "criterion": "- [ ] C25: \"Progression correction uses DRAFT/PENDING/APPROVED/RETURNED/REJECTED/WITHDRAWN and independent authorized approval only before an Official Result for proved false end/start reversal, never real interruption, cancellation or official invalidation.\"",
+          "outcome": "full_criterion_not_established",
+          "evidence": "Progression states, independent-editor guards and return links exist, but no production progression approval coordinates actual facts, the pending initial report return/link, full official effects, history and receipt atomically. progression-corrections.service.ts and result-decisions.service.ts are absent."
+        },
+        {
+          "criterion": "- [ ] C26: \"A PENDING reversal blocks UC18/new report submission/reviewed-fact mutation; approval atomically returns a pending initial report with one same-Match correction link and unchanged content, while rejection/withdrawal changes no facts/content.\"",
+          "outcome": "full_criterion_not_established",
+          "evidence": "Progression states, independent-editor guards and return links exist, but no production progression approval coordinates actual facts, the pending initial report return/link, full official effects, history and receipt atomically. progression-corrections.service.ts and result-decisions.service.ts are absent."
+        },
+        {
+          "criterion": "- [ ] C27: \"Create one immutable same-season SeasonResultFreeze from the first confirmed report/time and exact ranking regulation; corrections/reopening cannot reset its points/ranking/Q/R basis.\"",
+          "outcome": "model_evidence_present_not_used_to_close_partial_issue",
+          "evidence": "Existing foundation report and published schema/tests cover this model/kernel aspect. The Issue remains wholly ineligible because listed full criteria are unmet; no acceptance boxes are changed in this run."
+        },
+        {
+          "criterion": "- [ ] C28: \"Historical confirmed references retain the first freeze report, while statistical input includes only each Match's current official version and excludes Drafts, pending proposals, superseded history and playoff outcomes.\"",
+          "outcome": "model_evidence_present_not_used_to_close_partial_issue",
+          "evidence": "Existing foundation report and published schema/tests cover this model/kernel aspect. The Issue remains wholly ineligible because listed full criteria are unmet; no acceptance boxes are changed in this run."
+        },
+        {
+          "criterion": "- [ ] C29: \"Club projection keys are season/club, cover approved participants and carry one sourceRevision; counts/goals are nonnegative, played equals wins+draws+losses, goalDifference equals goalsFor−goalsAgainst, and points/difference remain signed.\"",
+          "outcome": "model_evidence_present_not_used_to_close_partial_issue",
+          "evidence": "Existing foundation report and published schema/tests cover this model/kernel aspect. The Issue remains wholly ineligible because listed full criteria are unmet; no acceptance boxes are changed in this run."
+        },
+        {
+          "criterion": "- [ ] C30: \"Player projection keys are season/player with nonnegative goals/cleanSheets and sourceRevision, include official appearances, exclude own goals from personal scoring and credit the report goalkeeper once per clean-sheet Match without currentClubId.\"",
+          "outcome": "model_evidence_present_not_used_to_close_partial_issue",
+          "evidence": "Existing foundation report and published schema/tests cover this model/kernel aspect. The Issue remains wholly ineligible because listed full criteria are unmet; no acceptance boxes are changed in this run."
+        },
+        {
+          "criterion": "- [ ] C31: \"Advance nonnegative statisticsRevision once per successful official change and atomically commit current facts/pointer, full-season projections/sourceRevision, required freeze/reconciliation/review/history/audit and receipt effects; failure leaves the prior complete state.\"",
+          "outcome": "full_criterion_not_established",
+          "evidence": "Progression states, independent-editor guards and return links exist, but no production progression approval coordinates actual facts, the pending initial report return/link, full official effects, history and receipt atomically. progression-corrections.service.ts and result-decisions.service.ts are absent."
+        }
+      ],
+      "observedFinal": {
+        "issue": 216,
+        "task": "T006",
+        "state": "OPEN",
+        "stateReason": "",
+        "checked": 0,
+        "unchecked": 9,
+        "labels": [
+          "ready-for-agent"
+        ],
+        "commentUrl": null,
+        "outcome": "open_full_criteria_not_satisfied_unchanged",
+        "criteriaSha256IgnoringCheckboxState": "da94cb99e06e617969cb648d4f1dc01ef6750282c8354e65da1fa237ad9aefbd",
+        "outsideAcceptancePreserved": true,
+        "nativeDependencies": null
+      }
+    },
+    {
+      "issue": 217,
+      "task": "T007",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/217",
+      "initialState": "OPEN",
+      "criteriaSnapshot": "\r\n- [ ] Add third-origin reconciliation, typed player-correction provenance, persistent causes, review/editor/registration-basis and summary-hold models in `backend/prisma/schema.prisma` and the foundation migration; distinguish a decided proposal from a resolved cause.\r\n- [ ] C32: \"A schedule revision has exactly one initial/change/reconciliation origin; D109 creates one linked current-time RELEASED reconciliation revision with same-Match historical/erroneous/report references and preserves prior approvals without backdating or silent old-pointer restoration.\"\r\n- [ ] C33: \"Reconciliation keeps its immutable independently approved authorizing report after later corrections; a new UC19 reviews the current schedule basis and never repoints provenance or counts the historical authorizing report as current input.\"\r\n- [ ] C34: \"Persist immutable typed player-correction provenance with unique player/source revision or exact registration-correction provenance, preserve fixed before/after facts and use exactly one typed cause branch with coherent player/club/season/report references.\"\r\n- [ ] C35: \"Deduplicate each genuine Match/affected-report/source cause within its typed branch while preserving distinct causes and the original impact independently of review proposals or later official replacement.\"\r\n- [ ] C36: \"Review versions use DRAFT/PENDING/APPROVED/RETURNED/REJECTED/WITHDRAWN with exact assessed report/source/registration basis and independent contributors-excluded decision; APPROVED disposition is VERIFIED_NO_IMPACT, UC19_REQUIRED or UNRESOLVED_OUT_OF_SCOPE.\"\r\n- [ ] C37: \"Resolve only a truthful fresh same-cause no-impact assessment; UC19_REQUIRED persists through valid correction until reassessment, unresolved scope stays held, and return/reject/withdraw cannot waive eligibility or erase a cause.\"\r\n- [ ] C38: \"Advance nonnegative resultReviewRevision for readiness-changing cause/decision/hold effects independently of statisticsRevision, coordinate genuine causes even without summary rows, and recheck source/review freshness and Open-state resolution without auto-reopening Closed seasons.\"\r\n- [ ] C39: \"Keep same-season per-summary/per-cause hold history and release only the exact verified-no-impact hold; restore eligibility only when every hold/gate passes and the exact regulation/report/resolution/statistical basis is unchanged, without snapshot edits or clearing unrelated reconfirmation.\"\r\n\r\n",
+      "normalizedCriteriaSha256": "42bf90456a152d35e8d85777cb20534cf800706ce46ed32fc2e2263fff97f2ab",
+      "criteriaCount": 9,
+      "eligible": false,
+      "alreadyComplete": false,
+      "outcome": "open_full_criteria_not_satisfied_unchanged",
+      "blocker": {
+        "task": "T007",
+        "clauses": [
+          "C32",
+          "C33",
+          "C34",
+          "C35",
+          "C37",
+          "C38",
+          "C39"
+        ],
+        "gap": "Typed tables, provenance retention, review freshness and hold guards exist. Scheduling reconciliation, genuine correction-to-cause/hold coordination, resultReviewRevision advancement and exact summary eligibility restoration are not implemented. Owning reconciliation/eligibility services are absent; Results source facts read resultReviewRevision but do not advance it.",
+        "owners": [
+          "T048",
+          "T049",
+          "T054",
+          "T055",
+          "T056",
+          "T057",
+          "T058"
+        ]
+      },
+      "criterionEvidence": [
+        {
+          "criterion": "- [ ] Add third-origin reconciliation, typed player-correction provenance, persistent causes, review/editor/registration-basis and summary-hold models in `backend/prisma/schema.prisma` and the foundation migration; distinguish a decided proposal from a resolved cause.",
+          "outcome": "model_evidence_present_not_used_to_close_partial_issue",
+          "evidence": "Existing foundation report and published schema/tests cover this model/kernel aspect. The Issue remains wholly ineligible because listed full criteria are unmet; no acceptance boxes are changed in this run."
+        },
+        {
+          "criterion": "- [ ] C32: \"A schedule revision has exactly one initial/change/reconciliation origin; D109 creates one linked current-time RELEASED reconciliation revision with same-Match historical/erroneous/report references and preserves prior approvals without backdating or silent old-pointer restoration.\"",
+          "outcome": "full_criterion_not_established",
+          "evidence": "Typed tables, provenance retention, review freshness and hold guards exist. Scheduling reconciliation, genuine correction-to-cause/hold coordination, resultReviewRevision advancement and exact summary eligibility restoration are not implemented. Owning reconciliation/eligibility services are absent; Results source facts read resultReviewRevision but do not advance it."
+        },
+        {
+          "criterion": "- [ ] C33: \"Reconciliation keeps its immutable independently approved authorizing report after later corrections; a new UC19 reviews the current schedule basis and never repoints provenance or counts the historical authorizing report as current input.\"",
+          "outcome": "full_criterion_not_established",
+          "evidence": "Typed tables, provenance retention, review freshness and hold guards exist. Scheduling reconciliation, genuine correction-to-cause/hold coordination, resultReviewRevision advancement and exact summary eligibility restoration are not implemented. Owning reconciliation/eligibility services are absent; Results source facts read resultReviewRevision but do not advance it."
+        },
+        {
+          "criterion": "- [ ] C34: \"Persist immutable typed player-correction provenance with unique player/source revision or exact registration-correction provenance, preserve fixed before/after facts and use exactly one typed cause branch with coherent player/club/season/report references.\"",
+          "outcome": "full_criterion_not_established",
+          "evidence": "Typed tables, provenance retention, review freshness and hold guards exist. Scheduling reconciliation, genuine correction-to-cause/hold coordination, resultReviewRevision advancement and exact summary eligibility restoration are not implemented. Owning reconciliation/eligibility services are absent; Results source facts read resultReviewRevision but do not advance it."
+        },
+        {
+          "criterion": "- [ ] C35: \"Deduplicate each genuine Match/affected-report/source cause within its typed branch while preserving distinct causes and the original impact independently of review proposals or later official replacement.\"",
+          "outcome": "full_criterion_not_established",
+          "evidence": "Typed tables, provenance retention, review freshness and hold guards exist. Scheduling reconciliation, genuine correction-to-cause/hold coordination, resultReviewRevision advancement and exact summary eligibility restoration are not implemented. Owning reconciliation/eligibility services are absent; Results source facts read resultReviewRevision but do not advance it."
+        },
+        {
+          "criterion": "- [ ] C36: \"Review versions use DRAFT/PENDING/APPROVED/RETURNED/REJECTED/WITHDRAWN with exact assessed report/source/registration basis and independent contributors-excluded decision; APPROVED disposition is VERIFIED_NO_IMPACT, UC19_REQUIRED or UNRESOLVED_OUT_OF_SCOPE.\"",
+          "outcome": "model_evidence_present_not_used_to_close_partial_issue",
+          "evidence": "Existing foundation report and published schema/tests cover this model/kernel aspect. The Issue remains wholly ineligible because listed full criteria are unmet; no acceptance boxes are changed in this run."
+        },
+        {
+          "criterion": "- [ ] C37: \"Resolve only a truthful fresh same-cause no-impact assessment; UC19_REQUIRED persists through valid correction until reassessment, unresolved scope stays held, and return/reject/withdraw cannot waive eligibility or erase a cause.\"",
+          "outcome": "full_criterion_not_established",
+          "evidence": "Typed tables, provenance retention, review freshness and hold guards exist. Scheduling reconciliation, genuine correction-to-cause/hold coordination, resultReviewRevision advancement and exact summary eligibility restoration are not implemented. Owning reconciliation/eligibility services are absent; Results source facts read resultReviewRevision but do not advance it."
+        },
+        {
+          "criterion": "- [ ] C38: \"Advance nonnegative resultReviewRevision for readiness-changing cause/decision/hold effects independently of statisticsRevision, coordinate genuine causes even without summary rows, and recheck source/review freshness and Open-state resolution without auto-reopening Closed seasons.\"",
+          "outcome": "full_criterion_not_established",
+          "evidence": "Typed tables, provenance retention, review freshness and hold guards exist. Scheduling reconciliation, genuine correction-to-cause/hold coordination, resultReviewRevision advancement and exact summary eligibility restoration are not implemented. Owning reconciliation/eligibility services are absent; Results source facts read resultReviewRevision but do not advance it."
+        },
+        {
+          "criterion": "- [ ] C39: \"Keep same-season per-summary/per-cause hold history and release only the exact verified-no-impact hold; restore eligibility only when every hold/gate passes and the exact regulation/report/resolution/statistical basis is unchanged, without snapshot edits or clearing unrelated reconfirmation.\"",
+          "outcome": "full_criterion_not_established",
+          "evidence": "Typed tables, provenance retention, review freshness and hold guards exist. Scheduling reconciliation, genuine correction-to-cause/hold coordination, resultReviewRevision advancement and exact summary eligibility restoration are not implemented. Owning reconciliation/eligibility services are absent; Results source facts read resultReviewRevision but do not advance it."
+        }
+      ],
+      "observedFinal": {
+        "issue": 217,
+        "task": "T007",
+        "state": "OPEN",
+        "stateReason": "",
+        "checked": 0,
+        "unchecked": 9,
+        "labels": [
+          "ready-for-agent"
+        ],
+        "commentUrl": null,
+        "outcome": "open_full_criteria_not_satisfied_unchanged",
+        "criteriaSha256IgnoringCheckboxState": "42bf90456a152d35e8d85777cb20534cf800706ce46ed32fc2e2263fff97f2ab",
+        "outsideAcceptancePreserved": true,
+        "nativeDependencies": null
+      }
+    },
+    {
+      "issue": 218,
+      "task": "T008",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/218",
+      "initialState": "OPEN",
+      "criteriaSnapshot": "\r\n- [ ] Implement additive exact-origin/scoped-pointer/editor/content/snapshot/delete guards and query indexes in `backend/prisma/migrations/202612100002_phase5_results_integrity/migration.sql`; extend existing Match write allowlists without editing published migrations; make the schema tests pass.\r\n- [ ] C40: \"Protect accounts, masters, submitted/official versions, provenance and snapshots with restrictive deletion/update rules; permit only checked eligible Draft cleanup and redact action-specific history rather than storing secrets/raw requests.\"\r\n- [ ] C41: \"Introduce each writable capability with complete actual schema/provider/guards, keep UC22 generation/finalization deferred, and report installed partial/unavailable sources honestly rather than fabricating empty ready facts.\"\r\n- [ ] C42: \"Index declared PK/unique/scoped-FK, season/Match/case/version/state/source-cause/current-pointer and allocation/statistical joins, preserve published migrations, and verify additive guards plus restore/rebuild identity on real PostgreSQL.\"\r\n\r\n",
+      "normalizedCriteriaSha256": "084ba0c04589a05d07b0ba2b2fb19bea4ba66d03a14780ce6713359840b337c6",
+      "criteriaCount": 4,
+      "eligible": true,
+      "alreadyComplete": false,
+      "outcome": "verified_completed",
+      "criterionEvidence": [
+        {
+          "criterion": "- [ ] Implement additive exact-origin/scoped-pointer/editor/content/snapshot/delete guards and query indexes in `backend/prisma/migrations/202612100002_phase5_results_integrity/migration.sql`; extend existing Match write allowlists without editing published migrations; make the schema tests pass.",
+          "outcome": "supported",
+          "evidence": "Both additive migrations and 21 typed tables/scoped constraints are present; 38/38 SQL tests pass and all20 published migration identities match the live tree."
+        },
+        {
+          "criterion": "- [ ] C40: \"Protect accounts, masters, submitted/official versions, provenance and snapshots with restrictive deletion/update rules; permit only checked eligible Draft cleanup and redact action-specific history rather than storing secrets/raw requests.\"",
+          "outcome": "supported",
+          "evidence": "C40: restrictive lifecycle/delete/content/editor and selective snapshot guards plus action-specific audit allowlists; SQL38 and execution3 cases pass."
+        },
+        {
+          "criterion": "- [ ] C41: \"Introduce each writable capability with complete actual schema/provider/guards, keep UC22 generation/finalization deferred, and report installed partial/unavailable sources honestly rather than fabricating empty ready facts.\"",
+          "outcome": "supported",
+          "evidence": "C41: actual static Results/projection providers verify installed columns/types/enabled triggers; absent/partial/missing/failed/empty behavior is tested and UC22 stays UNAVAILABLE. This does not establish the deferred story write coordinators."
+        },
+        {
+          "criterion": "- [ ] C42: \"Index declared PK/unique/scoped-FK, season/Match/case/version/state/source-cause/current-pointer and allocation/statistical joins, preserve published migrations, and verify additive guards plus restore/rebuild identity on real PostgreSQL.\"",
+          "outcome": "supported",
+          "evidence": "C42: declared SQL/Prisma indexes, fresh22-migration deployment, empty Prisma diff and PostgreSQL17.11 dump/restore90-table369-row identity plus stale-projection rejection/current-source rebuild."
+        }
+      ],
+      "implementationCommit": "d357faf7c75917dc6c5098ff2b53d45fd8b0a47d",
+      "observedFinal": {
+        "issue": 218,
+        "task": "T008",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checked": 4,
+        "unchecked": 0,
+        "labels": [
+          "completed"
+        ],
+        "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/218#issuecomment-7611160729",
+        "outcome": "verified_completed",
+        "criteriaSha256IgnoringCheckboxState": "084ba0c04589a05d07b0ba2b2fb19bea4ba66d03a14780ce6713359840b337c6",
+        "outsideAcceptancePreserved": true,
+        "nativeDependencies": {
+          "blocked_by": [
+            217
+          ],
+          "blocking": [
+            219
+          ]
+        }
+      }
+    },
+    {
+      "issue": 219,
+      "task": "T009",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/219",
+      "initialState": "OPEN",
+      "criteriaSnapshot": "\r\n- [ ] Extend typed resource locks, strict receipt intents/acknowledgements and safe audit actions in `backend/src/platform/transaction-context.ts`, `backend/src/platform/command-receipt.service.ts` and `backend/src/match-results/results-execution.ts`; test current-access-before-replay, immutable digest and known-rollback retry in `backend/tests/integration/phase-5-execution.spec.ts`.\r\n\r\n",
+      "normalizedCriteriaSha256": "acbce240f00e2848f6ed0b5411c8a954e3a41134a68c0db1ac1c8e366ebf4d06",
+      "criteriaCount": 1,
+      "eligible": true,
+      "alreadyComplete": false,
+      "outcome": "verified_completed",
+      "criterionEvidence": [
+        {
+          "criterion": "- [ ] Extend typed resource locks, strict receipt intents/acknowledgements and safe audit actions in `backend/src/platform/transaction-context.ts`, `backend/src/platform/command-receipt.service.ts` and `backend/src/match-results/results-execution.ts`; test current-access-before-replay, immutable digest and known-rollback retry in `backend/tests/integration/phase-5-execution.spec.ts`.",
+          "outcome": "supported",
+          "evidence": "Typed Results locks, normalized frozen intents, safe acknowledgements and action-specific audit fields; 3/3 PostgreSQL execution cases cover current authority before replay, changed intent, real SQLSTATE40001 rollback/retry and bounded audit rejection."
+        }
+      ],
+      "implementationCommit": "f265c050b52576adc0b7fa220280731485ed6822",
+      "observedFinal": {
+        "issue": 219,
+        "task": "T009",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checked": 1,
+        "unchecked": 0,
+        "labels": [
+          "completed"
+        ],
+        "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/219#issuecomment-7611165982",
+        "outcome": "verified_completed",
+        "criteriaSha256IgnoringCheckboxState": "acbce240f00e2848f6ed0b5411c8a954e3a41134a68c0db1ac1c8e366ebf4d06",
+        "outsideAcceptancePreserved": true,
+        "nativeDependencies": {
+          "blocked_by": [
+            218
+          ],
+          "blocking": [
+            220
+          ]
+        }
+      }
+    },
+    {
+      "issue": 220,
+      "task": "T010",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/220",
+      "initialState": "OPEN",
+      "criteriaSnapshot": "\r\n- [ ] Implement static owner-capability registration and actual result/catalog/impact/projection source providers in `backend/src/season-regulations/season-dependencies.port.ts`, `backend/src/season-regulations/season-dependencies.service.ts`, `backend/src/match-results/results-dependency-facts.ts`, `backend/src/statistics-reporting/statistics-dependency-facts.ts` and `backend/src/app.module.ts`; test absent/partial/missing/failed and empty sources in `backend/tests/integration/phase-5-dependencies.spec.ts`, keeping UC22 deferred.\r\n- [ ] C41: \"Introduce each writable capability with complete actual schema/provider/guards, keep UC22 generation/finalization deferred, and report installed partial/unavailable sources honestly rather than fabricating empty ready facts.\"\r\n\r\n",
+      "normalizedCriteriaSha256": "2fc75130f075c9deaf1d27c0017af8c5622fd0fd8308cc91a5d08635710d279f",
+      "criteriaCount": 2,
+      "eligible": true,
+      "alreadyComplete": false,
+      "outcome": "verified_completed",
+      "criterionEvidence": [
+        {
+          "criterion": "- [ ] Implement static owner-capability registration and actual result/catalog/impact/projection source providers in `backend/src/season-regulations/season-dependencies.port.ts`, `backend/src/season-regulations/season-dependencies.service.ts`, `backend/src/match-results/results-dependency-facts.ts`, `backend/src/statistics-reporting/statistics-dependency-facts.ts` and `backend/src/app.module.ts`; test absent/partial/missing/failed and empty sources in `backend/tests/integration/phase-5-dependencies.spec.ts`, keeping UC22 deferred.",
+          "outcome": "supported",
+          "evidence": "Static module capabilities and actual Results/catalog/master-impact/projection providers are wired; real missing-column startup test and schema-source absent/partial/failure tests pass, known-empty facts are truthful."
+        },
+        {
+          "criterion": "- [ ] C41: \"Introduce each writable capability with complete actual schema/provider/guards, keep UC22 generation/finalization deferred, and report installed partial/unavailable sources honestly rather than fabricating empty ready facts.\"",
+          "outcome": "supported",
+          "evidence": "C41: installed-source metadata checks include enabled guards; deferred UC22 finalization is explicitly unavailable. No future report/approval/eligibility workflow is inferred."
+        }
+      ],
+      "implementationCommit": "b2e731b44862f459fc516fb62ab67e5eb988bfaf",
+      "observedFinal": {
+        "issue": 220,
+        "task": "T010",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checked": 2,
+        "unchecked": 0,
+        "labels": [
+          "completed"
+        ],
+        "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/220#issuecomment-7611177907",
+        "outcome": "verified_completed",
+        "criteriaSha256IgnoringCheckboxState": "2fc75130f075c9deaf1d27c0017af8c5622fd0fd8308cc91a5d08635710d279f",
+        "outsideAcceptancePreserved": true,
+        "nativeDependencies": {
+          "blocked_by": [
+            219
+          ],
+          "blocking": [
+            221
+          ]
+        }
+      }
+    },
+    {
+      "issue": 221,
+      "task": "T011",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/221",
+      "initialState": "OPEN",
+      "criteriaSnapshot": "\r\n- [ ] Write independent failing arithmetic/ordering/rank/award tests in `backend/tests/unit/phase-5-standings.spec.ts` and `backend/tests/unit/phase-5-achievements.spec.ts` using the manual fixtures; include frozen negative points, original-group H2H, zero/shared leaders and own-goal historical attribution.\r\n\r\n",
+      "normalizedCriteriaSha256": "b6f2a85d55dd64c9361bbf0b7eb073cbc67719729797a7d364a988b819ccc07d",
+      "criteriaCount": 1,
+      "eligible": true,
+      "alreadyComplete": false,
+      "outcome": "verified_completed",
+      "criterionEvidence": [
+        {
+          "criterion": "- [ ] Write independent failing arithmetic/ordering/rank/award tests in `backend/tests/unit/phase-5-standings.spec.ts` and `backend/tests/unit/phase-5-achievements.spec.ts` using the manual fixtures; include frozen negative points, original-group H2H, zero/shared leaders and own-goal historical attribution.",
+          "outcome": "supported",
+          "evidence": "Independent N4/N6/N20 fixtures and 9/9 pure tests cover negative frozen points, original-group H2H, zero/shared leaders, own goals and historical attribution; retained standings/achievements RED logs precede implementation. The tests are included in the148 backend unit PASS."
+        }
+      ],
+      "implementationCommit": "3b021d95cbe4c32918d44a3e2075f8db64e8b3f9",
+      "observedFinal": {
+        "issue": 221,
+        "task": "T011",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checked": 1,
+        "unchecked": 0,
+        "labels": [
+          "completed"
+        ],
+        "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/221#issuecomment-7611183424",
+        "outcome": "verified_completed",
+        "criteriaSha256IgnoringCheckboxState": "b6f2a85d55dd64c9361bbf0b7eb073cbc67719729797a7d364a988b819ccc07d",
+        "outsideAcceptancePreserved": true,
+        "nativeDependencies": {
+          "blocked_by": [
+            213,
+            220
+          ],
+          "blocking": [
+            222
+          ]
+        }
+      }
+    },
+    {
+      "issue": 222,
+      "task": "T012",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/222",
+      "initialState": "OPEN",
+      "criteriaSnapshot": "\r\n- [ ] Implement pure calculators and transaction-context full rebuild in `backend/src/statistics-reporting/standings-calculation.ts`, `backend/src/statistics-reporting/achievement-calculation.ts` and `backend/src/statistics-reporting/season-statistics.service.ts`; use only current official pointers, all approved club rows and correct player row domain; pass the independent tests.\r\n- [ ] C28: \"Historical confirmed references retain the first freeze report, while statistical input includes only each Match's current official version and excludes Drafts, pending proposals, superseded history and playoff outcomes.\"\r\n- [ ] C29: \"Club projection keys are season/club, cover approved participants and carry one sourceRevision; counts/goals are nonnegative, played equals wins+draws+losses, goalDifference equals goalsFor−goalsAgainst, and points/difference remain signed.\"\r\n- [ ] C30: \"Player projection keys are season/player with nonnegative goals/cleanSheets and sourceRevision, include official appearances, exclude own goals from personal scoring and credit the report goalkeeper once per clean-sheet Match without currentClubId.\"\r\n- [ ] C31: \"Advance nonnegative statisticsRevision once per successful official change and atomically commit current facts/pointer, full-season projections/sourceRevision, required freeze/reconciliation/review/history/audit and receipt effects; failure leaves the prior complete state.\"\r\n\r\n",
+      "normalizedCriteriaSha256": "2e37ba94aab3470ae8e5b75b91a45afaee10ce88504dd4a82b0025c1f5b27173",
+      "criteriaCount": 5,
+      "eligible": false,
+      "alreadyComplete": false,
+      "outcome": "open_full_criteria_not_satisfied_unchanged",
+      "blocker": {
+        "task": "T012",
+        "clauses": [
+          "C31"
+        ],
+        "gap": "The pure calculators and caller-transaction rebuild pass. rebuildSeason writes projections and statisticsRevision only; the production official-change coordinator for facts/pointer, freeze/reconciliation/review/history/audit/receipt as one change is absent. The rollback fixture proves the rebuild seam, not the complete C31 workflow.",
+        "owners": [
+          "T023",
+          "T030",
+          "T031",
+          "T049"
+        ]
+      },
+      "criterionEvidence": [
+        {
+          "criterion": "- [ ] Implement pure calculators and transaction-context full rebuild in `backend/src/statistics-reporting/standings-calculation.ts`, `backend/src/statistics-reporting/achievement-calculation.ts` and `backend/src/statistics-reporting/season-statistics.service.ts`; use only current official pointers, all approved club rows and correct player row domain; pass the independent tests.",
+          "outcome": "model_evidence_present_not_used_to_close_partial_issue",
+          "evidence": "Existing foundation report and published schema/tests cover this model/kernel aspect. The Issue remains wholly ineligible because listed full criteria are unmet; no acceptance boxes are changed in this run."
+        },
+        {
+          "criterion": "- [ ] C28: \"Historical confirmed references retain the first freeze report, while statistical input includes only each Match's current official version and excludes Drafts, pending proposals, superseded history and playoff outcomes.\"",
+          "outcome": "model_evidence_present_not_used_to_close_partial_issue",
+          "evidence": "Existing foundation report and published schema/tests cover this model/kernel aspect. The Issue remains wholly ineligible because listed full criteria are unmet; no acceptance boxes are changed in this run."
+        },
+        {
+          "criterion": "- [ ] C29: \"Club projection keys are season/club, cover approved participants and carry one sourceRevision; counts/goals are nonnegative, played equals wins+draws+losses, goalDifference equals goalsFor−goalsAgainst, and points/difference remain signed.\"",
+          "outcome": "model_evidence_present_not_used_to_close_partial_issue",
+          "evidence": "Existing foundation report and published schema/tests cover this model/kernel aspect. The Issue remains wholly ineligible because listed full criteria are unmet; no acceptance boxes are changed in this run."
+        },
+        {
+          "criterion": "- [ ] C30: \"Player projection keys are season/player with nonnegative goals/cleanSheets and sourceRevision, include official appearances, exclude own goals from personal scoring and credit the report goalkeeper once per clean-sheet Match without currentClubId.\"",
+          "outcome": "model_evidence_present_not_used_to_close_partial_issue",
+          "evidence": "Existing foundation report and published schema/tests cover this model/kernel aspect. The Issue remains wholly ineligible because listed full criteria are unmet; no acceptance boxes are changed in this run."
+        },
+        {
+          "criterion": "- [ ] C31: \"Advance nonnegative statisticsRevision once per successful official change and atomically commit current facts/pointer, full-season projections/sourceRevision, required freeze/reconciliation/review/history/audit and receipt effects; failure leaves the prior complete state.\"",
+          "outcome": "full_criterion_not_established",
+          "evidence": "The pure calculators and caller-transaction rebuild pass. rebuildSeason writes projections and statisticsRevision only; the production official-change coordinator for facts/pointer, freeze/reconciliation/review/history/audit/receipt as one change is absent. The rollback fixture proves the rebuild seam, not the complete C31 workflow."
+        }
+      ],
+      "observedFinal": {
+        "issue": 222,
+        "task": "T012",
+        "state": "OPEN",
+        "stateReason": "",
+        "checked": 0,
+        "unchecked": 5,
+        "labels": [
+          "ready-for-agent"
+        ],
+        "commentUrl": null,
+        "outcome": "open_full_criteria_not_satisfied_unchanged",
+        "criteriaSha256IgnoringCheckboxState": "2e37ba94aab3470ae8e5b75b91a45afaee10ce88504dd4a82b0025c1f5b27173",
+        "outsideAcceptancePreserved": true,
+        "nativeDependencies": null
+      }
+    }
+  ],
+  "trackerSync": "verified_partial_completion",
+  "finalReadback": {
+    "verifiedAtUtc": "2026-12-11T05:38:16.567817+00:00",
+    "liveShaBeforeFinalReads": "d61cd4d6d85c1f1c8ff44815c0c137481e4168dc",
+    "liveShaAfterFinalReads": "d61cd4d6d85c1f1c8ff44815c0c137481e4168dc",
+    "coordinatedWindow": "Team Leader confirmed no other person/agent would edit #218–#221 until completion.",
+    "newlyCompletedIssues": [
+      218,
+      219,
+      220,
+      221
+    ],
+    "newlyCheckedCriteria": 8,
+    "alreadyCompleteIssue": 214,
+    "blockedIssuesUnchanged": [
+      215,
+      216,
+      217,
+      222
+    ],
+    "phaseTaskIssues": {
+      "total": 69,
+      "closed": 8,
+      "open": 61
+    },
+    "observations": [
+      {
+        "issue": 214,
+        "task": "T004",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checked": 1,
+        "unchecked": 0,
+        "labels": [
+          "completed"
+        ],
+        "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/214#issuecomment-7592990378",
+        "outcome": "retained_existing_completion",
+        "criteriaSha256IgnoringCheckboxState": "8c6efc191774bfce66b564691feafe44e9d4949217d5395879b22094c6f7f1a1",
+        "outsideAcceptancePreserved": true,
+        "nativeDependencies": null
+      },
+      {
+        "issue": 215,
+        "task": "T005",
+        "state": "OPEN",
+        "stateReason": "",
+        "checked": 0,
+        "unchecked": 24,
+        "labels": [
+          "ready-for-agent"
+        ],
+        "commentUrl": null,
+        "outcome": "open_full_criteria_not_satisfied_unchanged",
+        "criteriaSha256IgnoringCheckboxState": "5bc4d5ff05bfe5dd0d6d27996ad63e6eae10d7b76b75afb3f0f2bc2c8e08e6b3",
+        "outsideAcceptancePreserved": true,
+        "nativeDependencies": null
+      },
+      {
+        "issue": 216,
+        "task": "T006",
+        "state": "OPEN",
+        "stateReason": "",
+        "checked": 0,
+        "unchecked": 9,
+        "labels": [
+          "ready-for-agent"
+        ],
+        "commentUrl": null,
+        "outcome": "open_full_criteria_not_satisfied_unchanged",
+        "criteriaSha256IgnoringCheckboxState": "da94cb99e06e617969cb648d4f1dc01ef6750282c8354e65da1fa237ad9aefbd",
+        "outsideAcceptancePreserved": true,
+        "nativeDependencies": null
+      },
+      {
+        "issue": 217,
+        "task": "T007",
+        "state": "OPEN",
+        "stateReason": "",
+        "checked": 0,
+        "unchecked": 9,
+        "labels": [
+          "ready-for-agent"
+        ],
+        "commentUrl": null,
+        "outcome": "open_full_criteria_not_satisfied_unchanged",
+        "criteriaSha256IgnoringCheckboxState": "42bf90456a152d35e8d85777cb20534cf800706ce46ed32fc2e2263fff97f2ab",
+        "outsideAcceptancePreserved": true,
+        "nativeDependencies": null
+      },
+      {
+        "issue": 218,
+        "task": "T008",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checked": 4,
+        "unchecked": 0,
+        "labels": [
+          "completed"
+        ],
+        "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/218#issuecomment-7611160729",
+        "outcome": "verified_completed",
+        "criteriaSha256IgnoringCheckboxState": "084ba0c04589a05d07b0ba2b2fb19bea4ba66d03a14780ce6713359840b337c6",
+        "outsideAcceptancePreserved": true,
+        "nativeDependencies": {
+          "blocked_by": [
+            217
+          ],
+          "blocking": [
+            219
+          ]
+        }
+      },
+      {
+        "issue": 219,
+        "task": "T009",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checked": 1,
+        "unchecked": 0,
+        "labels": [
+          "completed"
+        ],
+        "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/219#issuecomment-7611165982",
+        "outcome": "verified_completed",
+        "criteriaSha256IgnoringCheckboxState": "acbce240f00e2848f6ed0b5411c8a954e3a41134a68c0db1ac1c8e366ebf4d06",
+        "outsideAcceptancePreserved": true,
+        "nativeDependencies": {
+          "blocked_by": [
+            218
+          ],
+          "blocking": [
+            220
+          ]
+        }
+      },
+      {
+        "issue": 220,
+        "task": "T010",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checked": 2,
+        "unchecked": 0,
+        "labels": [
+          "completed"
+        ],
+        "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/220#issuecomment-7611177907",
+        "outcome": "verified_completed",
+        "criteriaSha256IgnoringCheckboxState": "2fc75130f075c9deaf1d27c0017af8c5622fd0fd8308cc91a5d08635710d279f",
+        "outsideAcceptancePreserved": true,
+        "nativeDependencies": {
+          "blocked_by": [
+            219
+          ],
+          "blocking": [
+            221
+          ]
+        }
+      },
+      {
+        "issue": 221,
+        "task": "T011",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checked": 1,
+        "unchecked": 0,
+        "labels": [
+          "completed"
+        ],
+        "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/221#issuecomment-7611183424",
+        "outcome": "verified_completed",
+        "criteriaSha256IgnoringCheckboxState": "b6f2a85d55dd64c9361bbf0b7eb073cbc67719729797a7d364a988b819ccc07d",
+        "outsideAcceptancePreserved": true,
+        "nativeDependencies": {
+          "blocked_by": [
+            213,
+            220
+          ],
+          "blocking": [
+            222
+          ]
+        }
+      },
+      {
+        "issue": 222,
+        "task": "T012",
+        "state": "OPEN",
+        "stateReason": "",
+        "checked": 0,
+        "unchecked": 5,
+        "labels": [
+          "ready-for-agent"
+        ],
+        "commentUrl": null,
+        "outcome": "open_full_criteria_not_satisfied_unchanged",
+        "criteriaSha256IgnoringCheckboxState": "2e37ba94aab3470ae8e5b75b91a45afaee10ce88504dd4a82b0025c1f5b27173",
+        "outsideAcceptancePreserved": true,
+        "nativeDependencies": null
+      }
+    ]
+  }
+}

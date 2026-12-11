@@ -1,6 +1,8 @@
 # T004–T012 Results foundation verification
 
-Date: 2026-12-11 (Asia/Bangkok). Review baseline: `3901ae912bc730ec106e0a517c0cf2aca0c167c8`. Implementation is local on `feat/phase-5-results-foundation`; this report does not establish publication or hosted CI success.
+**Publication/acceptance audit correction, 2026-12-11:** The full Issue acceptance review supersedes the previous all-nine-Tasks completion/convergence claim. Code and local test results below are preserved; they establish the implemented foundation seams. T005/T006/T007/T012 have unmet full criteria and stay open. T004/T008/T009/T010/T011 have supported criteria; #218–#221 are verified CLOSED/COMPLETED, 8/8 criteria checked, labels reconciled and one evidence comment each; #214 remains unchanged. See [the criterion audit](t004-t012-publication.md). Published code/evidence at [`d61cd4d6d85c1f1c8ff44815c0c137481e4168dc`](https://github.com/quocthai912/Whistle-EPL/commit/d61cd4d6d85c1f1c8ff44815c0c137481e4168dc) matches the live remote tree. New synchronization edits remain local.
+
+Date: 2026-12-11 (Asia/Bangkok). Review baseline: `3901ae912bc730ec106e0a517c0cf2aca0c167c8`. This is the original local verification record. Subsequent publication is verified in the audit linked above; no hosted CI success is claimed.
 
 ## Authorized scope and seams
 
@@ -56,13 +58,13 @@ The first completed broad PostgreSQL run recorded six failures: three former sou
 
 Independent review against the confirmed baseline found and resolved: freeze rule/time/first-report coherence; direct Draft decision bypass; ENDED→NOT_STARTED reversal; stale no-impact hold release; final progression accepted-pointer/returned-link integrity; and misleading Prisma relation names. The last two SQL findings each have an observed RED run followed by 38/38 GREEN. Final rechecks report **Standards: 0 open findings; Spec: 0 open findings**. Tooling-only checks remain separate from review.
 
-## Standards
+## Historical Standards review
 
 The independent final rechecks report **0 open findings**. Semantic Prisma relation names now identify Appearance and report versions correctly. Final regression corrections preserve the intended behavior-sensitive tests; no documented-standard breach or actionable heuristic smell remains. Pending test reruns are not treated as PASS by the review.
 
-## Spec
+## Historical Spec review
 
-The independent final rechecks report **0 open findings** for T004–T012. The freeze, transition, reversal, snapshot, fresh-hold and final-pointer/link corrections are verified in SQL. The final legacy source expectations preserve wrong-season concealment, unauthorized-access rejection, immutable identity and exact affected-source checks. Later story coordinators and acceptance evidence remain assigned to their approved Tasks.
+The independent scoped rechecks reported **0 open findings** for T004–T012. The freeze, transition, reversal, snapshot, fresh-hold and final-pointer/link corrections are verified in SQL. The final legacy source expectations preserve wrong-season concealment, unauthorized-access rejection, immutable identity and exact affected-source checks. The later full Issue-criterion audit supersedes the completion inference from those reviews: missing workflow criteria remain open in T005/T006/T007/T012, as detailed in the publication audit.
 
 Review summary: Standards **0** open; Spec **0** open. Neither axis has a remaining severity finding.
 
@@ -70,9 +72,9 @@ Review summary: Standards **0** open; Spec **0** open. Neither axis has a remain
 
 Scoped convergence assesses the nine selected Tasks, their two migrations, execution/source/calculation modules, the applicable foundation obligations of C01–C42 and all five Constitution principles. Full story acceptance, HTTP/UI, performance/security/browser campaigns and operational recovery are already assigned to T013–T069. They are neither duplicated as new convergence Tasks nor marked complete. No Phase acceptance checklist item is satisfied by foundation-only evidence.
 
-Scoped outcome: **converged for T004–T012** — 9 selected Tasks, applicable foundation responsibilities across 42 data-model clauses, and 5 Constitution principles assessed; 0 remaining scoped findings (missing/partial/contradicts/unrequested), 0 new convergence Tasks. The assessment leaves `tasks.md` unchanged (SHA-256 `416ac21d1df043ead070ae615d7d9c28679f424501a46085799fcc4240128858` at that checkpoint). The implementation step separately checks T005–T012; T001–T012 are locally complete (12/69). Whole-feature/story acceptance still requires T013–T069.
+Historical scoped outcome (superseded by the full Issue-criterion audit): **converged for T004–T012** — 9 selected Tasks, applicable foundation responsibilities across 42 data-model clauses, and 5 Constitution principles assessed; 0 remaining scoped findings (missing/partial/contradicts/unrequested), 0 new convergence Tasks. The assessment leaves `tasks.md` unchanged (SHA-256 `416ac21d1df043ead070ae615d7d9c28679f424501a46085799fcc4240128858` at that checkpoint). The implementation step separately checks T005–T012; That8-new-Task completion inference was premature: current supported completion is8/69, with T005/T006/T007/T012 and T013–T069 incomplete. The original Task hash is historical and does not identify the corrected current checklist.
 
-[Source identities](t004-t012-source-identities.json) pin all 37 changed/added backend implementation and test files and verify 20/20 published migrations unchanged. [Machine-readable check results](t004-t012-check-results.json) retain the failed broad run, passing 14-suite recheck, final per-suite coverage, passing full-unit rerun, scoped restore result and local raw-log SHA-256 identities. The five verified task-created PostgreSQL containers and their anonymous volumes are removed after the database checks; demo containers and operational databases are untouched. The implementation is committed locally in the four groups below; this evidence/Context/Task record is a separate fifth commit. No push or GitHub Issue update is performed in this commit-splitting step.
+[Source identities](t004-t012-source-identities.json) pin all 37 changed/added backend implementation and test files and verify 20/20 published migrations unchanged. [Machine-readable check results](t004-t012-check-results.json) retain the failed broad run, passing 14-suite recheck, final per-suite coverage, passing full-unit rerun, scoped restore result and local raw-log SHA-256 identities. The five verified task-created PostgreSQL containers and their anonymous volumes are removed after the database checks; demo containers and operational databases are untouched. The implementation is committed locally in the four groups below; this evidence/Context/Task record is a separate fifth commit. The later push is verified by the publication audit; the original commit-splitting step performed no GitHub Issue update.
 
 ## Grouped local commits
 

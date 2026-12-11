@@ -1,5 +1,7 @@
 # PHASE 5 Validation and Run Guide
 
+**Current publication and criterion audit, 2026-12-11 (Asia/Bangkok):** Published implementation/evidence is verified at [`d61cd4d6d85c1f1c8ff44815c0c137481e4168dc`](https://github.com/quocthai912/Whistle-EPL/commit/d61cd4d6d85c1f1c8ff44815c0c137481e4168dc) on live `refs/heads/feat/phase-5-results-foundation`: all 43 changed blobs, 37 tested implementation blobs and 20 unchanged published migrations match. [Publication/criterion audit](../../docs/verification/phase-5/t004-t012-publication.md) supersedes the earlier 12/69 completion claim: T001–T004 and T008–T011 have supported criteria (8/69); T005/T006/T007/T012 remain incomplete because their full Issue criteria include missing validation/decision/reconciliation/eligibility coordination. Their existing foundation code and passing tests are retained. #214 was already CLOSED/COMPLETED; #218–#221 are freshly verified CLOSED/COMPLETED, all 8/8 criteria checked, `completed` present and `ready-for-agent` absent, with one evidence comment each and unchanged native dependencies. Overall PHASE 5 Task Issues: 8 CLOSED / 61 OPEN. #215/#216/#217/#222 stay OPEN. PHASE 5 stays IN_PROGRESS with all five software/acceptance checkboxes unchecked. No hosted CI run was returned for this branch; local PASS evidence is kept separate. These documentation synchronization edits are local and uncommitted.
+
 **T004 publication verified, 2026-12-10:** RED schema-test authoring is published at
 `0ca104824cf96c7dba9901662140f495d1bb133c` on live `refs/heads/feat/phase-5-results-foundation-t004`.
 [Publication/criterion evidence](../../docs/verification/phase-5/t004-publication.md)
@@ -19,7 +21,13 @@ matcher is registered and T002 layout approval is recorded. Results application
 code, live Phase5 E2E suites, load/recovery tools and full report manifests remain
 later Tasks. Planning-era statements below describe the document-generation snapshot.
 
-**Status**: APPROVED guide under the Team Leader's Plan approval on 2026-12-10; see [approval evidence](approval.md). PHASE 5 application code, fixture/load/recovery tools and tests described as planned below do not exist yet. No listed check, migration, seed, benchmark or workflow was executed by document generation. [Specification](spec.md), [research](research.md), [verification](verification.md), [REST](contracts/rest.md), [execution](contracts/execution.md) and [UI](contracts/ui.md) define the intended package.
+**Historical document-generation status**: APPROVED guide under the Team Leader's Plan approval on 2026-12-10; see [approval evidence](approval.md). PHASE 5 application code, fixture/load/recovery tools and tests described as planned below do not exist yet. No listed check, migration, seed, benchmark or workflow was executed by document generation. [Specification](spec.md), [research](research.md), [verification](verification.md), [REST](contracts/rest.md), [execution](contracts/execution.md) and [UI](contracts/ui.md) define the intended package.
+
+## Published foundation checks and remaining workflow scope
+
+The published foundation has two additive migrations (22 migrations total), typed sources, ordered execution/receipt/audit support and pure calculation/transactional rebuild code. Its actual check results are in [foundation verification](../../docs/verification/phase-5/t004-t012-foundation.md). Existing PHASE 5 suites are `phase-5-schema.spec.ts`, `phase-5-execution.spec.ts`, `phase-5-dependencies.spec.ts` and `phase-5-statistics.spec.ts`, plus the two pure calculation suites. The schema suite accepts a generic isolated CI control database and creates/drops its own positively admitted PHASE 5 target; it requires CREATE DATABASE permission.
+
+Report submit validation, actual recording/decision coordinators, genuine eligibility cause/hold coordination and full official-change integration are still incomplete under the full T005/T006/T007/T012 Issue criteria. Planned workflow/browser/load/recovery instructions below are not evidence that those later deliverables exist or have run. Use the [current publication/criterion audit](../../docs/verification/phase-5/t004-t012-publication.md) for the 8/69 completion boundary.
 
 ## Prerequisites and target separation
 
