@@ -5,7 +5,8 @@ const { randomUUID, createHash } = require('node:crypto');
 const assert = require('node:assert/strict');
 // Run from the repository root with the admitted PHASE 5 test profile.
 const root = process.cwd();
-fs.mkdirSync(path.resolve('.verification/results-completion'), { recursive: true });
+const verificationDirectory = '.verification/pr283/restore';
+fs.mkdirSync(path.resolve(verificationDirectory), { recursive: true });
 const { Pool } = require(path.resolve('backend/node_modules/pg'));
 const ts = require(path.resolve('node_modules/typescript'));
 const { DatabaseService } = require(path.resolve('backend/dist/platform/database.service'));
@@ -16,6 +17,8 @@ const controlUrl = new URL(process.env.TEST_DATABASE_URL);
 assert.equal(process.env.NODE_ENV, 'test');
 assert.equal(controlUrl.hostname, '127.0.0.1');
 assert.equal(controlUrl.pathname, '/whistle_test_phase5_integration');
+assert.equal(controlUrl.search, '');
+assert.equal(controlUrl.hash, '');
 assert(!process.env.DATABASE_URL);
 const token = randomUUID().replaceAll('-', '').slice(0, 12);
 const sourceName = `whistle_test_phase5_integration_restore_source_${token}`;
@@ -36,7 +39,7 @@ assert.equal(info.Image, 'sha256:839fbb5a4942a7758dd93e18b42ea5649807491a0545b5e
 assert(!info.Mounts.some((m) => m.Type === 'bind'));
 assert.equal(info.NetworkSettings.Ports['5432/tcp'][0].HostPort, controlUrl.port);
 const control = new Pool({ connectionString: controlUrl.href });
-let source, target, database;
+let source, target, database, verificationFailure;
 let sourceCreated = false,
   targetCreated = false;
 const docker = (args) =>
@@ -84,7 +87,7 @@ async function schemaDigest(pool, label) {
   ).rows;
   if (label)
     fs.writeFileSync(
-      `.verification/results-completion/restore-schema-${label}.json`,
+      `${verificationDirectory}/restore-schema-${label}.json`,
       JSON.stringify(result, null, 2),
     );
   // PostgreSQL reparses dumped BETWEEN-derived checks into flattened AND trees.
@@ -123,7 +126,9 @@ async function schemaDigest(pool, label) {
   try {
     await control.query(`CREATE DATABASE "${sourceName}"`);
     sourceCreated = true;
-    const output = execFileSync(process.env.ComSpec || 'cmd.exe', ['/d', '/c', 'pnpm db:migrate'], {
+    const migrationCommand = process.platform === 'win32' ? process.env.ComSpec || 'cmd.exe' : 'pnpm';
+    const migrationArgs = process.platform === 'win32' ? ['/d', '/c', 'pnpm db:migrate'] : ['db:migrate'];
+    const output = execFileSync(migrationCommand, migrationArgs, {
       cwd: root,
       env: { ...process.env, DATABASE_URL: sourceUrl.href },
       encoding: 'utf8',
@@ -131,15 +136,13 @@ async function schemaDigest(pool, label) {
     });
     assert(output.includes('All migrations have been successfully applied.'));
     source = new Pool({ connectionString: sourceUrl.href });
-    assert.equal(
-      (
+    const appliedMigrations = (
         await source.query(
           'SELECT count(*)::int AS count FROM _prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL',
         )
-      ).rows[0].count,
-      25,
-    );
-    const compiledFixture = path.resolve('.verification/results-completion/restore-fixture.cjs');
+      ).rows[0].count;
+    assert.equal(appliedMigrations, fs.readdirSync('backend/prisma/migrations').filter(name => fs.existsSync(path.join('backend/prisma/migrations', name, 'migration.sql'))).length);
+    const compiledFixture = path.resolve(verificationDirectory, 'restore-fixture.cjs');
     fs.writeFileSync(
       compiledFixture,
       ts.transpileModule(fs.readFileSync('backend/tests/fixtures/phase-5-schema.ts', 'utf8'), {
@@ -191,6 +194,24 @@ async function schemaDigest(pool, label) {
     );
     await database.close();
     database = undefined;
+    const mediaDirectory = path.resolve(verificationDirectory, `media-${token}`);
+    fs.mkdirSync(mediaDirectory, { recursive: true });
+    const content = await require(path.resolve('backend/node_modules/sharp'))({ create: { width: 2, height: 2, channels: 4, background: '#25724cff' } }).webp().toBuffer();
+    for (const [kind, ownerId] of [['club', season.clubs[0].clubId], ['player', season.clubs[0].playerId]]) {
+      const id = randomUUID();
+      const key = `${id}.webp`;
+      fs.writeFileSync(path.join(mediaDirectory, key), content);
+      await source.query(`INSERT INTO media_asset(id,${kind}_id,provider,object_key,mime_type,byte_size,width,height,checksum,stored_by) SELECT $1,$2,'LOCAL',$3,'image/webp',$4,2,2,$5,id FROM account WHERE personnel_code='RESTORE_ACTOR'`, [id, ownerId, key, content.length, createHash('sha256').update(content).digest('hex')]);
+      await source.query(`UPDATE ${kind} SET ${kind === 'club' ? 'current_logo_id' : 'current_portrait_id'}=$1 WHERE id=$2`, [id, ownerId]);
+    }
+    const linuxUrl = new URL(sourceUrl);
+    linuxUrl.port = '5432';
+    const mediaDrill = execFileSync('docker', ['run', '--rm', '--network', `container:${container}`, '--mount', `type=bind,source=${root},target=/repo,readonly`, '-e', 'DB_NAME', '-e', 'DB_USER', '-e', 'DB_PASS', '-e', 'DB_URL', '-e', 'FIXTURE_TOKEN', 'whistle-t038-ops', 'bash', '/repo/docs/verification/phase-5/pr283-media-drill.sh'], {
+      env: { ...process.env, DB_NAME: sourceName, DB_USER: decodeURIComponent(sourceUrl.username), DB_PASS: decodeURIComponent(sourceUrl.password), DB_URL: linuxUrl.href, FIXTURE_TOKEN: token },
+      encoding: 'utf8', maxBuffer: 4 * 1024 * 1024,
+    });
+    fs.writeFileSync(`${verificationDirectory}/media-drill.log`, mediaDrill);
+    assert(mediaDrill.includes('"matchedBackupRestore":true'));
     const before = await tableDigests(source),
       sourceSchema = await schemaDigest(source, 'source');
     await control.query(`CREATE DATABASE "${targetName}"`);
@@ -227,7 +248,7 @@ async function schemaDigest(pool, label) {
     const result = {
       status: 'PASS',
       postgres: (await target.query('SHOW server_version')).rows[0].server_version,
-      appliedMigrations: 25,
+      appliedMigrations,
       publicTables: Object.keys(before).length,
       rows: Object.values(before).reduce((sum, row) => sum + row.count, 0),
       schema: sourceSchema,
@@ -239,20 +260,31 @@ async function schemaDigest(pool, label) {
       allProtectedTablesUnchanged: true,
       officialSeasons: 1,
       officialReports: initial.reportVersionIds.length,
+      matchedMediaBackupRestore: true,
+      mediaObjects: 2,
     };
     fs.writeFileSync(
-      '.verification/results-completion/restore-verified.json',
+      `${verificationDirectory}/restore-verified.json`,
       JSON.stringify(result, null, 2) + '\n',
     );
     console.log(JSON.stringify(result));
     docker(['rm', dump]);
+  } catch (error) {
+    verificationFailure = error;
+    throw error;
   } finally {
-    if (database) await database.close();
-    if (target) await target.end();
-    if (source) await source.end();
-    if (targetCreated) await control.query(`DROP DATABASE "${targetName}"`);
-    if (sourceCreated) await control.query(`DROP DATABASE "${sourceName}"`);
-    await control.end();
+    const failures = [];
+    for (const cleanup of [
+      async () => { if (database) await database.close(); },
+      async () => { if (target) await target.end(); },
+      async () => { if (source) await source.end(); },
+      async () => { if (targetCreated) await control.query(`DROP DATABASE "${targetName}"`); },
+      async () => { if (sourceCreated) await control.query(`DROP DATABASE "${sourceName}"`); },
+      async () => { await control.end(); },
+    ]) {
+      try { await cleanup(); } catch (error) { failures.push(error); }
+    }
+    if (failures.length) throw new AggregateError(verificationFailure ? [verificationFailure, ...failures] : failures, 'Restore verification cleanup failed');
   }
 })().catch((error) => {
   console.error(error.message);
