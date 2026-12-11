@@ -68,10 +68,10 @@ const rules = {
       'expectedMatchRevision',
       'currentScheduleRevisionId',
       'actualKickoff',
-      'actualEnd',
       'contentDigest',
       'reason',
     ],
+    optional: ['actualEnd'],
   },
   OFFICIAL_RESULT_CONFIRMED: {
     target: 'uuid',
@@ -106,6 +106,7 @@ const rules = {
       'contentDigest',
       'reason',
     ],
+    optional: ['expectedCaseRevision', 'expectedMatchRevision'],
   },
   OFFICIAL_RESULT_CORRECTED: {
     target: 'uuid',
@@ -134,6 +135,7 @@ const rules = {
       'contentDigest',
       'reviewedBasisDigest',
     ],
+    optional: ['expectedCaseRevision', 'expectedMatchRevision'],
   },
   MATCH_PROGRESSION_CORRECTION_APPROVED: {
     target: 'uuid',
@@ -145,6 +147,7 @@ const rules = {
       'contentDigest',
       'reviewedBasisDigest',
     ],
+    optional: ['expectedCaseRevision'],
   },
   RESULT_ELIGIBILITY_REVIEW_CREATED: {
     target: 'uuid',
@@ -160,6 +163,7 @@ const rules = {
       'reviewedBasisDigest',
       'disposition',
     ],
+    optional: ['expectedCaseRevision'],
   },
   ACCOUNT_LOCKED: { target: 'uuid', required: ['expectedRevision'] },
   ACCOUNT_UNLOCKED: { target: 'uuid', required: ['expectedRevision'] },

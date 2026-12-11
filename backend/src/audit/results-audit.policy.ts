@@ -6,12 +6,28 @@ const proposal = ['matchId', 'versionId', 'revision', 'state'] as const;
 export const resultsAuditPolicies = {
   MATCH_REPORT_DRAFT_CREATED: report,
   MATCH_REPORT_DRAFT_SAVED: report,
+  MATCH_REPORT_SUBMITTED: report,
+  MATCH_REPORT_RETURNED: report,
+  MATCH_REPORT_REJECTED: report,
+  MATCH_REPORT_WITHDRAWN: report,
   MATCH_ACTUAL_STARTED: actual,
   MATCH_ACTUAL_ENDED: actual,
   MATCH_ACTUAL_COMPLETED: actual,
-  MATCH_ACTUAL_TIMES_CORRECTED: actual,
+  MATCH_ACTUAL_TIMES_CORRECTED: [...actual, 'supportingBasis'],
+  MATCH_ACTUAL_CORRECTED_BY_RESULT: actual,
+  MATCH_ACTUAL_REVERSED: ['revision', 'state', 'actualKickoff', 'actualEnd', 'versionId'],
+  MATCH_SCHEDULE_RECONCILED: [
+    'revision',
+    'scheduleRevisionId',
+    'allocationState',
+    'reconciliationId',
+    'authorizingReportVersionId',
+    'historicalScheduleRevisionId',
+    'erroneousScheduleRevisionId',
+  ],
   OFFICIAL_RESULT_CONFIRMED: [...report, 'statisticsRevision'],
   OFFICIAL_RESULT_CORRECTION_CREATED: [...report, 'baseOfficialReportVersionId'],
+  OFFICIAL_RESULT_CORRECTION_BASELINE_REVIEWED: [...report, 'baseOfficialReportVersionId'],
   OFFICIAL_RESULT_CORRECTION_SUCCESSOR_CREATED: [
     ...report,
     'baseOfficialReportVersionId',
@@ -19,9 +35,62 @@ export const resultsAuditPolicies = {
   ],
   OFFICIAL_RESULT_CORRECTED: [...report, 'baseOfficialReportVersionId', 'statisticsRevision'],
   MATCH_PROGRESSION_CORRECTION_CREATED: proposal,
+  MATCH_PROGRESSION_CORRECTION_DRAFT_REVISED: [...proposal, 'contentDigest'],
+  MATCH_PROGRESSION_CORRECTION_SUBMITTED: proposal,
+  MATCH_PROGRESSION_CORRECTION_RETURNED: proposal,
+  MATCH_PROGRESSION_CORRECTION_REJECTED: proposal,
+  MATCH_PROGRESSION_CORRECTION_WITHDRAWN: proposal,
   MATCH_PROGRESSION_CORRECTION_SUCCESSOR_CREATED: [...proposal, 'predecessorVersionId'],
   MATCH_PROGRESSION_CORRECTION_APPROVED: [...proposal, 'reportVersionId'],
   RESULT_ELIGIBILITY_REVIEW_CREATED: [...proposal, 'reviewCaseId'],
+  RESULT_ELIGIBILITY_REVIEW_DRAFT_REVISED: [...proposal, 'reviewCaseId', 'contentDigest'],
+  RESULT_ELIGIBILITY_REVIEW_SUCCESSOR_CREATED: [
+    ...proposal,
+    'reviewCaseId',
+    'predecessorVersionId',
+  ],
+  RESULT_ELIGIBILITY_REVIEW_SUBMITTED: [...proposal, 'reviewCaseId', 'resultReviewRevision'],
+  RESULT_ELIGIBILITY_REVIEW_RETURNED: [...proposal, 'reviewCaseId', 'resultReviewRevision'],
+  RESULT_ELIGIBILITY_REVIEW_REJECTED: [...proposal, 'reviewCaseId', 'resultReviewRevision'],
+  RESULT_ELIGIBILITY_REVIEW_WITHDRAWN: [...proposal, 'reviewCaseId', 'resultReviewRevision'],
+  RESULT_ELIGIBILITY_CAUSE_OPENED: [
+    'matchId',
+    'reviewCaseId',
+    'affectedReportVersionId',
+    'sourceCauseId',
+    'resultReviewRevision',
+  ],
+  RESULT_ELIGIBILITY_SOURCE_CHANGED: [
+    'matchId',
+    'reviewCaseId',
+    'affectedReportVersionId',
+    'sourceCauseId',
+    'revision',
+    'resultReviewRevision',
+  ],
+  SUMMARY_ELIGIBILITY_HOLD_OPENED: ['summaryCaseId', 'reviewCaseId', 'holdState', 'revision'],
+  SUMMARY_ELIGIBILITY_HOLD_RELEASED: [
+    'summaryCaseId',
+    'reviewCaseId',
+    'holdState',
+    'revision',
+    'reviewVersionId',
+  ],
+  SUMMARY_OFFICIAL_SOURCE_CHANGED: [
+    'summaryCaseId',
+    'summaryVersionId',
+    'revision',
+    'statisticsRevision',
+    'needsReconfirmation',
+  ],
+  RESULT_ELIGIBILITY_BASELINE_CHANGED: [
+    'matchId',
+    'reviewCaseId',
+    'affectedReportVersionId',
+    'revision',
+    'currentOfficialReportVersionId',
+    'resultReviewRevision',
+  ],
   RESULT_ELIGIBILITY_REVIEW_DECIDED: [
     ...proposal,
     'reviewCaseId',
@@ -42,7 +111,12 @@ export function validateResultsAudit(
   if (
     !seasonId ||
     !uuid.test(seasonId) ||
-    (complete && required.some((field) => !Object.hasOwn(after, field))) ||
+    (complete &&
+      required.some(
+        (field) =>
+          !(action === 'MATCH_PROGRESSION_CORRECTION_APPROVED' && field === 'reportVersionId') &&
+          !Object.hasOwn(after, field),
+      )) ||
     ('revision' in after &&
       (typeof after.revision !== 'string' || !/^[1-9][0-9]*$/.test(after.revision))) ||
     ('state' in after &&
