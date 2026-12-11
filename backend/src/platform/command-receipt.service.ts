@@ -582,7 +582,7 @@ export class CommandReceiptService {
       )
         return invalidIntent();
       if (
-        payload.disposition &&
+        command.action === 'RESULT_ELIGIBILITY_REVIEW_DECIDED' &&
         !['VERIFIED_NO_IMPACT', 'UC19_REQUIRED', 'UNRESOLVED_OUT_OF_SCOPE'].includes(
           payload.disposition,
         )

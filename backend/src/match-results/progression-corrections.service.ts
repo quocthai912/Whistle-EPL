@@ -580,6 +580,12 @@ export class ProgressionCorrectionsService {
     state: 'DRAFT' | 'PENDING',
   ) {
     const { version, match } = assessment;
+    const pendingReport = await context.db.matchReportVersion.findFirst({
+      where: { matchId: match.id, state: 'PENDING', baseOfficialReportVersionId: null },
+      select: { id: true },
+    });
+    if ((pendingReport?.id ?? null) !== version.reviewedReportVersionId)
+      throw conflict('BASIS_CHANGED');
     const proposalCase = await context.db.matchProgressionCorrectionCase.findUniqueOrThrow({
       where: { id: version.caseId },
     });

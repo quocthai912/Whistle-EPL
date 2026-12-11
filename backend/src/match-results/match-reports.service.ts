@@ -600,7 +600,9 @@ export class MatchReportsService {
             actualEnd,
             refereeName: intent.content.refereeName,
             originalReportReference: intent.content.originalReportReference,
-            ...(intent.content.signatureCrossChecked === undefined
+            ...(intent.content.signatureCrossChecked === undefined &&
+            (intent.content.originalReportReference === undefined ||
+              intent.content.originalReportReference === report.originalReportReference)
               ? {}
               : {
                   signatureCheckedBy: intent.content.signatureCrossChecked ? accountId : null,

@@ -487,6 +487,8 @@ export class EligibilityReviewsService {
         });
         if (version.disposition === 'VERIFIED_NO_IMPACT')
           await this.summaries.release(context, version.caseId, versionId);
+        else
+          await this.summaries.open(context, [{ id: version.caseId, seasonId: version.seasonId }]);
         const season = await context.db.season.update({
           where: { id: version.seasonId },
           data: { resultReviewRevision: { increment: 1 } },

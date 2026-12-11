@@ -29,20 +29,21 @@ export class ResultsExecution {
     )
       throw new Error('A Results command action is required.');
     const frozen = Object.freeze({ ...intent, payload: Object.freeze({ ...intent.payload }) });
-    if (
-      !scope.locks.some(
-        (lock) =>
-          lock.kind === 'season' &&
-          lock.mode === 'exclusive' &&
-          lock.key === frozen.payload.seasonId,
-      )
-    )
-      throw new Error('Results mutations require the exact exclusive Season lock.');
     const boundScope = {
       ...scope,
       principal: { ...scope.principal },
       locks: scope.locks.map((lock) => ({ ...lock })),
     };
-    return this.execution.executeCritical(boundScope, frozen, work, project);
+    return this.execution.executeCritical(
+      boundScope,
+      async (context) => {
+        context.assertLockCoverage([
+          { kind: 'season', key: frozen.payload.seasonId, mode: 'exclusive' },
+        ]);
+        return frozen;
+      },
+      work,
+      project,
+    );
   }
 }

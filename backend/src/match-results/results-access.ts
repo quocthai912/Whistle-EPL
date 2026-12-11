@@ -3,7 +3,7 @@ import type { RegulationActivationService } from '../season-regulations/regulati
 import { hasSeasonRole } from '../identity-access/authority.policy';
 import { denied, missing } from '../identity-access/accounts.dto';
 import { discoverReportScheduleResources } from '../scheduling/schedule-reconciliation.service';
-import { discoverRecordedRegistration } from '../registry-registration/registration-results-eligibility';
+import { recordedRegistrationLocks } from '../registry-registration/registration-results-eligibility';
 
 export function correctionScope(
   scope: BusinessExecutionScope,
@@ -95,11 +95,16 @@ export function reportScope(
       const report = await db.matchReportVersion.findUnique({ where: { id: versionId } });
       const appearances = await db.appearance.findMany({
         where: { reportVersionId: versionId },
-        select: { playerId: true },
+        select: {
+          playerId: true,
+          clubId: true,
+          registrationCaseId: true,
+          registrationVersionId: true,
+        },
       });
-      const registryLocks = [];
-      for (const playerId of new Set(appearances.map((row) => row.playerId)))
-        registryLocks.push(...(await discoverRecordedRegistration(db, versionId, playerId)));
+      const registryLocks = appearances.flatMap((row) =>
+        recordedRegistrationLocks(row.playerId, [row]),
+      );
       const causes =
         report && access === 'DECIDE'
           ? await db.resultEligibilityReviewCase.findMany({ where: { matchId: report.matchId } })

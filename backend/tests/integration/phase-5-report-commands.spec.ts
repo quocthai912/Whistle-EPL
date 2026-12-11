@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
-import { Pool } from 'pg';
+import { ApplicationError } from '../../src/platform/application-error';
+import { Pool, type PoolClient } from 'pg';
 import { DatabaseService } from '../../src/platform/database.service';
 import {
   BusinessExecutionService,
@@ -303,7 +304,7 @@ describe('Saved Results application commands on PostgreSQL', () => {
         preparedBy: base.accounts[4].id,
         state: 'VALID',
         playingStart: new Date('2026-08-01T00:00:00Z'),
-        playingEnd: new Date('2026-08-20T10:00:00Z'),
+        playingEnd: new Date('2026-08-20T10:01:00Z'),
         shirtNumber: 2,
       },
     });
@@ -540,29 +541,25 @@ describe('Saved Results application commands on PostgreSQL', () => {
   it('retains the admitted actor and authority while a Save waits for the Season lock', async () => {
     report = await savedReport(true);
     const blocker = await pool.connect();
-    const mutable = {
-      ...scope,
-      principal: { kind: 'session' as const, accountId: base.accounts[4].id },
-    };
-    await blocker.query('BEGIN');
-    await blocker.query('SELECT id FROM season WHERE id=$1 FOR UPDATE', [season.seasonId]);
-    const saving = reports
-      .save(
-        mutable,
-        report.versionId,
-        {
-          expectedRevision: '1',
-          expectedCaseRevision: '1',
-          expectedMatchRevision: '2',
-          content: { refereeName: 'Reviewed while waiting' },
-        },
-        randomUUID(),
-      )
-      .then(
+    let saving: Promise<unknown> | undefined;
+    try {
+      const key = randomUUID();
+      const input = {
+        expectedRevision: '1',
+        expectedCaseRevision: '1',
+        expectedMatchRevision: '2',
+        content: { refereeName: 'Reviewed while waiting' },
+      };
+      const mutable = {
+        ...scope,
+        principal: { kind: 'session' as const, accountId: base.accounts[4].id },
+      };
+      await blocker.query('BEGIN');
+      await blocker.query('SELECT id FROM season WHERE id=$1 FOR UPDATE', [season.seasonId]);
+      saving = reports.save(mutable, report.versionId, input, key).then(
         (value) => ({ value }),
         (error) => ({ error }),
       );
-    try {
       let blocked = false;
       for (let attempt = 0; attempt < 100; attempt++) {
         const observed = await pool.query<{ blocked: boolean }>(
@@ -576,6 +573,8 @@ describe('Saved Results application commands on PostgreSQL', () => {
       }
       expect(blocked).toBe(true);
       mutable.principal.accountId = base.accounts[2].id;
+      input.expectedRevision = '999';
+      input.content.refereeName = 'Caller changed the waiting intent';
       mutable.authority = async () => {
         throw new Error('Caller replaced the admission callback');
       };
@@ -588,10 +587,40 @@ describe('Saved Results application commands on PostgreSQL', () => {
           where: { objectId: report.caseId, actionCode: 'MATCH_REPORT_DRAFT_SAVED' },
         }),
       ).toMatchObject({ actorId: base.accounts[4].id });
+      expect(
+        await database.client.matchReportVersion.findUniqueOrThrow({
+          where: { id: report.versionId },
+        }),
+      ).toMatchObject({ refereeName: 'Reviewed while waiting', revision: 2n });
+      const original = {
+        expectedRevision: '1',
+        expectedCaseRevision: '1',
+        expectedMatchRevision: '2',
+        content: { refereeName: 'Reviewed while waiting' },
+      };
+      expect(await reports.save(scope, report.versionId, original, key)).toMatchObject({
+        data: { revision: '2' },
+      });
+      await expect(
+        reports.save(
+          {
+            ...scope,
+            authority: async () => {
+              throw new ApplicationError(403, 'ACCESS_DENIED', 'Current authority revoked');
+            },
+          },
+          report.versionId,
+          original,
+          key,
+        ),
+      ).rejects.toMatchObject({ code: 'ACCESS_DENIED' });
     } finally {
-      await blocker.query('ROLLBACK');
-      blocker.release();
-      await saving;
+      try {
+        await blocker.query('ROLLBACK');
+      } finally {
+        blocker.release(true);
+        if (saving) await saving;
+      }
     }
   });
 
@@ -686,6 +715,86 @@ describe('Saved Results application commands on PostgreSQL', () => {
     expect(reviewed.blockingCount).toBe(0);
   });
 
+  it('replays CORRECT_TIMES for normalized reason and evidence while rejecting semantic changes', async () => {
+    report = await savedReport(true);
+    const input = {
+      kind: 'CORRECT_TIMES' as const,
+      expectedRevision: '1',
+      expectedMatchRevision: '2',
+      reviewedScheduleRevisionId: season.matches[0].revisionId,
+      actualKickoff: '2026-08-20T10:05:00.000Z',
+      actualEnd: '2026-08-20T12:05:00.000Z',
+      correctionReason: 'Correct time',
+      supportingBasis: 'Signed chronology',
+    };
+    const key = randomUUID();
+    const recorded = await progression.record(scope, report.versionId, input, key);
+    expect(
+      await progression.record(
+        scope,
+        report.versionId,
+        { ...input, correctionReason: ' Correct time ', supportingBasis: ' Signed chronology ' },
+        key,
+      ),
+    ).toEqual(recorded);
+    await expect(
+      progression.record(
+        scope,
+        report.versionId,
+        { ...input, correctionReason: 'A different reason' },
+        key,
+      ),
+    ).rejects.toMatchObject({ code: 'IDEMPOTENCY_KEY_REUSED' });
+    await expect(
+      progression.record(
+        scope,
+        report.versionId,
+        { ...input, supportingBasis: 'A different chronology' },
+        key,
+      ),
+    ).rejects.toMatchObject({ code: 'IDEMPOTENCY_KEY_REUSED' });
+  });
+
+  it('requires a new signature check when replacing the original report reference', async () => {
+    report = await savedReport(true);
+    await reports.save(
+      scope,
+      report.versionId,
+      {
+        expectedRevision: '1',
+        expectedCaseRevision: '1',
+        expectedMatchRevision: '2',
+        content: { originalReportReference: 'Replacement signed original' },
+      },
+      randomUUID(),
+    );
+    expect(
+      await database.client.matchReportVersion.findUniqueOrThrow({
+        where: { id: report.versionId },
+      }),
+    ).toMatchObject({ signatureCheckedBy: null, signatureCheckedAt: null });
+    expect(
+      (await reports.validate(scope, report.versionId, { expectedRevision: '2' })).blockingCount,
+    ).toBeGreaterThan(0);
+    await reports.save(
+      scope,
+      report.versionId,
+      {
+        expectedRevision: '2',
+        expectedCaseRevision: '2',
+        expectedMatchRevision: '2',
+        content: {
+          originalReportReference: 'Replacement signed original',
+          signatureCrossChecked: true,
+        },
+      },
+      randomUUID(),
+    );
+    expect(
+      (await reports.validate(scope, report.versionId, { expectedRevision: '3' })).blockingCount,
+    ).toBe(0);
+  });
+
   it.each(['return', 'reject', 'withdraw'] as const)(
     'processes %s without changing facts and requires a contributor-preserving successor',
     async (action) => {
@@ -710,7 +819,10 @@ describe('Saved Results application commands on PostgreSQL', () => {
           expectedRevision: '1',
           expectedCaseRevision: '1',
           expectedMatchRevision: '2',
-          content: { originalReportReference: 'Independently edited signed report reference' },
+          content: {
+            originalReportReference: 'Independently edited signed report reference',
+            signatureCrossChecked: true,
+          },
         },
         randomUUID(),
       );
@@ -1015,11 +1127,11 @@ describe('Saved Results application commands on PostgreSQL', () => {
         clubId: season.clubs[0].clubId,
         played: 1,
         wins: 1,
-        points: 3,
+        points: 3n,
         goalsFor: 1,
         sourceRevision: 1n,
       },
-      { clubId: season.clubs[1].clubId, played: 1, losses: 1, points: 0, sourceRevision: 1n },
+      { clubId: season.clubs[1].clubId, played: 1, losses: 1, points: 0n, sourceRevision: 1n },
     ]);
     expect(
       await database.client.playerSeasonStats.findMany({
@@ -1299,28 +1411,31 @@ describe('Saved Results application commands on PostgreSQL', () => {
     );
     detail = await reversals.inspect(scope, first.data.id);
     const blocker = await pool.connect();
-    const observer = await pool.connect();
-    await blocker.query('BEGIN');
-    await blocker.query('SELECT id FROM match_progression_correction_case WHERE id=$1 FOR UPDATE', [
-      detail.version.caseId,
-    ]);
-    const creating = reversals
-      .create(
-        scope,
-        report.matchId,
-        {
-          ...input,
-          expectedCaseRevision: '3',
-          expectedRevision: '3',
-          predecessorVersionId: first.data.id,
-        },
-        randomUUID(),
-      )
-      .then(
-        (value) => ({ value }),
-        (error) => ({ error }),
-      );
+    let observer: PoolClient | undefined;
+    let creating: Promise<unknown> | undefined;
     try {
+      observer = await pool.connect();
+      await blocker.query('BEGIN');
+      await blocker.query(
+        'SELECT id FROM match_progression_correction_case WHERE id=$1 FOR UPDATE',
+        [detail.version.caseId],
+      );
+      creating = reversals
+        .create(
+          scope,
+          report.matchId,
+          {
+            ...input,
+            expectedCaseRevision: '3',
+            expectedRevision: '3',
+            predecessorVersionId: first.data.id,
+          },
+          randomUUID(),
+        )
+        .then(
+          (value) => ({ value }),
+          (error) => ({ error }),
+        );
       let waiting = false;
       for (let attempt = 0; attempt < 100; attempt++) {
         const result = await observer.query<{ waiting: boolean }>(
@@ -1343,11 +1458,17 @@ describe('Saved Results application commands on PostgreSQL', () => {
       await blocker.query('COMMIT');
       expect(await creating).toMatchObject({ value: { status: 201 } });
     } finally {
-      await observer.query('ROLLBACK');
-      observer.release();
-      await blocker.query('ROLLBACK');
-      blocker.release();
-      await creating;
+      try {
+        if (observer) await observer.query('ROLLBACK');
+      } finally {
+        observer?.release(true);
+        try {
+          await blocker.query('ROLLBACK');
+        } finally {
+          blocker.release(true);
+          if (creating) await creating;
+        }
+      }
     }
   });
 
@@ -1435,6 +1556,45 @@ describe('Saved Results application commands on PostgreSQL', () => {
         where: { id: report.versionId },
       }),
     ).toMatchObject({ state: 'DRAFT', revision: 2n, actualEnd: new Date('2026-08-20T12:05:00Z') });
+  });
+
+  it('rejects reversal submission when a new pending initial report was not reviewed', async () => {
+    report = await savedReport(true);
+    const created = await reversals.create(
+      scope,
+      report.matchId,
+      {
+        expectedMatchRevision: '2',
+        reviewedScheduleRevisionId: season.matches[0].revisionId,
+        proposedState: 'IN_PROGRESS',
+        correctionReason: 'False end',
+        supportingBasis: 'Signed referee chronology',
+      },
+      randomUUID(),
+    );
+    const reviewed = await reports.validate(scope, report.versionId, { expectedRevision: '1' });
+    await reports.submit(scope, report.versionId, {
+      expectedRevision: '1',
+      expectedCaseRevision: '1',
+      expectedMatchRevision: '2',
+      reviewedContentDigest: reviewed.contentDigest,
+      reviewedBasisDigest: reviewed.basisDigest,
+    });
+    const detail = await reversals.inspect(scope, created.data.id);
+    await expect(
+      reversals.submit(scope, created.data.id, {
+        expectedRevision: '1',
+        expectedCaseRevision: '1',
+        expectedMatchRevision: '2',
+        reviewedContentDigest: detail.contentDigest,
+        reviewedBasisDigest: detail.basisDigest,
+      }),
+    ).rejects.toMatchObject({ code: 'BASIS_CHANGED' });
+    expect(
+      await database.client.matchProgressionCorrectionVersion.findUniqueOrThrow({
+        where: { id: created.data.id },
+      }),
+    ).toMatchObject({ state: 'DRAFT' });
   });
 
   it('independently reverses a proved false end and returns the exact Pending initial report without rewriting content', async () => {
@@ -1621,7 +1781,123 @@ describe('Saved Results application commands on PostgreSQL', () => {
     },
   );
 
-  it('atomically releases an erroneous later schedule through a new reconciliation origin and retains its authorizing report after UC19', async () => {
+  it('records progression without treating old discrepancy evidence as review of a replacement schedule', async () => {
+    report = await savedReport();
+    await reports.save(
+      scope,
+      report.versionId,
+      {
+        expectedRevision: '1',
+        expectedCaseRevision: '1',
+        expectedMatchRevision: '1',
+        content: { discrepancyReason: 'Evidence explicitly reviewed against R1' },
+      },
+      randomUUID(),
+    );
+    const { erroneous } = await amendedSchedule('2026-08-19T09:00:00Z', '2026-08-21T10:00:00Z');
+    await progression.record(
+      scope,
+      report.versionId,
+      {
+        kind: 'START',
+        expectedRevision: '2',
+        expectedMatchRevision: '1',
+        reviewedScheduleRevisionId: erroneous.id,
+        actualKickoff: '2026-08-20T10:00:00Z',
+      },
+      randomUUID(),
+    );
+    expect(
+      await database.client.match.findUniqueOrThrow({ where: { id: report.matchId } }),
+    ).toMatchObject({ state: 'IN_PROGRESS' });
+    expect(
+      await database.client.matchReportScheduleBasis.findUniqueOrThrow({
+        where: { reportVersionId: report.versionId },
+      }),
+    ).toMatchObject({
+      reviewedScheduleRevisionId: season.matches[0].revisionId,
+      discrepancyReason: 'Evidence explicitly reviewed against R1',
+    });
+    const assessed = await reports.validate(scope, report.versionId, {
+      expectedRevision: '3',
+      pageSize: 100,
+    });
+    expect(assessed.findings.map((row) => row.code)).toContain('SCHEDULE_REVIEW_CHANGED');
+  });
+
+  it('preserves an unreleased reconciliation proposal in a successor with the same reviewed schedule', async () => {
+    const { match, historical, change, erroneous } = await amendedSchedule(
+      '2026-08-21T09:00:00Z',
+      '2026-08-25T10:00:00Z',
+    );
+    report = await savedReport(true);
+    await database.client.scheduleChangeDecisionEvidence.create({
+      data: {
+        versionId: change.id,
+        matchId: match.matchId,
+        approverId: base.accounts[2].id,
+        checkedAt: new Date('2026-08-21T09:00:00Z'),
+        summary: 'Retained no-play evidence',
+        reference: 'Reviewed source',
+      },
+    });
+    await reports.save(
+      scope,
+      report.versionId,
+      {
+        expectedRevision: '1',
+        expectedCaseRevision: '1',
+        expectedMatchRevision: '2',
+        content: {
+          discrepancyReason: 'Signed original proves the prior occurrence',
+          historicalScheduleRevisionId: historical.id,
+          reconciliationRequested: true,
+        },
+      },
+      randomUUID(),
+    );
+    const assessed = await reports.validate(scope, report.versionId, { expectedRevision: '2' });
+    expect(assessed.blockingCount).toBe(0);
+    await reports.submit(scope, report.versionId, {
+      expectedRevision: '2',
+      expectedCaseRevision: '2',
+      expectedMatchRevision: '2',
+      reviewedContentDigest: assessed.contentDigest,
+      reviewedBasisDigest: assessed.basisDigest,
+    });
+    await reports.process(
+      { ...scope, principal: { kind: 'session', accountId: base.accounts[2].id } },
+      report.versionId,
+      'return',
+      {
+        expectedRevision: '3',
+        expectedCaseRevision: '3',
+        submittedVersionId: report.versionId,
+        reason: 'Clarify retained proposal wording',
+      },
+    );
+    const successor = await reports.successor(
+      scope,
+      report.versionId,
+      { expectedRevision: '4', expectedCaseRevision: '4', expectedMatchRevision: '2' },
+      randomUUID(),
+    );
+    expect(
+      await database.client.matchReportScheduleBasis.findUniqueOrThrow({
+        where: { reportVersionId: successor.data.id },
+      }),
+    ).toMatchObject({
+      reviewedScheduleRevisionId: erroneous.id,
+      historicalScheduleRevisionId: historical.id,
+      reconciliationRequested: true,
+      discrepancyReason: 'Signed original proves the prior occurrence',
+    });
+    expect(
+      (await reports.validate(scope, successor.data.id, { expectedRevision: '1' })).blockingCount,
+    ).toBe(0);
+  });
+
+  async function amendedSchedule(approvedAtIso: string, scheduledAtIso: string) {
     const match = season.matches[0];
     const historical = await database.client.matchScheduleRevision.findUniqueOrThrow({
       where: { id: match.revisionId },
@@ -1647,19 +1923,22 @@ describe('Saved Results application commands on PostgreSQL', () => {
         matchId: match.matchId,
         expectedScheduleRevisionId: historical.id,
         expectedMatchRevision: 1n,
-        proposedAt: new Date('2026-08-25T10:00:00Z'),
+        proposedAt: new Date(scheduledAtIso),
         proposedStadiumId: historical.stadiumId,
       },
     });
     await database.client.scheduleChangeVersion.update({
       where: { id: change.id },
-      data: { state: 'PENDING', submittedAt: new Date('2026-08-21T08:00:00Z') },
+      data: {
+        state: 'PENDING',
+        submittedAt: new Date(new Date(approvedAtIso).getTime() - 3600000),
+      },
     });
     await database.client.scheduleChangeVersion.update({
       where: { id: change.id },
       data: {
         state: 'APPROVED',
-        decidedAt: new Date('2026-08-21T09:00:00Z'),
+        decidedAt: new Date(approvedAtIso),
         decidedBy: base.accounts[2].id,
       },
     });
@@ -1678,11 +1957,11 @@ describe('Saved Results application commands on PostgreSQL', () => {
         seasonId: season.seasonId,
         matchId: match.matchId,
         number: 2,
-        scheduledAt: new Date('2026-08-25T10:00:00Z'),
+        scheduledAt: new Date(scheduledAtIso),
         stadiumId: historical.stadiumId,
         allocationState: 'ALLOCATED',
         changeVersionId: change.id,
-        createdAt: new Date('2026-08-21T09:00:00Z'),
+        createdAt: new Date(approvedAtIso),
         officialSnapshot: {
           schemaVersion: 1,
           source: {
@@ -1698,6 +1977,14 @@ describe('Saved Results application commands on PostgreSQL', () => {
       where: { id: match.matchId },
       data: { currentScheduleRevisionId: erroneous.id },
     });
+    return { match, historical, change, erroneous };
+  }
+
+  it('atomically releases an erroneous later schedule through a new reconciliation origin and retains its authorizing report after UC19', async () => {
+    const { match, historical, change, erroneous } = await amendedSchedule(
+      '2026-08-21T09:00:00Z',
+      '2026-08-25T10:00:00Z',
+    );
     report = await savedReport(true);
     await database.client.matchReportScheduleBasis.update({
       where: { reportVersionId: report.versionId },
@@ -1838,6 +2125,10 @@ describe('Saved Results application commands on PostgreSQL', () => {
       new Date('2026-08-21T09:00:00Z').getTime(),
     );
     const originalId = report.versionId;
+    const retainedReview = await reports.validate(scope, originalId, {
+      expectedRevision: confirmed.data.revision,
+    });
+    expect(retainedReview.countsByCategory.SCHEDULE ?? 0).toBe(0);
     const current = await database.client.match.findUniqueOrThrow({ where: { id: match.matchId } });
     const correction = await reports.createCorrection(
       manager,

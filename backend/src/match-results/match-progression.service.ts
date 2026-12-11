@@ -74,7 +74,10 @@ export class MatchProgressionService {
             actualKickoff: intent.actualKickoff,
             ...(intent.actualEnd ? { actualEnd: intent.actualEnd } : {}),
             ...(reason ? { reason } : {}),
-            contentDigest: resultsDigest(intent),
+            contentDigest: resultsDigest({
+              ...intent,
+              ...(reason ? { correctionReason: reason, supportingBasis } : {}),
+            }),
           },
         };
       },
@@ -158,7 +161,9 @@ export class MatchProgressionService {
             matchId: match.id,
             reviewedScheduleRevisionId: schedule.id,
           },
-          update: { reviewedScheduleRevisionId: schedule.id },
+          // Recording actual facts does not attest old discrepancy evidence
+          // against a replacement schedule. Explicit report review owns that.
+          update: {},
         });
         await context.db.matchReportCase.update({
           where: { id: report.caseId },

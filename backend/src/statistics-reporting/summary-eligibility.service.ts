@@ -3,6 +3,7 @@ import type { TransactionContext } from '../platform/transaction-context';
 import type { SeasonDependenciesPort } from '../season-regulations/season-dependencies.port';
 import { validSummarySnapshot } from '../season-regulations/season-dependencies.service';
 import { conflict } from '../identity-access/accounts.dto';
+import { ApplicationError } from '../platform/application-error';
 
 /** Statistics owns stored summary eligibility metadata; snapshots remain retained content. */
 export class SummaryEligibilityService {
@@ -110,6 +111,12 @@ export class SummaryEligibilityService {
       const impacts = await this.dependencies.read('resultImpactReviews', context, {
         seasonId: season.id,
       });
+      if (!remaining && impacts.status !== 'KNOWN')
+        throw new ApplicationError(
+          503,
+          'DEPENDENCY_UNAVAILABLE',
+          'Chưa thể xác minh đầy đủ các ảnh hưởng tư cách thi đấu.',
+        );
       // This flag projects source eligibility only. Other readiness gates and the
       // independent reconfirmation flag still prevent summary/closure eligibility.
       const clear =

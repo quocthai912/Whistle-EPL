@@ -12,6 +12,9 @@ import { MatchReportsService } from '../../src/match-results/match-reports.servi
 import { ResultDecisionsService } from '../../src/match-results/result-decisions.service';
 import { resultImpactReviewsProvider } from '../../src/match-results/results-dependency-facts';
 import { SeasonDependenciesService } from '../../src/season-regulations/season-dependencies.service';
+import { assessRecordedRegistration } from '../../src/registry-registration/registration-results-eligibility';
+import { phase3Workflows } from '../fixtures/phase-3-workflows';
+import { ResultImpactService } from '../../src/match-results/result-impact.service';
 
 describe('Genuine Registry corrections and Results eligibility causes', () => {
   const fixture = setupPhase3HttpFixture('2026-12-11T23:59:00.000Z');
@@ -20,7 +23,9 @@ describe('Genuine Registry corrections and Results eligibility causes', () => {
     await pool.end();
   });
 
-  async function officialSeason() {
+  async function officialSeason(
+    evidenceBinding: 'PRODUCER' | 'STALE' | 'EXPLICIT_NULL' = 'PRODUCER',
+  ) {
     const db = await pool.connect();
     try {
       const season = await createPhase5SchemaSeason(
@@ -55,7 +60,16 @@ describe('Genuine Registry corrections and Results eligibility causes', () => {
             affiliatedAssociationBasis: true,
             verifiedBy: fixture.staff.registrationOfficerA,
             verifiedAt: new Date('2026-07-26T00:00:00Z'),
-            officialSnapshot: { basis: { verifiedRegulationVersionId: season.regulationId } },
+            officialSnapshot: {
+              basis: {
+                decisionRegulationVersionId: season.regulationId,
+                ...(evidenceBinding === 'EXPLICIT_NULL'
+                  ? { verifiedRegulationVersionId: null }
+                  : evidenceBinding === 'STALE'
+                    ? { verifiedRegulationVersionId: season.otherRegulationId }
+                    : {}),
+              },
+            },
           },
         });
         await fixture.database.client.playerRegistration.update({
@@ -210,6 +224,119 @@ describe('Genuine Registry corrections and Results eligibility causes', () => {
       ).toMatchObject({ officialReportVersionId: report.versionId });
     },
   );
+
+  it.each(['STALE', 'EXPLICIT_NULL'] as const)(
+    'does not replace an explicit %s verification binding with the current decision regulation',
+    async (binding) => {
+      const { season, report } = await officialSeason(binding);
+      const assessment = await fixture.database.write(
+        [{ kind: 'season', key: season.seasonId, mode: 'shared' }],
+        async () => {},
+        (context) =>
+          assessRecordedRegistration(context, report.versionId, season.clubs[0].playerId),
+        async (db) =>
+          (
+            await import('../../src/registry-registration/registration-results-eligibility')
+          ).discoverRecordedRegistration(db, report.versionId, season.clubs[0].playerId),
+      );
+      expect(assessment.eligible).toBe(false);
+      expect(assessment.assessments[0].findings).toEqual(
+        expect.arrayContaining([expect.objectContaining({ criterion: 'HOMEGROWN_VERIFICATION' })]),
+      );
+    },
+  );
+
+  it('validates UC14 for an unstarted target while blocking the official target in the same season', async () => {
+    const { season } = await officialSeason();
+    await fixture.database.client.scheduleCase.update({
+      where: { seasonId: season.seasonId },
+      data: { currentApprovedVersionId: season.scheduleId },
+    });
+    await fixture.database.client.seasonRoleAssignment.create({
+      data: {
+        seasonId: season.seasonId,
+        accountId: fixture.staff.registrationOfficerA,
+        roleCode: 'SCHEDULING_OFFICER',
+        grantedBy: fixture.staff.admin,
+        grantedAt: await fixture.database.now(),
+      },
+    });
+    const actor = await fixture.authenticate(fixture.staff.registrationOfficerA);
+    const match = await fixture.database.client.match.findUniqueOrThrow({
+      where: { id: season.matches[1].matchId },
+      include: { currentScheduleRevision: true },
+    });
+    const create = async (target: typeof match) =>
+      (
+        await fixture
+          .apiRequest(
+            actor,
+            'post',
+            `/seasons/${season.seasonId}/schedule-adjustment-requests`,
+            {
+              action: 'ALLOCATE',
+              reason: 'Move only the unstarted match',
+              items: [
+                {
+                  matchId: target.id,
+                  expectedMatchRevision: target.revision.toString(),
+                  expectedScheduleRevisionId: target.currentScheduleRevisionId,
+                  proposedAt: '2026-12-20T10:00:00.000Z',
+                  proposedStadiumId: target.currentScheduleRevision!.stadiumId,
+                },
+              ],
+            },
+            randomUUID(),
+          )
+          .expect(201)
+      ).body.data;
+    const created = await create(match);
+    const allowed = await fixture
+      .apiRequest(actor, 'post', `/schedule-adjustment-requests/${created.id}/validate`, {
+        versionId: created.relatedId,
+        expectedRevision: '1',
+      })
+      .expect(200);
+    expect(allowed.body.data.isValid).toBe(true);
+    const official = await fixture.database.client.match.findUniqueOrThrow({
+      where: { id: season.matches[0].matchId },
+      include: { currentScheduleRevision: true },
+    });
+    expect(official.officialReportVersionId).not.toBeNull();
+    const blocked = await create(official);
+    const refusal = await fixture
+      .apiRequest(actor, 'post', `/schedule-adjustment-requests/${blocked.id}/validate`, {
+        versionId: blocked.relatedId,
+        expectedRevision: '1',
+      })
+      .expect(409);
+    expect(refusal.body.error.code).toBe('BASIS_CHANGED');
+  });
+
+  it('finds no eligibility impact for a player absent from the assessed official report', async () => {
+    const { season, report } = await officialSeason();
+    const original = await fixture.database.client.player.findUniqueOrThrow({
+      where: { id: season.clubs[0].playerId },
+    });
+    const player = await fixture.database.client.player.create({
+      data: {
+        code: `ABS_${randomUUID().slice(0, 8).toUpperCase()}`,
+        fullName: 'Absent player',
+        birthDate: original.birthDate,
+        nationalityCode: original.nationalityCode,
+        positionCode: original.positionCode,
+      },
+    });
+    const assessment = await fixture.database.write(
+      [
+        { kind: 'season', key: season.seasonId, mode: 'shared' },
+        { kind: 'player', key: player.id, mode: 'shared' },
+      ],
+      async () => {},
+      (context) => assessRecordedRegistration(context, report.versionId, player.id),
+    );
+    expect(assessment).toMatchObject({ eligible: true, assessments: [], registrations: [] });
+  });
 
   it('creates immutable exact provenance and a genuine cause even without a summary, while leaving sporting results intact', async () => {
     const { season, report } = await officialSeason();
@@ -441,21 +568,33 @@ describe('Genuine Registry corrections and Results eligibility causes', () => {
     { unrelatedPending: false, officialCorrection: false },
     { unrelatedPending: true, officialCorrection: false },
     { unrelatedPending: false, officialCorrection: true },
+    { unrelatedPending: false, officialCorrection: true, officialRemoval: true },
     { unrelatedPending: false, officialCorrection: false, ordinaryProfile: true },
     { unrelatedPending: false, officialCorrection: false, indirectRegistration: true },
     { unrelatedPending: false, officialCorrection: false, indirectPlan: true },
     { unrelatedPending: false, officialCorrection: false, directPlan: true },
     { unrelatedPending: false, officialCorrection: false, descriptiveClub: true },
+    { unrelatedPending: false, officialCorrection: false, unresolvedSuccessor: true },
+    { unrelatedPending: false, officialCorrection: false, unavailableImpact: true },
+    { unrelatedPending: false, officialCorrection: false, portraitChange: true },
+    { unrelatedPending: false, officialCorrection: false, portraitExpiry: true },
+    { unrelatedPending: false, officialCorrection: false, futureInterval: true },
   ])(
     'resolves only a fresh no-impact review with source lifecycle %j',
     async ({
       unrelatedPending,
       officialCorrection,
+      officialRemoval = false,
       ordinaryProfile = false,
       indirectRegistration = false,
       indirectPlan = false,
       directPlan = false,
       descriptiveClub = false,
+      unresolvedSuccessor = false,
+      unavailableImpact = false,
+      portraitChange = false,
+      portraitExpiry = false,
+      futureInterval = false,
     }) => {
       const { season, report } = await officialSeason();
       let quotaRegistration: { id: string; versionId: string } | undefined;
@@ -480,7 +619,7 @@ describe('Genuine Registry corrections and Results eligibility causes', () => {
         const version = await fixture.database.client.registrationVersion.create({
           data: {
             ...retained,
-            officialSnapshot: { basis: { verifiedRegulationVersionId: season.regulationId } },
+            officialSnapshot: { basis: { decisionRegulationVersionId: season.regulationId } },
             id: randomUUID(),
             caseId: registration.id,
             versionNumber: 1,
@@ -603,19 +742,53 @@ describe('Genuine Registry corrections and Results eligibility causes', () => {
           db.release();
         }
       }
-      await reviews.decide(
-        manager,
-        created.data.id,
-        {
-          expectedRevision: '2',
-          expectedCaseRevision: '3',
-          submittedVersionId: created.data.id,
-          reviewedContentDigest: detail.contentDigest,
-          reviewedBasisDigest: detail.basisDigest,
-          disposition: 'VERIFIED_NO_IMPACT',
-        },
-        randomUUID(),
-      );
+      const decisionKey = randomUUID();
+      const decide = () =>
+        reviews.decide(
+          manager,
+          created.data.id,
+          {
+            expectedRevision: '2',
+            expectedCaseRevision: '3',
+            submittedVersionId: created.data.id,
+            reviewedContentDigest: detail.contentDigest,
+            reviewedBasisDigest: detail.basisDigest,
+            disposition: 'VERIFIED_NO_IMPACT',
+          },
+          decisionKey,
+        );
+      if (unavailableImpact) {
+        const dependencies = fixture.app.get(SeasonDependenciesService);
+        const originalRead = dependencies.read.bind(dependencies);
+        const unavailable = jest
+          .spyOn(dependencies, 'read')
+          .mockImplementationOnce(async (...args) => {
+            const actual = await originalRead(...args);
+            return { ...actual, status: 'UNAVAILABLE', facts: null } as never;
+          });
+        try {
+          await expect(decide()).rejects.toMatchObject({ code: 'DEPENDENCY_UNAVAILABLE' });
+          expect(unavailable.mock.calls[0][0]).toBe('resultImpactReviews');
+          expect(
+            await fixture.database.client.resultEligibilityReviewVersion.findUniqueOrThrow({
+              where: { id: created.data.id },
+            }),
+          ).toMatchObject({ state: 'PENDING' });
+          expect(
+            await fixture.database.client.seasonSummaryEligibilityHold.findUniqueOrThrow({
+              where: {
+                summaryCaseId_reviewCaseId: {
+                  summaryCaseId: summaryCase.id,
+                  reviewCaseId: cause.id,
+                },
+              },
+            }),
+          ).toMatchObject({ releasedAt: null, releasedByReviewVersionId: null });
+        } finally {
+          unavailable.mockRestore();
+        }
+      }
+      await decide();
       expect(
         await fixture.database.client.resultEligibilityReviewCase.findUnique({
           where: { id: cause.id },
@@ -655,6 +828,195 @@ describe('Genuine Registry corrections and Results eligibility causes', () => {
           where: { id: summary.id },
         }),
       ).toMatchObject({ sourceSnapshot: snapshot, state: 'CONFIRMED' });
+      if (futureInterval) {
+        const before = await reviews.inspectCause(scope, cause.id);
+        const retained = await fixture.database.client.registrationVersion.findUniqueOrThrow({
+          where: { id: season.clubs[0].registrationVersionId },
+        });
+        const player = await fixture.database.client.player.create({
+          data: {
+            code: `FUT_${randomUUID().slice(0, 8).toUpperCase()}`,
+            fullName: 'Future-only quota participant',
+            birthDate: new Date('2000-01-01'),
+            nationalityCode: 'ENG',
+            positionCode: 'GK',
+          },
+        });
+        const registration = await fixture.database.client.playerRegistration.create({
+          data: { seasonId: season.seasonId, clubId: season.clubs[0].clubId, playerId: player.id },
+        });
+        const future = await fixture.database.client.registrationVersion.create({
+          data: {
+            ...retained,
+            officialSnapshot: { basis: { decisionRegulationVersionId: season.regulationId } },
+            id: randomUUID(),
+            caseId: registration.id,
+            versionNumber: 1,
+            playingStart: new Date('2026-12-12T00:00:00Z'),
+            shirtNumber: 2,
+          },
+        });
+        await fixture.database.client.playerRegistration.update({
+          where: { id: registration.id },
+          data: { currentValidatedVersionId: future.id },
+        });
+        const after = await reviews.inspectCause(scope, cause.id);
+        expect(after.eligible).toBe(true);
+        expect(after.basisDigest).toBe(before.basisDigest);
+        return;
+      }
+      if (portraitChange || portraitExpiry) {
+        const sourcePlayer = await fixture.database.client.player.findUniqueOrThrow({
+          where: { id: season.clubs[0].playerId },
+        });
+        if (portraitExpiry) {
+          const impacts = fixture.app.get(ResultImpactService);
+          const originalUpdated = impacts.playerUpdated.bind(impacts);
+          const auditCount = await fixture.database.client.auditRecord.count({
+            where: { objectId: cause.id },
+          });
+          const expired = jest
+            .spyOn(impacts, 'playerUpdated')
+            .mockImplementationOnce(async (...args) => {
+              await originalUpdated(...args);
+              fixture.clock.set(new Date('2026-12-13T23:59:00.000Z'));
+            });
+          try {
+            const response = await phase3Workflows(fixture).portrait(
+              actor,
+              sourcePlayer.id,
+              sourcePlayer.revision.toString(),
+            );
+            expect(response.status).toBe(401);
+          } finally {
+            expired.mockRestore();
+            fixture.clock.set(new Date('2026-12-11T23:59:00.000Z'));
+          }
+          expect(
+            await fixture.database.client.player.findUniqueOrThrow({
+              where: { id: sourcePlayer.id },
+            }),
+          ).toMatchObject({ revision: sourcePlayer.revision, currentPortraitId: null });
+          expect(
+            await fixture.database.client.mediaAsset.count({
+              where: { playerId: sourcePlayer.id },
+            }),
+          ).toBe(0);
+          expect(
+            await fixture.database.client.seasonSummaryEligibilityHold.findUniqueOrThrow({
+              where: {
+                summaryCaseId_reviewCaseId: {
+                  summaryCaseId: summaryCase.id,
+                  reviewCaseId: cause.id,
+                },
+              },
+            }),
+          ).toMatchObject({
+            releasedByReviewVersionId: created.data.id,
+            releasedAt: expect.any(Date),
+          });
+          expect(
+            await fixture.database.client.season.findUniqueOrThrow({
+              where: { id: season.seasonId },
+            }),
+          ).toMatchObject({ statisticsRevision: 1n, resultReviewRevision: 3n });
+          expect(
+            await fixture.database.client.auditRecord.count({ where: { objectId: cause.id } }),
+          ).toBe(auditCount);
+          return;
+        }
+        const uploaded = await phase3Workflows(fixture).portrait(
+          actor,
+          sourcePlayer.id,
+          sourcePlayer.revision.toString(),
+        );
+        expect(uploaded.status).toBe(200);
+        expect(
+          await fixture.database.client.seasonSummaryEligibilityHold.findUniqueOrThrow({
+            where: {
+              summaryCaseId_reviewCaseId: { summaryCaseId: summaryCase.id, reviewCaseId: cause.id },
+            },
+          }),
+        ).toMatchObject({ releasedAt: null, releasedByReviewVersionId: null });
+        expect(
+          await fixture.database.client.seasonSummaryCase.findUniqueOrThrow({
+            where: { id: summaryCase.id },
+          }),
+        ).toMatchObject({ needsEligibilityReview: true });
+        expect(
+          await fixture.database.client.season.findUniqueOrThrow({
+            where: { id: season.seasonId },
+          }),
+        ).toMatchObject({ statisticsRevision: 1n, resultReviewRevision: 4n });
+        expect(
+          await fixture.database.client.resultEligibilityReviewCase.count({
+            where: { seasonId: season.seasonId },
+          }),
+        ).toBe(1);
+        await fixture
+          .apiRequest(actor, 'post', `/players/${sourcePlayer.id}/portrait/remove`, {
+            expectedRevision: uploaded.body.data.revision,
+            mediaAssetId: uploaded.body.data.mediaAssetId,
+          })
+          .expect(200);
+        expect(
+          await fixture.database.client.season.findUniqueOrThrow({
+            where: { id: season.seasonId },
+          }),
+        ).toMatchObject({ statisticsRevision: 1n, resultReviewRevision: 5n });
+        return;
+      }
+      if (unresolvedSuccessor) {
+        const basis = await reviews.inspectCause(scope, cause.id);
+        const successor = await reviews.create(
+          scope,
+          cause.id,
+          {
+            predecessorVersionId: created.data.id,
+            expectedCaseRevision: basis.caseRevision,
+            assessedReportVersionId: report.versionId,
+            disposition: 'UC19_REQUIRED',
+            evidence: 'Independent reassessment requires a factual correction',
+            rationale: 'The successor supersedes the previous no-impact decision',
+            reviewedBasisDigest: basis.basisDigest,
+          },
+          randomUUID(),
+        );
+        let inspected = await reviews.inspect(scope, successor.data.id);
+        await reviews.submit(scope, successor.data.id, {
+          expectedRevision: inspected.version.revision.toString(),
+          expectedCaseRevision: inspected.caseRevision,
+          reviewedContentDigest: inspected.contentDigest,
+          reviewedBasisDigest: inspected.basisDigest,
+        });
+        inspected = await reviews.inspect(scope, successor.data.id);
+        await reviews.decide(
+          manager,
+          successor.data.id,
+          {
+            expectedRevision: inspected.version.revision.toString(),
+            expectedCaseRevision: inspected.caseRevision,
+            submittedVersionId: successor.data.id,
+            disposition: 'UC19_REQUIRED',
+            reviewedContentDigest: inspected.contentDigest,
+            reviewedBasisDigest: inspected.basisDigest,
+          },
+          randomUUID(),
+        );
+        expect(
+          await fixture.database.client.seasonSummaryEligibilityHold.findUniqueOrThrow({
+            where: {
+              summaryCaseId_reviewCaseId: { summaryCaseId: summaryCase.id, reviewCaseId: cause.id },
+            },
+          }),
+        ).toMatchObject({ releasedAt: null, releasedByReviewVersionId: null });
+        expect(
+          await fixture.database.client.seasonSummaryCase.findUniqueOrThrow({
+            where: { id: summaryCase.id },
+          }),
+        ).toMatchObject({ needsEligibilityReview: true });
+        return;
+      }
       if (descriptiveClub) {
         const before = await reviews.inspectCause(scope, cause.id);
         const descriptiveSuccessor = await fixture.database.client.clubApplicationVersion.create({
@@ -885,6 +1247,64 @@ describe('Genuine Registry corrections and Results eligibility causes', () => {
           },
           randomUUID(),
         );
+        if (officialRemoval) {
+          // Controlled Draft content at the SQL seam; appearance editing has no Results HTTP API yet.
+          const club = season.clubs[0];
+          const player = await fixture.database.client.player.create({
+            data: {
+              code: `REM_${randomUUID().slice(0, 8).toUpperCase()}`,
+              fullName: 'Actual goalkeeper',
+              birthDate: new Date('2000-01-01'),
+              nationalityCode: 'ENG',
+              positionCode: 'GK',
+            },
+          });
+          const registration = await fixture.database.client.playerRegistration.create({
+            data: {
+              seasonId: season.seasonId,
+              clubId: club.clubId,
+              playerId: player.id,
+            },
+          });
+          const retained = await fixture.database.client.registrationVersion.findUniqueOrThrow({
+            where: { id: club.registrationVersionId },
+          });
+          const version = await fixture.database.client.registrationVersion.create({
+            data: {
+              ...retained,
+              officialSnapshot: { basis: { decisionRegulationVersionId: season.regulationId } },
+              id: randomUUID(),
+              caseId: registration.id,
+              versionNumber: 1,
+              shirtNumber: 2,
+            },
+          });
+          await fixture.database.client.playerRegistration.update({
+            where: { id: registration.id },
+            data: { currentValidatedVersionId: version.id },
+          });
+          await fixture.database.client.goalEvent.deleteMany({
+            where: { reportVersionId: correction.data.id },
+          });
+          await fixture.database.client.cardEvent.deleteMany({
+            where: { reportVersionId: correction.data.id },
+          });
+          await fixture.database.client.appearance.updateMany({
+            where: { reportVersionId: correction.data.id, playerId: club.playerId },
+            data: {
+              playerId: player.id,
+              registrationCaseId: registration.id,
+              registrationVersionId: version.id,
+              shirtNumber: 2,
+              recordedName: null,
+            },
+          });
+          expect(
+            await fixture.database.client.appearance.count({
+              where: { reportVersionId: correction.data.id, playerId: club.playerId },
+            }),
+          ).toBe(0);
+        }
         await reports.save(
           manager,
           correction.data.id,
@@ -892,7 +1312,11 @@ describe('Genuine Registry corrections and Results eligibility causes', () => {
             expectedRevision: '1',
             expectedCaseRevision: '2',
             expectedMatchRevision: '2',
-            content: { originalReportReference: 'Corrected signed original reference' },
+            content: {
+              originalReportReference: 'Corrected signed original reference',
+              signatureCrossChecked: true,
+              ...(officialRemoval ? { enteredHomeScore: 0, enteredAwayScore: 0, goals: [] } : {}),
+            },
           },
           randomUUID(),
         );

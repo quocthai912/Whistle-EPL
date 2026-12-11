@@ -73,16 +73,24 @@ export async function copyReport(
         addedMinute: row.addedMinute,
       },
     });
-  const match = await context.db.match.findUniqueOrThrow({ where: { id: source.matchId } });
+  const match = await context.db.match.findUniqueOrThrow({
+    where: { id: source.matchId },
+    include: { currentScheduleRevision: { select: { reconciliationId: true } } },
+  });
   const basis = await context.db.matchReportScheduleBasis.findUniqueOrThrow({
     where: { reportVersionId: source.id },
   });
+  const sameBasis = basis.reviewedScheduleRevisionId === match.currentScheduleRevisionId;
+  const released = !!match.currentScheduleRevision?.reconciliationId;
   await context.db.matchReportScheduleBasis.create({
     data: {
       reportVersionId: created.id,
       matchId: source.matchId,
       reviewedScheduleRevisionId: match.currentScheduleRevisionId!,
-      discrepancyReason: basis.discrepancyReason,
+      discrepancyReason: sameBasis || released ? basis.discrepancyReason : null,
+      historicalScheduleRevisionId:
+        sameBasis && !released ? basis.historicalScheduleRevisionId : null,
+      reconciliationRequested: sameBasis && !released && basis.reconciliationRequested,
     },
   });
   return created;
