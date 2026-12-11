@@ -57,6 +57,11 @@ describe('Transactional full-season projection rebuild', () => {
         async () => {},
         async (context) => {
           await statistics.rebuildSeason(context, seasonId, 0n);
+          expect(
+            await context.db.clubSeasonStats.findUnique({
+              where: { seasonId_clubId: { seasonId, clubId: club.id } },
+            }),
+          ).toMatchObject({ clubId: club.id, played: 0, sourceRevision: 0n });
           throw new Error('Injected caller rollback');
         },
       ),
@@ -77,6 +82,11 @@ describe('Transactional full-season projection rebuild', () => {
       async () => {},
       (context) => statistics.inspect(context, seasonId),
     );
+    expect(
+      await database.client.clubSeasonStats.findUnique({
+        where: { seasonId_clubId: { seasonId, clubId: club.id } },
+      }),
+    ).toMatchObject({ clubId: club.id, played: 0, sourceRevision: 0n });
     expect(view).toMatchObject({
       statisticsRevision: '0',
       complete: true,
@@ -93,12 +103,80 @@ describe('Transactional full-season projection rebuild', () => {
           goalsFor: 0,
           goalsAgainst: 0,
           goalDifference: 0,
-          points: 0,
+          points: '0',
         },
       ],
       players: [],
     });
   });
+  it('commits the second official projection beyond signed 32-bit points and serializes it exactly', async () => {
+    const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+    const client = await pool.connect();
+    try {
+      const season = await createPhase5SchemaSeason(
+        client,
+        base.accounts[0].id,
+        base.accounts[1].id,
+        randomUUID().slice(0, 8).toUpperCase(),
+        { winPoints: 1073741824, lossPoints: -1073741825 },
+      );
+      for (const club of season.clubs) {
+        await client.query(
+          "UPDATE club_application_version SET state='APPROVED',received_at=now(),coach_name='Fixture coach' WHERE id=$1",
+          [club.applicationVersionId],
+        );
+        await client.query(
+          'UPDATE club_application SET current_accepted_version_id=$1 WHERE id=$2',
+          [club.applicationVersionId, club.applicationId],
+        );
+      }
+      for (const [index, match] of season.matches.slice(0, 2).entries()) {
+        const report = await phase5ReportFixtures(client, base.accounts[0].id, {
+          ...season,
+          matches: [match],
+        }).pending();
+        await confirmPhase5Report(client, report.versionId, base.accounts[1].id);
+        await database.write(
+          [{ kind: 'season', key: season.seasonId, mode: 'exclusive' }],
+          async () => {},
+          async (context) => {
+            await context.db.match.update({
+              where: { id: report.matchId },
+              data: { officialReportVersionId: report.versionId },
+            });
+            if (index === 0) {
+              await context.db
+                .$executeRaw`INSERT INTO season_result_freeze(season_id,first_official_report_version_id,first_confirmed_at,ranking_regulation_version_id) SELECT season_id,id,decided_at,${season.regulationId}::uuid FROM match_report_version WHERE id=${report.versionId}::uuid`;
+            }
+            await statistics.rebuildSeason(context, season.seasonId, BigInt(index + 1));
+          },
+        );
+      }
+      expect(
+        await database.client.clubSeasonStats.findUniqueOrThrow({
+          where: { seasonId_clubId: { seasonId: season.seasonId, clubId: season.clubs[0].clubId } },
+        }),
+      ).toMatchObject({ wins: 2, points: 2147483648n, sourceRevision: 2n });
+      const view = await database.write(
+        [{ kind: 'season', key: season.seasonId, mode: 'shared' }],
+        async () => {},
+        (context) => statistics.inspect(context, season.seasonId),
+      );
+      expect(view).toMatchObject({
+        complete: true,
+        statisticsRevision: '2',
+        clubs: expect.arrayContaining([
+          expect.objectContaining({ clubId: season.clubs[0].clubId, points: '2147483648' }),
+          expect.objectContaining({ clubId: season.clubs[1].clubId, points: '-2147483650' }),
+        ]),
+      });
+      expect(() => JSON.stringify(view)).not.toThrow();
+    } finally {
+      client.release();
+      await pool.end();
+    }
+  });
+
   it('uses only current official pointers, ignores pending corrections, detects stale values and repairs atomically', async () => {
     const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
     const db = await pool.connect();
@@ -156,7 +234,7 @@ describe('Transactional full-season projection rebuild', () => {
             goalsFor: 1,
             goalsAgainst: 0,
             goalDifference: 1,
-            points: 3,
+            points: '3',
           },
           {
             clubId: f.clubs[1].clubId,
@@ -167,7 +245,7 @@ describe('Transactional full-season projection rebuild', () => {
             goalsFor: 0,
             goalsAgainst: 1,
             goalDifference: -1,
-            points: 0,
+            points: '0',
           },
         ]),
       );
@@ -251,7 +329,7 @@ describe('Transactional full-season projection rebuild', () => {
             goalsFor: 0,
             goalsAgainst: 0,
             goalDifference: 0,
-            points: 1,
+            points: '1',
           })),
         ),
       );

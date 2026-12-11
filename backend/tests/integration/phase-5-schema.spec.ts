@@ -31,45 +31,57 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
     ...process.env,
     TEST_DATABASE_URL: target.href,
   }).databaseUrl;
-  const control = new Pool({ connectionString: databaseUrl });
+  const control = new Pool({
+    connectionString: databaseUrl,
+    connectionTimeoutMillis: 5000,
+    statement_timeout: 45000,
+  });
   let pool: Pool;
   let db: PoolClient;
   let database: DatabaseService;
   let created = false;
+  let setupPromise: Promise<void> | undefined;
   const actor = randomUUID();
   const decider = randomUUID();
   let a: Awaited<ReturnType<typeof scheduledSeason>>;
   let b: Awaited<ReturnType<typeof scheduledSeason>>;
 
-  beforeAll(async () => {
-    await control.query(`CREATE DATABASE "${databaseName}"`);
-    created = true;
-    pool = new Pool({ connectionString: isolatedUrl });
-    db = await pool.connect();
-    const migrations = readdirSync(resolve('prisma/migrations'))
-      .filter((name) => /^\d/.test(name))
-      .sort();
-    // Exercise the actual public-schema SQL, including restore search_path guards.
-    // Populated PHASE 4 data exists BEFORE the additive PHASE 5 migrations run.
-    for (const name of migrations.filter((name) => name < '202612100001'))
-      await db.query(readFileSync(resolve('prisma/migrations', name, 'migration.sql'), 'utf8'));
-    await db.query(
-      `INSERT INTO account(id,personnel_code,full_name,username,password_hash,must_change_password)
+  beforeAll(() => {
+    setupPromise = (async () => {
+      await control.query(`CREATE DATABASE "${databaseName}"`);
+      created = true;
+      pool = new Pool({
+        connectionString: isolatedUrl,
+        connectionTimeoutMillis: 5000,
+        statement_timeout: 45000,
+      });
+      db = await pool.connect();
+      const migrations = readdirSync(resolve('prisma/migrations'))
+        .filter((name) => /^\d/.test(name))
+        .sort();
+      // Exercise the actual public-schema SQL, including restore search_path guards.
+      // Populated PHASE 4 data exists BEFORE the additive PHASE 5 migrations run.
+      for (const name of migrations.filter((name) => name < '202612100001'))
+        await db.query(readFileSync(resolve('prisma/migrations', name, 'migration.sql'), 'utf8'));
+      await db.query(
+        `INSERT INTO account(id,personnel_code,full_name,username,password_hash,must_change_password)
        VALUES($1,'P5_SCHEMA','Schema fixture actor','p5.schema',
        '$argon2id$v=19$m=19456,t=2,p=1$fixture$fixture',true)`,
-      [actor],
-    );
-    await db.query(
-      `INSERT INTO account(id,personnel_code,full_name,username,password_hash,must_change_password)
+        [actor],
+      );
+      await db.query(
+        `INSERT INTO account(id,personnel_code,full_name,username,password_hash,must_change_password)
        VALUES($1,'P5_DECIDER','Independent fixture actor','p5.decider',
        '$argon2id$v=19$m=19456,t=2,p=1$fixture$fixture',true)`,
-      [decider],
-    );
-    a = await scheduledSeason('A');
-    b = await scheduledSeason('B');
-    for (const name of migrations.filter((name) => name >= '202612100001'))
-      await db.query(readFileSync(resolve('prisma/migrations', name, 'migration.sql'), 'utf8'));
-    database = new DatabaseService(isolatedUrl);
+        [decider],
+      );
+      a = await scheduledSeason('A');
+      b = await scheduledSeason('B');
+      for (const name of migrations.filter((name) => name >= '202612100001'))
+        await db.query(readFileSync(resolve('prisma/migrations', name, 'migration.sql'), 'utf8'));
+      database = new DatabaseService(isolatedUrl);
+    })();
+    return setupPromise;
   }, 60000);
 
   beforeEach(async () => {
@@ -79,6 +91,9 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
     if (db) await db.query('ROLLBACK');
   });
   afterAll(async () => {
+    // A Jest hook deadline does not cancel its asynchronous setup. Wait for its
+    // bounded database operations before inspecting ownership or closing pools.
+    await setupPromise?.catch(() => undefined);
     const failures: unknown[] = [];
     if (database)
       try {
@@ -112,17 +127,25 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
     if (failures.length) throw new AggregateError(failures, 'PHASE 5 schema cleanup failed');
   });
 
-  async function rejected(sql: string, values: unknown[], codes = ['23503', '23514']) {
+  async function rejected(
+    sql: string,
+    values: unknown[],
+    codes = ['23503', '23514'],
+    constraint?: string,
+  ) {
     await db.query('SAVEPOINT rejected_write');
     try {
       // Flush deferred scoped-pointer checks too; a missing relation/column is NOT
       // an acceptable integrity rejection and must leave this authoring test RED.
-      await expect(
-        (async () => {
-          await db.query(sql, values);
-          await db.query('SET CONSTRAINTS ALL IMMEDIATE');
-        })(),
-      ).rejects.toHaveProperty('code', expect.stringMatching(`^(${codes.join('|')})$`));
+      const write = (async () => {
+        await db.query(sql, values);
+        await db.query('SET CONSTRAINTS ALL IMMEDIATE');
+      })();
+      await expect(write).rejects.toHaveProperty(
+        'code',
+        expect.stringMatching(`^(${codes.join('|')})$`),
+      );
+      if (constraint) await expect(write).rejects.toHaveProperty('constraint', constraint);
     } finally {
       await db.query('ROLLBACK TO SAVEPOINT rejected_write');
       await db.query('RELEASE SAVEPOINT rejected_write');
@@ -336,6 +359,16 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
       a.clubs[1].registrationVersionId,
       id,
     ]);
+    const wrongSeasonCase = randomUUID(),
+      wrongSeasonVersion = randomUUID();
+    await db.query(
+      'INSERT INTO player_registration(id,season_id,player_id,club_id) VALUES($1,$2,$3,$4)',
+      [wrongSeasonCase, b.seasonId, b.clubs[0].playerId, a.clubs[0].clubId],
+    );
+    await db.query(
+      "INSERT INTO registration_version(id,season_id,case_id,version_number,prepared_by,state,shirt_number,playing_start,playing_end) VALUES($1,$2,$3,1,$4,'VALID',1,'2026-08-01T00:00:00Z','2027-06-01T00:00:00Z')",
+      [wrongSeasonVersion, b.seasonId, wrongSeasonCase, actor],
+    );
     await rejected(
       `INSERT INTO appearance(id,report_version_id,player_id,club_id,registration_case_id,
       registration_version_id,shirt_number,match_position_code) VALUES($1,$2,$3,$4,$5,$6,1,'GK')`,
@@ -343,9 +376,9 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
         randomUUID(),
         report.versionId,
         b.clubs[0].playerId,
-        b.clubs[0].clubId,
-        b.clubs[0].registrationId,
-        b.clubs[0].registrationVersionId,
+        a.clubs[0].clubId,
+        wrongSeasonCase,
+        wrongSeasonVersion,
       ],
     );
   });
@@ -409,17 +442,23 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
 
   it('allows one pending report and preserves submitted content through withdrawal (C04/C08)', async () => {
     const report = await pending();
-    await rejected(
+    const second = randomUUID();
+    await db.query(
       `INSERT INTO match_report_version(id,season_id,case_id,match_id,version_number,prepared_by,
        state,submitted_at,predecessor_version_id,actual_kickoff,actual_end,regulation_version_id,
        entered_home_score,entered_away_score,referee_name,original_report_reference,
        signature_checked_by,signature_checked_at)
-       SELECT $1,season_id,case_id,match_id,2,prepared_by,'PENDING',now(),id,
+       SELECT $1,season_id,case_id,match_id,2,prepared_by,'DRAFT',NULL,id,
        actual_kickoff,actual_end,regulation_version_id,entered_home_score,entered_away_score,
        referee_name,original_report_reference,signature_checked_by,signature_checked_at
        FROM match_report_version WHERE id=$2`,
-      [randomUUID(), report.versionId],
-      ['23505', '23514'],
+      [second, report.versionId],
+    );
+    await rejected(
+      "UPDATE match_report_version SET state='PENDING',submitted_at=clock_timestamp() WHERE id=$1",
+      [second],
+      ['23505'],
+      'match_report_pending',
     );
     const pendingIndex =
       await db.query(`SELECT array_agg(a.attname::text ORDER BY k.ordinality) AS columns,pg_get_expr(i.indpred,i.indrelid) AS predicate
@@ -557,161 +596,190 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
       'goal_event',
       'card_event',
       'season_result_freeze',
+      'match_progression_correction_case',
+      'match_progression_correction_version',
+      'match_progression_correction_version_editor',
+      'match_report_progression_return',
+      'club_season_stats',
+      'player_season_stats',
+      'match_schedule_reconciliation',
+      'player_master_correction_basis',
+      'result_eligibility_review_case',
+      'result_eligibility_review_version',
+      'result_eligibility_review_version_editor',
+      'result_eligibility_review_registration_basis',
+      'season_summary_eligibility_hold',
     ];
     const actual = await new PostgresRelationCatalog().existing(database.client, expected);
     expect(actual).toEqual(expected);
   });
-  it('retains hold identity and refuses release by an undecided review (C39/C40)', async () => {
-    const report = await pending();
-    await confirmPhase5Report(db, report.versionId, decider);
-    const cause = randomUUID();
-    const review = randomUUID();
-    const version = randomUUID();
-    const summary = randomUUID();
-    await db.query(
-      `INSERT INTO player_master_correction_basis(id,player_id,source_player_revision,corrected_facts,correction_reason,recorded_by) VALUES($1,$2,2,$3,'Fixture correction',$4)`,
-      [
-        cause,
-        a.clubs[0].playerId,
-        JSON.stringify({
-          schemaVersion: 1,
-          before: { fullName: 'Before' },
-          after: { fullName: 'After' },
-        }),
-        actor,
-      ],
-    );
-    await db.query(
-      `INSERT INTO result_eligibility_review_case(id,season_id,match_id,affected_report_version_id,player_master_correction_basis_id) VALUES($1,$2,$3,$4,$5)`,
-      [review, a.seasonId, report.matchId, report.versionId, cause],
-    );
-    await db.query(
-      `INSERT INTO result_eligibility_review_version(id,season_id,case_id,version_number,prepared_by) VALUES($1,$2,$3,1,$4)`,
-      [version, a.seasonId, review, actor],
-    );
-    await db.query('INSERT INTO season_summary_case(id,season_id) VALUES($1,$2)', [
-      summary,
-      a.seasonId,
-    ]);
-    await db.query(
-      'INSERT INTO season_summary_eligibility_hold(summary_case_id,review_case_id,season_id) VALUES($1,$2,$3)',
-      [summary, review, a.seasonId],
-    );
-    await rejected(
-      'UPDATE season_summary_eligibility_hold SET released_at=now(),released_by_review_version_id=$1 WHERE summary_case_id=$2',
-      [version, summary],
-      ['23514'],
-    );
-    await rejected(
-      "UPDATE season_summary_eligibility_hold SET opened_at=opened_at-interval '1 day' WHERE summary_case_id=$1",
-      [summary],
-      ['23514'],
-    );
-    await rejected(
-      'DELETE FROM season_summary_eligibility_hold WHERE summary_case_id=$1',
-      [summary],
-      ['23514'],
-    );
-    await db.query('UPDATE match SET official_report_version_id=$1 WHERE id=$2', [
-      report.versionId,
-      report.matchId,
-    ]);
-    const sourceRevision = (
-      await db.query('SELECT revision FROM player WHERE id=$1', [a.clubs[0].playerId])
-    ).rows[0].revision;
-    await db.query(
-      `UPDATE result_eligibility_review_version SET assessed_report_version_id=$1,evidence='Reviewed source evidence',rationale='No sporting impact',reviewed_source_basis=$2,disposition='VERIFIED_NO_IMPACT' WHERE id=$3`,
-      [
-        report.versionId,
-        JSON.stringify({ schemaVersion: 1, sourceCauseId: cause, sourceRevision }),
-        version,
-      ],
-    );
-    await db.query(
-      "UPDATE result_eligibility_review_version SET state='PENDING',submitted_at=now() WHERE id=$1",
-      [version],
-    );
-    await db.query(
-      "UPDATE result_eligibility_review_version SET state='APPROVED',decided_at=clock_timestamp(),decided_by=$1 WHERE id=$2",
-      [decider, version],
-    );
-    await db.query(
-      'UPDATE result_eligibility_review_case SET current_decision_version_id=$1 WHERE id=$2',
-      [version, review],
-    );
-    await db.query('SAVEPOINT changed_source');
-    await db.query('UPDATE player SET revision=revision+1 WHERE id=$1', [a.clubs[0].playerId]);
-    await rejected(
-      'UPDATE season_summary_eligibility_hold SET released_at=clock_timestamp(),released_by_review_version_id=$1 WHERE summary_case_id=$2',
-      [version, summary],
-      ['23514'],
-    );
-    await db.query('ROLLBACK TO SAVEPOINT changed_source');
-    await db.query('RELEASE SAVEPOINT changed_source');
-    await db.query(
-      'UPDATE season_summary_eligibility_hold SET released_at=clock_timestamp(),released_by_review_version_id=$1 WHERE summary_case_id=$2',
-      [version, summary],
-    );
-    const history = (
+  it.each([false, true])(
+    'retains hold identity and rejects unsafe release (legacy null proof: %s) (C39/C40)',
+    async (legacyNull) => {
+      const report = await pending();
+      await confirmPhase5Report(db, report.versionId, decider);
+      const cause = randomUUID();
+      const review = randomUUID();
+      const version = randomUUID();
+      const summary = randomUUID();
       await db.query(
-        'SELECT to_jsonb(v) AS content FROM result_eligibility_review_version v WHERE id=$1',
-        [version],
-      )
-    ).rows[0].content;
-    const openedAt = (
+        `INSERT INTO player_master_correction_basis(id,player_id,source_player_revision,corrected_facts,correction_reason,recorded_by) VALUES($1,$2,2,$3,'Fixture correction',$4)`,
+        [
+          cause,
+          a.clubs[0].playerId,
+          JSON.stringify({
+            schemaVersion: 1,
+            before: { fullName: 'Before' },
+            after: { fullName: 'After' },
+          }),
+          actor,
+        ],
+      );
       await db.query(
-        'SELECT opened_at::text AS instant FROM season_summary_eligibility_hold WHERE summary_case_id=$1',
+        `INSERT INTO result_eligibility_review_case(id,season_id,match_id,affected_report_version_id,player_master_correction_basis_id) VALUES($1,$2,$3,$4,$5)`,
+        [review, a.seasonId, report.matchId, report.versionId, cause],
+      );
+      await db.query(
+        `INSERT INTO result_eligibility_review_version(id,season_id,case_id,version_number,prepared_by) VALUES($1,$2,$3,1,$4)`,
+        [version, a.seasonId, review, actor],
+      );
+      await db.query('INSERT INTO season_summary_case(id,season_id) VALUES($1,$2)', [
+        summary,
+        a.seasonId,
+      ]);
+      await db.query(
+        'INSERT INTO season_summary_eligibility_hold(summary_case_id,review_case_id,season_id) VALUES($1,$2,$3)',
+        [summary, review, a.seasonId],
+      );
+      await rejected(
+        'UPDATE season_summary_eligibility_hold SET released_at=now(),released_by_review_version_id=$1 WHERE summary_case_id=$2',
+        [version, summary],
+        ['23514'],
+      );
+      await rejected(
+        "UPDATE season_summary_eligibility_hold SET opened_at=opened_at-interval '1 day' WHERE summary_case_id=$1",
         [summary],
-      )
-    ).rows[0].instant;
-    await db.query("UPDATE season SET state='CLOSED' WHERE id=$1", [a.seasonId]);
-    await db.query(
-      readFileSync(
-        resolve('prisma/migrations/202612110003_legacy_review_readiness/migration.sql'),
-        'utf8',
-      ),
-    );
-    expect(
-      (
+        ['23514'],
+      );
+      await rejected(
+        'DELETE FROM season_summary_eligibility_hold WHERE summary_case_id=$1',
+        [summary],
+        ['23514'],
+      );
+      await db.query('UPDATE match SET official_report_version_id=$1 WHERE id=$2', [
+        report.versionId,
+        report.matchId,
+      ]);
+      const sourceRevision = (
+        await db.query('SELECT revision FROM player WHERE id=$1', [a.clubs[0].playerId])
+      ).rows[0].revision;
+      await db.query(
+        `UPDATE result_eligibility_review_version SET assessed_report_version_id=$1,evidence='Reviewed source evidence',rationale='No sporting impact',reviewed_source_basis=$2,disposition='VERIFIED_NO_IMPACT',eligibility_basis_digest=$4 WHERE id=$3`,
+        [
+          report.versionId,
+          JSON.stringify({ schemaVersion: 1, sourceCauseId: cause, sourceRevision }),
+          version,
+          legacyNull ? null : 'a'.repeat(64),
+        ],
+      );
+      await db.query(
+        "UPDATE result_eligibility_review_version SET state='PENDING',submitted_at=now() WHERE id=$1",
+        [version],
+      );
+      await db.query(
+        "UPDATE result_eligibility_review_version SET state='APPROVED',decided_at=clock_timestamp(),decided_by=$1 WHERE id=$2",
+        [decider, version],
+      );
+      await db.query(
+        'UPDATE result_eligibility_review_case SET current_decision_version_id=$1 WHERE id=$2',
+        [version, review],
+      );
+      if (!legacyNull) {
+        await db.query('SAVEPOINT changed_source');
+        await db.query('UPDATE player SET revision=revision+1 WHERE id=$1', [a.clubs[0].playerId]);
+        await rejected(
+          'UPDATE season_summary_eligibility_hold SET released_at=clock_timestamp(),released_by_review_version_id=$1 WHERE summary_case_id=$2',
+          [version, summary],
+          ['23514'],
+        );
+        await db.query('ROLLBACK TO SAVEPOINT changed_source');
+        await db.query('RELEASE SAVEPOINT changed_source');
         await db.query(
-          'SELECT state,statistics_revision,result_review_revision FROM season WHERE id=$1',
-          [a.seasonId],
-        )
-      ).rows[0],
-    ).toMatchObject({ state: 'CLOSED', statistics_revision: '0', result_review_revision: '1' });
-    expect(
-      (
-        await db.query(
-          'SELECT revision,current_decision_version_id FROM result_eligibility_review_case WHERE id=$1',
-          [review],
-        )
-      ).rows[0],
-    ).toMatchObject({ revision: '2', current_decision_version_id: version });
-    expect(
-      (
-        await db.query(
-          'SELECT revision,needs_eligibility_review,needs_reconfirmation FROM season_summary_case WHERE id=$1',
-          [summary],
-        )
-      ).rows[0],
-    ).toMatchObject({ revision: '2', needs_eligibility_review: true, needs_reconfirmation: false });
-    expect(
-      (
-        await db.query(
-          'SELECT opened_at::text AS instant,released_at,released_by_review_version_id FROM season_summary_eligibility_hold WHERE summary_case_id=$1',
-          [summary],
-        )
-      ).rows[0],
-    ).toEqual({ instant: openedAt, released_at: null, released_by_review_version_id: null });
-    expect(
-      (
+          'UPDATE season_summary_eligibility_hold SET released_at=clock_timestamp(),released_by_review_version_id=$1 WHERE summary_case_id=$2',
+          [version, summary],
+        );
+        return;
+      }
+      await rejected(
+        'UPDATE season_summary_eligibility_hold SET released_at=clock_timestamp(),released_by_review_version_id=$1 WHERE summary_case_id=$2',
+        [version, summary],
+        ['23514'],
+      );
+      const history = (
         await db.query(
           'SELECT to_jsonb(v) AS content FROM result_eligibility_review_version v WHERE id=$1',
           [version],
         )
-      ).rows[0].content,
-    ).toEqual(history);
-  });
+      ).rows[0].content;
+      const openedAt = (
+        await db.query(
+          'SELECT opened_at::text AS instant FROM season_summary_eligibility_hold WHERE summary_case_id=$1',
+          [summary],
+        )
+      ).rows[0].instant;
+      await db.query("UPDATE season SET state='CLOSED' WHERE id=$1", [a.seasonId]);
+      await db.query(
+        readFileSync(
+          resolve('prisma/migrations/202612110003_legacy_review_readiness/migration.sql'),
+          'utf8',
+        ),
+      );
+      expect(
+        (
+          await db.query(
+            'SELECT state,statistics_revision,result_review_revision FROM season WHERE id=$1',
+            [a.seasonId],
+          )
+        ).rows[0],
+      ).toMatchObject({ state: 'CLOSED', statistics_revision: '0', result_review_revision: '1' });
+      expect(
+        (
+          await db.query(
+            'SELECT revision,current_decision_version_id FROM result_eligibility_review_case WHERE id=$1',
+            [review],
+          )
+        ).rows[0],
+      ).toMatchObject({ revision: '2', current_decision_version_id: version });
+      expect(
+        (
+          await db.query(
+            'SELECT revision,needs_eligibility_review,needs_reconfirmation FROM season_summary_case WHERE id=$1',
+            [summary],
+          )
+        ).rows[0],
+      ).toMatchObject({
+        revision: '2',
+        needs_eligibility_review: true,
+        needs_reconfirmation: false,
+      });
+      expect(
+        (
+          await db.query(
+            'SELECT opened_at::text AS instant,released_at,released_by_review_version_id FROM season_summary_eligibility_hold WHERE summary_case_id=$1',
+            [summary],
+          )
+        ).rows[0],
+      ).toEqual({ instant: openedAt, released_at: null, released_by_review_version_id: null });
+      expect(
+        (
+          await db.query(
+            'SELECT to_jsonb(v) AS content FROM result_eligibility_review_version v WHERE id=$1',
+            [version],
+          )
+        ).rows[0].content,
+      ).toEqual(history);
+    },
+  );
   it('requires an independently submitted version before a report decision (C04)', async () => {
     const report = await phase5ReportFixtures(db, actor, a).pending(false);
     await expect(confirmPhase5Report(db, report.versionId, decider)).rejects.toMatchObject({
@@ -733,6 +801,7 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
     );
     const insert = `INSERT INTO season_result_freeze(season_id,first_official_report_version_id,first_confirmed_at,ranking_regulation_version_id) SELECT season_id,id,decided_at,$1 FROM match_report_version WHERE id=$2`;
     await rejected(insert, [draftRule, first.versionId], ['23514']);
+    await rejected(insert, [a.otherRegulationId, first.versionId], ['23514']);
     await rejected(
       `INSERT INTO season_result_freeze(season_id,first_official_report_version_id,first_confirmed_at,ranking_regulation_version_id) SELECT season_id,id,decided_at+interval '1 day',$1 FROM match_report_version WHERE id=$2`,
       [a.regulationId, first.versionId],
@@ -838,6 +907,108 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
       ['23514'],
     );
   });
+  it('rejects duplicate appearance UUID spellings in a submitted snapshot', async () => {
+    const report = await phase5ReportFixtures(db, actor, a).pending(
+      true,
+      'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+    );
+    await db.query('SAVEPOINT canonical_snapshot');
+    const snapshot = await confirmPhase5Report(db, report.versionId, decider);
+    await db.query('ROLLBACK TO SAVEPOINT canonical_snapshot');
+    await db.query('RELEASE SAVEPOINT canonical_snapshot');
+    const first = snapshot.appearances.find((entry) => entry.id === report.appearanceId)!;
+    await rejected(
+      "UPDATE match_report_version SET state='CONFIRMED',decided_at=clock_timestamp(),decided_by=$1,official_snapshot=$2 WHERE id=$3",
+      [
+        decider,
+        JSON.stringify({
+          ...snapshot,
+          appearances: [first, { ...first, id: first.id.toUpperCase() }],
+        }),
+        report.versionId,
+      ],
+      ['23514'],
+    );
+  });
+  it('requires JSON strings for report and Appearance snapshot names even when the text is numeric', async () => {
+    const report = await phase5ReportFixtures(db, actor, a).pending(false);
+    await db.query("UPDATE appearance SET recorded_name='123' WHERE id=$1", [report.appearanceId]);
+    await db.query(
+      "UPDATE match_report_version SET state='PENDING',submitted_at=clock_timestamp() WHERE id=$1",
+      [report.versionId],
+    );
+    await db.query('SAVEPOINT string_snapshot');
+    const snapshot = await confirmPhase5Report(db, report.versionId, decider);
+    await db.query('ROLLBACK TO SAVEPOINT string_snapshot');
+    await db.query('RELEASE SAVEPOINT string_snapshot');
+    await rejected(
+      "UPDATE match_report_version SET state='CONFIRMED',decided_at=clock_timestamp(),decided_by=$1,official_snapshot=$2 WHERE id=$3",
+      [
+        decider,
+        JSON.stringify({
+          ...snapshot,
+          appearances: snapshot.appearances.map((entry) =>
+            entry.id === report.appearanceId ? { ...entry, name: 123 } : entry,
+          ),
+        }),
+        report.versionId,
+      ],
+      ['23514'],
+    );
+    const draftReport = await draft(a, a.matches[1]);
+    const appearanceId = await appearance(draftReport.versionId);
+    const stored = (await db.query('SELECT * FROM appearance WHERE id=$1', [appearanceId])).rows[0];
+    await rejected(
+      'UPDATE appearance SET official_snapshot=$1 WHERE id=$2',
+      [
+        JSON.stringify({
+          schemaVersion: 1,
+          source: {
+            reportVersionId: stored.report_version_id,
+            appearanceId: stored.id,
+            playerId: stored.player_id,
+            clubId: stored.club_id,
+            registrationCaseId: stored.registration_case_id,
+            registrationVersionId: stored.registration_version_id,
+          },
+          name: 123,
+          shirtNumber: stored.shirt_number,
+          matchPositionCode: stored.match_position_code,
+        }),
+        appearanceId,
+      ],
+      ['23514'],
+    );
+  });
+  it('revalidates retained goal and card catalog bindings at submission while allowing stale Draft content', async () => {
+    const report = await phase5ReportFixtures(db, actor, a).pending(false);
+    await db.query('UPDATE match_report_version SET regulation_version_id=$1 WHERE id=$2', [
+      a.otherRegulationId,
+      report.versionId,
+    ]);
+    await rejected(
+      "UPDATE match_report_version SET state='PENDING',submitted_at=clock_timestamp() WHERE id=$1",
+      [report.versionId],
+      ['23514'],
+    );
+  });
+  it('cleans an unreferenced Draft and its editor rows while rejecting independent editor deletion', async () => {
+    const report = await draft();
+    await rejected(
+      'DELETE FROM match_report_version_editor WHERE version_id=$1',
+      [report.versionId],
+      ['23514'],
+    );
+    await db.query('DELETE FROM match_report_version WHERE id=$1', [report.versionId]);
+    expect(
+      (
+        await db.query(
+          'SELECT count(*)::int AS n FROM match_report_version_editor WHERE version_id=$1',
+          [report.versionId],
+        )
+      ).rows[0].n,
+    ).toBe(0);
+  });
   it('does not report installed report tables without an adapter as absent or empty-ready (FR-058)', async () => {
     const dependencies = new SeasonDependenciesService({ registeredWriters: [] });
     const result = await dependencies.discover('officialResultFreeze', database.client, {
@@ -846,7 +1017,15 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
     });
     expect(result).toMatchObject({
       status: 'UNAVAILABLE',
-      basis: { cause: 'SOURCE_SCHEMA_WITHOUT_ADAPTER' },
+      basis: {
+        cause: 'SOURCE_SCHEMA_WITHOUT_ADAPTER',
+        presentRelations: expect.arrayContaining([
+          'match',
+          'match_report_case',
+          'match_report_version',
+          'season_result_freeze',
+        ]),
+      },
     });
   });
   it.each(['absent', 'partial', 'failed'] as const)(

@@ -148,7 +148,7 @@ const requiredColumns: Record<string, Record<string, string>> = {
     goals_for: 'int4',
     goals_against: 'int4',
     goal_difference: 'int4',
-    points: 'int4',
+    points: 'int8',
     source_revision: 'int8',
   },
   player_season_stats: {

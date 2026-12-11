@@ -24,7 +24,7 @@ export type StandingRow = {
   goalsFor: number;
   goalsAgainst: number;
   goalDifference: number;
-  points: number;
+  points: bigint;
   rank: number;
 };
 export type StandingsInput = Readonly<{
@@ -49,7 +49,7 @@ export function calculateStandings(input: StandingsInput) {
         goalsFor: 0,
         goalsAgainst: 0,
         goalDifference: 0,
-        points: 0,
+        points: 0n,
         rank: 0,
       },
     ]),
@@ -77,13 +77,13 @@ export function calculateStandings(input: StandingsInput) {
       row.goalDifference = row.goalsFor - row.goalsAgainst;
       if (goalsFor > goalsAgainst) {
         row.wins++;
-        row.points += rules.winPoints;
+        row.points += BigInt(rules.winPoints);
       } else if (goalsFor === goalsAgainst) {
         row.draws++;
-        row.points += rules.drawPoints;
+        row.points += BigInt(rules.drawPoints);
       } else {
         row.losses++;
-        row.points += rules.lossPoints;
+        row.points += BigInt(rules.lossPoints);
       }
     }
   }
@@ -94,8 +94,9 @@ export function calculateStandings(input: StandingsInput) {
   } as const;
   const compare = (left: StandingRow, right: StandingRow) => {
     for (const criterion of rules.rankingPriority) {
-      const difference = right[fields[criterion]] - left[fields[criterion]];
-      if (difference) return difference;
+      const a = left[fields[criterion]],
+        b = right[fields[criterion]];
+      if (a !== b) return a > b ? -1 : 1;
     }
     return 0;
   };
@@ -124,7 +125,7 @@ export function calculateStandings(input: StandingsInput) {
     while (end < ordered.length && compare(ordered[start], ordered[end]) === 0) end++;
     const original = ordered.slice(start, end);
     const members = new Set(original.map((row) => row.club));
-    const h2h = new Map(original.map((row) => [row.club, { points: 0, awayGoals: 0 }]));
+    const h2h = new Map(original.map((row) => [row.club, { points: 0n, awayGoals: 0 }]));
     const resolve =
       !!input.seasonEnd && complete && original.length > 1 && consequential(start + 1, end);
     if (resolve)
@@ -132,24 +133,29 @@ export function calculateStandings(input: StandingsInput) {
         if (members.has(match.home) && members.has(match.away)) {
           const home = h2h.get(match.home)!;
           const away = h2h.get(match.away)!;
-          home.points +=
+          home.points += BigInt(
             match.homeScore > match.awayScore
               ? rules.winPoints
               : match.homeScore === match.awayScore
                 ? rules.drawPoints
-                : rules.lossPoints;
-          away.points +=
+                : rules.lossPoints,
+          );
+          away.points += BigInt(
             match.awayScore > match.homeScore
               ? rules.winPoints
               : match.awayScore === match.homeScore
                 ? rules.drawPoints
-                : rules.lossPoints;
+                : rules.lossPoints,
+          );
           away.awayGoals += match.awayScore;
         }
     const additional = (left: StandingRow, right: StandingRow) =>
       resolve
-        ? h2h.get(right.club)!.points - h2h.get(left.club)!.points ||
-          h2h.get(right.club)!.awayGoals - h2h.get(left.club)!.awayGoals
+        ? (h2h.get(right.club)!.points === h2h.get(left.club)!.points
+            ? 0
+            : h2h.get(right.club)!.points > h2h.get(left.club)!.points
+              ? 1
+              : -1) || h2h.get(right.club)!.awayGoals - h2h.get(left.club)!.awayGoals
         : 0;
     original.sort((a, b) => additional(a, b) || display(a, b));
     let previous: StandingRow | undefined;

@@ -15,8 +15,17 @@ const clubValues = (row: Omit<StandingRow, 'club' | 'rank'>) => ({
   goalsFor: row.goalsFor,
   goalsAgainst: row.goalsAgainst,
   goalDifference: row.goalDifference,
-  points: row.points,
+  points: row.points.toString(),
 });
+function groupByReport<T extends { reportVersionId: string }>(rows: readonly T[]) {
+  const grouped = new Map<string, T[]>();
+  for (const row of rows) {
+    const members = grouped.get(row.reportVersionId) ?? [];
+    members.push(row);
+    grouped.set(row.reportVersionId, members);
+  }
+  return grouped;
+}
 export class SeasonStatistics {
   private async sources(context: TransactionContext, seasonId: string) {
     context.assertLockCoverage([{ kind: 'season', key: seasonId, mode: 'shared' }]);
@@ -48,8 +57,12 @@ export class SeasonStatistics {
     const types = await context.db.goalType.findMany({
       where: { id: { in: goals.map((row) => row.goalTypeId) } },
     });
+    const reportsById = new Map(reports.map((row) => [row.id, row]));
+    const appearancesByReport = groupByReport(appearances);
+    const goalsByReport = groupByReport(goals);
+    const typesById = new Map(types.map((row) => [row.id, row]));
     const source: AchievementReport[] = official.map((match) => {
-      const report = reports.find((row) => row.id === match.officialReportVersionId)!;
+      const report = reportsById.get(match.officialReportVersionId!)!;
       if (
         report.matchId !== match.id ||
         report.enteredHomeScore === null ||
@@ -62,23 +75,17 @@ export class SeasonStatistics {
         away: match.awayClubId,
         homeScore: report.enteredHomeScore,
         awayScore: report.enteredAwayScore,
-        appearances: appearances
-          .filter((row) => row.reportVersionId === report.id)
-          .map((row) => ({
-            id: row.id,
-            player: row.playerId,
-            club: row.clubId,
-            matchPosition: row.matchPositionCode,
-          })),
-        goals: goals
-          .filter((row) => row.reportVersionId === report.id)
-          .map((row) => ({
-            id: row.id,
-            appearance: row.appearanceId,
-            meaning: types.find((type) => type.id === row.goalTypeId)!.isOwnGoal
-              ? 'OWN_GOAL'
-              : 'ORDINARY',
-          })),
+        appearances: (appearancesByReport.get(report.id) ?? []).map((row) => ({
+          id: row.id,
+          player: row.playerId,
+          club: row.clubId,
+          matchPosition: row.matchPositionCode,
+        })),
+        goals: (goalsByReport.get(report.id) ?? []).map((row) => ({
+          id: row.id,
+          appearance: row.appearanceId,
+          meaning: typesById.get(row.goalTypeId)!.isOwnGoal ? 'OWN_GOAL' : 'ORDINARY',
+        })),
       };
     });
     let rows: StandingRow[];
@@ -92,7 +99,7 @@ export class SeasonStatistics {
         goalsFor: 0,
         goalsAgainst: 0,
         goalDifference: 0,
-        points: 0,
+        points: 0n,
         rank: 1,
       }));
     else {
@@ -158,6 +165,7 @@ export class SeasonStatistics {
           seasonId,
           clubId: row.club,
           ...clubValues(row),
+          points: row.points,
           sourceRevision: nextStatisticsRevision,
         })),
       });

@@ -812,7 +812,6 @@ model SeasonSummaryCase {
 
   @@unique([id, currentConfirmedVersionId])
   @@unique([seasonId, id])
-  @@unique([seasonId, id], map: "results_summary_season_key")
   @@map("season_summary_case")
 }
 
@@ -1719,7 +1718,7 @@ model MatchReportVersionEditor {
   accountId          String             @map("account_id") @db.Uuid
   firstEditedAt      DateTime           @default(now()) @map("first_edited_at") @db.Timestamptz(6)
   account            Account            @relation(fields: [accountId], references: [id], onUpdate: NoAction)
-  matchReportVersion MatchReportVersion @relation(fields: [versionId], references: [id], onUpdate: NoAction)
+  matchReportVersion MatchReportVersion @relation(fields: [versionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@id([versionId, accountId])
   @@index([accountId], map: "match_report_version_edi_account_id_idx_2fec1de")
@@ -1893,7 +1892,7 @@ model MatchProgressionCorrectionVersionEditor {
   accountId                         String                            @map("account_id") @db.Uuid
   firstEditedAt                     DateTime                          @default(now()) @map("first_edited_at") @db.Timestamptz(6)
   account                           Account                           @relation(fields: [accountId], references: [id], onUpdate: NoAction)
-  matchProgressionCorrectionVersion MatchProgressionCorrectionVersion @relation(fields: [versionId], references: [id], onUpdate: NoAction)
+  matchProgressionCorrectionVersion MatchProgressionCorrectionVersion @relation(fields: [versionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@id([versionId, accountId])
   @@index([accountId], map: "match_progression_correc_account_id_idx_285fc43")
@@ -1941,7 +1940,7 @@ model ClubSeasonStats {
   goalsFor       Int    @map("goals_for")
   goalsAgainst   Int    @map("goals_against")
   goalDifference Int    @map("goal_difference")
-  points         Int
+  points         BigInt
   sourceRevision BigInt @map("source_revision")
   club           Club   @relation(fields: [clubId], references: [id], onUpdate: NoAction)
   season         Season @relation(fields: [seasonId], references: [id], onUpdate: NoAction)
@@ -2090,7 +2089,7 @@ model ResultEligibilityReviewVersionEditor {
   accountId                      String                         @map("account_id") @db.Uuid
   firstEditedAt                  DateTime                       @default(now()) @map("first_edited_at") @db.Timestamptz(6)
   account                        Account                        @relation(fields: [accountId], references: [id], onUpdate: NoAction)
-  resultEligibilityReviewVersion ResultEligibilityReviewVersion @relation(fields: [versionId], references: [id], onUpdate: NoAction)
+  resultEligibilityReviewVersion ResultEligibilityReviewVersion @relation(fields: [versionId], references: [id], onDelete: Cascade, onUpdate: NoAction)
 
   @@id([versionId, accountId])
   @@index([accountId], map: "result_eligibility_revie_account_id_idx_083cbda")

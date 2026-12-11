@@ -71,6 +71,11 @@ export async function createPhase5SchemaSeason(
   actor: string,
   decider: string,
   label: string,
+  scoring: {
+    winPoints?: number;
+    lossPoints?: number;
+    registrationWindow?: { opensAt: string; closesAt: string };
+  } = {},
 ) {
   const seasonId = randomUUID();
   const regulationCaseId = randomUUID();
@@ -110,6 +115,16 @@ export async function createPhase5SchemaSeason(
     [regulationId],
   );
   // Historical approved basis is a controlled fixture, not evidence of UC06.
+  if (scoring.registrationWindow)
+    await db.query(
+      "INSERT INTO registration_window(id,regulation_version_id,intake_kind,opens_at,closes_at) VALUES($1,$2,'PLAYER_CHANGE',$3,$4)",
+      [
+        randomUUID(),
+        regulationId,
+        scoring.registrationWindow.opensAt,
+        scoring.registrationWindow.closesAt,
+      ],
+    );
   await db.query(
     `UPDATE regulation_version SET state='EFFECTIVE',effective_mode='IMMEDIATE',
      submitted_at='2026-07-19T00:00:00Z',approved_at='2026-07-20T00:00:00Z',
@@ -117,9 +132,9 @@ export async function createPhase5SchemaSeason(
      squad_limit=25,non_homegrown_limit=17,homegrown_seasons=3,homegrown_months=36,
      homegrown_age_start=15,homegrown_age_end=21,u21_cutoff='2005-01-01',club_count=4,
      format_code='DOUBLE_ROUND_ROBIN',legs=2,planned_minutes=120,preparation_minutes=30,
-     release_minutes=30,win_points=3,draw_points=1,loss_points=0,
+     release_minutes=30,win_points=$3,draw_points=1,loss_points=$4,
      qualification_count=0,relegation_count=1 WHERE id=$1`,
-    [regulationId, decider],
+    [regulationId, decider, scoring.winPoints ?? 3, scoring.lossPoints ?? 0],
   );
   // A second approved historical catalog in the SAME season distinguishes
   // exact regulation context from a weaker season-only event check.
@@ -166,9 +181,9 @@ export async function createPhase5SchemaSeason(
     const clubId = randomUUID();
     const applicationId = randomUUID();
     const applicationVersionId = randomUUID();
-    const playerId = randomUUID();
-    const registrationId = randomUUID();
-    const registrationVersionId = randomUUID();
+    const playerId: string = randomUUID();
+    const registrationId: string = randomUUID();
+    const registrationVersionId: string = randomUUID();
     const name = `Club ${label}${index}`;
     const abbreviation = `${label}${index}`;
     await db.query('INSERT INTO club(id,code,name,abbreviation) VALUES($1,$2,$3,$4)', [
@@ -312,6 +327,7 @@ export async function createPhase5SchemaSeason(
   return {
     seasonId,
     regulationId,
+    otherRegulationId,
     goalType,
     cardType,
     otherGoalType,
@@ -341,8 +357,7 @@ export function phase5ReportFixtures(db: PoolClient, actor: string, a: Phase5Sch
     return { caseId, versionId, matchId: match.matchId };
   }
 
-  async function appearance(versionId: string, club = a.clubs[0]) {
-    const id = randomUUID();
+  async function appearance(versionId: string, club = a.clubs[0], id: string = randomUUID()) {
     await db.query(
       `INSERT INTO appearance(id,report_version_id,player_id,club_id,registration_case_id,
        registration_version_id,shirt_number,match_position_code) VALUES($1,$2,$3,$4,$5,$6,1,'GK')`,
@@ -351,13 +366,13 @@ export function phase5ReportFixtures(db: PoolClient, actor: string, a: Phase5Sch
     return id;
   }
 
-  async function pending(submit = true) {
+  async function pending(submit = true, homeAppearanceId?: string) {
     const report = await draft();
     await db.query('UPDATE match_report_version SET regulation_version_id=$1 WHERE id=$2', [
       a.regulationId,
       report.versionId,
     ]);
-    const appearanceId = await appearance(report.versionId);
+    const appearanceId = await appearance(report.versionId, a.clubs[0], homeAppearanceId);
     await appearance(report.versionId, a.clubs[1]);
     const goalId = randomUUID();
     const cardId = randomUUID();
