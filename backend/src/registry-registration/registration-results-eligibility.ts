@@ -1,4 +1,4 @@
-import type { Prisma } from '../generated/prisma/client';
+import type { Appearance, Prisma } from '../generated/prisma/client';
 import type { LockResource, TransactionContext } from '../platform/transaction-context';
 import { assessRegistrationEligibility } from './registration-eligibility';
 import {
@@ -7,6 +7,7 @@ import {
 } from './registration-intervals';
 import { formatDateOnly } from './registration-validation';
 import { contentDigest } from '../platform/content-digest';
+import { readEvidenceRegulationVersionId } from './registration-verification-basis';
 
 /** Registry owns the competition/club footprint of direct and paired registration plans. */
 export async function registrationReviewFootprint(
@@ -44,6 +45,16 @@ export async function discoverRecordedRegistration(
   playerId: string,
 ): Promise<LockResource[]> {
   const appearances = await db.appearance.findMany({ where: { reportVersionId, playerId } });
+  return recordedRegistrationLocks(playerId, appearances);
+}
+
+export function recordedRegistrationLocks(
+  playerId: string,
+  appearances: readonly Pick<
+    Appearance,
+    'clubId' | 'registrationCaseId' | 'registrationVersionId'
+  >[],
+): LockResource[] {
   // Player/Club locks protect interval topology; the registration-case lock protects
   // its current pointer. VALID source content is immutable. Do not rediscover a
   // newly created successor as an unheld pre-existing row during its owner's write.
@@ -70,9 +81,11 @@ export async function assessRecordedRegistration(
   reportVersionId: string,
   playerId: string,
 ) {
-  context.assertLockCoverage(
-    await discoverRecordedRegistration(context.db, reportVersionId, playerId),
-  );
+  const appearances = await context.db.appearance.findMany({
+    where: { reportVersionId, playerId },
+    orderBy: { id: 'asc' },
+  });
+  context.assertLockCoverage(recordedRegistrationLocks(playerId, appearances));
   const report = await context.db.matchReportVersion.findUniqueOrThrow({
     where: { id: reportVersionId },
   });
@@ -80,10 +93,10 @@ export async function assessRecordedRegistration(
   const rule = report.regulationVersionId
     ? await context.db.regulationVersion.findUnique({ where: { id: report.regulationVersionId } })
     : null;
-  const appearances = await context.db.appearance.findMany({
-    where: { reportVersionId, playerId },
-    orderBy: { id: 'asc' },
-  });
+  const relevantAtKickoff = (row: { playingStart: Date; playingEnd: Date | null }) =>
+    !report.actualKickoff ||
+    (row.playingStart <= report.actualKickoff &&
+      (!row.playingEnd || report.actualKickoff < row.playingEnd));
   const registrations = [];
   const assessments = [];
   const basis: unknown[] = [
@@ -185,10 +198,7 @@ export async function assessRecordedRegistration(
           affiliatedAssociationBasis: source.affiliatedAssociationBasis,
           verifiedBy: source.verifiedBy,
           verifiedAt: source.verifiedAt,
-          verifiedRegulationVersionId:
-            typeof sourceBasis?.verifiedRegulationVersionId === 'string'
-              ? sourceBasis.verifiedRegulationVersionId
-              : null,
+          verifiedRegulationVersionId: readEvidenceRegulationVersionId(source),
         },
       },
       existingPlayerIntervals: intervals.existingPlayerIntervals,
@@ -215,6 +225,9 @@ export async function assessRecordedRegistration(
       retainedState: retained.state,
       eligibilityInput: {
         ...eligibilityInput,
+        existingPlayerIntervals: eligibilityInput.existingPlayerIntervals.filter(relevantAtKickoff),
+        existingClubSeasonIntervals:
+          eligibilityInput.existingClubSeasonIntervals.filter(relevantAtKickoff),
         // Accepted participation is the eligibility fact. A descriptive approved
         // successor does not change it or invalidate historical player eligibility.
         clubParticipation: {
@@ -228,7 +241,9 @@ export async function assessRecordedRegistration(
   return {
     registrations,
     assessments,
-    eligible: assessments.length > 0 && assessments.every((row) => row.eligible),
+    // An absent player cannot affect this report's eligibility. The caller still
+    // validates the entire official report and the exact retained cause/basis.
+    eligible: assessments.every((row) => row.eligible),
     basis,
     eligibilityBasisDigest: contentDigest(basis),
   };

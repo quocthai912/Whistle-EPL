@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { readEvidenceRegulationVersionId } from './registration-verification-basis';
 import { isDeepStrictEqual } from 'node:util';
 import { isISO8601 } from 'class-validator';
 import type { Request } from 'express';
@@ -271,20 +272,6 @@ function toRegulationBasis(row: HistoricalRegulationRow): EligibilityRegulationB
     homegrownAgeEnd: row.homegrownAgeEnd,
     u21CutoffIso: row.u21Cutoff ? formatDateOnly(row.u21Cutoff) : null,
   };
-}
-
-function readEvidenceRegulationVersionId(base: {
-  officialSnapshot?: Prisma.JsonValue | null;
-  decisionRegulationVersionId: string | null;
-}): string | null {
-  const snapshot = base.officialSnapshot;
-  const basis =
-    snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot) ? snapshot.basis : null;
-  if (basis && typeof basis === 'object' && !Array.isArray(basis)) {
-    const binding = basis.verifiedRegulationVersionId;
-    if (typeof binding === 'string' || binding === null) return binding;
-  }
-  return base.decisionRegulationVersionId;
 }
 
 function mergeCandidateFields(

@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { ResultImpactService } from '../../src/match-results/result-impact.service';
+import { ApplicationError } from '../../src/platform/application-error';
 import { AuditWriterService } from '../../src/audit/audit-writer.service';
 import { DatabaseService } from '../../src/platform/database.service';
 import { assertIsolatedTarget } from '../fixtures/isolated-target.guard';
@@ -388,20 +390,50 @@ describe('PHASE 3 US4 — Playing intervals, paired transfers, prospective plans
     expect(exApprove.status).toBe(200);
 
     // Now paired transfer with approved D053 exception SUCCEEDS atomically!
-    const okTransfer = await postMutate(
-      `/player-registrations/${oldReg.caseId}/transfer`,
-      officerAuth,
-      {
-        oldVersionId: oldReg.versionId,
-        expectedRevision: oldReg.revision,
-        effectiveMode: 'SCHEDULED',
-        effectiveAt: transferAt,
-        destinationCaseId: destCaseId,
-        destinationVersionId: destVersionId,
-        destinationExpectedRevision: receivedRevision,
-        reason: 'Chuyển nhượng ngoài hạn sau khi có ngoại lệ tiếp nhận được duyệt.',
-      },
-    );
+    const okTransfer = await (async () => {
+      const unrelatedSeasonId = fixture.seasons[1].id;
+      const impacts = fixture.app.get(ResultImpactService);
+      const realDiscover = impacts.discoverRegistration.bind(impacts);
+      const realCoordinate = impacts.coordinateRegistration.bind(impacts);
+      const discovering = jest
+        .spyOn(impacts, 'discoverRegistration')
+        .mockImplementation(async (...args) => {
+          if (args[2]?.includes(unrelatedSeasonId))
+            throw new ApplicationError(
+              503,
+              'DEPENDENCY_UNAVAILABLE',
+              'Unrelated season source unavailable',
+            );
+          return realDiscover(...args);
+        });
+      const coordinating = jest
+        .spyOn(impacts, 'coordinateRegistration')
+        .mockImplementation(async (...args) => {
+          if (args[3]?.includes(unrelatedSeasonId))
+            throw new ApplicationError(
+              503,
+              'DEPENDENCY_UNAVAILABLE',
+              'Unrelated season source unavailable',
+            );
+          return realCoordinate(...args) as never;
+        });
+      try {
+        return await postMutate(`/player-registrations/${oldReg.caseId}/transfer`, officerAuth, {
+          oldVersionId: oldReg.versionId,
+          expectedRevision: oldReg.revision,
+          effectiveMode: 'SCHEDULED',
+          effectiveAt: transferAt,
+          destinationCaseId: destCaseId,
+          destinationVersionId: destVersionId,
+          destinationExpectedRevision: receivedRevision,
+          destinationSeasonId: unrelatedSeasonId,
+          reason: 'Chuyển nhượng ngoài hạn sau khi có ngoại lệ tiếp nhận được duyệt.',
+        });
+      } finally {
+        discovering.mockRestore();
+        coordinating.mockRestore();
+      }
+    })();
     expect(okTransfer.status).toBe(200);
     expect(okTransfer.body.data.newCaseId).toBe(destCaseId);
     expect(okTransfer.body.data.newVersionId).toBe(destVersionId);

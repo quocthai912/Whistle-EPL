@@ -1727,17 +1727,7 @@ export class RegistrationPlansService {
               { kind: 'player', key: oldReg.playerId, mode: 'exclusive' },
               { kind: 'club', key: oldReg.clubId, mode: 'exclusive' },
               { kind: 'club', key: destClubId, mode: 'exclusive' },
-              ...(await this.resultImpact.discoverRegistration(
-                db,
-                caseId,
-                [
-                  inlineDestSeasonId,
-                  destCaseIdInput
-                    ? (await db.playerRegistration.findUnique({ where: { id: destCaseIdInput } }))
-                        ?.seasonId
-                    : undefined,
-                ].filter((value): value is string => typeof value === 'string'),
-              )),
+              ...(await this.resultImpact.discoverRegistration(db, caseId, [destSeasonId])),
             ];
           },
           authorize: async (context, accountId) => {
@@ -2429,14 +2419,13 @@ export class RegistrationPlansService {
               };
             },
             [
-              inlineDestSeasonId,
               destCaseIdInput
                 ? (
                     await context.db.playerRegistration.findUnique({
                       where: { id: destCaseIdInput },
                     })
                   )?.seasonId
-                : undefined,
+                : inlineDestSeasonId,
             ].filter((value): value is string => typeof value === 'string'),
           ),
         async (context, outcome) => {
