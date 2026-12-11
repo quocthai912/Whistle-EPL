@@ -652,6 +652,65 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
       'UPDATE season_summary_eligibility_hold SET released_at=clock_timestamp(),released_by_review_version_id=$1 WHERE summary_case_id=$2',
       [version, summary],
     );
+    const history = (
+      await db.query(
+        'SELECT to_jsonb(v) AS content FROM result_eligibility_review_version v WHERE id=$1',
+        [version],
+      )
+    ).rows[0].content;
+    const openedAt = (
+      await db.query(
+        'SELECT opened_at::text AS instant FROM season_summary_eligibility_hold WHERE summary_case_id=$1',
+        [summary],
+      )
+    ).rows[0].instant;
+    await db.query("UPDATE season SET state='CLOSED' WHERE id=$1", [a.seasonId]);
+    await db.query(
+      readFileSync(
+        resolve('prisma/migrations/202612110003_legacy_review_readiness/migration.sql'),
+        'utf8',
+      ),
+    );
+    expect(
+      (
+        await db.query(
+          'SELECT state,statistics_revision,result_review_revision FROM season WHERE id=$1',
+          [a.seasonId],
+        )
+      ).rows[0],
+    ).toMatchObject({ state: 'CLOSED', statistics_revision: '0', result_review_revision: '1' });
+    expect(
+      (
+        await db.query(
+          'SELECT revision,current_decision_version_id FROM result_eligibility_review_case WHERE id=$1',
+          [review],
+        )
+      ).rows[0],
+    ).toMatchObject({ revision: '2', current_decision_version_id: version });
+    expect(
+      (
+        await db.query(
+          'SELECT revision,needs_eligibility_review,needs_reconfirmation FROM season_summary_case WHERE id=$1',
+          [summary],
+        )
+      ).rows[0],
+    ).toMatchObject({ revision: '2', needs_eligibility_review: true, needs_reconfirmation: false });
+    expect(
+      (
+        await db.query(
+          'SELECT opened_at::text AS instant,released_at,released_by_review_version_id FROM season_summary_eligibility_hold WHERE summary_case_id=$1',
+          [summary],
+        )
+      ).rows[0],
+    ).toEqual({ instant: openedAt, released_at: null, released_by_review_version_id: null });
+    expect(
+      (
+        await db.query(
+          'SELECT to_jsonb(v) AS content FROM result_eligibility_review_version v WHERE id=$1',
+          [version],
+        )
+      ).rows[0].content,
+    ).toEqual(history);
   });
   it('requires an independently submitted version before a report decision (C04)', async () => {
     const report = await phase5ReportFixtures(db, actor, a).pending(false);

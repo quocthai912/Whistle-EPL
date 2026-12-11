@@ -235,11 +235,12 @@ export async function createPhase5SchemaSeason(
     );
     matches.push({ roundId, matchId, itemId, revisionId, number, home, away });
   }
-  await db.query("UPDATE schedule_version SET state='PENDING',submitted_at=now() WHERE id=$1", [
-    scheduleId,
-  ]);
   await db.query(
-    `UPDATE schedule_version SET state='APPROVED',decided_at=now(),decided_by=$1,
+    "UPDATE schedule_version SET state='PENDING',submitted_at='2026-08-01T00:00:00Z' WHERE id=$1",
+    [scheduleId],
+  );
+  await db.query(
+    `UPDATE schedule_version SET state='APPROVED',decided_at='2026-08-02T00:00:00Z',decided_by=$1,
      official_snapshot=$2 WHERE id=$3`,
     [
       actor,
@@ -278,8 +279,8 @@ export async function createPhase5SchemaSeason(
     );
     await db.query(
       `INSERT INTO match_schedule_revision(id,season_id,match_id,number,scheduled_at,stadium_id,
-       allocation_state,initial_version_id,official_snapshot)
-       VALUES($1,$2,$3,1,'2026-08-20T10:00:00Z',$4,'ALLOCATED',$5,$6)`,
+       allocation_state,initial_version_id,official_snapshot,created_at)
+       VALUES($1,$2,$3,1,'2026-08-20T10:00:00Z',$4,'ALLOCATED',$5,$6,'2026-08-02T00:00:00Z')`,
       [
         match.revisionId,
         seasonId,

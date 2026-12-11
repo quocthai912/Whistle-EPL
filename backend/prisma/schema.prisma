@@ -2060,6 +2060,7 @@ model ResultEligibilityReviewVersion {
   evidence                                  String?
   rationale                                 String?
   reviewedSourceBasis                       Json?                                      @map("reviewed_source_basis")
+  eligibilityBasisDigest                    String?                                    @map("eligibility_basis_digest")
   createdAt                                 DateTime                                   @default(now()) @map("created_at") @db.Timestamptz(6)
   currentDecisionFor                        ResultEligibilityReviewCase[]              @relation("result_eligibility_review_case_id_current_decision_version_idToresult_eligibility_review_version")
   resultEligibilityReviewRegistrationBasiss ResultEligibilityReviewRegistrationBasis[]

@@ -210,6 +210,7 @@ const requiredColumns: Record<string, Record<string, string>> = {
     evidence: 'text',
     rationale: 'text',
     reviewed_source_basis: 'jsonb',
+    eligibility_basis_digest: 'text',
     created_at: 'timestamptz',
   },
   result_eligibility_review_version_editor: {
