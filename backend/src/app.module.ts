@@ -1,3 +1,5 @@
+import { resultsDependencyModule } from './match-results/results-dependency-facts';
+import { statisticsDependencyModule } from './statistics-reporting/statistics-dependency-facts';
 import { Controller, Get, Module, ServiceUnavailableException } from '@nestjs/common';
 import { DatabaseService } from './platform/database.service';
 import { AdmissionService } from './platform/admission.service';
@@ -68,10 +70,12 @@ import { RegistrationPlansService } from './registry-registration/registration-p
 
 import { schedulingDependencyModule } from './scheduling/scheduling-dependency-facts';
 
-// Register actual owned facts before exposing their writers; Results and later owners remain absent.
+// Register complete owned capabilities; UC22 finalization remains deliberately deferred.
 const installedDependencyModules: readonly DependencyModuleRegistration[] = [
   registryRegistrationDependencyModule,
   schedulingDependencyModule,
+  resultsDependencyModule,
+  statisticsDependencyModule,
 ];
 
 /** Builds the current static source catalog and checks it when a database is configured. */

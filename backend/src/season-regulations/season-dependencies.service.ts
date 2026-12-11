@@ -1,3 +1,4 @@
+import { verifyResultsSourceSchema } from './results-schema-catalog';
 import type { Prisma } from '../generated/prisma/client';
 import {
   normalizeLockResources,
@@ -33,6 +34,9 @@ const writers: readonly DependencyWriter[] = [
   'public-queries',
 ];
 const requestFields: Record<DependencyKind, readonly string[]> = {
+  targetMatchResults: ['seasonId', 'matchIds'],
+  resultImpactReviews: ['seasonId'],
+  seasonProjections: ['seasonId'],
   registrationCompatibility: ['seasonId', 'candidateVersionId'],
   scheduleFreeze: ['seasonId', 'candidateVersionId'],
   schedulingPendingWork: ['seasonId'],
@@ -47,6 +51,7 @@ const requestFields: Record<DependencyKind, readonly string[]> = {
 
 /** Reads only PostgreSQL's catalog for fixed, code-owned public table names. */
 export class PostgresRelationCatalog implements RelationCatalog {
+  verify = verifyResultsSourceSchema;
   async existing(
     db: Prisma.TransactionClient,
     expectedRelations: readonly string[],
@@ -64,6 +69,7 @@ export class PostgresRelationCatalog implements RelationCatalog {
 export type SeasonDependenciesOptions = {
   /** Static application module registration; never environment or request configuration. */
   registeredWriters: readonly DependencyWriter[];
+  registeredCapabilities?: readonly DependencyKind[];
   providers?: DependencyProviderMap;
   relationCatalog?: RelationCatalog;
 };
@@ -79,7 +85,7 @@ type SourceInspection<K extends DependencyKind> =
 /** Combines writer/provider registrations from imported code modules; duplicate registrations fail. */
 export function registerDependencyModules(
   modules: readonly DependencyModuleRegistration[],
-): Pick<SeasonDependenciesOptions, 'registeredWriters' | 'providers'> {
+): Pick<SeasonDependenciesOptions, 'registeredWriters' | 'registeredCapabilities' | 'providers'> {
   const registeredWriters = new Set<DependencyWriter>();
   const providers: Partial<Record<DependencyKind, unknown>> = {};
   for (const module of modules) {
@@ -98,6 +104,9 @@ export function registerDependencyModules(
   }
   return {
     registeredWriters: [...registeredWriters],
+    registeredCapabilities: modules.flatMap(
+      (module) => module.capabilities ?? (Object.keys(module.providers ?? {}) as DependencyKind[]),
+    ),
     providers: providers as DependencyProviderMap,
   };
 }
@@ -141,6 +150,11 @@ function validRequest<K extends DependencyKind>(
   if (!exactKeys(value, fields)) return false;
   if (!isUuid(value.seasonId)) return false;
   switch (kind) {
+    case 'targetMatchResults':
+      return validUniqueReferences(value.matchIds);
+    case 'resultImpactReviews':
+    case 'seasonProjections':
+      return true;
     case 'registrationCompatibility':
     case 'scheduleFreeze':
     case 'officialResultFreeze':
@@ -158,7 +172,10 @@ function validRequest<K extends DependencyKind>(
       return (
         (value.candidateVersionId === undefined || isUuid(value.candidateVersionId)) &&
         isUuid(value.resourceId) &&
-        isStringMember(value.resourceKind, ['CLUB', 'STADIUM'])
+        isStringMember(
+          value.resourceKind,
+          kind === 'masterImpact' ? ['CLUB', 'STADIUM', 'PLAYER'] : ['CLUB', 'STADIUM'],
+        )
       );
     case 'publicMediaScope':
       return isUuid(value.ownerId) && isStringMember(value.ownerKind, ['CLUB', 'PLAYER']);
@@ -406,6 +423,76 @@ function validFacts<K extends DependencyKind>(
 ): value is DependencyFactsMap[K] {
   if (!isRecord(value)) return false;
   switch (kind) {
+    case 'targetMatchResults':
+      return (
+        exactKeys(value, ['matches']) &&
+        isDenseArray(value.matches) &&
+        value.matches.every(
+          (row) =>
+            isRecord(row) &&
+            exactKeys(row, ['matchId', 'state', 'officialReportVersionId', 'revision']) &&
+            isUuid(row.matchId) &&
+            isStringMember(row.state, ['NOT_STARTED', 'POSTPONED', 'IN_PROGRESS', 'ENDED']) &&
+            (row.officialReportVersionId === null || isUuid(row.officialReportVersionId)) &&
+            typeof row.revision === 'string' &&
+            /^[1-9][0-9]*$/.test(row.revision),
+        )
+      );
+    case 'resultImpactReviews':
+      return (
+        exactKeys(value, ['reviewRevision', 'causes', 'holds']) &&
+        typeof value.reviewRevision === 'string' &&
+        /^(0|[1-9][0-9]*)$/.test(value.reviewRevision) &&
+        isDenseArray(value.causes) &&
+        value.causes.every(
+          (row) =>
+            isRecord(row) &&
+            exactKeys(row, [
+              'caseId',
+              'matchId',
+              'affectedReportVersionId',
+              'currentDecisionVersionId',
+              'disposition',
+              'unresolved',
+            ]) &&
+            isUuid(row.caseId) &&
+            isUuid(row.matchId) &&
+            isUuid(row.affectedReportVersionId) &&
+            (row.currentDecisionVersionId === null || isUuid(row.currentDecisionVersionId)) &&
+            (row.disposition === null ||
+              isStringMember(row.disposition, [
+                'VERIFIED_NO_IMPACT',
+                'UC19_REQUIRED',
+                'UNRESOLVED_OUT_OF_SCOPE',
+              ])) &&
+            typeof row.unresolved === 'boolean',
+        ) &&
+        isDenseArray(value.holds) &&
+        value.holds.every(
+          (row) =>
+            isRecord(row) &&
+            exactKeys(row, ['summaryCaseId', 'reviewCaseId', 'released']) &&
+            isUuid(row.summaryCaseId) &&
+            isUuid(row.reviewCaseId) &&
+            typeof row.released === 'boolean',
+        )
+      );
+    case 'seasonProjections':
+      return (
+        exactKeys(value, [
+          'statisticsRevision',
+          'reportVersionIds',
+          'clubIds',
+          'playerIds',
+          'complete',
+        ]) &&
+        typeof value.statisticsRevision === 'string' &&
+        /^(0|[1-9][0-9]*)$/.test(value.statisticsRevision) &&
+        validUniqueReferences(value.reportVersionIds) &&
+        validUniqueReferences(value.clubIds) &&
+        validUniqueReferences(value.playerIds) &&
+        typeof value.complete === 'boolean'
+      );
     case 'schedulingMasterImpact':
       return (
         exactKeys(value, ['affected']) &&
@@ -531,6 +618,27 @@ function requiredFactReferences(
   value: DependencyFactsMap[DependencyKind],
 ): string[] {
   switch (kind) {
+    case 'targetMatchResults':
+      return (value as DependencyFactsMap['targetMatchResults']).matches.flatMap((row) => [
+        row.matchId,
+        ...(row.officialReportVersionId ? [row.officialReportVersionId] : []),
+      ]);
+    case 'resultImpactReviews': {
+      const facts = value as DependencyFactsMap['resultImpactReviews'];
+      return [
+        ...facts.causes.flatMap((row) => [
+          row.caseId,
+          row.matchId,
+          row.affectedReportVersionId,
+          ...(row.currentDecisionVersionId ? [row.currentDecisionVersionId] : []),
+        ]),
+        ...facts.holds.flatMap((row) => [row.summaryCaseId, row.reviewCaseId]),
+      ];
+    }
+    case 'seasonProjections': {
+      const facts = value as DependencyFactsMap['seasonProjections'];
+      return [...facts.reportVersionIds, ...facts.clubIds, ...facts.playerIds];
+    }
     case 'schedulingPendingWork':
       return (value as DependencyFactsMap['schedulingPendingWork']).pendingRequests.map(
         (row) => row.id,
@@ -748,6 +856,7 @@ export function isSeasonClosingReady(
 
 export class SeasonDependenciesService implements SeasonDependenciesPort {
   private readonly registeredWriters: ReadonlySet<DependencyWriter>;
+  private readonly registeredCapabilities: ReadonlySet<DependencyKind> | null;
   private readonly providers: DependencyProviderMap;
   private readonly relationCatalog: RelationCatalog;
 
@@ -760,6 +869,9 @@ export class SeasonDependenciesService implements SeasonDependenciesPort {
     )
       throw new Error('The dependency writer catalog is invalid.');
     this.registeredWriters = new Set(options.registeredWriters);
+    this.registeredCapabilities = options.registeredCapabilities
+      ? new Set(options.registeredCapabilities)
+      : null;
     this.providers = {
       seasonSummary: knownSummaryProvider(),
       ...options.providers,
@@ -770,6 +882,12 @@ export class SeasonDependenciesService implements SeasonDependenciesPort {
   /** Validates every installed source/provider pair before callers expose its dependent workflow. */
   async assertStartupCatalog(db: Prisma.TransactionClient): Promise<void> {
     for (const kind of dependencyKinds) {
+      if (
+        kind === 'seasonClosingReadiness' &&
+        this.registeredCapabilities &&
+        !this.registeredCapabilities.has(kind)
+      )
+        continue;
       const source = dependencySources[kind];
       const provider = this.provider(kind);
       const registeredSourceWriters = source.writers.filter((writer) =>
@@ -828,6 +946,15 @@ export class SeasonDependenciesService implements SeasonDependenciesPort {
       if (
         !isRecord(observed) ||
         !validFacts(kind, observed.facts) ||
+        (kind === 'targetMatchResults' &&
+          JSON.stringify(
+            [...(request as DependencyRequestMap['targetMatchResults']).matchIds].sort(),
+          ) !==
+            JSON.stringify(
+              (observed.facts as DependencyFactsMap['targetMatchResults']).matches
+                .map((row) => row.matchId)
+                .sort(),
+            )) ||
         !factBasis(observed.basis, dependencySources[kind].owner) ||
         !factBasisCovers(kind, observed.facts, observed.basis)
       )
@@ -934,6 +1061,14 @@ export class SeasonDependenciesService implements SeasonDependenciesPort {
       return this.unavailable(kind, 'SOURCE_SCHEMA_ABSENT_WITH_ADAPTER', []);
     if (presentRelations.length > 0 && presentRelations.length < source.relations.length)
       return this.unavailable(kind, 'PARTIAL_SOURCE_SCHEMA', presentRelations);
+    if (presentRelations.length === source.relations.length && this.relationCatalog.verify) {
+      try {
+        if (!(await this.relationCatalog.verify(db, source.relations)))
+          return this.unavailable(kind, 'PARTIAL_SOURCE_SCHEMA', presentRelations);
+      } catch {
+        return this.unavailable(kind, 'SCHEMA_CATALOG_FAILURE', presentRelations);
+      }
+    }
     if (!provider) {
       return this.unavailable(
         kind,
