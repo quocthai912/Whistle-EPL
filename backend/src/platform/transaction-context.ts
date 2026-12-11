@@ -36,6 +36,14 @@ type LockKind =
   | 'scheduleVersion'
   | 'scheduleChangeCase'
   | 'scheduleChangeVersion'
+  | 'matchReportCase'
+  | 'matchReportVersion'
+  | 'matchProgressionCorrectionCase'
+  | 'matchProgressionCorrectionVersion'
+  | 'resultEligibilityReviewCase'
+  | 'resultEligibilityReviewVersion'
+  | 'playerMasterCorrectionBasis'
+  | 'matchScheduleReconciliation'
   | 'match';
 export type LockResource = {
   kind: LockKind;
@@ -170,6 +178,44 @@ const resources = {
     keyType: 'uuid',
   },
   match: { order: 8, table: 'match', column: 'id', keyType: 'uuid' },
+  matchReportCase: { order: 8, table: 'match_report_case', column: 'id', keyType: 'uuid' },
+  matchReportVersion: { order: 8, table: 'match_report_version', column: 'id', keyType: 'uuid' },
+  matchProgressionCorrectionCase: {
+    order: 8,
+    table: 'match_progression_correction_case',
+    column: 'id',
+    keyType: 'uuid',
+  },
+  matchProgressionCorrectionVersion: {
+    order: 8,
+    table: 'match_progression_correction_version',
+    column: 'id',
+    keyType: 'uuid',
+  },
+  resultEligibilityReviewCase: {
+    order: 8,
+    table: 'result_eligibility_review_case',
+    column: 'id',
+    keyType: 'uuid',
+  },
+  resultEligibilityReviewVersion: {
+    order: 8,
+    table: 'result_eligibility_review_version',
+    column: 'id',
+    keyType: 'uuid',
+  },
+  playerMasterCorrectionBasis: {
+    order: 8,
+    table: 'player_master_correction_basis',
+    column: 'id',
+    keyType: 'uuid',
+  },
+  matchScheduleReconciliation: {
+    order: 8,
+    table: 'match_schedule_reconciliation',
+    column: 'id',
+    keyType: 'uuid',
+  },
 } as const;
 
 const UUID4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
