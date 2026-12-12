@@ -30,6 +30,8 @@ import {
   requirePlayerMasterWrite,
 } from './registration-execution';
 import { formatDateOnly, parseBirthDate } from './registration-validation';
+import type { ResultImpactService } from '../match-results/result-impact.service';
+import { recordPlayerCorrection } from './player-correction-provenance';
 
 type PlayerListItem = {
   id: string;
@@ -127,6 +129,7 @@ export class PlayersService {
     private readonly execution: HttpBusinessExecutionAdapter,
     private readonly audit: AuditWriterService,
     private readonly businessHistory: BusinessHistoryService,
+    private readonly resultImpact: ResultImpactService,
   ) {}
 
   async catalogs(request: Request) {
@@ -497,7 +500,10 @@ export class PlayersService {
               birthDateIso: birthDateTrimmed ?? prevTuple.birthDateIso,
               nationalityCode: nationalityCode ?? existing.nationalityCode,
             };
-            return playerDuplicateGuard(db, [prevTuple, nextTuple]);
+            return [
+              ...(await playerDuplicateGuard(db, [prevTuple, nextTuple])),
+              ...(await this.resultImpact.discoverPlayer(db, id)),
+            ];
           },
         },
         async (context, accountId) => {
@@ -578,6 +584,19 @@ export class PlayersService {
             select: { revision: true },
           });
 
+          if (basis) {
+            const provenance = await recordPlayerCorrection(context, {
+              playerId: id,
+              sourceRevision: updated.revision,
+              before: beforeSummary,
+              after: afterSummary,
+              reason: reason!,
+            });
+            await this.resultImpact.playerCorrected(context, provenance.id);
+          } else {
+            await this.resultImpact.playerUpdated(context, id);
+          }
+
           await this.audit.append(context, {
             action: basis ? 'PLAYER_CORRECTED' : 'PLAYER_UPDATED',
             actor: { kind: 'ACCOUNT', accountId },
@@ -592,7 +611,7 @@ export class PlayersService {
               ...(basis && duplicateReason ? { duplicateReviewReason: duplicateReason } : {}),
             },
           });
-
+          await context.recheckAuthority();
           return { id, revision: updated.revision.toString() };
         },
       );

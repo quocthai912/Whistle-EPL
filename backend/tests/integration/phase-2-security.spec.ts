@@ -299,10 +299,14 @@ describe('PHASE 2 shared business execution security', () => {
       }),
     );
     expect(laterOwnerDiscovery).toMatchObject({
-      status: 'VERIFIED_NOT_INTRODUCED',
+      status: 'KNOWN',
       basis: {
-        absentRelations: ['match_report_case', 'match_report_version'],
-        registeredWriters: [],
+        presentRelations: expect.arrayContaining([
+          'match_report_case',
+          'match_report_version',
+          'season_result_freeze',
+        ]),
+        registeredWriters: ['match-results'],
       },
     });
   });

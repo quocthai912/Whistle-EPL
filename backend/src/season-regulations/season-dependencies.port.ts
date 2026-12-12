@@ -12,6 +12,9 @@ export const dependencyKinds = [
   'publicMediaScope',
   'seasonSummary',
   'seasonClosingReadiness',
+  'targetMatchResults',
+  'resultImpactReviews',
+  'seasonProjections',
 ] as const;
 
 export type DependencyKind = (typeof dependencyKinds)[number];
@@ -23,6 +26,9 @@ export type DependencyWriter =
   | 'public-queries';
 
 export type DependencyRequestMap = {
+  targetMatchResults: { seasonId: string; matchIds: readonly string[] };
+  resultImpactReviews: { seasonId: string };
+  seasonProjections: { seasonId: string };
   registrationCompatibility: { seasonId: string; candidateVersionId: string };
   scheduleFreeze: { seasonId: string; candidateVersionId: string };
   schedulingPendingWork: { seasonId: string };
@@ -40,7 +46,7 @@ export type DependencyRequestMap = {
   masterImpact: {
     seasonId: string;
     candidateVersionId?: string;
-    resourceKind: 'CLUB' | 'STADIUM';
+    resourceKind: 'CLUB' | 'STADIUM' | 'PLAYER';
     resourceId: string;
   };
   publicMediaScope: { seasonId: string; ownerKind: 'CLUB' | 'PLAYER'; ownerId: string };
@@ -93,9 +99,38 @@ export type SeasonSummaryFacts = {
   basisStatisticsRevision: string | null;
   sourceSnapshot: SeasonSummarySourceSnapshot | null;
   needsReconfirmation: boolean;
+  needsEligibilityReview: boolean;
 };
 
 export type DependencyFactsMap = {
+  targetMatchResults: {
+    matches: readonly {
+      matchId: string;
+      state: string;
+      officialReportVersionId: string | null;
+      revision: string;
+    }[];
+  };
+  resultImpactReviews: {
+    reviewRevision: string;
+    causes: readonly {
+      caseId: string;
+      matchId: string;
+      affectedReportVersionId: string;
+      currentDecisionVersionId: string | null;
+      disposition: string | null;
+      unresolved: boolean;
+    }[];
+    holds: readonly { summaryCaseId: string; reviewCaseId: string; released: boolean }[];
+  };
+  seasonProjections: {
+    statisticsRevision: string;
+    reportVersionIds: readonly string[];
+    clubIds: readonly string[];
+    playerIds: readonly string[];
+    complete: boolean;
+  };
+
   schedulingMasterImpact: {
     affected: readonly {
       kind: 'SCHEDULE_VERSION' | 'SCHEDULE_CHANGE_VERSION' | 'MATCH';
@@ -142,6 +177,9 @@ export type DependencyFactsMap = {
     references: readonly {
       catalogCode: string;
       sourceVersionId: string;
+      reportVersionId: string;
+      catalogKind: 'GOAL' | 'CARD';
+      catalogTypeId: string;
       enabledWhenRecorded: boolean;
     }[];
   };
@@ -195,10 +233,12 @@ export type DependencyProviderMap = {
 /** Compile-time application module registration consumed by the shared port factory. */
 export type DependencyModuleRegistration = {
   writer: DependencyWriter;
+  capabilities?: readonly DependencyKind[];
   providers?: DependencyProviderMap;
 };
 
 export type RelationCatalog = {
+  verify?(db: Prisma.TransactionClient, expectedRelations: readonly string[]): Promise<boolean>;
   existing(
     db: Prisma.TransactionClient,
     expectedRelations: readonly string[],
@@ -297,6 +337,61 @@ export const dependencySources: Record<
     writers: readonly DependencyWriter[];
   }
 > = {
+  targetMatchResults: {
+    owner: 'match-results',
+    relations: [
+      'match',
+      'match_report_case',
+      'match_report_version',
+      'match_actual_time_correction',
+    ],
+    ownedRelations: ['match_report_case', 'match_report_version'],
+    writers: ['match-results'],
+  },
+  resultImpactReviews: {
+    owner: 'match-results',
+    relations: [
+      'appearance',
+      'result_eligibility_review_case',
+      'result_eligibility_review_version',
+      'result_eligibility_review_registration_basis',
+      'season_summary_eligibility_hold',
+      'player_master_correction_basis',
+      'season',
+      'match',
+      'registration_correction_version',
+      'registration_version',
+      'player',
+    ],
+    ownedRelations: [
+      'result_eligibility_review_case',
+      'result_eligibility_review_version',
+      'result_eligibility_review_registration_basis',
+      'season_summary_eligibility_hold',
+      'player_master_correction_basis',
+    ],
+    writers: ['match-results'],
+  },
+  seasonProjections: {
+    owner: 'statistics-reporting',
+    relations: [
+      'club_season_stats',
+      'player_season_stats',
+      'match',
+      'match_report_version',
+      'appearance',
+      'season',
+      'goal_event',
+      'goal_type',
+      'club_application',
+      'club',
+      'season_result_freeze',
+      'regulation_version',
+      'ranking_priority',
+    ],
+    ownedRelations: ['club_season_stats', 'player_season_stats'],
+    writers: ['statistics-reporting'],
+  },
   registrationCompatibility: {
     owner: 'registry-registration',
     relations: ['player_registration', 'registration_version'],
@@ -322,23 +417,48 @@ export const dependencySources: Record<
   },
   officialResultFreeze: {
     owner: 'match-results',
-    relations: ['match', 'match_report_case', 'match_report_version'],
-    ownedRelations: ['match_report_case', 'match_report_version'],
+    relations: [
+      'season',
+      'match',
+      'match_report_case',
+      'match_report_version',
+      'season_result_freeze',
+      'regulation_version',
+      'ranking_priority',
+    ],
+    ownedRelations: ['match_report_case', 'match_report_version', 'season_result_freeze'],
     writers: ['match-results'],
   },
   referencedCatalogUsage: {
     owner: 'match-results',
-    relations: ['match_report_version', 'appearance', 'goal_event', 'card_event'],
+    relations: [
+      'match_report_version',
+      'appearance',
+      'goal_event',
+      'card_event',
+      'goal_type',
+      'card_type',
+      'season',
+    ],
     writers: ['match-results'],
   },
   masterImpact: {
     owner: 'registry-registration',
     relations: [
+      ...schedulingRelations,
+      'season',
+      'player',
+      'club',
+      'stadium',
+      'club_application',
+      'club_application_version',
+      'proposed_player_item',
       'player_registration',
       'registration_version',
-      'schedule_case',
-      'match',
+      'match_report_case',
       'match_report_version',
+      'appearance',
+      'match_report_schedule_basis',
     ],
     writers: ['registry-registration', 'scheduling', 'match-results'],
   },

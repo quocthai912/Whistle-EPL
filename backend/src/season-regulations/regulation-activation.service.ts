@@ -231,27 +231,39 @@ export class RegulationActivationService {
         counts.set(entry.clubId, count);
       }
     }
+    const checkedTypes = new Set<string>();
     for (const reference of usage?.references ?? []) {
+      const identity = JSON.stringify([
+        reference.sourceVersionId,
+        reference.catalogKind,
+        reference.catalogTypeId,
+        reference.catalogCode,
+      ]);
+      if (checkedTypes.has(identity)) continue;
+      checkedTypes.add(identity);
       const source = await context.db.regulationVersion.findFirst({
         where: { id: reference.sourceVersionId, seasonId: target.seasonId },
         select: {
           goalTypes: {
-            where: { code: reference.catalogCode },
+            where: { id: reference.catalogTypeId, code: reference.catalogCode },
             select: { isOwnGoal: true },
           },
           cardTypes: {
-            where: { code: reference.catalogCode },
+            where: { id: reference.catalogTypeId, code: reference.catalogCode },
             select: { meaning: true },
           },
         },
       });
-      if (!source || (!source.goalTypes.length && !source.cardTypes.length))
+      if (
+        !source ||
+        (reference.catalogKind === 'GOAL' ? !source.goalTypes.length : !source.cardTypes.length)
+      )
         throw conflict('BASIS_CHANGED');
-      for (const goal of source.goalTypes) {
+      for (const goal of reference.catalogKind === 'GOAL' ? source.goalTypes : []) {
         const candidate = content.goalTypes.find((entry) => entry.code === reference.catalogCode);
         if (!candidate || candidate.isOwnGoal !== goal.isOwnGoal) throw conflict('BASIS_CHANGED');
       }
-      for (const card of source.cardTypes) {
+      for (const card of reference.catalogKind === 'CARD' ? source.cardTypes : []) {
         const candidate = content.cardTypes.find((entry) => entry.code === reference.catalogCode);
         if (!candidate || candidate.meaning !== card.meaning) throw conflict('BASIS_CHANGED');
       }
