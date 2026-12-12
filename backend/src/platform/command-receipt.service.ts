@@ -6,6 +6,165 @@ import type { TransactionContext } from './transaction-context';
 
 const UUID4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 const rules = {
+  MATCH_REPORT_DRAFT_CREATED: {
+    target: 'uuid',
+    required: ['seasonId', 'expectedMatchRevision', 'contentDigest'],
+    optional: ['expectedCaseRevision', 'predecessorVersionId'],
+  },
+  MATCH_REPORT_DRAFT_SAVED: {
+    target: 'uuid',
+    required: [
+      'seasonId',
+      'expectedRevision',
+      'expectedCaseRevision',
+      'expectedMatchRevision',
+      'contentDigest',
+    ],
+  },
+  MATCH_ACTUAL_STARTED: {
+    target: 'uuid',
+    required: [
+      'seasonId',
+      'reportVersionId',
+      'expectedRevision',
+      'expectedMatchRevision',
+      'currentScheduleRevisionId',
+      'actualKickoff',
+      'contentDigest',
+    ],
+  },
+  MATCH_ACTUAL_ENDED: {
+    target: 'uuid',
+    required: [
+      'seasonId',
+      'reportVersionId',
+      'expectedRevision',
+      'expectedMatchRevision',
+      'currentScheduleRevisionId',
+      'actualKickoff',
+      'actualEnd',
+      'contentDigest',
+    ],
+  },
+  MATCH_ACTUAL_COMPLETED: {
+    target: 'uuid',
+    required: [
+      'seasonId',
+      'reportVersionId',
+      'expectedRevision',
+      'expectedMatchRevision',
+      'currentScheduleRevisionId',
+      'actualKickoff',
+      'actualEnd',
+      'contentDigest',
+    ],
+  },
+  MATCH_ACTUAL_TIMES_CORRECTED: {
+    target: 'uuid',
+    required: [
+      'seasonId',
+      'reportVersionId',
+      'expectedRevision',
+      'expectedMatchRevision',
+      'currentScheduleRevisionId',
+      'actualKickoff',
+      'contentDigest',
+      'reason',
+    ],
+    optional: ['actualEnd'],
+  },
+  OFFICIAL_RESULT_CONFIRMED: {
+    target: 'uuid',
+    required: [
+      'seasonId',
+      'submittedVersionId',
+      'expectedRevision',
+      'expectedCaseRevision',
+      'expectedMatchRevision',
+      'contentDigest',
+      'reviewedBasisDigest',
+    ],
+  },
+  OFFICIAL_RESULT_CORRECTION_CREATED: {
+    target: 'uuid',
+    required: [
+      'seasonId',
+      'baseOfficialReportVersionId',
+      'expectedMatchRevision',
+      'contentDigest',
+      'reason',
+    ],
+    optional: ['expectedCaseRevision'],
+  },
+  OFFICIAL_RESULT_CORRECTION_SUCCESSOR_CREATED: {
+    target: 'uuid',
+    required: [
+      'seasonId',
+      'baseOfficialReportVersionId',
+      'predecessorVersionId',
+      'expectedRevision',
+      'contentDigest',
+      'reason',
+    ],
+    optional: ['expectedCaseRevision', 'expectedMatchRevision'],
+  },
+  OFFICIAL_RESULT_CORRECTED: {
+    target: 'uuid',
+    required: [
+      'seasonId',
+      'submittedVersionId',
+      'baseOfficialReportVersionId',
+      'expectedRevision',
+      'expectedCaseRevision',
+      'expectedMatchRevision',
+      'contentDigest',
+      'reviewedBasisDigest',
+      'reason',
+    ],
+  },
+  MATCH_PROGRESSION_CORRECTION_CREATED: {
+    target: 'uuid',
+    required: ['seasonId', 'expectedMatchRevision', 'contentDigest', 'reviewedBasisDigest'],
+  },
+  MATCH_PROGRESSION_CORRECTION_SUCCESSOR_CREATED: {
+    target: 'uuid',
+    required: [
+      'seasonId',
+      'predecessorVersionId',
+      'expectedCaseRevision',
+      'contentDigest',
+      'reviewedBasisDigest',
+    ],
+    optional: ['expectedRevision', 'expectedMatchRevision'],
+  },
+  MATCH_PROGRESSION_CORRECTION_APPROVED: {
+    target: 'uuid',
+    required: [
+      'seasonId',
+      'submittedVersionId',
+      'expectedRevision',
+      'expectedMatchRevision',
+      'contentDigest',
+      'reviewedBasisDigest',
+    ],
+    optional: ['expectedCaseRevision'],
+  },
+  RESULT_ELIGIBILITY_REVIEW_CREATED: {
+    target: 'uuid',
+    required: ['seasonId', 'expectedRevision', 'contentDigest', 'reviewedBasisDigest'],
+  },
+  RESULT_ELIGIBILITY_REVIEW_DECIDED: {
+    target: 'uuid',
+    required: [
+      'seasonId',
+      'submittedVersionId',
+      'expectedRevision',
+      'contentDigest',
+      'reviewedBasisDigest',
+      'disposition',
+    ],
+    optional: ['expectedCaseRevision'],
+  },
   ACCOUNT_LOCKED: { target: 'uuid', required: ['expectedRevision'] },
   ACCOUNT_UNLOCKED: { target: 'uuid', required: ['expectedRevision'] },
   SYSTEM_ROLE_GRANTED: { target: 'uuid', required: ['expectedRevision', 'roleCode'] },
@@ -300,7 +459,10 @@ export class CommandReceiptService {
     const payload: Record<string, string> = {};
     for (const [key, value] of Object.entries(command.payload)) {
       if (typeof value !== 'string' || [...value].length > 2000) return invalidIntent();
-      if (key === 'expectedRevision' || key === 'destinationExpectedRevision') {
+      if (
+        (key.startsWith('expected') && key.endsWith('Revision')) ||
+        key === 'destinationExpectedRevision'
+      ) {
         if (!/^[1-9][0-9]*$/.test(value)) return invalidIntent();
         payload[key] = value;
       } else if (key === 'shirtNumber') {
@@ -320,7 +482,9 @@ export class CommandReceiptService {
         key === 'proposedEffectiveAt' ||
         key === 'playingStart' ||
         key === 'playingEnd' ||
-        key === 'effectiveAt'
+        key === 'effectiveAt' ||
+        key === 'actualKickoff' ||
+        key === 'actualEnd'
       ) {
         payload[key] = normalizeInstant(value);
       } else if (key === 'reason') {
@@ -340,6 +504,7 @@ export class CommandReceiptService {
       } else if (
         [
           'contentBasisDigest',
+          'contentDigest',
           'reviewedContentDigest',
           'reviewedBasisDigest',
           'decisionEvidenceDigest',
@@ -399,6 +564,31 @@ export class CommandReceiptService {
       if (payload.playingEndMode === 'SET' && !payload.playingEnd) return invalidIntent();
       if (payload.playingEndMode !== 'SET' && payload.playingEnd) return invalidIntent();
     }
+    if (
+      /^(MATCH_REPORT_|MATCH_ACTUAL_|OFFICIAL_RESULT_|MATCH_PROGRESSION_CORRECTION_|RESULT_ELIGIBILITY_REVIEW_)/.test(
+        command.action,
+      )
+    ) {
+      if ('reason' in payload && !payload.reason.trim()) return invalidIntent();
+      if (
+        payload.actualEnd &&
+        payload.actualKickoff &&
+        Date.parse(payload.actualEnd) <= Date.parse(payload.actualKickoff)
+      )
+        return invalidIntent();
+      if (
+        payload.submittedVersionId &&
+        payload.submittedVersionId !== command.targetId.toLowerCase()
+      )
+        return invalidIntent();
+      if (
+        command.action === 'RESULT_ELIGIBILITY_REVIEW_DECIDED' &&
+        !['VERIFIED_NO_IMPACT', 'UC19_REQUIRED', 'UNRESOLVED_OUT_OF_SCOPE'].includes(
+          payload.disposition,
+        )
+      )
+        return invalidIntent();
+    }
     return {
       ...command,
       accountId: command.accountId.toLowerCase(),
@@ -450,7 +640,11 @@ export class CommandReceiptService {
     work: (context: TransactionContext, command: ReceiptCommand) => Promise<ReceiptOutcome>,
     project: (context: TransactionContext, outcome: ReceiptOutcome) => Promise<ReceiptOutcome>,
   ): Promise<ReceiptOutcome> {
-    const command = this.normalize(input);
+    const normalized = this.normalize(input);
+    const command = Object.freeze({
+      ...normalized,
+      payload: Object.freeze({ ...normalized.payload }),
+    });
     const contentDigest = this.digest(command);
     await context.lockReceipt(`${command.accountId}:${command.action}:${command.key}`);
     // Use the authority check instant for the expiry decision as well.

@@ -177,9 +177,9 @@ export function projectPublicMatch(
   const homeClub = withCurrentLogo(descriptors.homeClub, homeLogo);
   const awayClub = withCurrentLogo(descriptors.awayClub, awayLogo);
   const instant = row.scheduledAt?.toISOString() ?? null;
-  const postponed = row.state === 'POSTPONED' || row.allocationState === 'RELEASED';
+  const postponed = row.state === 'POSTPONED';
 
-  if (postponed) {
+  if (postponed || row.allocationState === 'RELEASED') {
     return {
       id: row.id,
       roundNumber: row.roundNumber,
@@ -188,7 +188,9 @@ export function projectPublicMatch(
       stadium: null,
       homeClub,
       awayClub,
-      scheduleStatusText: 'Hoãn thi đấu — chưa xác định lịch mới',
+      scheduleStatusText: postponed
+        ? 'Hoãn thi đấu — chưa xác định lịch mới'
+        : 'Đã thi đấu — lịch đã được đối soát',
       previousSchedule: {
         scheduledAt: instant,
         stadium: descriptors.stadium,

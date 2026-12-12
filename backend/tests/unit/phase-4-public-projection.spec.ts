@@ -21,6 +21,27 @@ describe('Scheduling-owned public match projection', () => {
     name: 'Emirates Stadium',
   };
   const homeLogo = { id: '44444444-4444-4444-8444-444444444444', width: 256, height: 256 };
+  it('describes a reconciled ended match without presenting a live booking or postponement', () => {
+    const projected = projectPublicMatch(
+      {
+        id: '55555555-5555-4555-8555-555555555555',
+        roundNumber: 1,
+        state: 'ENDED',
+        scheduledAt: new Date('2026-08-20T10:00:00Z'),
+        allocationState: 'RELEASED',
+        officialSnapshot: { homeClub, awayClub, stadium },
+      },
+      null,
+      null,
+    );
+    expect(projected).toMatchObject({
+      state: 'ENDED',
+      scheduledAt: null,
+      stadium: null,
+      scheduleStatusText: 'Đã thi đấu — lịch đã được đối soát',
+      previousSchedule: { scheduledAt: '2026-08-20T10:00:00.000Z', stadium },
+    });
+  });
 
   it('uses only a matching home ground descriptor from the approved application snapshot', () => {
     const snapshot = { homeStadium: { ...stadium, location: 'Private detail' } };

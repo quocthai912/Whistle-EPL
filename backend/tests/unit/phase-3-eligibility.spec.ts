@@ -1,5 +1,6 @@
 import {
   assessRegistrationEligibility,
+  assessHistoricalRegistrationEligibility,
   evaluateHomegrownVerification,
   evaluateU21Classification,
   SOURCE_DEFAULT_HOMEGROWN_MONTHS,
@@ -88,6 +89,34 @@ describe('PHASE 3 US3 — Eligibility, quota and interval boundaries (T012/T013 
       ...overrides,
     };
   }
+
+  it.each(['SEASONS', 'MONTHS'] as const)(
+    'compares historical %s evidence only with its applicable rules',
+    (branch) => {
+      const input = buildBaseInput();
+      const selected = branch === 'MONTHS' ? 'homegrownMonths' : 'homegrownSeasons';
+      const unused = branch === 'MONTHS' ? 'homegrownSeasons' : 'homegrownMonths';
+      input.candidate.homegrownEvidence = {
+        ...input.candidate.homegrownEvidence!,
+        evidenceBranch: branch,
+        qualifyingValue: baseRegulation[selected],
+      };
+      input.regulation = { ...baseRegulation, id: REG_V2, [unused]: 99 };
+      expect(assessHistoricalRegistrationEligibility(input, baseRegulation).homegrownFinding).toBe(
+        true,
+      );
+      expect(assessRegistrationEligibility(input).homegrownFinding).not.toBe(true);
+      for (const key of [selected, 'homegrownAgeStart', 'homegrownAgeEnd'] as const) {
+        const changed = {
+          ...input,
+          regulation: { ...input.regulation, [key]: baseRegulation[key]! + 1 },
+        };
+        expect(
+          assessHistoricalRegistrationEligibility(changed, baseRegulation).homegrownFinding,
+        ).not.toBe(true);
+      }
+    },
+  );
 
   function makeExistingSquad(
     countedNonHomegrown: number,

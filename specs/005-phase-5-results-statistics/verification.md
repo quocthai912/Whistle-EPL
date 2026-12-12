@@ -1,5 +1,18 @@
 # PHASE 5 Verification Design
 
+**T005/T006/T007/T012 publication verified, 2026-12-11 (Asia/Bangkok):** Implementation and completion evidence are published at [`b2610527`](https://github.com/quocthai912/Whistle-EPL/commit/b2610527cf64ea6169c573926faca0ccdc1cd357) on `refs/heads/feat/phase-5-results-foundation`, against review base `7140c9be79a3c8943c38427d24839db624895a50`. The live tree preserves all 45 tested source files, the delivered restore script, all 45 changed blobs and the contents of 22 previously published migrations; three new additive migrations bring the total to 25. [Publication and criterion reconciliation](../../docs/verification/phase-5/t005-t007-t012-publication.md) maps all **47/47 criteria** (T005: 24, T006: 9, T007: 9, T012: 5) to the [completion evidence](../../docs/verification/phase-5/t005-t007-t012-completion.md): 181 PostgreSQL + 148 backend unit + 246 frontend unit tests PASS, root quality/build and actual restore/rebuild PASS, Standards/Spec zero open findings. **T001–T012 are complete and published (12/69)**. GitHub #215/#216/#217/#222 are verified CLOSED/COMPLETED, all 47/47 criteria checked, with one pinned evidence comment each, `completed` present and `ready-for-agent` absent. Titles, criterion wording, other body sections, assignees and native dependencies are preserved. Overall PHASE 5 Task Issues: **12 CLOSED / 57 OPEN**. No hosted CI run was returned for this branch. T013–T069 and the five software/acceptance checkboxes remain open; PHASE 5 stays `IN_PROGRESS`. No new Results HTTP/UI, merge/deployment or Phase acceptance is inferred. These new publication/tracker synchronization edits are local until separately committed/pushed.
+
+**T004 publication verified, 2026-12-10:** RED schema-test authoring is published at
+`0ca104824cf96c7dba9901662140f495d1bb133c` on live `refs/heads/feat/phase-5-results-foundation-t004`.
+[Publication/criterion evidence](../../docs/verification/phase-5/t004-publication.md)
+verifies three blobs, the tested source hash and 20 unchanged migration identities.
+PostgreSQL 17.11: 32 tests, 22 expected RED and 10 PASS; static checks and 4/4 profile
+guards PASS; both review axes have zero open findings. T001–T004 are complete and
+published (4/69), with T005–T069 still open. #214 is verified CLOSED/COMPLETED, 1/1 criterion checked, `completed` present and `ready-for-agent` absent, with [one evidence comment](https://github.com/quocthai912/Whistle-EPL/issues/214#issuecomment-7592990378).
+This is test authoring, not Results business functionality or Phase acceptance;
+new synchronization edits are local.
+
+
 **Executed setup evidence, 2026-12-10:** [T001–T003 baseline](../../docs/verification/phase-5/baseline.md)
 and [publication/criteria verification](../../docs/verification/phase-5/t001-t003-publication.md)
 record the published setup/oracle checks and separately approved T002 proposal at

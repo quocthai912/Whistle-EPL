@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { readEvidenceRegulationVersionId } from './registration-verification-basis';
 import { isDeepStrictEqual } from 'node:util';
 import { isISO8601 } from 'class-validator';
 import type { Request } from 'express';
@@ -273,20 +274,6 @@ function toRegulationBasis(row: HistoricalRegulationRow): EligibilityRegulationB
   };
 }
 
-function readEvidenceRegulationVersionId(base: {
-  officialSnapshot?: Prisma.JsonValue | null;
-  decisionRegulationVersionId: string | null;
-}): string | null {
-  const snapshot = base.officialSnapshot;
-  const basis =
-    snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot) ? snapshot.basis : null;
-  if (basis && typeof basis === 'object' && !Array.isArray(basis)) {
-    const binding = basis.verifiedRegulationVersionId;
-    if (typeof binding === 'string' || binding === null) return binding;
-  }
-  return base.decisionRegulationVersionId;
-}
-
 function mergeCandidateFields(
   base: {
     shirtNumber: number | null;
@@ -301,6 +288,7 @@ function mergeCandidateFields(
     verifiedBy: string | null;
     verifiedAt: Date | null;
     decisionRegulationVersionId: string | null;
+    homegrownFinding?: boolean | null;
     officialSnapshot?: Prisma.JsonValue | null;
     notes: string | null;
   },
@@ -308,6 +296,7 @@ function mergeCandidateFields(
   actorId: string,
   now: Date,
   fallbackRegulationId: string | null,
+  draftVerificationId?: string | null,
 ): MergedRegistrationCorrectionCandidate {
   const shirtNumber = updates.shirtNumber !== undefined ? updates.shirtNumber : base.shirtNumber;
   if (shirtNumber === null || !isValidShirtNumber(shirtNumber)) {
@@ -369,8 +358,9 @@ function mergeCandidateFields(
     : null;
   const verifiedRegulationVersionId = hasVerificationEvidence
     ? (updates.verifiedRegulationVersionId ??
+      draftVerificationId ??
       readEvidenceRegulationVersionId(base) ??
-      fallbackRegulationId)
+      (evidenceEdited ? fallbackRegulationId : null))
     : null;
 
   return {
@@ -701,12 +691,15 @@ function readStoredDeclaredReferences(raw: Prisma.JsonValue | null): NormalizedD
     }));
 }
 
+import type { ResultImpactService } from '../match-results/result-impact.service';
+
 export class RegistrationCorrectionsService {
   constructor(
     private readonly execution: HttpBusinessExecutionAdapter,
     private readonly activation: RegulationActivationService,
     private readonly intake: RegistrationIntakeService,
     private readonly audit: AuditWriterService,
+    private readonly resultImpact: ResultImpactService,
   ) {}
 
   private async resolveApprovedLateReceiptException(
@@ -1510,6 +1503,7 @@ export class RegistrationCorrectionsService {
             accountId,
             now,
             reg.season.currentRegulationVersionId,
+            corrVersion.proposedVersion.decisionRegulationVersionId,
           );
 
           const evaluation = await this.evaluateForRegistration(
@@ -1760,6 +1754,8 @@ export class RegistrationCorrectionsService {
             { kind: 'registrationVersion', key: ver.proposedVersionId, mode: 'exclusive' },
           );
         }
+        if (normalizedAction === 'approve')
+          locks.push(...(await this.resultImpact.discoverRegistration(db, caseId)));
         return locks;
       },
       authorize: async (context: TransactionContext, accountId: string) => {
@@ -1801,363 +1797,367 @@ export class RegistrationCorrectionsService {
               },
             };
           },
-          async (context, command) => {
-            const reg = await context.db.playerRegistration.findUniqueOrThrow({
-              where: { id: caseId },
-              include: {
-                season: { select: { id: true, code: true, name: true, state: true } },
-                club: {
-                  select: {
-                    id: true,
-                    code: true,
-                    name: true,
-                    abbreviation: true,
-                    discontinuedAt: true,
+          async (context, command) =>
+            this.resultImpact.coordinateRegistration(context, caseId, async () => {
+              const reg = await context.db.playerRegistration.findUniqueOrThrow({
+                where: { id: caseId },
+                include: {
+                  season: { select: { id: true, code: true, name: true, state: true } },
+                  club: {
+                    select: {
+                      id: true,
+                      code: true,
+                      name: true,
+                      abbreviation: true,
+                      discontinuedAt: true,
+                    },
                   },
+                  player: {
+                    select: {
+                      id: true,
+                      code: true,
+                      fullName: true,
+                      birthDate: true,
+                      nationalityCode: true,
+                      positionCode: true,
+                    },
+                  },
+                },
+              });
+              const corrVersion = await context.db.registrationCorrectionVersion.findFirst({
+                where: { id: correctionVersionId, registrationId: caseId },
+                include: {
+                  editors: { select: { accountId: true } },
+                  targetVersion: true,
+                  proposedVersion: true,
+                  segments: { orderBy: { segmentOrder: 'asc' } },
+                },
+              });
+              if (!corrVersion) throw missing();
+              assertRevision(corrVersion.revision, input.expectedRevision);
+              if (corrVersion.state !== 'SUBMITTED') {
+                throw conflict(
+                  'STATE_CONFLICT',
+                  'Chỉ có thể phê duyệt đề xuất đính chính đang ở trạng thái Chờ phê duyệt.',
+                );
+              }
+              if (
+                corrVersion.targetVersionId !== requestedTargetId ||
+                reg.currentValidatedVersionId !== corrVersion.targetVersionId
+              ) {
+                throw conflict(
+                  'BASIS_CHANGED',
+                  'Phiên bản đăng ký chính thức hiện hành đã thay đổi; không thể phê duyệt đề xuất đính chính trên cơ sở cũ.',
+                );
+              }
+
+              assertIndependentApprover(
+                corrVersion.preparedBy,
+                corrVersion.editors.map((e) => e.accountId),
+                command.accountId,
+              );
+
+              const { regulation: effectiveRegulation, resolvedAt: now } =
+                await resolveEffectiveRegulationWithInstant(context, reg.seasonId, this.activation);
+
+              const disposition: RegistrationCorrectionDisposition =
+                ((input.disposition ??
+                  corrVersion.disposition) as RegistrationCorrectionDisposition | null) ??
+                'RETAIN_VALID';
+
+              if (
+                input.disposition &&
+                corrVersion.disposition &&
+                input.disposition !== corrVersion.disposition
+              ) {
+                throw conflict(
+                  'STATE_CONFLICT',
+                  'Phương án xử lý hiệu lực khi phê duyệt không khớp với phương án đã trình trên phiên bản đính chính.',
+                );
+              }
+
+              const candidate: MergedRegistrationCorrectionCandidate = {
+                shirtNumber: corrVersion.proposedVersion.shirtNumber!,
+                playingStart: corrVersion.proposedVersion.playingStart!,
+                playingEnd: corrVersion.proposedVersion.playingEnd,
+                nonHomegrownOptIn: corrVersion.proposedVersion.nonHomegrownOptIn,
+                evidenceBranch:
+                  (corrVersion.proposedVersion.evidenceBranch as HomegrownEvidenceBranch | null) ??
+                  null,
+                qualifyingValue: corrVersion.proposedVersion.qualifyingValue,
+                evidenceSummary: corrVersion.proposedVersion.evidenceSummary,
+                evidenceReference: corrVersion.proposedVersion.evidenceReference,
+                affiliatedAssociationBasis: corrVersion.proposedVersion.affiliatedAssociationBasis,
+                verifiedBy: corrVersion.proposedVersion.verifiedBy,
+                verifiedAt: corrVersion.proposedVersion.verifiedAt,
+                verifiedRegulationVersionId:
+                  corrVersion.proposedVersion.decisionRegulationVersionId,
+                notes: corrVersion.proposedVersion.notes,
+              };
+
+              const evaluation = await this.evaluateForRegistration(
+                context,
+                reg,
+                corrVersion.targetVersion,
+                candidate,
+                disposition,
+              );
+
+              const livePlayerBirthDate = formatDateOnly(reg.player.birthDate);
+              const submittedPlayerBirthDate = extractSummaryPlayerBirthDate(
+                corrVersion.afterSummary,
+              );
+              if (
+                submittedPlayerBirthDate !== null &&
+                submittedPlayerBirthDate !== livePlayerBirthDate
+              ) {
+                throw conflict(
+                  'BASIS_CHANGED',
+                  'Ngày sinh của cầu thủ đã thay đổi sau khi trình duyệt; vui lòng trả lại để lập và trình lại đề xuất đính chính.',
+                );
+              }
+
+              // Re-verify that historical segments match what was submitted
+              if (
+                evaluation.segments.length !== corrVersion.segments.length ||
+                evaluation.segments.some((seg, idx) => {
+                  const subSeg = corrVersion.segments[idx];
+                  return (
+                    !subSeg ||
+                    subSeg.regulationVersionId !== seg.regulationVersionId ||
+                    subSeg.outcome !== seg.outcome ||
+                    subSeg.segmentStart.getTime() !== seg.segmentStart.getTime() ||
+                    (subSeg.segmentEnd?.getTime() ?? null) !== (seg.segmentEnd?.getTime() ?? null)
+                  );
+                })
+              ) {
+                throw conflict(
+                  'BASIS_CHANGED',
+                  'Dữ liệu quy định lịch sử hoặc thành phần đội hình đã thay đổi sau khi trình duyệt; vui lòng trả lại để đánh giá lại các phân đoạn.',
+                );
+              }
+
+              // Block approval if any segment has INSUFFICIENT_BASIS (missing historical regulation or basis)
+              const insufficientSegment = evaluation.segments.find(
+                (seg) => seg.outcome === 'INSUFFICIENT_BASIS',
+              );
+              if (insufficientSegment) {
+                const reasonText =
+                  insufficientSegment.findings.blockingCriteria[0]?.reason ??
+                  'Thiếu căn cứ quy định lịch sử cho ít nhất một phân đoạn hiệu lực bị ảnh hưởng.';
+                throw new ApplicationError(409, 'STATE_CONFLICT', reasonText);
+              }
+
+              // Enforce explicit disposition if any segment is UNMET (FR-019 / FR-020)
+              const unmetSegments = evaluation.segments.filter((seg) => seg.outcome === 'UNMET');
+              if (unmetSegments.length > 0 && disposition === 'RETAIN_VALID') {
+                throw new ApplicationError(
+                  409,
+                  'STATE_CONFLICT',
+                  'Tồn tại phân đoạn quy định lịch sử không còn đáp ứng điều kiện hợp lệ; bắt buộc chọn phương án xử lý hiệu lực (Kết thúc hiệu lực hoặc Ghi nhận quyết định trước có sai sót) trước khi phê duyệt.',
+                );
+              }
+
+              const effectiveEndResult = resolveEffectivePlayingEndForApproval(
+                candidate,
+                disposition,
+                evaluation.segments,
+              );
+              if (!effectiveEndResult.ok) {
+                throw conflict('STATE_CONFLICT', effectiveEndResult.reason);
+              }
+              const effectivePlayingEnd = effectiveEndResult.playingEnd;
+
+              await context.recheckAuthority();
+
+              const finalPlayingDisposition = deriveProposedPlayingDisposition(
+                disposition,
+                corrVersion.targetVersion.playingDisposition,
+              );
+
+              const targetSnapshot =
+                corrVersion.targetVersion.officialSnapshot &&
+                typeof corrVersion.targetVersion.officialSnapshot === 'object' &&
+                !Array.isArray(corrVersion.targetVersion.officialSnapshot)
+                  ? (corrVersion.targetVersion.officialSnapshot as Record<string, unknown>)
+                  : {};
+              const targetBasis =
+                targetSnapshot.basis &&
+                typeof targetSnapshot.basis === 'object' &&
+                !Array.isArray(targetSnapshot.basis)
+                  ? (targetSnapshot.basis as Record<string, unknown>)
+                  : {};
+
+              const officialSnapshot = {
+                ...targetSnapshot,
+                capturedAt: now.toISOString(),
+                season: reg.season,
+                club: {
+                  id: reg.club.id,
+                  code: reg.club.code,
+                  name: reg.club.name,
+                  abbreviation: reg.club.abbreviation,
                 },
                 player: {
-                  select: {
-                    id: true,
-                    code: true,
-                    fullName: true,
-                    birthDate: true,
-                    nationalityCode: true,
-                    positionCode: true,
-                  },
+                  id: reg.player.id,
+                  code: reg.player.code,
+                  fullName: reg.player.fullName,
+                  birthDate: livePlayerBirthDate,
+                  nationalityCode: reg.player.nationalityCode,
+                  positionCode: reg.player.positionCode,
                 },
-              },
-            });
-            const corrVersion = await context.db.registrationCorrectionVersion.findFirst({
-              where: { id: correctionVersionId, registrationId: caseId },
-              include: {
-                editors: { select: { accountId: true } },
-                targetVersion: true,
-                proposedVersion: true,
-                segments: { orderBy: { segmentOrder: 'asc' } },
-              },
-            });
-            if (!corrVersion) throw missing();
-            assertRevision(corrVersion.revision, input.expectedRevision);
-            if (corrVersion.state !== 'SUBMITTED') {
-              throw conflict(
-                'STATE_CONFLICT',
-                'Chỉ có thể phê duyệt đề xuất đính chính đang ở trạng thái Chờ phê duyệt.',
-              );
-            }
-            if (
-              corrVersion.targetVersionId !== requestedTargetId ||
-              reg.currentValidatedVersionId !== corrVersion.targetVersionId
-            ) {
-              throw conflict(
-                'BASIS_CHANGED',
-                'Phiên bản đăng ký chính thức hiện hành đã thay đổi; không thể phê duyệt đề xuất đính chính trên cơ sở cũ.',
-              );
-            }
+                registration: {
+                  caseId,
+                  versionId: corrVersion.proposedVersionId,
+                  versionNumber: corrVersion.proposedVersion.versionNumber,
+                  shirtNumber: candidate.shirtNumber,
+                  playingStart: candidate.playingStart.toISOString(),
+                  playingEnd: effectivePlayingEnd?.toISOString() ?? null,
+                  u21Finding: evaluation.u21Finding,
+                  homegrownFinding: evaluation.homegrownFinding,
+                  nonHomegrownOptIn: candidate.nonHomegrownOptIn,
+                  playingDisposition: finalPlayingDisposition,
+                },
+                basis: {
+                  ...targetBasis,
+                  verifiedRegulationVersionId: candidate.verifiedRegulationVersionId,
+                  receiptRegulationVersionId: corrVersion.targetVersion.receiptRegulationVersionId,
+                  receiptTimingStatus: corrVersion.targetVersion.receiptTimingStatus,
+                  receiptWindowId: corrVersion.targetVersion.receiptWindowId,
+                  receiptExceptionVersionId:
+                    evaluation.approvedExceptionVersionId ??
+                    (typeof targetBasis.receiptExceptionVersionId === 'string'
+                      ? targetBasis.receiptExceptionVersionId
+                      : null),
+                },
+                correction: {
+                  correctionCaseId: corrVersion.caseId,
+                  correctionVersionId: corrVersion.id,
+                  correctionVersionNumber: corrVersion.versionNumber,
+                  targetVersionId: corrVersion.targetVersionId,
+                  disposition,
+                  reason: corrVersion.reason,
+                  basis: corrVersion.basis,
+                  decisionReason: reason,
+                  approvalRegulationVersionId: effectiveRegulation.id,
+                  approvedAt: now.toISOString(),
+                  segments: evaluation.segments.map((seg) => ({
+                    segmentOrder: seg.segmentOrder,
+                    segmentStart: seg.segmentStart.toISOString(),
+                    segmentEnd: seg.segmentEnd?.toISOString() ?? null,
+                    regulationVersionId: seg.regulationVersionId,
+                    regulationVersionNumber: seg.regulationVersionNumber,
+                    outcome: seg.outcome,
+                    requiredDisposition: seg.requiredDisposition,
+                  })),
+                },
+              };
 
-            assertIndependentApprover(
-              corrVersion.preparedBy,
-              corrVersion.editors.map((e) => e.accountId),
-              command.accountId,
-            );
+              await context.db.registrationVersion.update({
+                where: { id: corrVersion.proposedVersionId },
+                data: {
+                  state: 'VALID',
+                  decidedAt: now,
+                  decidedBy: command.accountId,
+                  decisionReason: reason,
+                  playingEnd: effectivePlayingEnd,
+                  u21Finding: evaluation.u21Finding,
+                  homegrownFinding: evaluation.homegrownFinding,
+                  decisionRegulationVersionId: effectiveRegulation.id,
+                  playingDisposition: finalPlayingDisposition,
+                  officialSnapshot: officialSnapshot as unknown as Prisma.InputJsonObject,
+                  revision: { increment: 1 },
+                },
+              });
 
-            const { regulation: effectiveRegulation, resolvedAt: now } =
-              await resolveEffectiveRegulationWithInstant(context, reg.seasonId, this.activation);
+              const updatedCorr = await context.db.registrationCorrectionVersion.update({
+                where: { id: corrVersion.id },
+                data: {
+                  state: 'APPROVED',
+                  decidedAt: now,
+                  decidedBy: command.accountId,
+                  decisionReason: reason,
+                  revision: { increment: 1 },
+                },
+                select: { revision: true },
+              });
 
-            const disposition: RegistrationCorrectionDisposition =
-              ((input.disposition ??
-                corrVersion.disposition) as RegistrationCorrectionDisposition | null) ??
-              'RETAIN_VALID';
+              await context.db.registrationCorrectionCase.update({
+                where: { id: corrVersion.caseId },
+                data: {
+                  currentVersionId: corrVersion.id,
+                  revision: { increment: 1 },
+                  updatedAt: now,
+                },
+              });
 
-            if (
-              input.disposition &&
-              corrVersion.disposition &&
-              input.disposition !== corrVersion.disposition
-            ) {
-              throw conflict(
-                'STATE_CONFLICT',
-                'Phương án xử lý hiệu lực khi phê duyệt không khớp với phương án đã trình trên phiên bản đính chính.',
-              );
-            }
+              await context.db.playerRegistration.update({
+                where: { id: caseId },
+                data: {
+                  currentValidatedVersionId: corrVersion.proposedVersionId,
+                  revision: { increment: 1 },
+                  updatedAt: now,
+                },
+              });
 
-            const candidate: MergedRegistrationCorrectionCandidate = {
-              shirtNumber: corrVersion.proposedVersion.shirtNumber!,
-              playingStart: corrVersion.proposedVersion.playingStart!,
-              playingEnd: corrVersion.proposedVersion.playingEnd,
-              nonHomegrownOptIn: corrVersion.proposedVersion.nonHomegrownOptIn,
-              evidenceBranch:
-                (corrVersion.proposedVersion.evidenceBranch as HomegrownEvidenceBranch | null) ??
-                null,
-              qualifyingValue: corrVersion.proposedVersion.qualifyingValue,
-              evidenceSummary: corrVersion.proposedVersion.evidenceSummary,
-              evidenceReference: corrVersion.proposedVersion.evidenceReference,
-              affiliatedAssociationBasis: corrVersion.proposedVersion.affiliatedAssociationBasis,
-              verifiedBy: corrVersion.proposedVersion.verifiedBy,
-              verifiedAt: corrVersion.proposedVersion.verifiedAt,
-              verifiedRegulationVersionId: corrVersion.proposedVersion.decisionRegulationVersionId,
-              notes: corrVersion.proposedVersion.notes,
-            };
+              await this.resultImpact.registrationCorrected(context, corrVersion.id);
 
-            const evaluation = await this.evaluateForRegistration(
-              context,
-              reg,
-              corrVersion.targetVersion,
-              candidate,
-              disposition,
-            );
+              await this.audit.append(context, {
+                action: 'REGISTRATION_CORRECTION_APPROVED',
+                actor: { kind: 'ACCOUNT', accountId: command.accountId },
+                objectKind: 'PlayerRegistration',
+                objectId: caseId,
+                seasonId: reg.seasonId,
+                outcome: 'SUCCESS',
+                reason,
+                before: {
+                  caseId,
+                  correctionCaseId: corrVersion.caseId,
+                  correctionVersionId: corrVersion.id,
+                  versionNumber: corrVersion.versionNumber,
+                  targetVersionId: corrVersion.targetVersionId,
+                  proposedVersionId: corrVersion.proposedVersionId,
+                  state: 'SUBMITTED',
+                  shirtNumber: corrVersion.targetVersion.shirtNumber,
+                  playingStart: corrVersion.targetVersion.playingStart?.toISOString() ?? null,
+                  playingEnd: corrVersion.targetVersion.playingEnd?.toISOString() ?? null,
+                  u21Finding: corrVersion.targetVersion.u21Finding,
+                  homegrownFinding: corrVersion.targetVersion.homegrownFinding,
+                  nonHomegrownOptIn: corrVersion.targetVersion.nonHomegrownOptIn,
+                  playingDisposition: corrVersion.targetVersion.playingDisposition,
+                },
+                after: {
+                  caseId,
+                  correctionCaseId: corrVersion.caseId,
+                  correctionVersionId: corrVersion.id,
+                  versionNumber: corrVersion.versionNumber,
+                  targetVersionId: corrVersion.targetVersionId,
+                  proposedVersionId: corrVersion.proposedVersionId,
+                  disposition,
+                  state: 'APPROVED',
+                  approvedAt: now.toISOString(),
+                  approvalRegulationVersionId: effectiveRegulation.id,
+                  segmentCount: evaluation.segments.length,
+                  unmetSegmentCount: unmetSegments.length,
+                  playingDisposition: finalPlayingDisposition,
+                  shirtNumber: candidate.shirtNumber,
+                  playingStart: candidate.playingStart.toISOString(),
+                  playingEnd: candidate.playingEnd?.toISOString() ?? null,
+                  u21Finding: evaluation.u21Finding,
+                  homegrownFinding: evaluation.homegrownFinding,
+                  nonHomegrownOptIn: candidate.nonHomegrownOptIn,
+                },
+              });
 
-            const livePlayerBirthDate = formatDateOnly(reg.player.birthDate);
-            const submittedPlayerBirthDate = extractSummaryPlayerBirthDate(
-              corrVersion.afterSummary,
-            );
-            if (
-              submittedPlayerBirthDate !== null &&
-              submittedPlayerBirthDate !== livePlayerBirthDate
-            ) {
-              throw conflict(
-                'BASIS_CHANGED',
-                'Ngày sinh của cầu thủ đã thay đổi sau khi trình duyệt; vui lòng trả lại để lập và trình lại đề xuất đính chính.',
-              );
-            }
-
-            // Re-verify that historical segments match what was submitted
-            if (
-              evaluation.segments.length !== corrVersion.segments.length ||
-              evaluation.segments.some((seg, idx) => {
-                const subSeg = corrVersion.segments[idx];
-                return (
-                  !subSeg ||
-                  subSeg.regulationVersionId !== seg.regulationVersionId ||
-                  subSeg.outcome !== seg.outcome ||
-                  subSeg.segmentStart.getTime() !== seg.segmentStart.getTime() ||
-                  (subSeg.segmentEnd?.getTime() ?? null) !== (seg.segmentEnd?.getTime() ?? null)
-                );
-              })
-            ) {
-              throw conflict(
-                'BASIS_CHANGED',
-                'Dữ liệu quy định lịch sử hoặc thành phần đội hình đã thay đổi sau khi trình duyệt; vui lòng trả lại để đánh giá lại các phân đoạn.',
-              );
-            }
-
-            // Block approval if any segment has INSUFFICIENT_BASIS (missing historical regulation or basis)
-            const insufficientSegment = evaluation.segments.find(
-              (seg) => seg.outcome === 'INSUFFICIENT_BASIS',
-            );
-            if (insufficientSegment) {
-              const reasonText =
-                insufficientSegment.findings.blockingCriteria[0]?.reason ??
-                'Thiếu căn cứ quy định lịch sử cho ít nhất một phân đoạn hiệu lực bị ảnh hưởng.';
-              throw new ApplicationError(409, 'STATE_CONFLICT', reasonText);
-            }
-
-            // Enforce explicit disposition if any segment is UNMET (FR-019 / FR-020)
-            const unmetSegments = evaluation.segments.filter((seg) => seg.outcome === 'UNMET');
-            if (unmetSegments.length > 0 && disposition === 'RETAIN_VALID') {
-              throw new ApplicationError(
-                409,
-                'STATE_CONFLICT',
-                'Tồn tại phân đoạn quy định lịch sử không còn đáp ứng điều kiện hợp lệ; bắt buộc chọn phương án xử lý hiệu lực (Kết thúc hiệu lực hoặc Ghi nhận quyết định trước có sai sót) trước khi phê duyệt.',
-              );
-            }
-
-            const effectiveEndResult = resolveEffectivePlayingEndForApproval(
-              candidate,
-              disposition,
-              evaluation.segments,
-            );
-            if (!effectiveEndResult.ok) {
-              throw conflict('STATE_CONFLICT', effectiveEndResult.reason);
-            }
-            const effectivePlayingEnd = effectiveEndResult.playingEnd;
-
-            await context.recheckAuthority();
-
-            const finalPlayingDisposition = deriveProposedPlayingDisposition(
-              disposition,
-              corrVersion.targetVersion.playingDisposition,
-            );
-
-            const targetSnapshot =
-              corrVersion.targetVersion.officialSnapshot &&
-              typeof corrVersion.targetVersion.officialSnapshot === 'object' &&
-              !Array.isArray(corrVersion.targetVersion.officialSnapshot)
-                ? (corrVersion.targetVersion.officialSnapshot as Record<string, unknown>)
-                : {};
-            const targetBasis =
-              targetSnapshot.basis &&
-              typeof targetSnapshot.basis === 'object' &&
-              !Array.isArray(targetSnapshot.basis)
-                ? (targetSnapshot.basis as Record<string, unknown>)
-                : {};
-
-            const officialSnapshot = {
-              ...targetSnapshot,
-              capturedAt: now.toISOString(),
-              season: reg.season,
-              club: {
-                id: reg.club.id,
-                code: reg.club.code,
-                name: reg.club.name,
-                abbreviation: reg.club.abbreviation,
-              },
-              player: {
-                id: reg.player.id,
-                code: reg.player.code,
-                fullName: reg.player.fullName,
-                birthDate: livePlayerBirthDate,
-                nationalityCode: reg.player.nationalityCode,
-                positionCode: reg.player.positionCode,
-              },
-              registration: {
-                caseId,
-                versionId: corrVersion.proposedVersionId,
-                versionNumber: corrVersion.proposedVersion.versionNumber,
-                shirtNumber: candidate.shirtNumber,
-                playingStart: candidate.playingStart.toISOString(),
-                playingEnd: effectivePlayingEnd?.toISOString() ?? null,
-                u21Finding: evaluation.u21Finding,
-                homegrownFinding: evaluation.homegrownFinding,
-                nonHomegrownOptIn: candidate.nonHomegrownOptIn,
-                playingDisposition: finalPlayingDisposition,
-              },
-              basis: {
-                ...targetBasis,
-                verifiedRegulationVersionId: candidate.verifiedRegulationVersionId,
-                receiptRegulationVersionId: corrVersion.targetVersion.receiptRegulationVersionId,
-                receiptTimingStatus: corrVersion.targetVersion.receiptTimingStatus,
-                receiptWindowId: corrVersion.targetVersion.receiptWindowId,
-                receiptExceptionVersionId:
-                  evaluation.approvedExceptionVersionId ??
-                  (typeof targetBasis.receiptExceptionVersionId === 'string'
-                    ? targetBasis.receiptExceptionVersionId
-                    : null),
-              },
-              correction: {
-                correctionCaseId: corrVersion.caseId,
-                correctionVersionId: corrVersion.id,
-                correctionVersionNumber: corrVersion.versionNumber,
-                targetVersionId: corrVersion.targetVersionId,
-                disposition,
-                reason: corrVersion.reason,
-                basis: corrVersion.basis,
-                decisionReason: reason,
-                approvalRegulationVersionId: effectiveRegulation.id,
-                approvedAt: now.toISOString(),
-                segments: evaluation.segments.map((seg) => ({
-                  segmentOrder: seg.segmentOrder,
-                  segmentStart: seg.segmentStart.toISOString(),
-                  segmentEnd: seg.segmentEnd?.toISOString() ?? null,
-                  regulationVersionId: seg.regulationVersionId,
-                  regulationVersionNumber: seg.regulationVersionNumber,
-                  outcome: seg.outcome,
-                  requiredDisposition: seg.requiredDisposition,
-                })),
-              },
-            };
-
-            await context.db.registrationVersion.update({
-              where: { id: corrVersion.proposedVersionId },
-              data: {
-                state: 'VALID',
-                decidedAt: now,
-                decidedBy: command.accountId,
-                decisionReason: reason,
-                playingEnd: effectivePlayingEnd,
-                u21Finding: evaluation.u21Finding,
-                homegrownFinding: evaluation.homegrownFinding,
-                decisionRegulationVersionId: effectiveRegulation.id,
-                playingDisposition: finalPlayingDisposition,
-                officialSnapshot: officialSnapshot as unknown as Prisma.InputJsonObject,
-                revision: { increment: 1 },
-              },
-            });
-
-            const updatedCorr = await context.db.registrationCorrectionVersion.update({
-              where: { id: corrVersion.id },
-              data: {
-                state: 'APPROVED',
-                decidedAt: now,
-                decidedBy: command.accountId,
-                decisionReason: reason,
-                revision: { increment: 1 },
-              },
-              select: { revision: true },
-            });
-
-            await context.db.registrationCorrectionCase.update({
-              where: { id: corrVersion.caseId },
-              data: {
-                currentVersionId: corrVersion.id,
-                revision: { increment: 1 },
-                updatedAt: now,
-              },
-            });
-
-            await context.db.playerRegistration.update({
-              where: { id: caseId },
-              data: {
-                currentValidatedVersionId: corrVersion.proposedVersionId,
-                revision: { increment: 1 },
-                updatedAt: now,
-              },
-            });
-
-            await this.audit.append(context, {
-              action: 'REGISTRATION_CORRECTION_APPROVED',
-              actor: { kind: 'ACCOUNT', accountId: command.accountId },
-              objectKind: 'PlayerRegistration',
-              objectId: caseId,
-              seasonId: reg.seasonId,
-              outcome: 'SUCCESS',
-              reason,
-              before: {
-                caseId,
-                correctionCaseId: corrVersion.caseId,
-                correctionVersionId: corrVersion.id,
-                versionNumber: corrVersion.versionNumber,
-                targetVersionId: corrVersion.targetVersionId,
-                proposedVersionId: corrVersion.proposedVersionId,
-                state: 'SUBMITTED',
-                shirtNumber: corrVersion.targetVersion.shirtNumber,
-                playingStart: corrVersion.targetVersion.playingStart?.toISOString() ?? null,
-                playingEnd: corrVersion.targetVersion.playingEnd?.toISOString() ?? null,
-                u21Finding: corrVersion.targetVersion.u21Finding,
-                homegrownFinding: corrVersion.targetVersion.homegrownFinding,
-                nonHomegrownOptIn: corrVersion.targetVersion.nonHomegrownOptIn,
-                playingDisposition: corrVersion.targetVersion.playingDisposition,
-              },
-              after: {
-                caseId,
-                correctionCaseId: corrVersion.caseId,
-                correctionVersionId: corrVersion.id,
-                versionNumber: corrVersion.versionNumber,
-                targetVersionId: corrVersion.targetVersionId,
-                proposedVersionId: corrVersion.proposedVersionId,
-                disposition,
-                state: 'APPROVED',
-                approvedAt: now.toISOString(),
-                approvalRegulationVersionId: effectiveRegulation.id,
-                segmentCount: evaluation.segments.length,
-                unmetSegmentCount: unmetSegments.length,
-                playingDisposition: finalPlayingDisposition,
-                shirtNumber: candidate.shirtNumber,
-                playingStart: candidate.playingStart.toISOString(),
-                playingEnd: candidate.playingEnd?.toISOString() ?? null,
-                u21Finding: evaluation.u21Finding,
-                homegrownFinding: evaluation.homegrownFinding,
-                nonHomegrownOptIn: candidate.nonHomegrownOptIn,
-              },
-            });
-
-            return {
-              status: 200,
-              data: {
-                id: caseId,
-                revision: updatedCorr.revision.toString(),
-                relatedId: corrVersion.proposedVersionId,
-              },
-            };
-          },
+              return {
+                status: 200,
+                data: {
+                  id: caseId,
+                  revision: updatedCorr.revision.toString(),
+                  relatedId: corrVersion.proposedVersionId,
+                },
+              };
+            }),
           async (_context, outcome) => outcome,
         );
 

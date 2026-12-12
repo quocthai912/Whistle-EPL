@@ -1,6 +1,21 @@
 # PHASE 5 Approval and Task Issue Register
 
-## Current execution/publication update — 2026-12-10
+**T005/T006/T007/T012 publication verified, 2026-12-11 (Asia/Bangkok):** Implementation and completion evidence are published at [`b2610527`](https://github.com/quocthai912/Whistle-EPL/commit/b2610527cf64ea6169c573926faca0ccdc1cd357) on `refs/heads/feat/phase-5-results-foundation`, against review base `7140c9be79a3c8943c38427d24839db624895a50`. The live tree preserves all 45 tested source files, the delivered restore script, all 45 changed blobs and the contents of 22 previously published migrations; three new additive migrations bring the total to 25. [Publication and criterion reconciliation](../../docs/verification/phase-5/t005-t007-t012-publication.md) maps all **47/47 criteria** (T005: 24, T006: 9, T007: 9, T012: 5) to the [completion evidence](../../docs/verification/phase-5/t005-t007-t012-completion.md): 181 PostgreSQL + 148 backend unit + 246 frontend unit tests PASS, root quality/build and actual restore/rebuild PASS, Standards/Spec zero open findings. **T001–T012 are complete and published (12/69)**. GitHub #215/#216/#217/#222 are verified CLOSED/COMPLETED, all 47/47 criteria checked, with one pinned evidence comment each, `completed` present and `ready-for-agent` absent. Titles, criterion wording, other body sections, assignees and native dependencies are preserved. Overall PHASE 5 Task Issues: **12 CLOSED / 57 OPEN**. No hosted CI run was returned for this branch. T013–T069 and the five software/acceptance checkboxes remain open; PHASE 5 stays `IN_PROGRESS`. No new Results HTTP/UI, merge/deployment or Phase acceptance is inferred. These new publication/tracker synchronization edits are local until separately committed/pushed.
+
+**Historical publication and criterion audit before the T005/T006/T007/T012 completion, 2026-12-11 (Asia/Bangkok):** Published implementation/evidence is verified at [`d61cd4d6d85c1f1c8ff44815c0c137481e4168dc`](https://github.com/quocthai912/Whistle-EPL/commit/d61cd4d6d85c1f1c8ff44815c0c137481e4168dc) on live `refs/heads/feat/phase-5-results-foundation`: all 43 changed blobs, 37 tested implementation blobs and 20 unchanged published migrations match. [Publication/criterion audit](../../docs/verification/phase-5/t004-t012-publication.md) supersedes the earlier 12/69 completion claim: T001–T004 and T008–T011 have supported criteria (8/69); T005/T006/T007/T012 remain incomplete because their full Issue criteria include missing validation/decision/reconciliation/eligibility coordination. Their existing foundation code and passing tests are retained. #214 was already CLOSED/COMPLETED; #218–#221 are freshly verified CLOSED/COMPLETED, all 8/8 criteria checked, `completed` present and `ready-for-agent` absent, with one evidence comment each and unchanged native dependencies. Overall PHASE 5 Task Issues: 8 CLOSED / 61 OPEN. #215/#216/#217/#222 stay OPEN. PHASE 5 stays IN_PROGRESS with all five software/acceptance checkboxes unchecked. No hosted CI run was returned for this branch; local PASS evidence is kept separate. These documentation synchronization edits are local and uncommitted.
+
+**T004 publication verified, 2026-12-10:** RED schema-test authoring is published at
+`0ca104824cf96c7dba9901662140f495d1bb133c` on live `refs/heads/feat/phase-5-results-foundation-t004`.
+[Publication/criterion evidence](../../docs/verification/phase-5/t004-publication.md)
+verifies three blobs, the tested source hash and 20 unchanged migration identities.
+PostgreSQL 17.11: 32 tests, 22 expected RED and 10 PASS; static checks and 4/4 profile
+guards PASS; both review axes have zero open findings. T001–T004 are complete and
+published (4/69), with T005–T069 still open. #214 is verified CLOSED/COMPLETED, 1/1 criterion checked, `completed` present and `ready-for-agent` absent, with [one evidence comment](https://github.com/quocthai912/Whistle-EPL/issues/214#issuecomment-7592990378).
+This is test authoring, not Results business functionality or Phase acceptance;
+new synchronization edits are local.
+
+
+## Historical T001–T003 execution/publication update — 2026-12-10
 
 T001–T003 are complete and published (3/69) at
 `01123f808db055dc09df7f5c73382eb337a9ef53` on live
@@ -8,7 +23,7 @@ T001–T003 are complete and published (3/69) at
 approved by the Team Leader; see the [actual approval](../../docs/verification/phase-5/ui-design.md#approval-record).
 [Publication and per-criterion evidence](../../docs/verification/phase-5/t001-t003-publication.md)
 verifies8 implementation blobs and25 tested SHA-256 identities. #211–#213 tracker
-synchronization is verified: all3 Issues CLOSED/COMPLETED,1/1 criterion checked each, `completed` present, `ready-for-agent` absent and one evidence comment each. T004–T069 remain unchecked. PHASE5 business software
+synchronization is verified: all3 Issues CLOSED/COMPLETED,1/1 criterion checked each, `completed` present, `ready-for-agent` absent and one evidence comment each. The subsequent T004 publication below supersedes the then-outstanding T004 state; T005–T069 remain unchecked. PHASE5 business software
 remains NOT_STARTED and no software acceptance is inferred.
 
 The sections below preserve the original artifact/Issue-creation milestone.

@@ -267,7 +267,7 @@ describe('PHASE 3 execution, authority, D099 races and live dependency fact prov
       ]);
     }
 
-    // Composite ports whose later-Phase tables/writers are absent MUST fail closed as UNAVAILABLE (never VERIFIED_NOT_INTRODUCED)
+    // Installed Registry/Scheduling/Results supply master impact; deferred publication composites still fail closed.
     const compositeStatus = await fixture.database.client.$transaction(async (tx) => ({
       masterImpact: await dependencies.discover('masterImpact', tx, {
         seasonId,
@@ -281,7 +281,7 @@ describe('PHASE 3 execution, authority, D099 races and live dependency fact prov
         ownerId: player.id,
       }),
     }));
-    expect(compositeStatus.masterImpact.status).toBe('UNAVAILABLE');
+    expect(compositeStatus.masterImpact.status).toBe('KNOWN');
     expect(compositeStatus.closingReadiness.status).toBe('UNAVAILABLE');
     expect(compositeStatus.publicMediaScope.status).toBe('UNAVAILABLE');
 

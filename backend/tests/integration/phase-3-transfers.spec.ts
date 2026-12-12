@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { ResultImpactService } from '../../src/match-results/result-impact.service';
+import { ApplicationError } from '../../src/platform/application-error';
 import { AuditWriterService } from '../../src/audit/audit-writer.service';
 import { DatabaseService } from '../../src/platform/database.service';
 import { assertIsolatedTarget } from '../fixtures/isolated-target.guard';
@@ -388,20 +390,50 @@ describe('PHASE 3 US4 — Playing intervals, paired transfers, prospective plans
     expect(exApprove.status).toBe(200);
 
     // Now paired transfer with approved D053 exception SUCCEEDS atomically!
-    const okTransfer = await postMutate(
-      `/player-registrations/${oldReg.caseId}/transfer`,
-      officerAuth,
-      {
-        oldVersionId: oldReg.versionId,
-        expectedRevision: oldReg.revision,
-        effectiveMode: 'SCHEDULED',
-        effectiveAt: transferAt,
-        destinationCaseId: destCaseId,
-        destinationVersionId: destVersionId,
-        destinationExpectedRevision: receivedRevision,
-        reason: 'Chuyển nhượng ngoài hạn sau khi có ngoại lệ tiếp nhận được duyệt.',
-      },
-    );
+    const okTransfer = await (async () => {
+      const unrelatedSeasonId = fixture.seasons[1].id;
+      const impacts = fixture.app.get(ResultImpactService);
+      const realDiscover = impacts.discoverRegistration.bind(impacts);
+      const realCoordinate = impacts.coordinateRegistration.bind(impacts);
+      const discovering = jest
+        .spyOn(impacts, 'discoverRegistration')
+        .mockImplementation(async (...args) => {
+          if (args[2]?.some((club) => club.seasonId === unrelatedSeasonId))
+            throw new ApplicationError(
+              503,
+              'DEPENDENCY_UNAVAILABLE',
+              'Unrelated season source unavailable',
+            );
+          return realDiscover(...args);
+        });
+      const coordinating = jest
+        .spyOn(impacts, 'coordinateRegistration')
+        .mockImplementation(async (...args) => {
+          if (args[3]?.some((club) => club.seasonId === unrelatedSeasonId))
+            throw new ApplicationError(
+              503,
+              'DEPENDENCY_UNAVAILABLE',
+              'Unrelated season source unavailable',
+            );
+          return realCoordinate(...args) as never;
+        });
+      try {
+        return await postMutate(`/player-registrations/${oldReg.caseId}/transfer`, officerAuth, {
+          oldVersionId: oldReg.versionId,
+          expectedRevision: oldReg.revision,
+          effectiveMode: 'SCHEDULED',
+          effectiveAt: transferAt,
+          destinationCaseId: destCaseId,
+          destinationVersionId: destVersionId,
+          destinationExpectedRevision: receivedRevision,
+          destinationSeasonId: unrelatedSeasonId,
+          reason: 'Chuyển nhượng ngoài hạn sau khi có ngoại lệ tiếp nhận được duyệt.',
+        });
+      } finally {
+        discovering.mockRestore();
+        coordinating.mockRestore();
+      }
+    })();
     expect(okTransfer.status).toBe(200);
     expect(okTransfer.body.data.newCaseId).toBe(destCaseId);
     expect(okTransfer.body.data.newVersionId).toBe(destVersionId);
@@ -652,21 +684,66 @@ describe('PHASE 3 US4 — Playing intervals, paired transfers, prospective plans
 
     // Grant officerA Season 2 role as well -> cross-season transfer succeeds
     await seedSeasonOfficerRole(fixture.staff.registrationOfficerA, season2Id);
-    const okCrossSeason = await postMutate(
-      `/player-registrations/${oldReg.caseId}/transfer`,
+    const linkedDraft = await postMutate(
+      `/seasons/${season2Id}/player-registrations`,
       officerS1Only,
       {
-        oldVersionId: oldReg.versionId,
-        expectedRevision: oldReg.revision,
-        effectiveMode: 'SCHEDULED',
-        effectiveAt: '2026-08-20T00:00:00.000Z',
-        destinationSeasonId: season2Id,
-        destinationClubId: clubB.id,
+        clubId: clubB.id,
+        playerId: player.id,
         shirtNumber: 14,
+        playingStart: '2026-08-20T00:00:00.000Z',
         nonHomegrownOptIn: true,
-        reason: 'Chuyển liên mùa với đầy đủ quyền ở cả hai mùa giải.',
       },
     );
+    expect(linkedDraft.status).toBe(201);
+    const linkedReceived = await postMutate(
+      `/player-registrations/${linkedDraft.body.data.caseId}/receive`,
+      officerS1Only,
+      {
+        versionId: linkedDraft.body.data.versionId,
+        expectedRevision: linkedDraft.body.data.revision,
+      },
+    );
+    expect(linkedReceived.status).toBe(200);
+    const impacts = fixture.app.get(ResultImpactService);
+    const discovering = jest.spyOn(impacts, 'discoverRegistration');
+    const coordinating = jest.spyOn(impacts, 'coordinateRegistration');
+    let okCrossSeason;
+    try {
+      okCrossSeason = await postMutate(
+        `/player-registrations/${oldReg.caseId}/transfer`,
+        officerS1Only,
+        {
+          oldVersionId: oldReg.versionId,
+          expectedRevision: oldReg.revision,
+          effectiveMode: 'SCHEDULED',
+          effectiveAt: '2026-08-20T00:00:00.000Z',
+          destinationSeasonId: season2Id,
+          destinationClubId: clubB.id,
+          destinationCaseId: linkedDraft.body.data.caseId,
+          destinationVersionId: linkedDraft.body.data.versionId,
+          destinationExpectedRevision: linkedReceived.body.data.revision,
+          shirtNumber: 14,
+          nonHomegrownOptIn: true,
+          reason: 'Chuyển liên mùa với đầy đủ quyền ở cả hai mùa giải.',
+        },
+      );
+      expect(
+        discovering.mock.calls.some(
+          (args) =>
+            args[1] === oldReg.caseId && args[2]?.some((club) => club.seasonId === season2Id),
+        ),
+      ).toBe(true);
+      expect(
+        coordinating.mock.calls.some(
+          (args) =>
+            args[1] === oldReg.caseId && args[3]?.some((club) => club.seasonId === season2Id),
+        ),
+      ).toBe(true);
+    } finally {
+      discovering.mockRestore();
+      coordinating.mockRestore();
+    }
     expect(okCrossSeason.status).toBe(200);
     const newCaseId = okCrossSeason.body.data.newCaseId as string;
     const newVersionId = okCrossSeason.body.data.newVersionId as string;
@@ -1798,6 +1875,7 @@ describe('PHASE 3 US4 — Playing intervals, paired transfers, prospective plans
       .basis as Record<string, unknown>;
     expect(predBasisBefore.squadLimit).toBe(25);
     expect(predBasisBefore.decisionRegulationVersionId).toBe(regV2);
+    expect(predBasisBefore).toHaveProperty('verifiedRegulationVersionId', null);
     const oldRegRow = await fixture.database.client.regulationVersion.findUniqueOrThrow({
       where: { id: regV2 },
     });
@@ -1974,6 +2052,7 @@ describe('PHASE 3 US4 — Playing intervals, paired transfers, prospective plans
     expect(succBasis.squadLimit).toBe(24);
     expect(succBasis.nonHomegrownLimit).toBe(16);
     expect(succBasis.decisionRegulationVersionId).toBe(regV2NextId);
+    expect(succBasis).toHaveProperty('verifiedRegulationVersionId', null);
     expect(succCriteria.some((c) => c.regulationVersionId === regV2NextId)).toBe(true);
 
     const pcReplay = await postMutate(

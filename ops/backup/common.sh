@@ -36,6 +36,9 @@ ops_inventory() {
 ops_verify_database() {
   python3 "$OPS_SCRIPT_DIR/set-format.py" database "$OPS_APP_DIR"
 }
+ops_verify_structure() {
+  python3 "$OPS_SCRIPT_DIR/set-format.py" database-structure "$OPS_APP_DIR"
+}
 ops_format_profile() {
   python3 "$OPS_SCRIPT_DIR/set-format.py" profile "$OPS_APP_DIR"
 }
