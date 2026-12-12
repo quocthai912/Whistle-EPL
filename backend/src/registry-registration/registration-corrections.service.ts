@@ -288,6 +288,7 @@ function mergeCandidateFields(
     verifiedBy: string | null;
     verifiedAt: Date | null;
     decisionRegulationVersionId: string | null;
+    homegrownFinding?: boolean | null;
     officialSnapshot?: Prisma.JsonValue | null;
     notes: string | null;
   },
@@ -357,7 +358,7 @@ function mergeCandidateFields(
   const verifiedRegulationVersionId = hasVerificationEvidence
     ? (updates.verifiedRegulationVersionId ??
       readEvidenceRegulationVersionId(base) ??
-      fallbackRegulationId)
+      (evidenceEdited ? fallbackRegulationId : null))
     : null;
 
   return {

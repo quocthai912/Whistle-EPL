@@ -24,7 +24,7 @@ describe('Genuine Registry corrections and Results eligibility causes', () => {
   });
 
   async function officialSeason(
-    evidenceBinding: 'PRODUCER' | 'STALE' | 'EXPLICIT_NULL' = 'PRODUCER',
+    evidenceBinding: 'PRODUCER' | 'STALE' | 'EXPLICIT_NULL' | 'LEGACY_U21' = 'PRODUCER',
   ) {
     const db = await pool.connect();
     try {
@@ -51,8 +51,8 @@ describe('Genuine Registry corrections and Results eligibility causes', () => {
             receiptTimingStatus: 'ON_TIME',
             receiptRegulationVersionId: season.regulationId,
             decisionRegulationVersionId: season.regulationId,
-            u21Finding: false,
-            homegrownFinding: true,
+            u21Finding: evidenceBinding === 'LEGACY_U21',
+            homegrownFinding: evidenceBinding === 'LEGACY_U21' ? null : true,
             evidenceBranch: 'SEASONS',
             qualifyingValue: 3,
             evidenceSummary: 'Verified three eligible training seasons',
@@ -122,6 +122,44 @@ describe('Genuine Registry corrections and Results eligibility causes', () => {
     }
   }
 
+  it('rolls back a Player correction when authority expires during Results impact coordination', async () => {
+    const { season } = await officialSeason();
+    const actor = await fixture.authenticate(fixture.staff.playerMasterGrantee);
+    const impact = fixture.app.get(ResultImpactService);
+    const real = impact.playerCorrected.bind(impact);
+    const delayed = jest.spyOn(impact, 'playerCorrected').mockImplementation(async (...args) => {
+      await real(...args);
+      fixture.clock.set(new Date('2026-12-13T23:59:00.000Z'));
+    });
+    try {
+      const response = await fixture.apiRequest(
+        actor,
+        'patch',
+        `/players/${season.clubs[0].playerId}`,
+        {
+          expectedRevision: '1',
+          birthDate: '1999-01-01',
+          correctionReason: 'Correct verified birth record',
+          correctionBasis: 'Verified birth document',
+        },
+      );
+      expect(response.status).toBe(401);
+      expect(
+        await fixture.database.client.player.findUniqueOrThrow({
+          where: { id: season.clubs[0].playerId },
+        }),
+      ).toMatchObject({ revision: 1n });
+      expect(
+        await fixture.database.client.resultEligibilityReviewCase.count({
+          where: { seasonId: season.seasonId },
+        }),
+      ).toBe(0);
+      expect(await fixture.database.client.playerMasterCorrectionBasis.count()).toBe(0);
+    } finally {
+      delayed.mockRestore();
+      fixture.clock.set(new Date('2026-12-11T23:59:00.000Z'));
+    }
+  });
   it.each(['return', 'reject', 'withdraw'] as const)(
     'keeps a genuine cause unresolved after review %s and preserves contributors in its successor',
     async (action) => {
@@ -225,7 +263,7 @@ describe('Genuine Registry corrections and Results eligibility causes', () => {
     },
   );
 
-  it.each(['STALE', 'EXPLICIT_NULL'] as const)(
+  it.each(['STALE', 'EXPLICIT_NULL', 'LEGACY_U21'] as const)(
     'does not replace an explicit %s verification binding with the current decision regulation',
     async (binding) => {
       const { season, report } = await officialSeason(binding);
@@ -511,13 +549,10 @@ describe('Genuine Registry corrections and Results eligibility causes', () => {
       correctionReason: 'Correct source birth record',
       correctionBasis: 'Verified registry document',
     };
-    await pool.query(
-      `CREATE FUNCTION test_reject_player_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.action_code='PLAYER_CORRECTED' THEN RAISE EXCEPTION 'Injected source audit failure'; END IF; RETURN NEW; END; $$`,
-    );
-    await pool.query(
-      'CREATE TRIGGER test_reject_player_audit BEFORE INSERT ON audit_record FOR EACH ROW EXECUTE FUNCTION test_reject_player_audit()',
-    );
     try {
+      await pool.query(`DROP TRIGGER IF EXISTS test_reject_player_audit ON audit_record; DROP FUNCTION IF EXISTS test_reject_player_audit();
+CREATE FUNCTION test_reject_player_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.action_code='PLAYER_CORRECTED' THEN RAISE EXCEPTION 'Injected source audit failure'; END IF; RETURN NEW; END; $$;
+CREATE TRIGGER test_reject_player_audit BEFORE INSERT ON audit_record FOR EACH ROW EXECUTE FUNCTION test_reject_player_audit()`);
       await fixture
         .apiRequest(actor, 'patch', `/players/${season.clubs[0].playerId}`, input)
         .expect(500);
@@ -536,8 +571,9 @@ describe('Genuine Registry corrections and Results eligibility causes', () => {
         await fixture.database.client.season.findUnique({ where: { id: season.seasonId } }),
       ).toMatchObject({ resultReviewRevision: 0n, statisticsRevision: 1n });
     } finally {
-      await pool.query('DROP TRIGGER test_reject_player_audit ON audit_record');
-      await pool.query('DROP FUNCTION test_reject_player_audit()');
+      await pool.query(
+        'DROP TRIGGER IF EXISTS test_reject_player_audit ON audit_record; DROP FUNCTION IF EXISTS test_reject_player_audit()',
+      );
     }
     await fixture
       .apiRequest(actor, 'patch', `/players/${season.clubs[0].playerId}`, input)
@@ -579,6 +615,7 @@ describe('Genuine Registry corrections and Results eligibility causes', () => {
     { unrelatedPending: false, officialCorrection: false, portraitChange: true },
     { unrelatedPending: false, officialCorrection: false, portraitExpiry: true },
     { unrelatedPending: false, officialCorrection: false, futureInterval: true },
+    { unrelatedPending: false, officialCorrection: false, otherSeasonCorrection: true },
   ])(
     'resolves only a fresh no-impact review with source lifecycle %j',
     async ({
@@ -595,6 +632,7 @@ describe('Genuine Registry corrections and Results eligibility causes', () => {
       portraitChange = false,
       portraitExpiry = false,
       futureInterval = false,
+      otherSeasonCorrection = false,
     }) => {
       const { season, report } = await officialSeason();
       let quotaRegistration: { id: string; versionId: string } | undefined;
@@ -828,6 +866,167 @@ describe('Genuine Registry corrections and Results eligibility causes', () => {
           where: { id: summary.id },
         }),
       ).toMatchObject({ sourceSnapshot: snapshot, state: 'CONFIRMED' });
+      if (otherSeasonCorrection) {
+        const otherSeasonId = fixture.seasons[1].id;
+        const db = fixture.database.client;
+        const sourceRule = await db.regulationVersion.findUniqueOrThrow({
+          where: { id: season.regulationId },
+        });
+        const ruleCase = await db.regulationCase.create({ data: { seasonId: otherSeasonId } });
+        const rule = await db.regulationVersion.create({
+          data: {
+            ...sourceRule,
+            id: randomUUID(),
+            seasonId: otherSeasonId,
+            caseId: ruleCase.id,
+            state: 'DRAFT',
+            submittedAt: null,
+            approvedAt: null,
+            decidedAt: null,
+            decidedBy: null,
+            activeFrom: null,
+          },
+        });
+        await db.rankingPriority.createMany({
+          data: ['POINTS', 'GOAL_DIFFERENCE', 'GOALS_FOR'].map((criterionCode, index) => ({
+            versionId: rule.id,
+            position: index + 1,
+            criterionCode,
+          })),
+        });
+        await db.regulationVersion.update({
+          where: { id: rule.id },
+          data: {
+            state: 'EFFECTIVE',
+            submittedAt: sourceRule.submittedAt,
+            approvedAt: sourceRule.approvedAt,
+            decidedAt: sourceRule.decidedAt,
+            decidedBy: sourceRule.decidedBy,
+            activeFrom: sourceRule.activeFrom,
+          },
+        });
+        await db.season.update({
+          where: { id: otherSeasonId },
+          data: { currentRegulationVersionId: rule.id },
+        });
+        const app = await db.clubApplication.create({
+          data: { seasonId: otherSeasonId, clubId: season.clubs[0].clubId },
+        });
+        const accepted = await db.clubApplicationVersion.create({
+          data: {
+            seasonId: otherSeasonId,
+            caseId: app.id,
+            versionNumber: 1,
+            preparedBy: fixture.staff.registrationOfficerA,
+            state: 'APPROVED',
+          },
+        });
+        await db.clubApplication.update({
+          where: { id: app.id },
+          data: { currentAcceptedVersionId: accepted.id },
+        });
+        const reg = await db.playerRegistration.create({
+          data: {
+            seasonId: otherSeasonId,
+            clubId: season.clubs[0].clubId,
+            playerId: season.clubs[0].playerId,
+          },
+        });
+        const retained = await db.registrationVersion.findUniqueOrThrow({
+          where: { id: season.clubs[0].registrationVersionId },
+        });
+        const version = await db.registrationVersion.create({
+          data: {
+            ...retained,
+            id: randomUUID(),
+            caseId: reg.id,
+            seasonId: otherSeasonId,
+            versionNumber: 1,
+            playingStart: new Date('2027-08-01T00:00:00Z'),
+            playingEnd: new Date('2028-06-01T00:00:00Z'),
+            nonHomegrownOptIn: true,
+            homegrownFinding: false,
+            decisionRegulationVersionId: rule.id,
+            receiptRegulationVersionId: rule.id,
+            officialSnapshot: {
+              basis: { decisionRegulationVersionId: rule.id, verifiedRegulationVersionId: null },
+            },
+          },
+        });
+        await db.playerRegistration.update({
+          where: { id: reg.id },
+          data: { currentValidatedVersionId: version.id },
+        });
+        await db.seasonRoleAssignment.createMany({
+          data: [
+            {
+              seasonId: otherSeasonId,
+              accountId: fixture.staff.registrationOfficerA,
+              roleCode: 'REGISTRATION_OFFICER',
+              grantedBy: fixture.staff.admin,
+              grantedAt: await fixture.database.now(),
+            },
+            {
+              seasonId: otherSeasonId,
+              accountId: fixture.staff.seasonManagerA,
+              roleCode: 'SEASON_MANAGER',
+              grantedBy: fixture.staff.admin,
+              grantedAt: await fixture.database.now(),
+            },
+          ],
+        });
+        const before = await reviews.inspectCause(scope, cause.id);
+        const holdBefore = await db.seasonSummaryEligibilityHold.findUniqueOrThrow({
+          where: {
+            summaryCaseId_reviewCaseId: { summaryCaseId: summaryCase.id, reviewCaseId: cause.id },
+          },
+        });
+        const officer = await fixture.authenticate(fixture.staff.registrationOfficerA);
+        const approver = await fixture.authenticate(fixture.staff.seasonManagerA);
+        const path = `/player-registrations/${reg.id}/corrections`;
+        const proposed = await fixture
+          .apiRequest(officer, 'post', path, {
+            targetVersionId: version.id,
+            notes: 'Clarify receipt notes only',
+            disposition: 'RETAIN_VALID',
+            reason: 'Correct a separate season note',
+            basis: 'Verified separate season file',
+            affectedReferences: [],
+          })
+          .expect(201);
+        const id = proposed.body.data.correctionVersionId;
+        const submitted = await fixture
+          .apiRequest(officer, 'post', `${path}/${id}/submit`, {
+            expectedRevision: proposed.body.data.revision,
+          })
+          .expect(200);
+        await fixture
+          .apiRequest(
+            approver,
+            'post',
+            `${path}/${id}/approve`,
+            {
+              expectedRevision: submitted.body.data.revision,
+              targetVersionId: version.id,
+              disposition: 'RETAIN_VALID',
+              reason: 'Independently verified the note correction',
+            },
+            randomUUID(),
+          )
+          .expect(200);
+        expect((await reviews.inspectCause(scope, cause.id)).basisDigest).toBe(before.basisDigest);
+        expect(
+          await db.seasonSummaryEligibilityHold.findUniqueOrThrow({
+            where: {
+              summaryCaseId_reviewCaseId: { summaryCaseId: summaryCase.id, reviewCaseId: cause.id },
+            },
+          }),
+        ).toEqual(holdBefore);
+        expect(await db.season.findUniqueOrThrow({ where: { id: season.seasonId } })).toMatchObject(
+          { resultReviewRevision: 3n },
+        );
+        return;
+      }
       if (futureInterval) {
         const before = await reviews.inspectCause(scope, cause.id);
         const retained = await fixture.database.client.registrationVersion.findUniqueOrThrow({
@@ -1354,13 +1553,10 @@ describe('Genuine Registry corrections and Results eligibility causes', () => {
           reviewedBasisDigest: candidate.basisDigest,
         };
         const key = randomUUID();
-        await pool.query(
-          `CREATE FUNCTION test_reject_correction_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.action_code='OFFICIAL_RESULT_CORRECTED' THEN RAISE EXCEPTION 'Injected correction audit failure'; END IF; RETURN NEW; END; $$`,
-        );
-        await pool.query(
-          'CREATE TRIGGER test_reject_correction_audit BEFORE INSERT ON audit_record FOR EACH ROW EXECUTE FUNCTION test_reject_correction_audit()',
-        );
         try {
+          await pool.query(`DROP TRIGGER IF EXISTS test_reject_correction_audit ON audit_record; DROP FUNCTION IF EXISTS test_reject_correction_audit();
+CREATE FUNCTION test_reject_correction_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.action_code='OFFICIAL_RESULT_CORRECTED' THEN RAISE EXCEPTION 'Injected correction audit failure'; END IF; RETURN NEW; END; $$;
+CREATE TRIGGER test_reject_correction_audit BEFORE INSERT ON audit_record FOR EACH ROW EXECUTE FUNCTION test_reject_correction_audit()`);
           await expect(
             decisions.approveCorrection(independent, correction.data.id, intent, key),
           ).rejects.toThrow('Injected correction audit failure');
@@ -1386,8 +1582,9 @@ describe('Genuine Registry corrections and Results eligibility causes', () => {
             }),
           ).toMatchObject({ releasedByReviewVersionId: created.data.id });
         } finally {
-          await pool.query('DROP TRIGGER test_reject_correction_audit ON audit_record');
-          await pool.query('DROP FUNCTION test_reject_correction_audit()');
+          await pool.query(
+            'DROP TRIGGER IF EXISTS test_reject_correction_audit ON audit_record; DROP FUNCTION IF EXISTS test_reject_correction_audit()',
+          );
         }
         const approved = await decisions.approveCorrection(
           independent,

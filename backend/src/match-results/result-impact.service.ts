@@ -287,9 +287,12 @@ export class ResultImpactService {
           }),
         );
     }
-    await this.publishSourceChange(
+    // Existing causes are published by coordinateRegistration only when their
+    // before/after eligibility basis changes. A separate season's descriptive
+    // correction must not reopen an unchanged, independently released hold.
+    await this.publishCauses(
       context,
-      registration.playerId,
+      created,
       created.map((row) => row.id),
       correction.reason ?? undefined,
     );

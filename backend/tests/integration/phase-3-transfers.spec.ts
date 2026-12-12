@@ -684,21 +684,64 @@ describe('PHASE 3 US4 — Playing intervals, paired transfers, prospective plans
 
     // Grant officerA Season 2 role as well -> cross-season transfer succeeds
     await seedSeasonOfficerRole(fixture.staff.registrationOfficerA, season2Id);
-    const okCrossSeason = await postMutate(
-      `/player-registrations/${oldReg.caseId}/transfer`,
+    const linkedDraft = await postMutate(
+      `/seasons/${season2Id}/player-registrations`,
       officerS1Only,
       {
-        oldVersionId: oldReg.versionId,
-        expectedRevision: oldReg.revision,
-        effectiveMode: 'SCHEDULED',
-        effectiveAt: '2026-08-20T00:00:00.000Z',
-        destinationSeasonId: season2Id,
-        destinationClubId: clubB.id,
+        clubId: clubB.id,
+        playerId: player.id,
         shirtNumber: 14,
+        playingStart: '2026-08-20T00:00:00.000Z',
         nonHomegrownOptIn: true,
-        reason: 'Chuyển liên mùa với đầy đủ quyền ở cả hai mùa giải.',
       },
     );
+    expect(linkedDraft.status).toBe(201);
+    const linkedReceived = await postMutate(
+      `/player-registrations/${linkedDraft.body.data.caseId}/receive`,
+      officerS1Only,
+      {
+        versionId: linkedDraft.body.data.versionId,
+        expectedRevision: linkedDraft.body.data.revision,
+      },
+    );
+    expect(linkedReceived.status).toBe(200);
+    const impacts = fixture.app.get(ResultImpactService);
+    const discovering = jest.spyOn(impacts, 'discoverRegistration');
+    const coordinating = jest.spyOn(impacts, 'coordinateRegistration');
+    let okCrossSeason;
+    try {
+      okCrossSeason = await postMutate(
+        `/player-registrations/${oldReg.caseId}/transfer`,
+        officerS1Only,
+        {
+          oldVersionId: oldReg.versionId,
+          expectedRevision: oldReg.revision,
+          effectiveMode: 'SCHEDULED',
+          effectiveAt: '2026-08-20T00:00:00.000Z',
+          destinationSeasonId: season2Id,
+          destinationClubId: clubB.id,
+          destinationCaseId: linkedDraft.body.data.caseId,
+          destinationVersionId: linkedDraft.body.data.versionId,
+          destinationExpectedRevision: linkedReceived.body.data.revision,
+          shirtNumber: 14,
+          nonHomegrownOptIn: true,
+          reason: 'Chuyển liên mùa với đầy đủ quyền ở cả hai mùa giải.',
+        },
+      );
+      expect(
+        discovering.mock.calls.some(
+          (args) => args[1] === oldReg.caseId && args[2]?.includes(season2Id),
+        ),
+      ).toBe(true);
+      expect(
+        coordinating.mock.calls.some(
+          (args) => args[1] === oldReg.caseId && args[3]?.includes(season2Id),
+        ),
+      ).toBe(true);
+    } finally {
+      discovering.mockRestore();
+      coordinating.mockRestore();
+    }
     expect(okCrossSeason.status).toBe(200);
     const newCaseId = okCrossSeason.body.data.newCaseId as string;
     const newVersionId = okCrossSeason.body.data.newVersionId as string;
@@ -1830,6 +1873,7 @@ describe('PHASE 3 US4 — Playing intervals, paired transfers, prospective plans
       .basis as Record<string, unknown>;
     expect(predBasisBefore.squadLimit).toBe(25);
     expect(predBasisBefore.decisionRegulationVersionId).toBe(regV2);
+    expect(predBasisBefore).toHaveProperty('verifiedRegulationVersionId', null);
     const oldRegRow = await fixture.database.client.regulationVersion.findUniqueOrThrow({
       where: { id: regV2 },
     });

@@ -1964,6 +1964,8 @@ export class PlayerRegistrationsService {
                 receiptWindowId: version.receiptWindowId,
                 receiptExceptionVersionId,
                 decisionRegulationVersionId: regulation.id,
+                verifiedRegulationVersionId:
+                  resolvedHg.evidence?.verifiedRegulationVersionId ?? null,
                 squadLimit: assessment.squadLimit,
                 nonHomegrownLimit: assessment.nonHomegrownLimit,
               },

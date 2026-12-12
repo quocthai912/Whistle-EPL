@@ -11,6 +11,13 @@ import { SeasonStatistics } from '../../src/statistics-reporting/season-statisti
 describe('Registry participation and current Results projection atomicity', () => {
   const fixture = setupPhase3HttpFixture('2026-08-10T00:00:00Z');
   const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+  const clearAuditFault = () =>
+    pool.query(
+      'DROP TRIGGER IF EXISTS test_p5_participation_audit ON audit_record; DROP FUNCTION IF EXISTS test_p5_participation_audit(); DROP TRIGGER IF EXISTS test_participation_audit ON audit_record; DROP FUNCTION IF EXISTS test_participation_audit()',
+    );
+  beforeEach(async () => {
+    await clearAuditFault();
+  });
   afterAll(async () => {
     await pool.end();
   });
@@ -156,11 +163,11 @@ describe('Registry participation and current Results projection atomicity', () =
               .spyOn(SeasonStatistics.prototype, 'rebuildSeason')
               .mockRejectedValueOnce(new Error('Injected projection failure'))
           : null;
-      if (boundary === 'audit')
-        await pool.query(
-          "CREATE FUNCTION test_participation_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.action_code='CLUB_APPLICATION_APPROVED' THEN RAISE EXCEPTION 'Injected participation audit failure'; END IF; RETURN NEW; END; $$; CREATE TRIGGER test_participation_audit BEFORE INSERT ON audit_record FOR EACH ROW EXECUTE FUNCTION test_participation_audit()",
-        );
       try {
+        if (boundary === 'audit')
+          await pool.query(
+            `CREATE FUNCTION test_p5_participation_audit() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.action_code='CLUB_APPLICATION_APPROVED' AND NEW.object_id='${draft.caseId}'::uuid THEN RAISE EXCEPTION 'Injected participation audit failure'; END IF; RETURN NEW; END; $$; CREATE TRIGGER test_p5_participation_audit BEFORE INSERT ON audit_record FOR EACH ROW EXECUTE FUNCTION test_p5_participation_audit()`,
+          );
         await fixture.apiRequest(manager, 'post', `${path}/approve`, input, key).expect(500);
         expect(
           await fixture.database.client.clubApplication.findUnique({ where: { id: draft.caseId } }),
@@ -176,10 +183,7 @@ describe('Registry participation and current Results projection atomicity', () =
         expect(await inspect()).toEqual(before);
       } finally {
         failure?.mockRestore();
-        if (boundary === 'audit')
-          await pool.query(
-            'DROP TRIGGER test_participation_audit ON audit_record; DROP FUNCTION test_participation_audit()',
-          );
+        if (boundary === 'audit') await clearAuditFault();
       }
       const approved = await fixture
         .apiRequest(manager, 'post', `${path}/approve`, input, key)

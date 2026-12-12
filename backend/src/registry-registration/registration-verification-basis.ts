@@ -4,6 +4,7 @@ import type { Prisma } from '../generated/prisma/client';
 export function readEvidenceRegulationVersionId(base: {
   officialSnapshot?: Prisma.JsonValue | null;
   decisionRegulationVersionId: string | null;
+  homegrownFinding?: boolean | null;
 }): string | null {
   const snapshot = base.officialSnapshot;
   const basis =
@@ -12,5 +13,7 @@ export function readEvidenceRegulationVersionId(base: {
     const binding = basis.verifiedRegulationVersionId;
     if (typeof binding === 'string' || binding === null) return binding;
   }
-  return base.decisionRegulationVersionId;
+  // A successful legacy homegrown finding required exact decision-time proof.
+  // U21 confirmation could succeed with unresolved/stale homegrown evidence.
+  return base.homegrownFinding === true ? base.decisionRegulationVersionId : null;
 }

@@ -513,6 +513,31 @@ function evaluateReceiptTiming(
 export function assessRegistrationEligibility(
   input: EligibilityAssessmentInput,
 ): RegistrationEligibilityAssessment {
+  return assessEligibility(input, input.regulation);
+}
+
+/** Historical proof retains its actual verifier regulation across compatible rules.
+ * Ordinary confirmation continues to require exact current-regulation verification.
+ */
+export function assessHistoricalRegistrationEligibility(
+  input: EligibilityAssessmentInput,
+  verificationRegulation: EligibilityRegulationBasis | null,
+): RegistrationEligibilityAssessment {
+  const current = input.regulation;
+  const compatible =
+    current &&
+    verificationRegulation &&
+    current.seasonId === verificationRegulation.seasonId &&
+    (
+      ['homegrownSeasons', 'homegrownMonths', 'homegrownAgeStart', 'homegrownAgeEnd'] as const
+    ).every((key) => current[key] === verificationRegulation[key]);
+  return assessEligibility(input, compatible ? verificationRegulation : current);
+}
+
+function assessEligibility(
+  input: EligibilityAssessmentInput,
+  verificationRegulation: EligibilityRegulationBasis | null,
+): RegistrationEligibilityAssessment {
   // Never substitute another season's regulation (UC11 Exception 2 / FR-013).
   const reg =
     input.regulation && input.regulation.seasonId === input.seasonId ? input.regulation : null;
@@ -552,7 +577,7 @@ export function assessRegistrationEligibility(
   const hgEval = evaluateHomegrownVerification(
     input.candidate.homegrownEvidence,
     input.candidate.nonHomegrownOptIn,
-    reg,
+    reg && verificationRegulation?.seasonId === input.seasonId ? verificationRegulation : reg,
     { u21Finding: u21Eval.u21Finding },
   );
   criteria.push(hgEval.finding);

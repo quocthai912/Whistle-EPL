@@ -611,7 +611,7 @@ export class PlayersService {
               ...(basis && duplicateReason ? { duplicateReviewReason: duplicateReason } : {}),
             },
           });
-
+          await context.recheckAuthority();
           return { id, revision: updated.revision.toString() };
         },
       );

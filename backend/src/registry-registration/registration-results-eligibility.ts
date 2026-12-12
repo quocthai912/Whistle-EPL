@@ -1,6 +1,9 @@
 import type { Appearance, Prisma } from '../generated/prisma/client';
 import type { LockResource, TransactionContext } from '../platform/transaction-context';
-import { assessRegistrationEligibility } from './registration-eligibility';
+import {
+  assessRegistrationEligibility,
+  assessHistoricalRegistrationEligibility,
+} from './registration-eligibility';
 import {
   isActivePlayingDisposition,
   loadCompetitionAndClubIntervals,
@@ -149,6 +152,32 @@ export async function assessRecordedRegistration(
           u21CutoffIso: rule.u21Cutoff ? formatDateOnly(rule.u21Cutoff) : null,
         }
       : null;
+    const verificationId = readEvidenceRegulationVersionId(source);
+    const verificationRule = verificationId
+      ? await context.db.regulationVersion.findFirst({
+          where: {
+            id: verificationId,
+            seasonId: report.seasonId,
+            approvedAt: { not: null },
+            state: { in: ['EFFECTIVE', 'SUPERSEDED'] },
+          },
+        })
+      : null;
+    const verificationRegulation = verificationRule
+      ? {
+          id: verificationRule.id,
+          seasonId: verificationRule.seasonId,
+          squadLimit: verificationRule.squadLimit,
+          nonHomegrownLimit: verificationRule.nonHomegrownLimit,
+          homegrownSeasons: verificationRule.homegrownSeasons,
+          homegrownMonths: verificationRule.homegrownMonths,
+          homegrownAgeStart: verificationRule.homegrownAgeStart,
+          homegrownAgeEnd: verificationRule.homegrownAgeEnd,
+          u21CutoffIso: verificationRule.u21Cutoff
+            ? formatDateOnly(verificationRule.u21Cutoff)
+            : null,
+        }
+      : null;
     const atKickoff =
       report.actualKickoff &&
       source.playingStart &&
@@ -204,7 +233,10 @@ export async function assessRecordedRegistration(
       existingPlayerIntervals: intervals.existingPlayerIntervals,
       existingClubSeasonIntervals: intervals.existingClubSeasonIntervals,
     } satisfies Parameters<typeof assessRegistrationEligibility>[0];
-    const assessed = assessRegistrationEligibility(eligibilityInput);
+    const assessed = assessHistoricalRegistrationEligibility(
+      eligibilityInput,
+      verificationRegulation,
+    );
     registrations.push({
       registrationCaseId: registration.id,
       registrationVersionId: source.id,
@@ -236,6 +268,7 @@ export async function assessRecordedRegistration(
           clubDiscontinued: eligibilityInput.clubParticipation.clubDiscontinued,
         },
       },
+      verificationRegulation,
     });
   }
   return {

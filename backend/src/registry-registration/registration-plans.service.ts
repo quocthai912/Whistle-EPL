@@ -2225,6 +2225,7 @@ export class RegistrationPlansService {
                   receiptWindowId: destReceipt.receiptWindowId,
                   receiptExceptionVersionId: destReceipt.approvedExceptionVersionId,
                   decisionRegulationVersionId: destRegulation.id,
+                  verifiedRegulationVersionId: destEvidence?.verifiedRegulationVersionId ?? null,
                   squadLimit: assessment.squadLimit,
                   nonHomegrownLimit: assessment.nonHomegrownLimit,
                 },
