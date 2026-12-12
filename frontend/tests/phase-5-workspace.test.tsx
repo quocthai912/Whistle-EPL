@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { createMemoryRouter, RouterProvider } from 'react-router';
-import { fireEvent, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { ResultsWorkspace } from '../src/features/results/ResultsWorkspace';
 import { reportFixture, resultResponse, resultUi } from './phase-5-ui.fixture';
 
@@ -192,4 +192,109 @@ test('retries failed round and club lookups together with the table without losi
   );
   fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Vòng đấu' }));
   await screen.findByRole('option', { name: 'Vòng 1' });
+}, 20000);
+
+function workspaceFor(report: ReturnType<typeof reportFixture>) {
+  return createMemoryRouter(
+    [{ path: '/workspace/seasons/:seasonId/results', element: <ResultsWorkspace /> }],
+    { initialEntries: [`/workspace/seasons/${report.seasonId}/results?match=${report.matchId}`] },
+  );
+}
+
+function workspaceSeason(report: ReturnType<typeof reportFixture>) {
+  return resultResponse([
+    {
+      id: report.seasonId,
+      code: 'EPL26',
+      name: 'EPL 2026',
+      state: 'OPEN',
+      capabilities: { canRead: true, canPrepare: true, canDecide: true },
+    },
+  ]);
+}
+
+test('ignores a late created-draft read after another read recovers the acknowledgement', async () => {
+  const report = reportFixture();
+  const router = workspaceFor(report);
+  let created = false;
+  let finishOriginalRead!: (response: Response) => void;
+  let reads = 0;
+  resultUi(
+    async (url, init) => {
+      const path = String(url);
+      if (path.includes('results-seasons')) return workspaceSeason(report);
+      if (init?.method === 'POST') {
+        created = true;
+        return resultResponse({ id: report.id, revision: '1' });
+      }
+      if (path.includes('/match-report-versions/')) {
+        if (++reads === 1)
+          return new Promise<Response>((resolve) => {
+            finishOriginalRead = resolve;
+          });
+        return resultResponse(report);
+      }
+      if (path.includes('/report-versions')) return resultResponse(created ? [report] : []);
+      return resultResponse({
+        match: report.match,
+        reportCase: created
+          ? { id: report.caseId, revision: '1', currentDraftVersionId: report.id }
+          : null,
+        officialVersionId: null,
+        pendingVersionId: null,
+        allowedActions: created ? [] : ['CREATE_REPORT'],
+        blockedReasons: [],
+      });
+    },
+    <RouterProvider router={router} />,
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'Tạo bản nháp' }));
+  fireEvent.click(await screen.findByRole('button', { name: 'Tải bản nháp đã tạo' }));
+  await waitFor(() =>
+    expect(new URLSearchParams(router.state.location.search).get('version')).toBe(report.id),
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'Danh sách trận đấu' }));
+  await waitFor(() => expect(router.state.location.search).toBe(''));
+  await act(async () => finishOriginalRead(resultResponse(report)));
+  expect(router.state.location.search).toBe('');
+}, 20000);
+
+test('a successful summary refresh clears the previous summary refresh error', async () => {
+  const report = reportFixture();
+  report.state = 'PENDING';
+  report.allowedActions = ['CONFIRM'];
+  const router = workspaceFor(report);
+  let summaryReads = 0;
+  let detailReads = 0;
+  resultUi(
+    async (url) => {
+      const path = String(url);
+      if (path.includes('results-seasons')) return workspaceSeason(report);
+      if (path.includes('/match-report-versions/'))
+        return resultResponse({ ...report, revision: String(++detailReads) });
+      if (path.includes('/report-versions')) return resultResponse([report]);
+      if (++summaryReads === 2) return new Response('', { status: 503 });
+      return resultResponse({
+        match: report.match,
+        reportCase: null,
+        officialVersionId: null,
+        pendingVersionId: report.id,
+        allowedActions: [],
+        blockedReasons: [],
+      });
+    },
+    <RouterProvider router={router} />,
+  );
+  const adopt = async () => {
+    fireEvent.click(await screen.findByRole('button', { name: 'Xem xét xác nhận' }));
+    fireEvent.click(
+      await screen.findByRole('button', { name: 'Dùng bản hiện tại để xem xét lại' }),
+    );
+  };
+  const error = 'Đã ghi nhận thao tác. Chưa tải lại được danh sách hành động hiện tại.';
+  await adopt();
+  await screen.findByText(error);
+  await adopt();
+  await waitFor(() => expect(screen.queryByText(error)).not.toBeInTheDocument());
+  expect(summaryReads).toBe(3);
 }, 20000);

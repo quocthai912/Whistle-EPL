@@ -46,6 +46,7 @@ export function ReportSubmission({
   const [busy, setBusy] = useState(false);
   const [recovery, setRecovery] = useState<'unknown' | 'conflict' | 'committed'>();
   const [error, setError] = useState('');
+  const [validationConflict, setValidationConflict] = useState<ReportDetail>();
   const [comparison, setComparison] = useState<ReportDetail>();
   const receiptRevision = useRef<string | null>(null);
   const flight = useRef(false);
@@ -98,7 +99,13 @@ export function ReportSubmission({
       const v = await validateSavedReport(api, detail);
       if (store.getSnapshot().epoch === epoch) setValidation(v);
     } catch (e) {
+      if (!live()) return;
       setValidation(undefined);
+      if (e instanceof HttpFailure && e.status === 409) {
+        setValidationConflict(detail);
+        setRecovery('conflict');
+        setOpen(true);
+      }
       failure(e);
     } finally {
       flight.current = false;
@@ -107,26 +114,30 @@ export function ReportSubmission({
   }
   async function refresh() {
     const command = intent.current;
-    if (reading.current || !command || !live()) return;
+    const reviewed = validationConflict ?? command?.reviewed;
+    if (reading.current || !reviewed || !live()) return;
     reading.current = true;
     setBusy(true);
     setRetryReady(false);
     try {
-      const fresh = (await api.detail(command.reviewed.id)).data;
+      const fresh = (await api.detail(reviewed.id)).data;
       if (!live()) return;
       if (
-        fresh.id !== command.reviewed.id ||
-        fresh.matchId !== command.reviewed.matchId ||
-        fresh.seasonId !== command.reviewed.seasonId ||
-        fresh.caseId !== command.reviewed.caseId ||
+        fresh.id !== reviewed.id ||
+        fresh.matchId !== reviewed.matchId ||
+        fresh.seasonId !== reviewed.seasonId ||
+        fresh.caseId !== reviewed.caseId ||
         !/^[1-9][0-9]*$/.test(fresh.revision) ||
-        (receiptRevision.current && BigInt(fresh.revision) < BigInt(receiptRevision.current))
+        (!validationConflict &&
+          receiptRevision.current &&
+          BigInt(fresh.revision) < BigInt(receiptRevision.current))
       )
         throw new HttpFailure(503, 'INVALID_RESPONSE');
-      if (recovery === 'conflict' && !receiptRevision.current) {
+      if (validationConflict || (recovery === 'conflict' && !receiptRevision.current)) {
         setComparison(fresh);
         return;
       }
+      if (!command) return;
       if (!receiptRevision.current) {
         const proven =
           command.action === 'submit'
@@ -288,6 +299,7 @@ export function ReportSubmission({
   }
   if (epoch !== owner.epoch || session?.account.id !== owner.accountId || session?.changeRequired)
     return <p role="alert">Phiên đăng nhập đã thay đổi. Tải lại biên bản trong phiên hiện tại.</p>;
+  const comparedReport = validationConflict ?? detail;
   return (
     <section className={css.page} aria-label="Kiểm tra và nộp biên bản">
       <div className={css.actions}>
@@ -356,12 +368,22 @@ export function ReportSubmission({
       )}
       <WorkspaceDialog
         open={open}
-        title={`${action === 'submit' ? 'Nộp' : 'Rút'} biên bản · Phiên bản ${detail.versionNumber}`}
+        title={
+          validationConflict
+            ? 'So sánh biên bản đã lưu'
+            : `${action === 'submit' ? 'Nộp' : 'Rút'} biên bản · Phiên bản ${detail.versionNumber}`
+        }
         footer={null}
-        closable={!busy && !recovery}
-        mask={{ closable: !busy && !recovery }}
+        closable={!busy && (!recovery || !!validationConflict)}
+        mask={{ closable: !busy && (!recovery || !!validationConflict) }}
         onCancel={() => {
-          if (!busy && !recovery) {
+          if (!busy && validationConflict) {
+            setOpen(false);
+            setValidationConflict(undefined);
+            setComparison(undefined);
+            setRecovery(undefined);
+            setError('');
+          } else if (!busy && !recovery) {
             setOpen(false);
             onGuardChange({ dirty: false, locked: false });
           }
@@ -370,12 +392,14 @@ export function ReportSubmission({
         <p>
           {detail.match.homeClub.name} – {detail.match.awayClub.name}
         </p>
-        <p>
-          {action === 'submit'
-            ? 'Nộp nguyên nội dung đã lưu để xác nhận độc lập. Biên bản chờ xác nhận chưa phải kết quả chính thức.'
-            : 'Rút yêu cầu xác nhận; nội dung đã nộp và diễn biến trận vẫn được lưu. Muốn bổ sung phải tạo bản nháp kế tiếp.'}
-        </p>
-        {action === 'withdraw' && (
+        {!validationConflict && (
+          <p>
+            {action === 'submit'
+              ? 'Nộp nguyên nội dung đã lưu để xác nhận độc lập. Biên bản chờ xác nhận chưa phải kết quả chính thức.'
+              : 'Rút yêu cầu xác nhận; nội dung đã nộp và diễn biến trận vẫn được lưu. Muốn bổ sung phải tạo bản nháp kế tiếp.'}
+          </p>
+        )}
+        {!validationConflict && action === 'withdraw' && (
           <label>
             Lý do rút
             <textarea
@@ -399,10 +423,12 @@ export function ReportSubmission({
               <div>
                 <dt>Đã xem</dt>
                 <dd>
-                  Phiên bản {detail.versionNumber} · {reportStateLabels[detail.state]} ·{' '}
-                  {detail.enteredHomeScore} – {detail.enteredAwayScore}
+                  Phiên bản {comparedReport.versionNumber} ·{' '}
+                  {reportStateLabels[comparedReport.state]} · {comparedReport.enteredHomeScore} –{' '}
+                  {comparedReport.enteredAwayScore}
                   <br />
-                  {formatResultInstant(detail.actualKickoff ?? null)} · {detail.refereeName}
+                  {formatResultInstant(comparedReport.actualKickoff ?? null)} ·{' '}
+                  {comparedReport.refereeName}
                 </dd>
               </div>
               <div>
@@ -416,8 +442,11 @@ export function ReportSubmission({
               </div>
             </dl>
             <button
+              disabled={busy}
               onClick={() => {
                 onUpdated(comparison);
+                setValidationConflict(undefined);
+                setError('');
                 setOpen(false);
                 setComparison(undefined);
                 setRecovery(undefined);
@@ -451,7 +480,7 @@ export function ReportSubmission({
           )}
           {recovery && (
             <button disabled={busy} onClick={() => void refresh().catch(failure)}>
-              Kiểm tra kết quả xử lý
+              {validationConflict ? 'Tải bản hiện tại để so sánh' : 'Kiểm tra kết quả xử lý'}
             </button>
           )}
           {recovery === 'unknown' && retryReady && (

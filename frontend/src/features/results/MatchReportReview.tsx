@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from '../../shared/http/use-session';
 import { HttpFailure } from '../../shared/http/client';
 import { WorkspaceDialog } from '../accounts/WorkspaceDialog';
@@ -37,20 +37,45 @@ export function MatchReportReview({
   const [locked, setLocked] = useState(false);
   const [error, setError] = useState('');
   const loading = useRef(false);
+  const readGeneration = useRef(0);
+  useLayoutEffect(
+    () => () => {
+      ++readGeneration.current;
+    },
+    [],
+  );
+  function currentRead(generation: number) {
+    return readGeneration.current === generation && store.getSnapshot().epoch === epoch;
+  }
+  function finishReview() {
+    ++readGeneration.current;
+    setReviewed(undefined);
+    setComparison(undefined);
+    setError('');
+    guard({ dirty: false, locked: false });
+  }
+  async function compare(id: string) {
+    const generation = ++readGeneration.current;
+    try {
+      const fresh = (await api.detail(id)).data;
+      if (currentRead(generation)) setComparison(fresh);
+    } catch (e) {
+      if (!currentRead(generation)) return;
+      if (isResultsReadLoss(e)) onAccessLost();
+      else setError('Chưa thể tải bản hiện tại.');
+    }
+  }
   function guard(next: ResultsGuard) {
     setLocked(next.locked);
     onGuardChange(next);
   }
   function close() {
-    if (!locked && !busy) {
-      setReviewed(undefined);
-      setComparison(undefined);
-      setError('');
-      onGuardChange({ dirty: false, locked: false });
-    }
+    if (!locked && !busy) finishReview();
   }
   async function open(nextAction: typeof action) {
     if (loading.current || reviewed) return;
+    const generation = ++readGeneration.current;
+    let accessLost = false;
     const saved = structuredClone(detail);
     setReviewed(saved);
     setAction(nextAction);
@@ -62,7 +87,7 @@ export function MatchReportReview({
     loading.current = true;
     try {
       const fresh = (await api.detail(saved.id)).data;
-      if (store.getSnapshot().epoch !== epoch) return;
+      if (!currentRead(generation)) return;
       if (
         fresh.id !== saved.id ||
         fresh.revision !== saved.revision ||
@@ -83,19 +108,21 @@ export function MatchReportReview({
         throw new HttpFailure(409, 'BASIS_CHANGED');
       }
       const findings = await validateSavedReport(api, fresh);
-      if (store.getSnapshot().epoch !== epoch) return;
+      if (!currentRead(generation)) return;
       setReviewed(fresh);
       setValidation(findings);
     } catch (e) {
-      if (store.getSnapshot().epoch !== epoch) return;
-      if (isResultsReadLoss(e)) onAccessLost();
-      else
+      if (!currentRead(generation)) return;
+      if (isResultsReadLoss(e)) {
+        accessLost = true;
+        onAccessLost();
+      } else
         setError(
           'Chưa thể xác minh đầy đủ đúng biên bản và căn cứ đã xem. Tải bản hiện tại để so sánh.',
         );
     } finally {
       loading.current = false;
-      if (store.getSnapshot().epoch === epoch) {
+      if (!accessLost && currentRead(generation)) {
         setBusy(false);
         guard({ dirty: true, locked: false });
       }
@@ -252,29 +279,14 @@ export function MatchReportReview({
                 action={action}
                 validation={validation}
                 onUpdated={onUpdated}
-                onClose={() => {
-                  setReviewed(undefined);
-                  onGuardChange({ dirty: false, locked: false });
-                }}
+                onClose={finishReview}
                 onGuardChange={guard}
                 onAccessLost={onAccessLost}
               />
             )}
             {!busy && error && (
               <>
-                <button
-                  onClick={() =>
-                    void api
-                      .detail(reviewed.id)
-                      .then((r) => {
-                        if (store.getSnapshot().epoch === epoch) setComparison(r.data);
-                      })
-                      .catch((e) => {
-                        if (isResultsReadLoss(e)) onAccessLost();
-                        else setError('Chưa thể tải bản hiện tại.');
-                      })
-                  }
-                >
+                <button onClick={() => void compare(reviewed.id)}>
                   Tải bản hiện tại để so sánh
                 </button>
                 <button onClick={close}>Đóng</button>
@@ -307,9 +319,7 @@ export function MatchReportReview({
                 <button
                   onClick={() => {
                     onUpdated(comparison);
-                    setReviewed(undefined);
-                    setComparison(undefined);
-                    onGuardChange({ dirty: false, locked: false });
+                    finishReview();
                   }}
                 >
                   Dùng bản hiện tại để xem xét lại

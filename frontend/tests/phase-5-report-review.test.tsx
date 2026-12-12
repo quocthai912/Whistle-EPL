@@ -1,5 +1,5 @@
-import { expect, test } from 'vitest';
-import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { expect, test, vi } from 'vitest';
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { MatchReportReview } from '../src/features/results/MatchReportReview';
 import { reportFixture, resultResponse, resultUi } from './phase-5-ui.fixture';
 
@@ -210,4 +210,90 @@ test('server capabilities withhold every decision for a read-only or contributin
   );
   expect(screen.queryByRole('button', { name: 'Xem xét xác nhận' })).not.toBeInTheDocument();
   expect(screen.queryByRole('button', { name: 'Trả lại bổ sung' })).not.toBeInTheDocument();
+}, 20000);
+
+function denied(status: number) {
+  return new Response(JSON.stringify({ error: { code: 'NOT_FOUND' }, requestId: 'review-read' }), {
+    status,
+    headers: { 'Content-Type': 'application/json' },
+  });
+}
+
+test.each([403, 404])(
+  'does not restore the dirty guard after review access loss (%s)',
+  async (status) => {
+    const report = {
+      ...reportFixture(),
+      state: 'PENDING' as const,
+      allowedActions: ['CONFIRM'] as const,
+    };
+    const guard = vi.fn();
+    const lost = vi.fn(() => guard({ dirty: false, locked: false }));
+    resultUi(
+      async () => denied(status),
+      <MatchReportReview
+        detail={{ ...report, allowedActions: [...report.allowedActions] }}
+        onUpdated={vi.fn()}
+        onGuardChange={guard}
+        onAccessLost={lost}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Xem xét xác nhận' }));
+    await waitFor(() => expect(lost).toHaveBeenCalledOnce());
+    expect(guard).toHaveBeenLastCalledWith({ dirty: false, locked: false });
+  },
+);
+
+test('only applies the latest comparison and ignores an old access loss after reopening', async () => {
+  const report = reportFixture();
+  report.state = 'PENDING';
+  report.allowedActions = ['CONFIRM'];
+  const requests: ((response: Response) => void)[] = [];
+  const lost = vi.fn();
+  const guard = vi.fn();
+  const current = { ...report, revision: '2' };
+  const view = resultUi(
+    async () => new Promise<Response>((resolve) => requests.push(resolve)),
+    <MatchReportReview
+      detail={report}
+      onUpdated={vi.fn()}
+      onGuardChange={guard}
+      onAccessLost={lost}
+    />,
+  );
+  const open = () => fireEvent.click(screen.getByRole('button', { name: 'Xem xét xác nhận' }));
+  const comparisonButton = () =>
+    screen.findByRole('button', { name: 'Tải bản hiện tại để so sánh' });
+  open();
+  await waitFor(() => expect(requests).toHaveLength(1));
+  await act(async () => requests[0](resultResponse(current)));
+  expect(guard).toHaveBeenLastCalledWith({ dirty: true, locked: false });
+  const compare = await comparisonButton();
+  fireEvent.click(compare);
+  fireEvent.click(compare);
+  await waitFor(() => expect(requests).toHaveLength(3));
+  await act(async () =>
+    requests[2](resultResponse({ ...current, enteredHomeScore: 7, enteredAwayScore: 3 })),
+  );
+  await act(async () =>
+    requests[1](resultResponse({ ...current, enteredHomeScore: 1, enteredAwayScore: 0 })),
+  );
+  expect(screen.getByText(/7 – 3/)).toBeInTheDocument();
+  expect(screen.queryByText(/1 – 0/)).not.toBeInTheDocument();
+
+  fireEvent.click(compare);
+  fireEvent.click(screen.getByRole('button', { name: 'Đóng' }));
+  open();
+  await waitFor(() => expect(requests).toHaveLength(5));
+  await act(async () => requests[4](resultResponse(current)));
+  const reopenedCompare = await comparisonButton();
+  await act(async () => requests[3](denied(404)));
+  expect(lost).not.toHaveBeenCalled();
+  expect(reopenedCompare).toBeEnabled();
+
+  fireEvent.click(reopenedCompare);
+  await waitFor(() => expect(requests).toHaveLength(6));
+  view.unmount();
+  await act(async () => requests[5](denied(403)));
+  expect(lost).not.toHaveBeenCalled();
 }, 20000);

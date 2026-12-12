@@ -185,6 +185,16 @@ export function ResultDecisionRecovery({
       if (e instanceof HttpFailure && e.unknownOutcome) {
         setStatus('unknown');
         setError('Chưa xác định kết quả quyết định. Giữ nguyên yêu cầu và xác minh lại.');
+      } else if (
+        reconcile &&
+        e instanceof HttpFailure &&
+        ['CSRF_INVALID', 'CSRF_REJECTED'].includes(e.code)
+      ) {
+        // The client will renew CSRF before the next explicit write.
+        setStatus('unknown');
+        setError(
+          'Chưa xác định kết quả quyết định. Xác minh lại sau khi thông tin bảo vệ được làm mới.',
+        );
       } else if (e instanceof HttpFailure && e.status === 409) {
         setStatus('conflict');
         setError('Căn cứ hiện tại đã thay đổi. So sánh và xem xét lại trước khi quyết định.');

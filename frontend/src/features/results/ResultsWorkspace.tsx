@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useBlocker, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useSession } from '../../shared/http/use-session';
 import { HttpFailure } from '../../shared/http/client';
@@ -61,6 +61,7 @@ function Workspace({ seasonId }: { seasonId?: string }) {
     useState<Awaited<ReturnType<ResultsClient['versions']>>['data']>();
   const [detail, setDetail] = useState<ReportDetail>();
   const [error, setError] = useState<string>();
+  const [summaryError, setSummaryError] = useState<string>();
   const [accessLost, setAccessLost] = useState(false);
   const [attempt, setAttempt] = useState(0);
   const [editorGuard, setGuard] = useState<ResultsGuard>({ dirty: false, locked: false });
@@ -86,6 +87,16 @@ function Workspace({ seasonId }: { seasonId?: string }) {
   const createFlight = useRef(false);
   const bypass = useRef(false);
   const summaryGeneration = useRef(0);
+  useLayoutEffect(
+    () => () => {
+      createAcknowledgement.current = null;
+      ++summaryGeneration.current;
+    },
+    [],
+  );
+  function currentAcknowledgement(id: string) {
+    return store.getSnapshot().epoch === epoch && createAcknowledgement.current === id;
+  }
   const blocker = useBlocker(
     ({ currentLocation, nextLocation }) =>
       !bypass.current &&
@@ -94,6 +105,8 @@ function Workspace({ seasonId }: { seasonId?: string }) {
         nextLocation.pathname + nextLocation.search,
   );
   const lost = useCallback(() => {
+    createAcknowledgement.current = null;
+    ++summaryGeneration.current;
     setAccessLost(true);
     setDetail(undefined);
     setSummary(undefined);
@@ -130,6 +143,7 @@ function Workspace({ seasonId }: { seasonId?: string }) {
         .then((r) => {
           if (store.getSnapshot().epoch !== epoch || generation !== summaryGeneration.current)
             return;
+          setSummaryError(undefined);
           setSummary((current) =>
             current?.match.id === next.matchId &&
             BigInt(r.data.match.revision) >= BigInt(current.match.revision)
@@ -141,7 +155,10 @@ function Workspace({ seasonId }: { seasonId?: string }) {
           if (store.getSnapshot().epoch !== epoch || generation !== summaryGeneration.current)
             return;
           if (isResultsReadLoss(e)) lost();
-          else setError('Đã ghi nhận thao tác. Chưa tải lại được danh sách hành động hiện tại.');
+          else
+            setSummaryError(
+              'Đã ghi nhận thao tác. Chưa tải lại được danh sách hành động hiện tại.',
+            );
         });
     },
     [api, epoch, store, lost],
@@ -253,6 +270,7 @@ function Workspace({ seasonId }: { seasonId?: string }) {
     setCreateState('busy');
     setGuard({ dirty: false, locked: true });
     setError(undefined);
+    let acknowledgementId: string | undefined;
     try {
       const acknowledgement = (
         await api.create(summary.match.id, createIntent.current.body, createIntent.current.key)
@@ -266,10 +284,11 @@ function Workspace({ seasonId }: { seasonId?: string }) {
         !/^[1-9][0-9]*$/.test(acknowledgement.revision)
       )
         throw new HttpFailure(0, 'INVALID_RESPONSE', undefined, true);
-      createAcknowledgement.current = acknowledgement.id;
+      acknowledgementId = acknowledgement.id;
+      createAcknowledgement.current = acknowledgementId;
       setCreateState('committed');
-      const fresh = (await api.detail(acknowledgement.id)).data;
-      if (store.getSnapshot().epoch !== epoch) return;
+      const fresh = (await api.detail(acknowledgementId)).data;
+      if (!currentAcknowledgement(acknowledgementId)) return;
       changed(fresh);
       createIntent.current = null;
       createAcknowledgement.current = null;
@@ -280,7 +299,11 @@ function Workspace({ seasonId }: { seasonId?: string }) {
         bypass.current = false;
       });
     } catch (e) {
-      if (store.getSnapshot().epoch !== epoch) return;
+      if (
+        store.getSnapshot().epoch !== epoch ||
+        (acknowledgementId && !currentAcknowledgement(acknowledgementId))
+      )
+        return;
       if (isResultsReadLoss(e)) {
         lost();
         return;
@@ -344,13 +367,15 @@ function Workspace({ seasonId }: { seasonId?: string }) {
         <>
           <ListFeedback
             loading={!seasons && !error}
-            error={error}
+            error={error ?? summaryError}
             onRetry={() =>
               move(() => {
                 setDetail(undefined);
                 setSummary(undefined);
                 setVersions(undefined);
                 setError(undefined);
+                setSummaryError(undefined);
+                ++summaryGeneration.current;
                 setAttempt((n) => n + 1);
               })
             }
@@ -441,7 +466,7 @@ function Workspace({ seasonId }: { seasonId?: string }) {
                       void api
                         .detail(id)
                         .then((r) => {
-                          if (store.getSnapshot().epoch !== epoch) return;
+                          if (!currentAcknowledgement(id)) return;
                           changed(r.data);
                           setCreateState('idle');
                           createAcknowledgement.current = null;
@@ -453,7 +478,9 @@ function Workspace({ seasonId }: { seasonId?: string }) {
                             bypass.current = false;
                           });
                         })
-                        .catch(failure);
+                        .catch((e) => {
+                          if (currentAcknowledgement(id)) failure(e);
+                        });
                   }}
                 >
                   Tải bản nháp đã tạo

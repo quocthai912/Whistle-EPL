@@ -330,3 +330,53 @@ test('serializes committed decision reads and does not clear a successor editor 
   expect(updated).not.toHaveBeenCalled();
   expect(guarded).toHaveBeenCalledTimes(guardCalls);
 }, 20000);
+
+test('a rejected reconciliation renews CSRF on explicit retry and preserves the original decision', async () => {
+  const { report, validation } = decisionFixture();
+  const writes: { token: string; key: string; body: BodyInit | null | undefined }[] = [];
+  const guard = vi.fn();
+  const renew = vi.fn();
+  resultUi(
+    async (url, init) => {
+      if (String(url).endsWith('/auth/session'))
+        return resultResponse({ id: report.contributors[0].id, changeRequired: false });
+      if (String(url).endsWith('/auth/csrf')) {
+        renew();
+        return resultResponse({ csrfToken: 'b'.repeat(43) });
+      }
+      if (init?.method === 'POST') {
+        const headers = new Headers(init.headers);
+        writes.push({
+          token: headers.get('X-CSRF-Token')!,
+          key: headers.get('Idempotency-Key')!,
+          body: init.body,
+        });
+        if (writes.length === 1) throw new TypeError('Lost decision response');
+        if (writes.length === 2) return failedResponse(403, 'CSRF_REJECTED');
+        return resultResponse({ id: report.id, revision: '2', relatedId: report.matchId });
+      }
+      return resultResponse({ ...report, state: 'CONFIRMED', revision: '2' });
+    },
+    <ResultDecisionRecovery
+      reviewed={report}
+      action="confirm"
+      validation={validation}
+      onUpdated={vi.fn()}
+      onClose={vi.fn()}
+      onGuardChange={guard}
+      onAccessLost={vi.fn()}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Xác nhận kết quả chính thức' }));
+  const verify = () => screen.findByRole('button', { name: 'Xác minh cùng quyết định' });
+  fireEvent.click(await verify());
+  await screen.findByText(/thông tin bảo vệ được làm mới/);
+  expect(guard).toHaveBeenLastCalledWith({ dirty: true, locked: true });
+  expect(screen.queryByRole('button', { name: 'Hủy' })).not.toBeInTheDocument();
+  expect(writes).toHaveLength(2);
+  fireEvent.click(await verify());
+  await screen.findByText('Quyết định đã được ghi nhận.');
+  expect(renew).toHaveBeenCalledOnce();
+  expect(writes[1]).toEqual(writes[0]);
+  expect(writes[2]).toEqual({ ...writes[0], token: 'b'.repeat(43) });
+}, 20000);

@@ -2,7 +2,7 @@ import { expect, test, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { ReportSubmission } from '../src/features/results/ReportSubmission';
 import { reportFixture, resultResponse, resultUi } from './phase-5-ui.fixture';
-import type { ResultsGuard } from '../src/features/results/MatchReportEditor';
+import { MatchReportEditor, type ResultsGuard } from '../src/features/results/MatchReportEditor';
 
 test('keeps acknowledged submission recovery read-only and ignores late reads after unmount', async () => {
   const report = reportFixture();
@@ -325,4 +325,45 @@ test('withdraw conflict keeps reason dirty until explicit comparison and adoptio
   fireEvent.click(screen.getByRole('button', { name: 'Kiểm tra kết quả xử lý' }));
   await screen.findByText('Đã xem và hiện tại');
   expect(screen.getByRole('textbox', { name: 'Lý do rút' })).toHaveValue('Lý do cần giữ lại');
+}, 20000);
+
+test('validation conflict offers comparison without discarding edits or repeating validation', async () => {
+  const report = reportFixture();
+  const current = { ...report, revision: '2', refereeName: 'Trọng tài hiện tại' };
+  let completeValidation!: (response: Response) => void;
+  const validation = vi.fn(
+    () =>
+      new Promise<Response>((resolve) => {
+        completeValidation = resolve;
+      }),
+  );
+  const updated = vi.fn();
+  resultUi(
+    async (url) => (String(url).endsWith('/validate') ? validation() : resultResponse(current)),
+    <MatchReportEditor
+      detail={report}
+      onUpdated={updated}
+      onGuardChange={vi.fn()}
+      onAccessLost={vi.fn()}
+    />,
+  );
+  const referee = screen.getByRole('textbox', { name: 'Họ tên trọng tài' });
+  fireEvent.click(screen.getByRole('button', { name: 'Kiểm tra bản đã lưu' }));
+  await waitFor(() => expect(validation).toHaveBeenCalledOnce());
+  fireEvent.change(referee, { target: { value: 'Nội dung đang nhập' } });
+  await act(async () =>
+    completeValidation(
+      new Response(
+        JSON.stringify({ error: { code: 'BASIS_CHANGED' }, requestId: 'validation-conflict' }),
+        { status: 409, headers: { 'Content-Type': 'application/json' } },
+      ),
+    ),
+  );
+  fireEvent.click(await screen.findByRole('button', { name: 'Tải bản hiện tại để so sánh' }));
+  await screen.findByText(/Trọng tài hiện tại/);
+  expect(referee).toHaveValue('Nội dung đang nhập');
+  expect(updated).not.toHaveBeenCalled();
+  fireEvent.click(screen.getByRole('button', { name: 'Dùng bản hiện tại để xem xét lại' }));
+  expect(updated).toHaveBeenCalledExactlyOnceWith(current);
+  expect(validation).toHaveBeenCalledOnce();
 }, 20000);
