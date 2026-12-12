@@ -4,6 +4,7 @@ import json
 import os
 from pathlib import Path
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -57,15 +58,22 @@ def phase4_recovery_fixture():
 
 
 class Phase4SchedulingRecoverySets(unittest.TestCase):
-    def test_current_application_migrations_select_phase4_profile(self):
+    def test_historical_phase4_release_selects_its_original_profile(self):
         app = Path(__file__).resolve().parents[3]
-        self.assertEqual(module.schema_profile(app), 'available-phase-4')
+        with tempfile.TemporaryDirectory() as directory:
+            historical = Path(directory)
+            for name in module.PHASE4_MIGRATIONS:
+                target = historical / 'backend/prisma/migrations' / name / 'migration.sql'
+                target.parent.mkdir(parents=True)
+                shutil.copyfile(app / 'backend/prisma/migrations' / name / 'migration.sql', target)
+            self.assertEqual(module.schema_profile(historical), 'available-phase-4')
 
     def test_phase4_inventory_matches_all_owned_migrations_tables(self):
         app = Path(__file__).resolve().parents[3]
         tables = {'_prisma_migrations'}
-        for migration in (app / 'backend/prisma/migrations').glob('*/migration.sql'):
-            tables.update(re.findall(r'CREATE TABLE\s+"?([a-z_]+)"?\s*\(', migration.read_text()))
+        for name in module.PHASE4_MIGRATIONS:
+            migration = app / 'backend/prisma/migrations' / name / 'migration.sql'
+            tables.update(re.findall(r'CREATE TABLE\s+"?([a-z_]+)"?\s*\(', migration.read_text(encoding='utf-8')))
         self.assertEqual(module.expected_tables('available-phase-4'), tables)
         self.assertIn('match', tables)
         self.assertIn('match_schedule_revision', tables)

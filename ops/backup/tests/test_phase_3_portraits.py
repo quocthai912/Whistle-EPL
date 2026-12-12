@@ -4,6 +4,7 @@ from contextlib import contextmanager
 import json
 import os
 import re
+import shutil
 import subprocess
 import tempfile
 import unittest
@@ -80,14 +81,24 @@ class Phase3PortraitSets(unittest.TestCase):
 
     def test_current_application_migrations_select_portrait_capable_profile(self):
         app = Path(__file__).resolve().parents[3]
-        self.assertIn(module.schema_profile(app), {'available-phase-3', 'available-phase-4'})
+        self.assertIn(module.schema_profile(app), {'available-phase-3', 'available-phase-4', 'available-phase-5'})
+
+    def test_historical_phase3_release_keeps_its_original_profile(self):
+        app = Path(__file__).resolve().parents[3]
+        with tempfile.TemporaryDirectory() as directory:
+            historical = Path(directory)
+            for name in module.PHASE3_MIGRATIONS:
+                target = historical / 'backend/prisma/migrations' / name / 'migration.sql'
+                target.parent.mkdir(parents=True)
+                shutil.copyfile(app / 'backend/prisma/migrations' / name / 'migration.sql', target)
+            self.assertEqual(module.schema_profile(historical), 'available-phase-3')
 
     def test_portrait_inventory_names_only_tables_created_by_the_owned_migrations(self):
         app = Path(__file__).resolve().parents[3]
         tables = {'_prisma_migrations'}
         for migration in (app / 'backend/prisma/migrations').glob('*/migration.sql'):
-            tables.update(re.findall(r'CREATE TABLE\s+"?([a-z_]+)"?\s*\(', migration.read_text()))
-        self.assertEqual(module.expected_tables(module.schema_profile(app)), tables)
+            tables.update(re.findall(r'CREATE TABLE\s+"?([a-z_]+)"?\s*\(', migration.read_text(encoding='utf-8')))
+        self.assertEqual(module.expected_tables(module.schema_profile(app), app), tables)
 
     def test_standalone_recovery_rejects_non_test_execution_before_loading_the_application(self):
         script = Path(__file__).with_name('phase-3-recovery.cjs')

@@ -92,6 +92,41 @@ export class MaintenanceService {
     });
   }
 
+  /** The operator holds controller.lock and verifies the selected archive first. */
+  async handoffToRestore(operationId: string, backupSetPath: string): Promise<void> {
+    if (!isAbsolute(backupSetPath)) throw new Error('Selected complete restore set required.');
+    await this.database.client.$transaction(async (db) => {
+      const guards = await db.$queryRaw<
+        unknown[]
+      >`SELECT key FROM system_guard WHERE key='maintenance-admission' FOR UPDATE`;
+      if (guards.length !== 1) throw new Error('Maintenance admission guard is missing.');
+      const marker = await this.requireMarker(operationId);
+      const state = await db.maintenanceState.findUniqueOrThrow({ where: { singletonId: 1 } });
+      if (marker.kind !== 'backup' || !state.closed || state.operationId !== operationId)
+        throw new Error('Matching closed backup operation required.');
+      const temporary = `${this.markerPath}.${randomUUID()}.tmp`;
+      try {
+        const file = await open(temporary, 'wx', 0o640);
+        try {
+          await file.writeFile(
+            JSON.stringify({ ...marker, kind: 'restore', verified: false, backupSetPath }),
+          );
+          await file.sync();
+        } finally {
+          await file.close();
+        }
+        // Atomic replacement keeps the durable marker continuously present;
+        // retaining the operation ID also leaves the DB closure consistent.
+        await rename(temporary, this.markerPath);
+        await this.syncDirectory();
+      } finally {
+        await unlink(temporary).catch((error: NodeJS.ErrnoException) => {
+          if (error.code !== 'ENOENT') throw error;
+        });
+      }
+    });
+  }
+
   async verify(operationId: string): Promise<void> {
     const marker = await this.requireMarker(operationId);
     const app = resolve(__dirname, '../../..');
