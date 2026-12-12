@@ -14,7 +14,7 @@ cp -a /repo/backend/dist /repo/backend/prisma "$root/app/backend/"
 ln -s /app/node_modules "$root/app/node_modules"
 ln -s /app/backend/node_modules "$root/app/backend/node_modules"
 find "$root/app/ops" -type f -exec sed -i 's/\r$//' {} +
-cp /repo/.verification/pr283/restore/media-"$FIXTURE_TOKEN"/*.webp "$root/media/"
+cp /repo/.verification/pr283-r2/restore/media-"$FIXTURE_TOKEN"/*.webp "$root/media/"
 chown -R 1000:1000 "$root/media" "$root/state" "$root/backups"
 chmod 700 "$root/media" "$root/state" "$root/backups"
 chmod 600 "$root/media"/*.webp
@@ -23,15 +23,18 @@ cat > "$root/pg_service.conf" <<EOF
 host=127.0.0.1
 port=5432
 dbname=$DB_NAME
-user=$DB_USER
 EOF
-printf '127.0.0.1:5432:%s:%s:%s\n' "$DB_NAME" "$DB_USER" "$DB_PASS" > "$root/pgpass"
+pass_user=${DB_USER//\\/\\\\}
+pass_user=${pass_user//:/\\:}
+pass_value=${DB_PASS//\\/\\\\}
+pass_value=${pass_value//:/\\:}
+printf '127.0.0.1:5432:%s:%s:%s\n' "$DB_NAME" "$pass_user" "$pass_value" > "$root/pgpass"
 chmod 600 "$root/pgpass" "$root/pg_service.conf"
 chown 1000:1000 "$root/pgpass" "$root/pg_service.conf"
 cat > "$root/ops.conf" <<EOF
 OPS_PROFILE=test
 OPS_ISOLATED=yes
-OPS_APP_REVISION=pr283-d461960-local-remediation
+OPS_APP_REVISION=pr283-c8774c9-round2-local-remediation
 OPS_APP_DIR=$root/app
 OPS_BACKUP_DIR=$root/backups
 OPS_STATE_DIR=$root/state
@@ -43,9 +46,8 @@ PGSERVICEFILE=$root/pg_service.conf
 PGPASSFILE=$root/pgpass
 PGHOST=127.0.0.1
 PGPORT=5432
-PGUSER=$DB_USER
-DATABASE_URL=$DB_URL
 EOF
+printf 'PGUSER=%q\nDATABASE_URL=%q\n' "$DB_USER" "$DB_URL" >> "$root/ops.conf"
 chown 0:1000 "$root/ops.conf"
 chmod 640 "$root/ops.conf"
 export DRILL_ROOT="$root"

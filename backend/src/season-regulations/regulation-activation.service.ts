@@ -231,7 +231,16 @@ export class RegulationActivationService {
         counts.set(entry.clubId, count);
       }
     }
+    const checkedTypes = new Set<string>();
     for (const reference of usage?.references ?? []) {
+      const identity = JSON.stringify([
+        reference.sourceVersionId,
+        reference.catalogKind,
+        reference.catalogTypeId,
+        reference.catalogCode,
+      ]);
+      if (checkedTypes.has(identity)) continue;
+      checkedTypes.add(identity);
       const source = await context.db.regulationVersion.findFirst({
         where: { id: reference.sourceVersionId, seasonId: target.seasonId },
         select: {

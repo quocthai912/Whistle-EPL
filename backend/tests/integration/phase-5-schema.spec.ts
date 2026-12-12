@@ -6,6 +6,7 @@ import {
 import { randomUUID } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { setTimeout, clearTimeout } from 'node:timers';
 import { Pool, type PoolClient } from 'pg';
 import { DatabaseService } from '../../src/platform/database.service';
 import {
@@ -35,27 +36,40 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
     connectionString: databaseUrl,
     connectionTimeoutMillis: 5000,
     statement_timeout: 45000,
+    query_timeout: 50000,
   });
   let pool: Pool;
   let db: PoolClient;
   let database: DatabaseService;
   let created = false;
   let setupPromise: Promise<void> | undefined;
+  let setupExpired = false;
+  let cancelSetup: Promise<unknown> | undefined;
   const actor = randomUUID();
   const decider = randomUUID();
   let a: Awaited<ReturnType<typeof scheduledSeason>>;
   let b: Awaited<ReturnType<typeof scheduledSeason>>;
 
   beforeAll(() => {
+    const deadline = setTimeout(() => {
+      setupExpired = true;
+      const pid = (db as (PoolClient & { processID?: number }) | undefined)?.processID;
+      if (pid) cancelSetup = control.query('SELECT pg_terminate_backend($1)', [pid]);
+      void cancelSetup?.catch(() => undefined);
+    }, 55000);
+    deadline.unref();
     setupPromise = (async () => {
       await control.query(`CREATE DATABASE "${databaseName}"`);
       created = true;
+      if (setupExpired) throw new Error('PHASE 5 schema setup deadline exceeded');
       pool = new Pool({
         connectionString: isolatedUrl,
         connectionTimeoutMillis: 5000,
         statement_timeout: 45000,
+        query_timeout: 50000,
       });
       db = await pool.connect();
+      if (setupExpired) throw new Error('PHASE 5 schema setup deadline exceeded');
       const migrations = readdirSync(resolve('prisma/migrations'))
         .filter((name) => /^\d/.test(name))
         .sort();
@@ -80,7 +94,7 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
       for (const name of migrations.filter((name) => name >= '202612100001'))
         await db.query(readFileSync(resolve('prisma/migrations', name, 'migration.sql'), 'utf8'));
       database = new DatabaseService(isolatedUrl);
-    })();
+    })().finally(() => clearTimeout(deadline));
     return setupPromise;
   }, 60000);
 
@@ -95,6 +109,11 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
     // bounded database operations before inspecting ownership or closing pools.
     await setupPromise?.catch(() => undefined);
     const failures: unknown[] = [];
+    try {
+      await cancelSetup;
+    } catch (error) {
+      failures.push(error);
+    }
     if (database)
       try {
         await database.close();
@@ -125,7 +144,7 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
       await control.end();
     }
     if (failures.length) throw new AggregateError(failures, 'PHASE 5 schema cleanup failed');
-  });
+  }, 180000);
 
   async function rejected(
     sql: string,
@@ -211,6 +230,50 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
       [a.matches[0].revisionId],
       ['23514'],
     );
+  });
+  it('rejects the Phase 4 Match identity function even when its enabled trigger remains installed', async () => {
+    const source = readFileSync(
+      resolve('prisma/migrations/202611300002_phase4_match_changes/migration.sql'),
+      'utf8',
+    );
+    const oldGuard = source
+      .match(/CREATE FUNCTION preserve_match_identity\(\)[\s\S]*?\$\$;/)![0]
+      .replace('CREATE FUNCTION', 'CREATE OR REPLACE FUNCTION');
+    await database.client.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe('SAVEPOINT identity_probe');
+      try {
+        await tx.$executeRawUnsafe(oldGuard);
+        expect(
+          await new PostgresRelationCatalog().verify(tx, [
+            'match',
+            'match_report_case',
+            'match_report_version',
+          ]),
+        ).toBe(false);
+      } finally {
+        await tx.$executeRawUnsafe('ROLLBACK TO SAVEPOINT identity_probe');
+      }
+    });
+  });
+  it('requires Appearance for impact facts even when there are no review causes', async () => {
+    await database.client.$transaction(async (tx) => {
+      await tx.$executeRawUnsafe('SAVEPOINT appearance_probe');
+      try {
+        await tx.$executeRawUnsafe('ALTER TABLE appearance RENAME TO unavailable_appearance');
+        const { resultsDependencyModule } =
+          await import('../../src/match-results/results-dependency-facts');
+        const { registerDependencyModules } =
+          await import('../../src/season-regulations/season-dependencies.service');
+        const sources = new SeasonDependenciesService(
+          registerDependencyModules([resultsDependencyModule]),
+        );
+        expect(
+          await sources.discover('resultImpactReviews', tx, { seasonId: a.seasonId }),
+        ).toMatchObject({ status: 'UNAVAILABLE' });
+      } finally {
+        await tx.$executeRawUnsafe('ROLLBACK TO SAVEPOINT appearance_probe');
+      }
+    });
   });
 
   it('allows incomplete Draft content with a same-case selected Draft, separate from official (C08/C10)', async () => {
@@ -980,18 +1043,35 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
       ['23514'],
     );
   });
-  it('revalidates retained goal and card catalog bindings at submission while allowing stale Draft content', async () => {
-    const report = await phase5ReportFixtures(db, actor, a).pending(false);
-    await db.query('UPDATE match_report_version SET regulation_version_id=$1 WHERE id=$2', [
-      a.otherRegulationId,
-      report.versionId,
-    ]);
-    await rejected(
-      "UPDATE match_report_version SET state='PENDING',submitted_at=clock_timestamp() WHERE id=$1",
-      [report.versionId],
-      ['23514'],
-    );
-  });
+  it.each(['GOAL', 'CARD'] as const)(
+    'revalidates the independently stale %s catalog at submission',
+    async (kind) => {
+      const report = await phase5ReportFixtures(db, actor, a).pending(false);
+      if (kind === 'GOAL')
+        await db.query('DELETE FROM card_event WHERE report_version_id=$1', [report.versionId]);
+      else {
+        await db.query('DELETE FROM goal_event WHERE report_version_id=$1', [report.versionId]);
+        await db.query('UPDATE match_report_version SET entered_home_score=0 WHERE id=$1', [
+          report.versionId,
+        ]);
+      }
+      await db.query('SAVEPOINT valid_catalog');
+      await db.query(
+        "UPDATE match_report_version SET state='PENDING',submitted_at=clock_timestamp() WHERE id=$1",
+        [report.versionId],
+      );
+      await db.query('ROLLBACK TO SAVEPOINT valid_catalog');
+      await db.query('UPDATE match_report_version SET regulation_version_id=$1 WHERE id=$2', [
+        a.otherRegulationId,
+        report.versionId,
+      ]);
+      await rejected(
+        "UPDATE match_report_version SET state='PENDING',submitted_at=clock_timestamp() WHERE id=$1",
+        [report.versionId],
+        ['23514'],
+      );
+    },
+  );
   it('cleans an unreferenced Draft and its editor rows while rejecting independent editor deletion', async () => {
     const report = await draft();
     await rejected(

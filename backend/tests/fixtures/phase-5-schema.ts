@@ -75,6 +75,7 @@ export async function createPhase5SchemaSeason(
     winPoints?: number;
     lossPoints?: number;
     registrationWindow?: { opensAt: string; closesAt: string };
+    clubWindow?: { opensAt: string; closesAt: string };
   } = {},
 ) {
   const seasonId = randomUUID();
@@ -115,6 +116,11 @@ export async function createPhase5SchemaSeason(
     [regulationId],
   );
   // Historical approved basis is a controlled fixture, not evidence of UC06.
+  if (scoring.clubWindow)
+    await db.query(
+      "INSERT INTO registration_window(id,regulation_version_id,intake_kind,opens_at,closes_at) VALUES($1,$2,'CLUB_APPLICATION',$3,$4)",
+      [randomUUID(), regulationId, scoring.clubWindow.opensAt, scoring.clubWindow.closesAt],
+    );
   if (scoring.registrationWindow)
     await db.query(
       "INSERT INTO registration_window(id,regulation_version_id,intake_kind,opens_at,closes_at) VALUES($1,$2,'PLAYER_CHANGE',$3,$4)",

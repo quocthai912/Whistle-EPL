@@ -215,7 +215,7 @@ export class ScheduleChangesService {
             locks.push({ kind: 'stadium', key: item.expectedScheduleRevision.stadiumId, mode });
         const source = await this.dependencies.discover('targetMatchResults', db, {
           seasonId: sid,
-          matchIds: [...new Set(items.map((item) => item.matchId))].sort(),
+          matchIds: [...new Set(items.map((item) => item.matchId.toLowerCase()))].sort(),
         });
         if (source.status === 'KNOWN') locks.push(...source.locks);
         return locks;

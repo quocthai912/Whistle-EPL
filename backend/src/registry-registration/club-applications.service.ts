@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import type { SeasonStatistics } from '../statistics-reporting/season-statistics.service';
+import type { SummaryEligibilityService } from '../statistics-reporting/summary-eligibility.service';
 import type { Request } from 'express';
 import type { AuditWriterService } from '../audit/audit-writer.service';
 import type { BusinessHistoryService } from '../audit/business-history.service';
@@ -177,6 +179,8 @@ export class ClubApplicationsService {
     private readonly intake: RegistrationIntakeService,
     private readonly audit: AuditWriterService,
     private readonly businessHistory: BusinessHistoryService,
+    private readonly statistics: SeasonStatistics,
+    private readonly summaries: SummaryEligibilityService,
   ) {}
 
   async references(request: Request, seasonId: string) {
@@ -1040,6 +1044,12 @@ export class ClubApplicationsService {
           ? await discoverSeasonWithDueRules(db, app.seasonId, this.activation)
           : [{ kind: 'season', key: app.seasonId, mode: 'shared' }];
         if (normalizedAction === 'approve') {
+          const summary = await db.seasonSummaryCase.findUnique({
+            where: { seasonId: app.seasonId },
+            select: { id: true },
+          });
+          if (summary)
+            locks.push({ kind: 'seasonSummaryCase', key: summary.id, mode: 'exclusive' });
           locks.push({ kind: 'club', key: app.clubId, mode: 'exclusive' });
           const ver = await db.clubApplicationVersion.findFirst({
             where: { id: versionId, caseId },
@@ -1235,6 +1245,21 @@ export class ClubApplicationsService {
                 updatedAt: now,
               },
             });
+            const previousStatisticsRevision = await this.statistics.participationChanged(
+              context,
+              app.seasonId,
+            );
+            if (previousStatisticsRevision !== null)
+              await this.summaries.officialChanged(
+                context,
+                app.seasonId,
+                previousStatisticsRevision,
+              );
+            await this.activation.requireResolvedBasis(
+              context,
+              app.seasonId,
+              await context.recheckAuthority(),
+            );
             await this.audit.append(context, {
               action: 'CLUB_APPLICATION_APPROVED',
               actor: { kind: 'ACCOUNT', accountId: command.accountId },

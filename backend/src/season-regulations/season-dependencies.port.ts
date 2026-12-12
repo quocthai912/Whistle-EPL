@@ -99,6 +99,7 @@ export type SeasonSummaryFacts = {
   basisStatisticsRevision: string | null;
   sourceSnapshot: SeasonSummarySourceSnapshot | null;
   needsReconfirmation: boolean;
+  needsEligibilityReview: boolean;
 };
 
 export type DependencyFactsMap = {
@@ -345,6 +346,7 @@ export const dependencySources: Record<
   resultImpactReviews: {
     owner: 'match-results',
     relations: [
+      'appearance',
       'result_eligibility_review_case',
       'result_eligibility_review_version',
       'result_eligibility_review_registration_basis',

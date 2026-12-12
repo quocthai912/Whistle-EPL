@@ -22,6 +22,34 @@ const checkUrl = (url: string) =>
   });
 
 describe('PHASE 5 restore verification isolation', () => {
+  it('reports original and nested cleanup errors while redacting connection credentials', () => {
+    const messages: string[] = [];
+    const index = script.lastIndexOf('.catch((error) => {');
+    const callback = script
+      .slice(index + '.catch('.length)
+      .trim()
+      .slice(0, -2);
+    const helperStart = script.indexOf('function verificationMessages(');
+    const helper =
+      helperStart < 0 ? '' : script.slice(helperStart, script.indexOf('// Run from', helperStart));
+    const handler = runInNewContext(`${helper}\n(${callback})`, {
+      console: { error: (value: string) => messages.push(value) },
+      process: { env: {}, exitCode: 0 },
+      URL,
+    }) as (error: Error) => void;
+    handler(
+      new AggregateError(
+        [
+          new Error('Original verification marker postgresql://test:synthetic-secret@127.0.0.1/db'),
+          new AggregateError([new Error('Cleanup connection marker')], 'Nested cleanup'),
+        ],
+        'Restore verification cleanup failed',
+      ),
+    );
+    expect(messages.join('\n')).toContain('Original verification marker');
+    expect(messages.join('\n')).toContain('Cleanup connection marker');
+    expect(messages.join('\n')).not.toContain('synthetic-secret');
+  });
   it('attempts every owned cleanup after a close failure and preserves the verification failure', async () => {
     const start = script.lastIndexOf('const failures = []');
     const end = script.indexOf('\n  }\n})().catch', start);

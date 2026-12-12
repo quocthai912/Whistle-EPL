@@ -1,0 +1,10 @@
+# Build the pinned backend image first; see the PHASE 5 completion prerequisites.
+ARG BACKEND_IMAGE=whistle-pr283-backend-verifier:local
+FROM ${BACKEND_IMAGE} AS backend
+FROM postgres:17.11-bookworm@sha256:839fbb5a4942a7758dd93e18b42ea5649807491a0545b5eeeb8f0b8bb11857a5
+RUN apt-get update && apt-get install -y --no-install-recommends python3 ca-certificates && rm -rf /var/lib/apt/lists/*
+COPY --from=backend /usr/local/bin/node /usr/local/bin/node
+COPY --from=backend /app/node_modules /app/node_modules
+COPY --from=backend /app/backend/node_modules /app/backend/node_modules
+WORKDIR /app
+RUN test -d /app/node_modules && test -d /app/backend/node_modules && node --version

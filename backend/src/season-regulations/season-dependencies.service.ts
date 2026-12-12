@@ -247,6 +247,7 @@ function validSummaryFacts(value: unknown): value is SeasonSummaryFacts {
       'basisStatisticsRevision',
       'sourceSnapshot',
       'needsReconfirmation',
+      'needsEligibilityReview',
     ])
   )
     return false;
@@ -261,6 +262,7 @@ function validSummaryFacts(value: unknown): value is SeasonSummaryFacts {
       (typeof value.basisStatisticsRevision !== 'string' ||
         !/^\d+$/.test(value.basisStatisticsRevision))) ||
     typeof value.needsReconfirmation !== 'boolean' ||
+    typeof value.needsEligibilityReview !== 'boolean' ||
     (!value.caseExists && value.caseId !== null) ||
     (value.caseExists && !isUuid(value.caseId)) ||
     (!value.currentConfirmedVersionId &&
@@ -766,6 +768,7 @@ function knownSummaryProvider(): DependencyProvider<'seasonSummary'> {
             revision: true,
             currentConfirmedVersionId: true,
             needsReconfirmation: true,
+            needsEligibilityReview: true,
             currentConfirmedVersion: {
               select: {
                 id: true,
@@ -802,6 +805,7 @@ function knownSummaryProvider(): DependencyProvider<'seasonSummary'> {
           basisStatisticsRevision: currentVersion?.basisStatisticsRevision?.toString() ?? null,
           sourceSnapshot: sourceSnapshot ?? null,
           needsReconfirmation: summaryCase?.needsReconfirmation ?? false,
+          needsEligibilityReview: summaryCase?.needsEligibilityReview ?? false,
         },
         basis: {
           owner: 'statistics-reporting',
@@ -820,6 +824,7 @@ function usableSummaryBasis(facts: SeasonSummaryFacts): boolean {
     facts.currentConfirmedVersionId !== null &&
     facts.currentVersionState === 'CONFIRMED' &&
     !facts.needsReconfirmation &&
+    !facts.needsEligibilityReview &&
     facts.basisStatisticsRevision !== null &&
     facts.basisStatisticsRevision === facts.currentStatisticsRevision &&
     facts.sourceSnapshot !== null &&

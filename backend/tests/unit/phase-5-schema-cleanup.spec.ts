@@ -4,7 +4,11 @@ import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
 
 /** Exercise the actual suite hooks, substituting only database/process boundaries. */
-export async function probeSchemaLifecycle(source: string, failConnect = false) {
+export async function probeSchemaLifecycle(
+  source: string,
+  failConnect = false,
+  expireBeforeCreate = false,
+) {
   const events: string[] = [];
   let start!: () => void, release!: () => void;
   const started = new Promise<void>((resolve) => {
@@ -15,6 +19,9 @@ export async function probeSchemaLifecycle(source: string, failConnect = false) 
   });
   let setup!: () => Promise<void>, cleanup!: () => Promise<void>;
   let pools = 0;
+  let setupBudget = 0,
+    cleanupBudget = 0;
+  let expire: (() => void) | undefined;
   class FakePool {
     readonly control = pools++ === 0;
     constructor(readonly config: { statement_timeout?: number }) {}
@@ -43,6 +50,13 @@ export async function probeSchemaLifecycle(source: string, failConnect = false) 
     'node:crypto': { randomUUID: () => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' },
     'node:fs': { readdirSync: () => [], readFileSync: () => '' },
     'node:path': { resolve },
+    'node:timers': {
+      setTimeout: (callback: () => void) => {
+        expire = callback;
+        return { unref: ignored };
+      },
+      clearTimeout: ignored,
+    },
     pg: { Pool: FakePool },
     '../fixtures/phase-5-schema': { createPhase5SchemaSeason: async () => ({}) },
     '../../src/platform/database.service': {
@@ -74,10 +88,12 @@ export async function probeSchemaLifecycle(source: string, failConnect = false) 
       },
       describe: (_name: string, body: () => void) => body(),
       it,
-      beforeAll: (body: () => Promise<void>) => {
+      beforeAll: (body: () => Promise<void>, timeout = 20000) => {
+        setupBudget = timeout;
         setup = body;
       },
-      afterAll: (body: () => Promise<void>) => {
+      afterAll: (body: () => Promise<void>, timeout = 20000) => {
+        cleanupBudget = timeout;
         cleanup = body;
       },
       beforeEach: ignored,
@@ -86,20 +102,38 @@ export async function probeSchemaLifecycle(source: string, failConnect = false) 
   );
   const setupWork = setup();
   await started;
+  if (expireBeforeCreate) expire?.();
   // Reproduce teardown beginning while the server-side CREATE is in flight.
   const cleanupWork = cleanup();
   await Promise.resolve();
   release();
   const outcomes = await Promise.allSettled([setupWork, cleanupWork]);
-  return { events, outcomes };
+  return { events, outcomes, setupBudget, cleanupBudget };
 }
 
 describe('PHASE 5 schema suite resource ownership after a hook deadline', () => {
+  it('stops expired setup after a late CREATE while retaining ownership through teardown', async () => {
+    const source = readFileSync(resolve('tests/integration/phase-5-schema.spec.ts'), 'utf8');
+    const { events, outcomes, cleanupBudget } = await probeSchemaLifecycle(source, false, true);
+    expect(outcomes[0].status).toBe('rejected');
+    expect(outcomes[1].status).toBe('fulfilled');
+    expect(events).toEqual([
+      'create-start',
+      'create-complete',
+      'drop-owned-database',
+      'close-control',
+    ]);
+    expect(cleanupBudget).toBe(180000);
+  });
   it.each([false, true])(
     'waits for CREATE before cleanup (connection failure: %s)',
     async (failConnect) => {
       const source = readFileSync(resolve('tests/integration/phase-5-schema.spec.ts'), 'utf8');
-      const { events, outcomes } = await probeSchemaLifecycle(source, failConnect);
+      const { events, outcomes, setupBudget, cleanupBudget } = await probeSchemaLifecycle(
+        source,
+        failConnect,
+      );
+      expect(cleanupBudget).toBeGreaterThanOrEqual(setupBudget + 2 * 45000);
       expect(outcomes[0].status).toBe(failConnect ? 'rejected' : 'fulfilled');
       expect(outcomes[1].status).toBe('fulfilled');
       expect(events).toContain('drop-owned-database');

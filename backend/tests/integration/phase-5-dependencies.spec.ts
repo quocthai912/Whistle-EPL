@@ -52,6 +52,10 @@ describe('Installed Results capabilities', () => {
         randomUUID().slice(0, 8).toUpperCase(),
       );
       const report = await phase5ReportFixtures(client, base.accounts[0].id, season).pending();
+      await phase5ReportFixtures(client, base.accounts[0].id, {
+        ...season,
+        matches: [season.matches[1]],
+      }).pending();
       const sources = await createSeasonDependenciesService(database);
       const usage = await database.write(
         [{ kind: 'season', key: season.seasonId, mode: 'shared' }],
@@ -120,9 +124,14 @@ describe('Installed Results capabilities', () => {
             ),
           });
           // Actual compatibility service + all installed providers, with used GOAL and CARD identities.
+          const sourceLookups = jest.spyOn(context.db.regulationVersion, 'findFirst');
           await expect(
             activation.verifyCompatibility(context, candidate, content, new Date('2026-08-01')),
           ).resolves.toBeUndefined();
+          expect(
+            sourceLookups.mock.calls.filter(([query]) => query?.select?.goalTypes !== undefined),
+          ).toHaveLength(2);
+          sourceLookups.mockRestore();
           await expect(
             activation.verifyCompatibility(
               context,

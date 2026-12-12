@@ -95,6 +95,15 @@ Initial approval of an anomalous report reviews the erroneous current revision a
 
 **Implementation refinement, 2026-12-11:** `eligibilityBasisDigest` is protected SHA-256 metadata for C36–C39, computed from Registry-owned historical eligibility inputs. It binds corrected Player facts/revision, retained and current registration sources, kickoff rules, playing intervals and quota inputs. Approved club participation remains a semantic fact; a descriptive successor's accepted-version identity alone does not invalidate eligibility. Draft creation or explicit reviewed revision stores the digest; submit, independent decision and readiness reads compare it with current sources. Submitted content remains immutable. Legacy null proofs are conservatively unresolved: the additive readiness reconciliation reopens applicable holds and advances case/review revisions without fabricating a digest, editing approved snapshots/statistics, or reopening a Closed season.
 
+**PR #283 second-round refinement, 2026-12-12:** Registry's initial participation
+approval coordinates an initialized Results projection rebuild and summary source
+invalidation through their owners in the same caller transaction. Before Results
+initialization it does not create projections. Stored summary dependency facts expose
+`needsEligibilityReview` independently of `needsReconfirmation`; a held retained
+snapshot is not usable for finalization. The [round-two reconciliation](../../docs/verification/phase-5/pr283-round-2.md)
+records actual regression evidence and the unresolved published005 redundant-revision
+limitation. This does not extend the approved lifecycle or implement full closure.
+
 Discovery distinguishes genuine current impacts from discarded historical drafts. Draft/pending report candidates receive actual revalidation/freshness feedback; a list of arbitrary old IDs does not establish an unresolved official impact. A cause retains its originally affected official report after UC19, while reassessment targets the current official report. Registry-owned corrected facts remain authoritative; Match Results cannot waive them. Additional genuine source corrections create distinct causes rather than replacing the old cause's history. [C16, C34–C37]
 
 `ResultEligibilityReviewVersion.state = APPROVED` records that an independent decision occurred. `disposition = VERIFIED_NO_IMPACT` can resolve a cause only on truthful exact current evidence. `UC19_REQUIRED` and `UNRESOLVED_OUT_OF_SCOPE` retain the hold; the former requires a valid UC19 plus fresh independent reassessment. Return/reject/withdraw proposal does not resolve the underlying cause. A generic writable resolved boolean is absent; resolution is derived from the current approved decision, its disposition and fresh basis. [C35–C38]

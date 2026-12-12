@@ -50,13 +50,28 @@ Initial operational attempts are retained honestly in the check record: the sand
 
 ## Reproduction
 
+The counts above describe the published completion milestone. For the current
+PR #283 script, first build both tracked prerequisites from the repository root:
+
+```powershell
+docker build -f backend/Dockerfile -t whistle-pr283-backend-verifier:local .
+docker build -f ops/backup/tests/Dockerfile.phase5-recovery --build-arg BACKEND_IMAGE=whistle-pr283-backend-verifier:local -t whistle-t038-ops:latest .
+docker run --rm --network none whistle-t038-ops:latest sh -c 'test -d /app/node_modules && test -d /app/backend/node_modules && node --version && python3 --version && pg_restore --version'
+```
+
+The [recovery Dockerfile](../../../ops/backup/tests/Dockerfile.phase5-recovery)
+uses the pinned PostgreSQL17.11 base and the backend's pinned Node24.14.0 / pnpm10.33.2
+frozen-lockfile install. It includes both root and backend workspace dependencies.
+The restore helper checks prerequisites before creating databases and runs the Linux
+drill by the resolved immutable image ID. No undocumented pre-existing image is required.
+
 Use the pinned Node/pnpm toolchain from the repository root and the admitted, already migrated PHASE 5 PostgreSQL integration profile. Run database suites serially; run frontend unit checks separately from heavy database work.
 
 - PHASE 5: `pnpm --filter @whistle-epl/backend test:integration --runTestsByPath` with `tests/integration/phase-5-{schema,report-commands,source-reviews,execution,dependencies,statistics}.spec.ts` expanded to the six actual paths.
 - Affected suites are the ten explicitly named in the gate description above; [check results](t005-t007-t012-completion-checks.json) preserve their aggregate outcomes.
 - Quality: `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, `pnpm build`.
 - Units, one after the other: `pnpm --filter @whistle-epl/backend test:unit`, then `pnpm --filter @whistle-epl/frontend test:unit`.
-- Restore: after `pnpm build`, set `NODE_ENV=test`, `TEST_DATABASE_URL` to the admitted loopback `whistle_test_phase5_integration` database, leave `DATABASE_URL` unset, and set `PHASE5_TEST_CONTAINER` to the existing pinned `whistle-foundation-<8 hex digits>` container. Run `node docs/verification/phase-5/t005-t007-t012-restore.cjs`. The [delivered verification script](t005-t007-t012-restore.cjs) deploys all 25 migrations into a fresh source, seeds controlled official data, restores into a second fresh database, checks all rows/schema, tests drift/rebuild and removes both databases. Results go only to ignored `.verification/results-completion/` artifacts. It does not run a production restore.
+- Restore: after `pnpm build` and the prerequisite builds above, set `NODE_ENV=test`, `TEST_DATABASE_URL` to the admitted loopback `whistle_test_phase5_integration` database, leave `DATABASE_URL` unset, and set `PHASE5_TEST_CONTAINER` to the existing pinned `whistle-foundation-<8 hex digits>` container. Run `node docs/verification/phase-5/t005-t007-t012-restore.cjs`. The [delivered verification script](t005-t007-t012-restore.cjs) deploys the tracked migration chain (currently27) into a fresh source, seeds controlled official data, restores into a second fresh database, checks all rows/schema, tests drift/rebuild and removes both databases. The Linux drill also verifies a healthy matched backup can replace stale live projections while retaining full post-restore checks. Current results go only to ignored `.verification/pr283-r2/restore/` artifacts. It does not run a production restore.
 
 ## Per-criterion mapping
 

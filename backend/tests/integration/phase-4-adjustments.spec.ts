@@ -12,6 +12,68 @@ import { ClockService } from '../../src/platform/clock.service';
 
 describe('PHASE 4 exact-basis adjustments through HTTP', () => {
   const fixture = setupPhase4SchedulingFixture();
+  it('normalizes UUID spelling across saved discovery, edits and successors while refusing duplicate submitted targets', async () => {
+    const f = await published(),
+      m = f.matches[0];
+    const item = {
+      matchId: m.id,
+      expectedMatchRevision: m.revision,
+      expectedScheduleRevisionId: m.scheduleRevisionId,
+      proposedAt: '2026-09-10T10:00:00.000Z',
+      proposedStadiumId: m.stadium.id,
+    };
+    const created = (
+      await fixture
+        .apiRequest(f.officer, 'post', `/seasons/${f.seasonId}/schedule-adjustment-requests`, {
+          action: 'ALLOCATE',
+          reason: 'Normalize exact Match identity',
+          items: [item],
+        })
+        .expect(201)
+    ).body.data;
+    const path = `/schedule-adjustment-requests/${created.id}`;
+    const upper = { ...item, matchId: m.id.toUpperCase() };
+    await fixture
+      .apiRequest(f.officer, 'patch', `${path}/draft`, {
+        versionId: created.relatedId,
+        expectedRevision: '1',
+        items: [upper],
+      })
+      .expect(200);
+    await fixture
+      .apiRequest(f.officer, 'patch', `${path}/draft`, {
+        versionId: created.relatedId,
+        expectedRevision: '2',
+        items: [item, upper],
+      })
+      .expect(400);
+    await fixture
+      .apiRequest(f.officer, 'post', `${path}/submit`, {
+        versionId: created.relatedId,
+        expectedRevision: '2',
+      })
+      .expect(200);
+    const pending = (await fixture.apiRequest(f.manager, 'get', path).expect(200)).body.data
+      .version;
+    await fixture
+      .apiRequest(f.manager, 'post', `${path}/return`, {
+        submittedVersionId: pending.id,
+        expectedRevision: pending.revision,
+        reason: 'Retain proposal history for normalized successor',
+      })
+      .expect(200);
+    const returned = (await fixture.apiRequest(f.officer, 'get', path).expect(200)).body.data
+      .version;
+    await fixture
+      .apiRequest(f.officer, 'post', `${path}/versions`, {
+        predecessorVersionId: returned.id,
+        expectedRevision: returned.revision,
+        action: 'ALLOCATE',
+        reason: 'Explicit successor with same Match',
+        items: [upper],
+      })
+      .expect(201);
+  });
   it('clears optional supporting basis explicitly while preserving omitted values', async () => {
     const f = await published(),
       m = f.matches[0];

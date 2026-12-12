@@ -3,9 +3,31 @@ const path = require('node:path');
 const { execFileSync } = require('node:child_process');
 const { randomUUID, createHash } = require('node:crypto');
 const assert = require('node:assert/strict');
+function verificationMessages(error) {
+  const seen = new Set();
+  const messages = [];
+  const secrets = [];
+  for (const value of [process.env.TEST_DATABASE_URL, process.env.DATABASE_URL]) {
+    if (!value) continue;
+    secrets.push(value);
+    try { const password = decodeURIComponent(new URL(value).password); if (password) secrets.push(password); } catch { /* A malformed URI is still redacted below. */ }
+  }
+  const visit = (failure, depth) => {
+    if (depth > 5 || messages.length >= 20 || seen.has(failure)) return;
+    seen.add(failure);
+    let message = String(failure?.message ?? 'Unclassified verification failure');
+    message = message.replace(/\b(?:postgres(?:ql)?|https?):\/\/[^\s'"<>]+/gi, '[REDACTED URL]');
+    for (const secret of secrets) message = message.split(secret).join('[REDACTED]');
+    message = message.replace(/\b(password|token|secret)\s*[=:]\s*(?:"[^"]*"|'[^']*'|[^\s,;]+)/gi, '$1=[REDACTED]');
+    messages.push(message.slice(0, 1500));
+    if (Array.isArray(failure?.errors)) for (const nested of failure.errors) visit(nested, depth + 1);
+  };
+  visit(error, 0);
+  return messages;
+}
 // Run from the repository root with the admitted PHASE 5 test profile.
 const root = process.cwd();
-const verificationDirectory = '.verification/pr283/restore';
+const verificationDirectory = '.verification/pr283-r2/restore';
 fs.mkdirSync(path.resolve(verificationDirectory), { recursive: true });
 const { Pool } = require(path.resolve('backend/node_modules/pg'));
 const ts = require(path.resolve('node_modules/typescript'));
@@ -38,6 +60,12 @@ const info = JSON.parse(execFileSync('docker', ['inspect', container], { encodin
 assert.equal(info.Image, 'sha256:839fbb5a4942a7758dd93e18b42ea5649807491a0545b5eeeb8f0b8bb11857a5');
 assert(!info.Mounts.some((m) => m.Type === 'bind'));
 assert.equal(info.NetworkSettings.Ports['5432/tcp'][0].HostPort, controlUrl.port);
+// Resolve the tracked prerequisite before creating either verification database.
+const opsImage = JSON.parse(execFileSync('docker', ['image', 'inspect', 'whistle-t038-ops:latest'], { encoding: 'utf8' }))[0].Id;
+assert(/^sha256:[a-f0-9]{64}$/.test(opsImage));
+const prerequisite = execFileSync('docker', ['run', '--rm', '--network', 'none', opsImage, 'sh', '-c', 'test -d /app/node_modules && test -d /app/backend/node_modules && node --version && python3 --version && pg_restore --version'], { encoding: 'utf8' });
+assert(prerequisite.includes('v24.14.0'));
+assert(prerequisite.includes('17.11'));
 const control = new Pool({ connectionString: controlUrl.href });
 let source, target, database, verificationFailure;
 let sourceCreated = false,
@@ -206,7 +234,7 @@ async function schemaDigest(pool, label) {
     }
     const linuxUrl = new URL(sourceUrl);
     linuxUrl.port = '5432';
-    const mediaDrill = execFileSync('docker', ['run', '--rm', '--network', `container:${container}`, '--mount', `type=bind,source=${root},target=/repo,readonly`, '-e', 'DB_NAME', '-e', 'DB_USER', '-e', 'DB_PASS', '-e', 'DB_URL', '-e', 'FIXTURE_TOKEN', 'whistle-t038-ops', 'bash', '/repo/docs/verification/phase-5/pr283-media-drill.sh'], {
+    const mediaDrill = execFileSync('docker', ['run', '--rm', '--network', `container:${container}`, '--mount', `type=bind,source=${root},target=/repo,readonly`, '-e', 'DB_NAME', '-e', 'DB_USER', '-e', 'DB_PASS', '-e', 'DB_URL', '-e', 'FIXTURE_TOKEN', opsImage, 'bash', '/repo/docs/verification/phase-5/pr283-media-drill.sh'], {
       env: { ...process.env, DB_NAME: sourceName, DB_USER: decodeURIComponent(sourceUrl.username), DB_PASS: decodeURIComponent(sourceUrl.password), DB_URL: linuxUrl.href, FIXTURE_TOKEN: token },
       encoding: 'utf8', maxBuffer: 4 * 1024 * 1024,
     });
@@ -287,6 +315,6 @@ async function schemaDigest(pool, label) {
     if (failures.length) throw new AggregateError(verificationFailure ? [verificationFailure, ...failures] : failures, 'Restore verification cleanup failed');
   }
 })().catch((error) => {
-  console.error(error.message);
+  for (const message of verificationMessages(error)) console.error(message);
   process.exitCode = 1;
 });

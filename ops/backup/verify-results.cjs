@@ -12,6 +12,11 @@ const { ClockService } = require(path.join(app, 'backend/dist/platform/clock.ser
 
 let verificationStage = 'startup';
 async function main() {
+  assert(
+    process.argv.length <= 3 && (!process.argv[2] || process.argv[2] === '--structure-only'),
+    'Unsupported Results verification mode.',
+  );
+  const structureOnly = process.argv[2] === '--structure-only';
   const database = new DatabaseService(process.env.DATABASE_URL);
   try {
     // Startup verifies all introduced Results columns/types and enabled owning guards.
@@ -61,6 +66,7 @@ async function main() {
         `Results foreign-key protection is incomplete: ${source}(${columns}).`,
       );
     }
+    if (structureOnly) return;
     verificationStage = 'projection source identity';
     const statistics = new SeasonStatistics();
     for (const season of await database.client.season.findMany({ select: { id: true } })) {

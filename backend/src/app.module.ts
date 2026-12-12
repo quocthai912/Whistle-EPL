@@ -336,6 +336,8 @@ class ReadinessController {
         RegistrationIntakeService,
         AuditWriterService,
         BusinessHistoryService,
+        SeasonStatistics,
+        SummaryEligibilityService,
       ],
       useFactory: (
         execution: HttpBusinessExecutionAdapter,
@@ -343,7 +345,18 @@ class ReadinessController {
         intake: RegistrationIntakeService,
         audit: AuditWriterService,
         history: BusinessHistoryService,
-      ) => new ClubApplicationsService(execution, activation, intake, audit, history),
+        statistics: SeasonStatistics,
+        summaries: SummaryEligibilityService,
+      ) =>
+        new ClubApplicationsService(
+          execution,
+          activation,
+          intake,
+          audit,
+          history,
+          statistics,
+          summaries,
+        ),
     },
     {
       provide: PlayerRegistrationsService,

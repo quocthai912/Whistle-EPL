@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import type { Prisma } from '../generated/prisma/client';
 
 // Static schema evidence for introduced capabilities, independent of runtime requests.
@@ -260,7 +261,7 @@ const requiredTriggers: Record<string, readonly string[]> = {
     'report_pending_progression',
     'report_version_draft_pointer',
   ],
-  match: ['results_official_pointer', 'match_pending_progression'],
+  match: ['match_identity', 'results_official_pointer', 'match_pending_progression'],
   season_result_freeze: ['results_freeze_basis', 'season_result_freeze_retain'],
   match_report_progression_return: [
     'results_progression_return',
@@ -344,10 +345,28 @@ export async function verifyResultsSourceSchema(
       if (!columns.some((row) => row.table === table && row.column === column && row.type === type))
         return false;
   const enabled = await db.$queryRaw<
-    Array<{ table: string; name: string }>
-  >`SELECT c.relname AS table,t.tgname AS name FROM pg_trigger t
+    Array<{ table: string; name: string; identity_body: string | null; expected_identity: boolean }>
+  >`SELECT c.relname AS table,t.tgname AS name,
+    CASE WHEN c.relname='match' AND t.tgname='match_identity' THEN p.prosrc ELSE NULL END AS identity_body,
+    t.tgfoid=to_regprocedure('public.preserve_match_identity()') AS expected_identity FROM pg_trigger t
+    JOIN pg_proc p ON p.oid=t.tgfoid
     JOIN pg_class c ON c.oid=t.tgrelid JOIN pg_namespace n ON n.oid=c.relnamespace
     WHERE n.nspname='public' AND c.relname=ANY(${tables}::text[]) AND t.tgenabled IN ('O','A') AND NOT t.tgisinternal`;
+  // Exact body signature from the published PHASE 5 integrity migration; normalize only line endings.
+  if (
+    tables.includes('match') &&
+    !enabled.some(
+      (row) =>
+        row.table === 'match' &&
+        row.name === 'match_identity' &&
+        row.expected_identity &&
+        row.identity_body &&
+        createHash('sha256')
+          .update(row.identity_body.replaceAll('\r\n', '\n').trim())
+          .digest('hex') === '9611ce504d14f3bfa0e2caf046ec32ed3c9efdcde0dc7ae9cb6de1a189016800',
+    )
+  )
+    return false;
   return tables.every((table) =>
     (requiredTriggers[table] ?? []).every((name) =>
       enabled.some((row) => row.table === table && row.name === name),

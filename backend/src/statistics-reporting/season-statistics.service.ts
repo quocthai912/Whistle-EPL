@@ -27,6 +27,31 @@ function groupByReport<T extends { reportVersionId: string }>(rows: readonly T[]
   return grouped;
 }
 export class SeasonStatistics {
+  /** Registry calls this inside its approval transaction after accepted participation changes. */
+  async participationChanged(
+    context: TransactionContext,
+    seasonId: string,
+  ): Promise<bigint | null> {
+    context.assertLockCoverage([{ kind: 'season', key: seasonId, mode: 'exclusive' }]);
+    const season = await context.db.season.findUniqueOrThrow({ where: { id: seasonId } });
+    const official = await context.db.match.count({
+      where: { seasonId, officialReportVersionId: { not: null } },
+    });
+    if (
+      season.statisticsRevision === 0n &&
+      !official &&
+      !(await context.db.clubSeasonStats.count({ where: { seasonId } })) &&
+      !(await context.db.playerSeasonStats.count({ where: { seasonId } }))
+    )
+      return null;
+    // Before any official result, explicitly initialized zero projections keep their existing revision.
+    await this.rebuildSeason(
+      context,
+      seasonId,
+      official ? season.statisticsRevision + 1n : season.statisticsRevision,
+    );
+    return season.statisticsRevision;
+  }
   private async sources(context: TransactionContext, seasonId: string) {
     context.assertLockCoverage([{ kind: 'season', key: seasonId, mode: 'shared' }]);
     const season = await context.db.season.findUniqueOrThrow({ where: { id: seasonId } });

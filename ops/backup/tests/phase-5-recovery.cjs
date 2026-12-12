@@ -106,11 +106,17 @@ async function main() {
     const inventory = JSON.parse(fs.readFileSync(path.join(directory, 'inventory.json')));
     assert.equal(manifest.scope, 'available-phase-5');
     assert.equal(manifest.media.length, 2);
-    assert.equal(manifest.migrationInventory.length, 27);
+    const installed = (
+      await pool.query(
+        'SELECT count(*)::int AS count FROM _prisma_migrations WHERE finished_at IS NOT NULL AND rolled_back_at IS NULL',
+      )
+    ).rows[0].count;
+    assert.equal(manifest.migrationInventory.length, installed);
     assert.equal(inventory.match_report_version.rows, 1);
     assert.equal(inventory.appearance.rows, 2);
     assert.equal(inventory.goal_event.rows, 1);
     // Restore must recover missing physical media from the same Results database set.
+    await pool.query('UPDATE club_season_stats SET source_revision=source_revision+1');
     for (const asset of media)
       fs.unlinkSync(path.join(process.env.OPS_MEDIA_ROOT, asset.object_key));
     run('restore.sh', [set, `RESTORE:${process.env.OPS_DB_NAME}:${set}`]);

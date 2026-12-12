@@ -1039,7 +1039,7 @@ def verify_schema(app, scope):
     validate_phase2_catalog(foreign_keys, unique_indexes, triggers, scope)
 
 
-def database(app):
+def database(app, projections=True):
     scope = schema_profile(app)
     expected = {}
     for path in migrations(app):
@@ -1062,7 +1062,10 @@ def database(app):
         raise ValueError('Invalid constraints.')
     verify_schema(app, scope)
     if scope == 'available-phase-5':
-        subprocess.run(['node', str(Path(app) / 'ops/backup/verify-results.cjs')], check=True)
+        command = ['node', str(Path(app) / 'ops/backup/verify-results.cjs')]
+        if not projections:
+            command.append('--structure-only')
+        subprocess.run(command, check=True)
     # Detect dangling references even if an archive was produced with disabled triggers.
     query = """SELECT format('SELECT count(*) FROM %s c WHERE %s AND NOT EXISTS (SELECT 1 FROM %s p WHERE %s)',
       conrelid::regclass, string_agg(format('c.%I IS NOT NULL', ca.attname),' AND ' ORDER BY keys.ord),
@@ -1086,6 +1089,8 @@ if __name__ == '__main__':
             print(json.dumps(inventory(app), sort_keys=True))
         elif action == 'database':
             database(app)
+        elif action == 'database-structure':
+            database(app, projections=False)
         elif action == 'create':
             operation_id = arguments[2] if len(arguments) > 2 else None
             application_revision = arguments[3] if len(arguments) > 3 else None
