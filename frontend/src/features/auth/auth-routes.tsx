@@ -24,7 +24,8 @@ export function AuthRoute({
     | 'club-applications'
     | 'player-registrations'
     | 'regulations'
-    | 'schedules';
+    | 'schedules'
+    | 'results';
 }) {
   const { ready, session, bootstrapError, retry } = useSession();
   if (!ready) return <p role="status">Đang kiểm tra phiên đăng nhập…</p>;
@@ -50,7 +51,8 @@ export function AuthRoute({
     page === 'club-applications' ||
     page === 'player-registrations' ||
     page === 'regulations' ||
-    page === 'schedules'
+    page === 'schedules' ||
+    page === 'results'
   )
     return (
       <Suspense fallback={<p role="status">Đang tải trang quản trị…</p>}>

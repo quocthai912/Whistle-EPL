@@ -1,0 +1,706 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-13",
+  "timezone": "Asia/Bangkok",
+  "baseline": "2f965ddfff3bbb8a0a9e0d33b83c0b791983cec5",
+  "branch": "feat/phase-5-t020-t026",
+  "publication": "LOCAL_UNCOMMITTED",
+  "scope": [
+    "T020",
+    "T021",
+    "T022",
+    "T023",
+    "T024",
+    "T025",
+    "T026"
+  ],
+  "authorization": {
+    "seams": "Rendered UI through real HttpClient; protected HTTP plus real PostgreSQL with independent persistence readers; actual Chrome/Edge",
+    "review": "User confirmed baseline plus uncommitted and untracked files",
+    "layout": "Existing T002 approved seven-view design",
+    "checklist": "16/16 checked, read-only"
+  },
+  "environment": {
+    "node": "24.14.0",
+    "pnpm": "10.33.2",
+    "postgresql": "17.11 (Debian 17.11-1.pgdg12+2)",
+    "os": "Windows",
+    "https": "same-origin isolated local proxy",
+    "migrations": 32
+  },
+  "checks": {
+    "lint": "PASS",
+    "typecheck": "PASS",
+    "format": "PASS final recheck; initial root run FAIL before formatting final event-order test",
+    "build": "PASS",
+    "backendUnits": {
+      "passed": 182,
+      "suites": 24
+    },
+    "frontendUnits": {
+      "files": 32,
+      "passed": 267,
+      "failed": 5,
+      "seconds": 1070.11,
+      "exitCode": 1,
+      "newRenderedPassed": 20,
+      "newRenderedFailed": 0,
+      "existingReportModelPassed": 6,
+      "log": "frontend-final.log"
+    },
+    "frontendRetry": {
+      "files": 2,
+      "passed": 4,
+      "failed": 1,
+      "skipped": 72,
+      "seconds": 100.55,
+      "exitCode": 1,
+      "assertionsAndDeadlines": "unchanged",
+      "log": "frontend-retry.log"
+    },
+    "postgresql": [
+      {
+        "log": "history-consumers.log",
+        "suites": 2,
+        "seconds": 101.167,
+        "passed": 54
+      },
+      {
+        "log": "final-postgres.log",
+        "suites": 5,
+        "seconds": 417.426,
+        "passed": 50
+      }
+    ],
+    "expectedRed": {
+      "eventOrder": "Expected 45,46; observed 46,45 before fix",
+      "confirmation": "6/6 expected failures before route"
+    },
+    "browserStats": {
+      "startTime": "2026-12-12T19:31:58.412Z",
+      "duration": 99022.911,
+      "expected": 2,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "browserTests": [
+      {
+        "title": "US1 prepares, explicitly records actual times, validates and submits an unofficial report across viewports (T021)",
+        "project": "chrome",
+        "status": "expected",
+        "annotations": [
+          {
+            "type": "browser-version",
+            "description": "158.0.8127.108"
+          }
+        ],
+        "results": [
+          {
+            "status": "passed",
+            "durationMs": 45452,
+            "retry": 0
+          }
+        ]
+      },
+      {
+        "title": "US1 prepares, explicitly records actual times, validates and submits an unofficial report across viewports (T021)",
+        "project": "edge",
+        "status": "expected",
+        "annotations": [
+          {
+            "type": "browser-version",
+            "description": "158.0.4370.61"
+          }
+        ],
+        "results": [
+          {
+            "status": "passed",
+            "durationMs": 39262,
+            "retry": 0
+          }
+        ]
+      }
+    ],
+    "initialRootUnitCommand": "Interrupted before frontend completed; backend passed 182/182",
+    "rootQualityHistory": [
+      {
+        "command": "pnpm lint",
+        "startedAt": "2026-12-13T02:11:47.9157253+07:00",
+        "finishedAt": "2026-12-13T02:12:26.6687628+07:00",
+        "exitCode": 0,
+        "log": "root-lint.log"
+      },
+      {
+        "command": "pnpm typecheck",
+        "startedAt": "2026-12-13T02:12:26.7160498+07:00",
+        "finishedAt": "2026-12-13T02:13:37.4039496+07:00",
+        "exitCode": 0,
+        "log": "root-typecheck.log"
+      },
+      {
+        "command": "pnpm format:check",
+        "startedAt": "2026-12-13T02:13:37.4191205+07:00",
+        "finishedAt": "2026-12-13T02:14:02.2862467+07:00",
+        "exitCode": 1,
+        "log": "root-format-check.log"
+      },
+      {
+        "command": "pnpm build",
+        "startedAt": "2026-12-13T02:14:02.314565+07:00",
+        "finishedAt": "2026-12-13T02:14:57.2705044+07:00",
+        "exitCode": 0,
+        "log": "root-build.log"
+      }
+    ]
+  },
+  "review": {
+    "standardsResidual": 0,
+    "specResidual": 0,
+    "mode": "Two independent axes; final narrow delta rechecks, broad review retained in session"
+  },
+  "convergence": {
+    "scope": "Selected T020-T026 contributions; full feature remains incomplete with existing T027-T069 owners",
+    "functionalIds": [
+      "FR-001",
+      "FR-002",
+      "FR-003",
+      "FR-004",
+      "FR-005",
+      "FR-006",
+      "FR-007",
+      "FR-008",
+      "FR-009",
+      "FR-010",
+      "FR-011",
+      "FR-012",
+      "FR-013",
+      "FR-014",
+      "FR-015",
+      "FR-016",
+      "FR-017",
+      "FR-018",
+      "FR-019",
+      "FR-020",
+      "FR-021",
+      "FR-022",
+      "FR-023",
+      "FR-024",
+      "FR-025",
+      "FR-026",
+      "FR-027",
+      "FR-031",
+      "FR-033",
+      "FR-034",
+      "FR-035",
+      "FR-036",
+      "FR-058",
+      "FR-060",
+      "FR-063"
+    ],
+    "successIds": [
+      "SC-001",
+      "SC-004",
+      "SC-005",
+      "SC-006",
+      "SC-007",
+      "SC-008",
+      "SC-010",
+      "SC-014"
+    ],
+    "acceptanceScenariosInspected": {
+      "US1": 7,
+      "US2": 6
+    },
+    "planObligations": 12,
+    "constitutionPrinciples": 5,
+    "newTasks": 0,
+    "gapCounts": {
+      "missing": 0,
+      "partial": 0,
+      "contradicts": 0,
+      "unrequested": 0
+    },
+    "taskDefinitionsPreserved": true
+  },
+  "preservation": {
+    "tasks": 69,
+    "checked": 26,
+    "phaseStatus": "IN_PROGRESS",
+    "acceptanceMarkers": "Unchanged in current Context",
+    "protectedArtifacts": "Schema, migrations, spec, plan, checklist unchanged",
+    "commitPushIssueClosure": false,
+    "hostedCi": "Not executed in this task"
+  },
+  "frontendBaselineControl": {
+    "scope": "All four modified tracked frontend files restored to baseline temporarily; new Results modules unreferenced",
+    "passed": 0,
+    "failed": 1,
+    "skipped": 23,
+    "seconds": 106.79,
+    "testDurationMs": 27640,
+    "restoration": "Identical current SHA-256 verified in finally",
+    "log": "frontend-baseline-control.log"
+  },
+  "frontendFinalSingle": {
+    "files": 1,
+    "passed": 1,
+    "failed": 0,
+    "skipped": 23,
+    "seconds": 27.66,
+    "testDurationMs": 19423,
+    "exitCode": 0,
+    "assertionsAndDeadlines": "unchanged",
+    "log": "frontend-final-single.log"
+  },
+  "convergenceTaskIdentity": {
+    "tasksInventoried": 69,
+    "selected": 7,
+    "functionalIds": 35,
+    "successIds": 8,
+    "tasksSha256Before": "FFFB7BB7154D5BEFDBB71A84820D671034CFF1508C6341AA53585B2B222A7C92",
+    "tasksSha256After": "FFFB7BB7154D5BEFDBB71A84820D671034CFF1508C6341AA53585B2B222A7C92",
+    "newTasks": 0,
+    "extensionsPresent": false
+  },
+  "sources": [
+    {
+      "path": "backend/src/match-results/match-reports.controller.ts",
+      "sha256": "08134d467e86e757ee84bf8191ff3337a22a1a7871afa825cf68c69d5f4fdbdc"
+    },
+    {
+      "path": "backend/src/match-results/match-reports.dto.ts",
+      "sha256": "2924e55e25e4f5ef9c3c229075525f8a2d72654b3e0abe6a3d13afc18cb422f8"
+    },
+    {
+      "path": "backend/src/match-results/report-projection.ts",
+      "sha256": "6de72d8115171c2b01eabdf9f39158a73a92d3f9e3c3d7e06b9c86b7044c0e9f"
+    },
+    {
+      "path": "backend/src/match-results/result-decisions.service.ts",
+      "sha256": "97f8dd3c8611abe196bf1080805d8130c3dd9268e939bbca0614d583a2e20383"
+    },
+    {
+      "path": "backend/src/match-results/results-dependency-facts.ts",
+      "sha256": "90eb021756684afc225d1f91438d226529c0e6c77942c0fcedd6b11db272b485"
+    },
+    {
+      "path": "backend/src/season-regulations/regulation-activation.service.ts",
+      "sha256": "c263a671538df0c1b10607fae1bc418d6df8f3c010ac0af233eefd97e9647c31"
+    },
+    {
+      "path": "backend/src/statistics-reporting/achievement-calculation.ts",
+      "sha256": "fd73133b36da62e8fffd05becc9b259175b7ca558ca91b81450c821d848fe25a"
+    },
+    {
+      "path": "backend/src/statistics-reporting/season-statistics.service.ts",
+      "sha256": "e61c16ef9c03ca9a12e7d83b20242358f6a52f4373933a352edd8de87d4f43cf"
+    },
+    {
+      "path": "backend/src/statistics-reporting/standings-calculation.ts",
+      "sha256": "289e467ebafdde358ea4f54de48ccebcf0def1a63580f37e75c0d335a695190d"
+    },
+    {
+      "path": "backend/tests/fixtures/phase-5-workflow.ts",
+      "sha256": "e0d069c5d5f83f9aded218dfad6f133d1db45a9e0138362f2e406f741ac4686d"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-confirmation.spec.ts",
+      "sha256": "a61e28612cb62eb31c4b8ae9f1ffc26ee09832931bc938c7d125935b414fcdcd"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-report-commands.spec.ts",
+      "sha256": "777a85d729f59841403b39fa0ba8b1f47727a47bd1371def54c20de1f1953c47"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-reports.spec.ts",
+      "sha256": "c41390937dd49a0f7d214522a48fac0ad08173003eb9a1d84ab94fba26a1ed21"
+    },
+    {
+      "path": "frontend/src/app/router.tsx",
+      "sha256": "16f4dcaaace1ba654fbb15f6851088725663aa6b114e141be6949e874f4f11ed"
+    },
+    {
+      "path": "frontend/src/features/accounts/AdministrationLayout.tsx",
+      "sha256": "c40c9f7fdfbac737e9d1efa39d9608ec31cdb674790051fcd137260aa68d175f"
+    },
+    {
+      "path": "frontend/src/features/auth/auth-routes.tsx",
+      "sha256": "dcef98e5ccd2b6202e7a5c32d28731a772c5af9466c8ec3d21517ea8744ccbf4"
+    },
+    {
+      "path": "frontend/src/features/results/ActualProgressionDialog.tsx",
+      "sha256": "6578a4463f0f42f44dba2d8b28e71efef712f6453b47314448854d7b1e579c30"
+    },
+    {
+      "path": "frontend/src/features/results/MatchReportEditor.tsx",
+      "sha256": "8c5075b04bc516f6574028467fecfbbd52ebe2e5034d82438991f3351f1fc2cc"
+    },
+    {
+      "path": "frontend/src/features/results/MatchReportReview.tsx",
+      "sha256": "eb37f0415b3335caf2568d499c64dde47f3e50ee8063286b5efb1909c0d81429"
+    },
+    {
+      "path": "frontend/src/features/results/ReportParticipants.tsx",
+      "sha256": "2e6b39e6e09620e3b7eac0fe804c4178671b94aea070cd51a5fa3acad4d98cf3"
+    },
+    {
+      "path": "frontend/src/features/results/ReportSubmission.tsx",
+      "sha256": "369c9a3223662661b846ba9377674db19523ae8a78be24f27d0af8b8a3db8c2d"
+    },
+    {
+      "path": "frontend/src/features/results/ResultDecisionRecovery.tsx",
+      "sha256": "a09c42772453cda5f35031e30da71d06a4ada38e627004c0a02da6168e788046"
+    },
+    {
+      "path": "frontend/src/features/results/results-model.ts",
+      "sha256": "35ec8e3b6c5b83b15726eba376d696c9b8502e11b2142bf85d23664d033a393c"
+    },
+    {
+      "path": "frontend/src/features/results/Results.module.css",
+      "sha256": "12d6780f78c96faec46cfed811ff5021f4d9cbce6dca48640cd21b39da4b7889"
+    },
+    {
+      "path": "frontend/src/features/results/ResultsWorkspace.tsx",
+      "sha256": "3268674282805bb669766c0810d90d28f6bc37d26a16b7eddc7b7f5083a746d0"
+    },
+    {
+      "path": "frontend/tests/phase-5-decision-recovery.test.tsx",
+      "sha256": "2b9c31f9c6dba221d76078b4b4696f4b29c3faa609c2790d4e38a7f931f02950"
+    },
+    {
+      "path": "frontend/tests/phase-5-progression-dialog.test.tsx",
+      "sha256": "147881d40611f70971326641ffeae0d0ce0c2743a293296c627da1858e9bee79"
+    },
+    {
+      "path": "frontend/tests/phase-5-rendered-editor.test.tsx",
+      "sha256": "6684197ca03a7c56599ed3a927b3f12eff039714962ff3e14d9289c966913199"
+    },
+    {
+      "path": "frontend/tests/phase-5-report-review.test.tsx",
+      "sha256": "0b3b30aabc097c2d051aaeca44542772884504d5f4156552217d7a5aa8c5f736"
+    },
+    {
+      "path": "frontend/tests/phase-5-submission-recovery.test.tsx",
+      "sha256": "6414c08c5f0ae09117cc6cf80a9fb3a4070c54056a79842caa7f61805ba0fcfd"
+    },
+    {
+      "path": "frontend/tests/phase-5-ui.fixture.tsx",
+      "sha256": "edcd3a2351ca310cb35db95486a16ac4f4488c9c9ebd4d20e0cee22f1986bcbd"
+    },
+    {
+      "path": "frontend/tests/phase-5-workspace.test.tsx",
+      "sha256": "956717e06b56cd5cc95806bd9fd9f97220f514754203c117a2cb4fe4fd23a82a"
+    },
+    {
+      "path": "tests/e2e/phase-5-results.spec.ts",
+      "sha256": "b4d9c78249b5889087e338a2f4c894bd5263d1741e1e54495ffcc3e325376be9"
+    }
+  ],
+  "migrationIdentities": [
+    {
+      "path": "backend/prisma/migrations/202610280001_identity_security/migration.sql",
+      "sha256": "378beb4460e493d87b06f97e0285186010dc9bf3e5c1f01555f06032fce3c152"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280002_authority/migration.sql",
+      "sha256": "e962c6228838b6a1e3ca1276e0172f9c28c9c1eacee0b9185dade5e90fb95778"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280003_delegation/migration.sql",
+      "sha256": "cb2f3b1874a189c0ab576245d25dce12dc74f626f997f4d5161ccd696283164e"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280004_audit_operations/migration.sql",
+      "sha256": "dacf1b10571dd114821f131c2a3fea1466ce74e481d4e171ad92e5ca5425eb28"
+    },
+    {
+      "path": "backend/prisma/migrations/202610290001_delegation_history/migration.sql",
+      "sha256": "c999561d47d43988b3521bb15b4695edcff4dd22118027d528f8f7f7f088d65c"
+    },
+    {
+      "path": "backend/prisma/migrations/202610290002_login_failure_sequence/migration.sql",
+      "sha256": "303b589c692f8dd8d10f041ca4c24e64bb757a06795fe8c747aeb08c07ef4ab1"
+    },
+    {
+      "path": "backend/prisma/migrations/202611050001_delegation_version_recipient/migration.sql",
+      "sha256": "773324686cd9d3bb0173a08f591194122105bedb0ea57b94eca5aab3db764e8e"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150001_season_foundation_expansion/migration.sql",
+      "sha256": "7a42f5d79c9371b167b7dd5d90d3af815092bcd781fecd174e25c342e17b6ae8"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150002_phase2_relational_schema/migration.sql",
+      "sha256": "742a96e89c560be23768c2b96dd764652c77f8d7bcd049bb9abe830069b68cf1"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150003_club_stadium_media_asset/migration.sql",
+      "sha256": "1c8f2eea9ae3debce0900be506d368c566fc91690eb16534c12d37120feea70a"
+    },
+    {
+      "path": "backend/prisma/migrations/202611170001_regulation_ranking_and_logo_lifecycle/migration.sql",
+      "sha256": "372e13e70850bd4d6071b7ba65444df76b0c52f4c0e8c399eaa00c85f54225f7"
+    },
+    {
+      "path": "backend/prisma/migrations/202611170002_lifecycle_readiness_basis/migration.sql",
+      "sha256": "5e6c304294611469d8d4d8df2e3639748e24bde2a2cc2f02f429265b36deb31b"
+    },
+    {
+      "path": "backend/prisma/migrations/202611200001_phase3_registry_registration/migration.sql",
+      "sha256": "494d63b46c10aa5cafdf100e029ee3e855bea094508f4e7e65f32f6c50fa44cd"
+    },
+    {
+      "path": "backend/prisma/migrations/202611220001_phase3_registration_decision_findings/migration.sql",
+      "sha256": "314e6e038be3c58420208861f9feb11270a0e74b2a997761990159878b07bc36"
+    },
+    {
+      "path": "backend/prisma/migrations/202611220002_phase3_registration_affiliation_basis/migration.sql",
+      "sha256": "5f4624f8ddc0416343e8d4d3cef3a78f0d4841086c51bf66b18266da31ec46bb"
+    },
+    {
+      "path": "backend/prisma/migrations/202611240001_phase3_correction_segment_nullable_regulation/migration.sql",
+      "sha256": "d6aeaa12b0e42b2a5ff0abaa5438362d8bfaa0e018919aa71cb0431acb61f4f9"
+    },
+    {
+      "path": "backend/prisma/migrations/202611300001_phase4_initial_schedule/migration.sql",
+      "sha256": "c11927843ae41dfdffe689915dc9b0f4f77b4d0cb0c263d638b1b6f7a4ca5f1f"
+    },
+    {
+      "path": "backend/prisma/migrations/202611300002_phase4_match_changes/migration.sql",
+      "sha256": "b29d32f4a5a596e028dc643b22f491206720413587cd284136dfdd95f36d79f8"
+    },
+    {
+      "path": "backend/prisma/migrations/202612010001_phase4_foundation_integrity/migration.sql",
+      "sha256": "4f26fd2963b08b396957bf4bf34000c0b6d365c62b6f4265a469edb0d4adce39"
+    },
+    {
+      "path": "backend/prisma/migrations/202612070001_phase4_restore_search_path/migration.sql",
+      "sha256": "27e853fa68c1f93a4d814b95753251ff96c81e382ffbe237a6783ad4e590c8f0"
+    },
+    {
+      "path": "backend/prisma/migrations/202612100001_phase5_results_foundation/migration.sql",
+      "sha256": "d2fd0c00d86a2fdbcea77287edb9ff8b4920d7273833b0aa8ddb49974eaa0b9c"
+    },
+    {
+      "path": "backend/prisma/migrations/202612100001a_progression_preflight/migration.sql",
+      "sha256": "f6ae724dc12c634bfbe9bb50171be3a2876193b9071bf45202eb62920e116551"
+    },
+    {
+      "path": "backend/prisma/migrations/202612100002_phase5_results_integrity/migration.sql",
+      "sha256": "448500f5d56fb9a7c5f8ef86818a5bb3c4a9ea34afe4fd516f67900c0653ceac"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110001_review_source_freshness/migration.sql",
+      "sha256": "9d0062ea0e323e38649d7fa5b1c4ba328161a894d9468c015bedab54739df31e"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110002_eligibility_basis_digest/migration.sql",
+      "sha256": "4ec0e3d0231c5a666fcb9515904200126cbbdb9ea6a859ee99539454615251a6"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110003_legacy_review_readiness/migration.sql",
+      "sha256": "68dd6cf6c45efd961726a8f35f66ab0f0ffe5f519696baf854f204f1461aa2e4"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110004_results_review_remediation/migration.sql",
+      "sha256": "755d8299a2cdb68b05d6f8aa0f99d936dea963b117d8ebbb0d39c1eebdd906a2"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110005_results_integrity_remediation/migration.sql",
+      "sha256": "33ddd79345cb5572c3739351bbf755a567fd903d9b58659ead3b1b06b19cb75d"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120000_results_ancestry_preflight/migration.sql",
+      "sha256": "0eba823247e1a699f99553103e25e4dd3e9647482c3dd0ab92f6c378084348a0"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120001_results_review_followup/migration.sql",
+      "sha256": "31df50482fdf0b902ff19339429181e9121b13345003c7ffd11512fffd696b04"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120002_player_eligibility_revision/migration.sql",
+      "sha256": "3d250a2c05197cd3ee5ef35fc26aab5a046b0e2c82db38f7b478d43c2bcf369e"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120003_results_completion_guards/migration.sql",
+      "sha256": "2123a0f39534e86586822fbf424641e39533a107888b4646f05b4a30d0bd808b"
+    }
+  ],
+  "browserCaptures": [
+    {
+      "path": ".verification/t020-t026/captures/report-chrome-1366.png",
+      "sha256": "aa1931ae4ed8ddfdf7def13f96329189a7b7a2fb3140b4694bdedb054804ae35"
+    },
+    {
+      "path": ".verification/t020-t026/captures/report-chrome-360.png",
+      "sha256": "311f7bc3d82d318f78d775d281d3f873f01d02e038ab346d18bbfb5ad57afbac"
+    },
+    {
+      "path": ".verification/t020-t026/captures/report-chrome-768.png",
+      "sha256": "04e0b8d97b4bbb99d15caffd26e41b9652476fad7329e040ca9cee4bd72483c0"
+    },
+    {
+      "path": ".verification/t020-t026/captures/report-edge-1366.png",
+      "sha256": "8efe457d78fb06c98b80919044450b53e994eb29e8aef14fb0e3957080a12476"
+    },
+    {
+      "path": ".verification/t020-t026/captures/report-edge-360.png",
+      "sha256": "cecd7d6a368c7ef46eef80cd0b4ef604f073d90573f4a272e8d135e30957c0f7"
+    },
+    {
+      "path": ".verification/t020-t026/captures/report-edge-768.png",
+      "sha256": "59265b0905926f5f0843eae5eb28b44cfcd3d26d2d68c6787e36b34dbec315fd"
+    },
+    {
+      "path": ".verification/t020-t026/captures/review-chrome-1366.png",
+      "sha256": "86f8b002112507bf1a58815772fec4309187482e067b23711a160e0d16216f64"
+    },
+    {
+      "path": ".verification/t020-t026/captures/review-chrome-360.png",
+      "sha256": "0c75902af95d20e17a6a323bd8d573263d505ab6aa06eec6253add24bcfb799a"
+    },
+    {
+      "path": ".verification/t020-t026/captures/review-chrome-768.png",
+      "sha256": "afebbbd9ec5ba06cb37b069df9c727d0fecc20b977ca697295246bf1aa83363b"
+    },
+    {
+      "path": ".verification/t020-t026/captures/review-edge-1366.png",
+      "sha256": "d5203d0aaaaf89bfd47333ed65d0ae4cc5e6fd54fd409a26e77ec19f0b7c25ea"
+    },
+    {
+      "path": ".verification/t020-t026/captures/review-edge-360.png",
+      "sha256": "cf81ba1e70cac17e9baab2fb4b57ce0b27a9e8ebbcbf0f0b73e3200cc039128f"
+    },
+    {
+      "path": ".verification/t020-t026/captures/review-edge-768.png",
+      "sha256": "a62a27077d355117cff8ef19d3eaed808e90b9e054b5a670d8578f60898da046"
+    }
+  ],
+  "logs": [
+    {
+      "path": ".verification/t020-t026/backend-err.log",
+      "sha256": "c93c99233d9827adfdc44d66a813fe3859ed56a3816eb04e2a9ee4e0dc06c634"
+    },
+    {
+      "path": ".verification/t020-t026/backend.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": ".verification/t020-t026/browser-chrome-pass.log",
+      "sha256": "e3830389ac0122577b47d47e52ed611cf0b46b9347269e1420c204f84a224b1b"
+    },
+    {
+      "path": ".verification/t020-t026/browser-initial.log",
+      "sha256": "c87bae064dc7aca6da0ef758fb1f35cc1d0cc4b5f261fcd452dc632f6401d8d4"
+    },
+    {
+      "path": ".verification/t020-t026/browser.log",
+      "sha256": "3759b224ba237f205ddf3197fc14b28804b7109e93ebbaaa01c2011122ff1e43"
+    },
+    {
+      "path": ".verification/t020-t026/build-backend.log",
+      "sha256": "7562ad6cb0a054a9e5d7262380e2db505d4d0478d61e8ad792760b969c91385c"
+    },
+    {
+      "path": ".verification/t020-t026/build-ui.log",
+      "sha256": "f2f55f919021527d03ac8591cf11aa68f9b34fdd68bde1ff7c293434b40fedfc"
+    },
+    {
+      "path": ".verification/t020-t026/chooser-red.log",
+      "sha256": "403b09473b79df360970fa13b47fcffb52aee87ffb13c3406f646eaf97a24705"
+    },
+    {
+      "path": ".verification/t020-t026/confirmation-green.log",
+      "sha256": "a8206a0449411927b562ff463faebafff30180f264a839c09c03e8d80377807a"
+    },
+    {
+      "path": ".verification/t020-t026/confirmation-red.log",
+      "sha256": "8f777d98da63dcf9f767d184d499b88a760afb49063d0ebc119f954b510a845d"
+    },
+    {
+      "path": ".verification/t020-t026/event-order-format.log",
+      "sha256": "866c288aeb6ec76523c7ae31c9cd166bc6e000cf09c7c65b9234b7902f9446be"
+    },
+    {
+      "path": ".verification/t020-t026/event-order-green.log",
+      "sha256": "eb055e876859836e1ff0e0c8a47a383b734df1d6032b3228ad7d0c14df313278"
+    },
+    {
+      "path": ".verification/t020-t026/event-order-red.log",
+      "sha256": "133e2602eaba81011e9d2c8424f2a1f85ff47b44e2649780f1af8c2327b903cc"
+    },
+    {
+      "path": ".verification/t020-t026/final-format.log",
+      "sha256": "82beca0823ba8b94188abab54312bd731c739f3d1494784da6aa9b8e5031fd1d"
+    },
+    {
+      "path": ".verification/t020-t026/final-lint.log",
+      "sha256": "6dbd4dc07d69c56775d1c1d92f4730a5662aa8b535227c22b0754a9e845d82d8"
+    },
+    {
+      "path": ".verification/t020-t026/final-postgres.log",
+      "sha256": "93db9b49cc46332e97ad2c32f9a5b93b1dedd38df026a8e9756e37939cf9626e"
+    },
+    {
+      "path": ".verification/t020-t026/final-typecheck.log",
+      "sha256": "1bc91b510f6c6c7c602fa3bc1cbc7fd9645682fb519f1fcb0d6edd19eb062a3f"
+    },
+    {
+      "path": ".verification/t020-t026/format-write.log",
+      "sha256": "b4c2fd99142733bb48daebb154bc34af80ae6fab57831bfaf6cc8f12403b3548"
+    },
+    {
+      "path": ".verification/t020-t026/frontend-baseline-control.log",
+      "sha256": "c5eeb29ada26c7930ede01bc34115e488d2fb3c98195059174a14f357acf7e10"
+    },
+    {
+      "path": ".verification/t020-t026/frontend-final-single.log",
+      "sha256": "06629dc9e32c8dd913266aa16bbe6abed5f6de1ffca80e040f23a26a7ab7939f"
+    },
+    {
+      "path": ".verification/t020-t026/frontend-final.log",
+      "sha256": "efb79825dd4d40d0095ff9123e1c86a6cd2efcd729ed84e50e49f02d72f1e39a"
+    },
+    {
+      "path": ".verification/t020-t026/frontend-retry-selector.log",
+      "sha256": "79ba9418265a1b871e69b74b328c6e01305a71d29c8975f509b6459f044093fd"
+    },
+    {
+      "path": ".verification/t020-t026/frontend-retry.log",
+      "sha256": "bc3f85f7ae0fa11a00900004275b188f606d346787337adcee7628cef0aa5e86"
+    },
+    {
+      "path": ".verification/t020-t026/history-consumers.log",
+      "sha256": "55777d024466ac523925007d6cad973c968ddbff13a340c4620806dba1a29584"
+    },
+    {
+      "path": ".verification/t020-t026/lint.log",
+      "sha256": "6dbd4dc07d69c56775d1c1d92f4730a5662aa8b535227c22b0754a9e845d82d8"
+    },
+    {
+      "path": ".verification/t020-t026/migrate.log",
+      "sha256": "7a2422db157d7552db1410ae7b0a7b165f2fef4f11e1ad45fc00d7b703f90887"
+    },
+    {
+      "path": ".verification/t020-t026/root-build.log",
+      "sha256": "faeb4e3aaf8173e8fcd933bf9cc441a95fa021abd123d45f9179478694edbd21"
+    },
+    {
+      "path": ".verification/t020-t026/root-format-check.log",
+      "sha256": "2df10041fc197626c5526e1106a2f811b5fa6ad8f4fb73fdde4f845af500e7f9"
+    },
+    {
+      "path": ".verification/t020-t026/root-lint.log",
+      "sha256": "6dbd4dc07d69c56775d1c1d92f4730a5662aa8b535227c22b0754a9e845d82d8"
+    },
+    {
+      "path": ".verification/t020-t026/root-test-unit.log",
+      "sha256": "82453335d6a0c122ed9a465becaa22e3cfeba931af747bd004a280cffaf4f859"
+    },
+    {
+      "path": ".verification/t020-t026/root-typecheck.log",
+      "sha256": "21919621eba6acc86a3c31f1a797190edfea87063d6b2dba35706c695a125903"
+    }
+  ]
+}

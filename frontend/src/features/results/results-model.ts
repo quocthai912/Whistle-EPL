@@ -38,6 +38,7 @@ export type ReportContent = {
     matchPositionCode: string;
   }[];
   goals?: {
+    clientKey?: string;
     id?: string;
     appearancePlayerId: string;
     goalTypeId: string;
@@ -45,6 +46,7 @@ export type ReportContent = {
     addedMinute: number;
   }[];
   cards?: {
+    clientKey?: string;
     id?: string;
     appearancePlayerId: string;
     cardTypeId: string;
@@ -62,6 +64,7 @@ export type ResultAction =
   | 'CREATE_REPORT'
   | 'SAVE'
   | 'VALIDATE'
+  | 'CONFIRM'
   | 'SUBMIT'
   | 'WITHDRAW'
   | 'RETURN'
@@ -77,6 +80,36 @@ export type ResultMatch = {
   actualKickoff: string | null;
   actualEnd: string | null;
   currentScheduleRevisionId: string | null;
+  roundNumber: number;
+  homeClub: NamedClub;
+  awayClub: NamedClub;
+  schedule: {
+    id: string;
+    scheduledAt: string | null;
+    allocationState: string;
+    stadium: { id: string; code: string; name: string } | null;
+  } | null;
+};
+export type ReportChoices = {
+  players: {
+    playerId: string;
+    clubId: string;
+    registrationVersionId: string;
+    name: string;
+    code: string;
+    shirtNumber: number;
+  }[];
+  goalTypes: { id: string; code: string; name: string; enabled: boolean }[];
+  cardTypes: { id: string; code: string; name: string; enabled: boolean }[];
+  positions: { code: string; name: string }[];
+  schedules?: {
+    id: string;
+    number: number;
+    scheduledAt: string | null;
+    createdAt: string;
+    allocationState: string;
+    stadiumName: string | null;
+  }[];
 };
 export type ReportDetail = SavedReport & {
   caseId: string;
@@ -99,6 +132,17 @@ export type ReportDetail = SavedReport & {
   contributors: { id: string; fullName: string; personnelCode: string }[];
   signatureCheckedBy: string | null;
   signatureCheckedAt: string | null;
+  signatureChecker?: { fullName: string; personnelCode: string } | null;
+  choices: ReportChoices;
+  scheduleBasis?: {
+    reviewedScheduleRevisionId: string;
+    discrepancyReason: string | null;
+    historicalScheduleRevisionId: string | null;
+    reconciliationRequested: boolean;
+  } | null;
+  submittedAt?: string | null;
+  decisionReason?: string | null;
+  decidedBy?: string | null;
 };
 export type ReportSummary = {
   match: ResultMatch;
@@ -130,6 +174,21 @@ export type ReportValidation = {
   findings: ReportFinding[];
 };
 export type ResultAcknowledgement = { id: string; revision: string; relatedId?: string };
+export function assertResultAcknowledgement(
+  value: ResultAcknowledgement,
+  id: string,
+  previousRevision: string,
+  relatedId?: string,
+): void {
+  if (
+    !value ||
+    value.id !== id ||
+    !/^[1-9][0-9]*$/.test(value.revision) ||
+    BigInt(value.revision) <= BigInt(previousRevision) ||
+    (relatedId !== undefined && value.relatedId !== relatedId)
+  )
+    throw new HttpFailure(0, 'INVALID_RESPONSE', undefined, true);
+}
 export type ReportSave = {
   expectedRevision: string;
   expectedCaseRevision: string;
@@ -163,6 +222,7 @@ export type ResultMatchRow = Omit<ResultMatch, 'currentScheduleRevisionId'> & {
   homeClub: NamedClub;
   awayClub: NamedClub;
   resultState: 'NONE' | 'UNOFFICIAL' | 'OFFICIAL';
+  pendingVersionId?: string | null;
   officialVersionId: string | null;
   officialScore: { home: number; away: number } | null;
   schedule: {
@@ -268,6 +328,12 @@ export class ResultsClient {
       { method: 'POST', body },
     );
   }
+  confirm(versionId: string, body: ReportReview & { submittedVersionId: string }, key: string) {
+    return this.http.request<ResultAcknowledgement>(
+      `/match-report-versions/${resultId(versionId)}/confirm`,
+      { method: 'POST', body, requestKey: key },
+    );
+  }
   process(versionId: string, action: 'return' | 'reject' | 'withdraw', body: ReportProcessing) {
     return this.http.request<ResultAcknowledgement>(
       `/match-report-versions/${resultId(versionId)}/${action}`,
@@ -294,6 +360,48 @@ export class ResultsClient {
       `/matches/${resultId(matchId)}/progression/${action}`,
       { method: 'POST', body, requestKey: key },
     );
+  }
+}
+
+/** Traverse all findings against one saved proof; never decide from a partial page. */
+export async function validateSavedReport(
+  api: ResultsClient,
+  detail: ReportDetail,
+): Promise<ReportValidation> {
+  let result: ReportValidation | undefined;
+  const findings: ReportFinding[] = [];
+  for (let page = 1; ; page++) {
+    const response = (
+      await api.validate(detail.id, {
+        expectedRevision: detail.revision,
+        page,
+        pageSize: 100,
+        ...(result
+          ? { reviewedContentDigest: result.contentDigest, reviewedBasisDigest: result.basisDigest }
+          : {}),
+      })
+    ).data;
+    if (
+      response.versionId !== detail.id ||
+      response.validatedRevision !== detail.revision ||
+      response.contentDigest !== detail.contentDigest ||
+      response.basisDigest !== detail.currentBasisDigest ||
+      !Number.isSafeInteger(response.totalFindings) ||
+      response.totalFindings < 0 ||
+      (result &&
+        (result.totalFindings !== response.totalFindings ||
+          result.blockingCount !== response.blockingCount))
+    )
+      throw new HttpFailure(409, 'BASIS_CHANGED');
+    result ??= response;
+    findings.push(...response.findings);
+    if (
+      findings.length > result.totalFindings ||
+      new Set(findings.map((f) => f.findingId)).size !== findings.length
+    )
+      throw new HttpFailure(409, 'BASIS_CHANGED');
+    if (findings.length === result.totalFindings) return { ...result, findings };
+    if (response.findings.length !== 100) throw new HttpFailure(409, 'BASIS_CHANGED');
   }
 }
 function resultId(value: string): string {
