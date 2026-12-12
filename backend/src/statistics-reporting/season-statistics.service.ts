@@ -1,4 +1,5 @@
 import type { TransactionContext } from '../platform/transaction-context';
+import { contentDigest } from '../platform/content-digest';
 import {
   calculateStandings,
   type StandingRow,
@@ -75,6 +76,15 @@ export class SeasonStatistics {
     });
     if (reports.length !== ids.length)
       throw new Error('Current official report source is incomplete.');
+    const officialMatchIds = new Set(official.map((row) => row.id));
+    const history = await context.db.matchReportVersion.findMany({
+      where: { seasonId, state: 'CONFIRMED' },
+      select: { matchId: true },
+    });
+    const retainedFreeze = await context.db.seasonResultFreeze.findUnique({ where: { seasonId } });
+    const officialHistoryConsistent =
+      history.every((row) => officialMatchIds.has(row.matchId)) &&
+      (!retainedFreeze || official.length > 0);
     const appearances = await context.db.appearance.findMany({
       where: { reportVersionId: { in: ids } },
     });
@@ -114,6 +124,7 @@ export class SeasonStatistics {
       };
     });
     let rows: StandingRow[];
+    let frozenRankingBasis: unknown = null;
     if (!source.length)
       rows = clubs.map((club) => ({
         club: club.id,
@@ -154,10 +165,30 @@ export class SeasonStatistics {
         ),
         allScheduledMatchesOfficial: matches.length === official.length,
       };
+      frozenRankingBasis = {
+        firstOfficialReportVersionId: freeze.firstOfficialReportVersionId,
+        firstConfirmedAt: freeze.firstConfirmedAt,
+        rankingRegulationVersionId: freeze.rankingRegulationVersionId,
+        winPoints: rules.winPoints,
+        drawPoints: rules.drawPoints,
+        lossPoints: rules.lossPoints,
+        qualificationCount: rules.qualificationCount,
+        relegationCount: rules.relegationCount,
+        rankingPriority: rules.rankingPriority,
+      };
       rows = calculateStandings({ clubs, matches: source, rules }).rows;
     }
     return {
       season,
+      officialHistoryConsistent,
+      basisDigest: contentDigest({
+        schemaVersion: 1,
+        reports: official.map((match) => ({
+          matchId: match.id,
+          reportVersionId: match.officialReportVersionId,
+        })),
+        ranking: frozenRankingBasis,
+      }),
       rows,
       players: calculateAchievements(source).players,
       reportVersionIds: ids.sort(),
@@ -171,6 +202,8 @@ export class SeasonStatistics {
   ) {
     context.assertLockCoverage([{ kind: 'season', key: seasonId, mode: 'exclusive' }]);
     const source = await this.sources(context, seasonId);
+    if (!source.officialHistoryConsistent)
+      throw new Error('Official history has no current source');
     if (
       !source.reportVersionIds.length &&
       nextStatisticsRevision !== source.season.statisticsRevision
@@ -205,7 +238,10 @@ export class SeasonStatistics {
       });
     await context.db.season.update({
       where: { id: seasonId },
-      data: { statisticsRevision: nextStatisticsRevision },
+      data: {
+        statisticsRevision: nextStatisticsRevision,
+        statisticsBasisDigest: source.basisDigest,
+      },
     });
     return {
       sourceRevision: String(nextStatisticsRevision),
@@ -237,16 +273,19 @@ export class SeasonStatistics {
       cleanSheets: row.cleanSheets,
     }));
     const empty =
+      source.officialHistoryConsistent &&
       source.reportVersionIds.length === 0 &&
       source.season.statisticsRevision === 0n &&
       clubs.length === 0 &&
       players.length === 0;
     const complete =
-      empty ||
-      (clubs.every((row) => row.sourceRevision === source.season.statisticsRevision) &&
-        players.every((row) => row.sourceRevision === source.season.statisticsRevision) &&
-        JSON.stringify(expectedClubs) === JSON.stringify(actualClubs) &&
-        JSON.stringify(expectedPlayers) === JSON.stringify(actualPlayers));
+      source.officialHistoryConsistent &&
+      (empty ||
+        (source.season.statisticsBasisDigest === source.basisDigest &&
+          clubs.every((row) => row.sourceRevision === source.season.statisticsRevision) &&
+          players.every((row) => row.sourceRevision === source.season.statisticsRevision) &&
+          JSON.stringify(expectedClubs) === JSON.stringify(actualClubs) &&
+          JSON.stringify(expectedPlayers) === JSON.stringify(actualPlayers)));
     const visibleClubs = empty ? expectedClubs : actualClubs;
     const visiblePlayers = empty ? expectedPlayers : actualPlayers;
     return {

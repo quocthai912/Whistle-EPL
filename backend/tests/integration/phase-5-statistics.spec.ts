@@ -177,9 +177,149 @@ describe('Transactional full-season projection rebuild', () => {
     }
   });
 
+  it('never labels retained official history without a current pointer as an unplayed season', async () => {
+    const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+    const db = await pool.connect();
+    try {
+      const season = await createPhase5SchemaSeason(
+        db,
+        base.accounts[0].id,
+        base.accounts[1].id,
+        randomUUID().slice(0, 8).toUpperCase(),
+      );
+      const report = await phase5ReportFixtures(db, base.accounts[0].id, season).pending();
+      await confirmPhase5Report(db, report.versionId, base.accounts[1].id);
+      await db.query(
+        'INSERT INTO season_result_freeze(season_id,first_official_report_version_id,first_confirmed_at,ranking_regulation_version_id) SELECT season_id,id,decided_at,$2 FROM match_report_version WHERE id=$1',
+        [report.versionId, season.regulationId],
+      );
+      const locks = [{ kind: 'season' as const, key: season.seasonId, mode: 'exclusive' as const }];
+      const inspect = () =>
+        database.write(
+          locks,
+          async () => {},
+          (context) => statistics.inspect(context, season.seasonId),
+        );
+      expect(await inspect()).toMatchObject({
+        complete: false,
+        statisticsRevision: '0',
+        reportVersionIds: [],
+      });
+      await expect(
+        database.write(
+          locks,
+          async () => {},
+          (context) => statistics.rebuildSeason(context, season.seasonId, 0n),
+        ),
+      ).rejects.toThrow('Official history has no current source');
+      expect(await inspect()).toMatchObject({ complete: false, statisticsRevision: '0' });
+    } finally {
+      db.release();
+      await pool.end();
+    }
+  });
+  it('rejects equal totals produced from a superseded report until its successor is rebuilt', async () => {
+    const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+    const db = await pool.connect();
+    try {
+      const actor = base.accounts[0].id,
+        decider = base.accounts[1].id;
+      const season = await createPhase5SchemaSeason(
+        db,
+        actor,
+        decider,
+        randomUUID().slice(0, 8).toUpperCase(),
+      );
+      await db.query(
+        "UPDATE club_application_version SET state='APPROVED',received_at=now(),coach_name='Fixture coach' WHERE season_id=$1",
+        [season.seasonId],
+      );
+      for (const club of season.clubs)
+        await db.query('UPDATE club_application SET current_accepted_version_id=$1 WHERE id=$2', [
+          club.applicationVersionId,
+          club.applicationId,
+        ]);
+      const first = await phase5ReportFixtures(db, actor, season).pending();
+      await confirmPhase5Report(db, first.versionId, decider);
+      await db.query('UPDATE match SET official_report_version_id=$1 WHERE id=$2', [
+        first.versionId,
+        first.matchId,
+      ]);
+      await db.query(
+        'INSERT INTO season_result_freeze(season_id,first_official_report_version_id,first_confirmed_at,ranking_regulation_version_id) SELECT season_id,id,decided_at,$2 FROM match_report_version WHERE id=$1',
+        [first.versionId, season.regulationId],
+      );
+      const locks = [{ kind: 'season' as const, key: season.seasonId, mode: 'exclusive' as const }];
+      const inspect = () =>
+        database.write(
+          locks,
+          async () => {},
+          (context) => statistics.inspect(context, season.seasonId),
+        );
+      const rebuild = (revision: bigint) =>
+        database.write(
+          locks,
+          async () => {},
+          (context) => statistics.rebuildSeason(context, season.seasonId, revision),
+        );
+      await rebuild(1n);
+      const before = await inspect();
+      expect(before.complete).toBe(true);
+      const second = randomUUID();
+      await db.query(
+        `INSERT INTO match_report_version(id,season_id,case_id,match_id,version_number,prepared_by,predecessor_version_id,base_official_report_version_id,correction_reason,actual_kickoff,actual_end,regulation_version_id,entered_home_score,entered_away_score,referee_name,original_report_reference,signature_checked_by,signature_checked_at)
+        SELECT $1,season_id,case_id,match_id,2,prepared_by,id,id,'Correct referee reference without sporting changes',actual_kickoff,actual_end,regulation_version_id,entered_home_score,entered_away_score,referee_name,'Updated signed reference',signature_checked_by,signature_checked_at FROM match_report_version WHERE id=$2`,
+        [second, first.versionId],
+      );
+      await db.query(
+        'INSERT INTO appearance(id,report_version_id,player_id,club_id,registration_case_id,registration_version_id,shirt_number,match_position_code) SELECT gen_random_uuid(),$1,player_id,club_id,registration_case_id,registration_version_id,shirt_number,match_position_code FROM appearance WHERE report_version_id=$2',
+        [second, first.versionId],
+      );
+      await db.query(
+        'INSERT INTO goal_event(id,report_version_id,appearance_id,goal_type_id,main_minute,added_minute) SELECT gen_random_uuid(),$1,n.id,e.goal_type_id,e.main_minute,e.added_minute FROM goal_event e JOIN appearance a ON a.id=e.appearance_id JOIN appearance n ON n.player_id=a.player_id AND n.report_version_id=$1 WHERE e.report_version_id=$2',
+        [second, first.versionId],
+      );
+      await db.query(
+        'INSERT INTO card_event(id,report_version_id,appearance_id,card_type_id,main_minute,added_minute) SELECT gen_random_uuid(),$1,n.id,e.card_type_id,e.main_minute,e.added_minute FROM card_event e JOIN appearance a ON a.id=e.appearance_id JOIN appearance n ON n.player_id=a.player_id AND n.report_version_id=$1 WHERE e.report_version_id=$2',
+        [second, first.versionId],
+      );
+      await db.query(
+        'INSERT INTO match_report_schedule_basis(report_version_id,match_id,reviewed_schedule_revision_id) SELECT $1,match_id,reviewed_schedule_revision_id FROM match_report_schedule_basis WHERE report_version_id=$2',
+        [second, first.versionId],
+      );
+      await db.query(
+        "UPDATE match_report_version SET state='PENDING',submitted_at=clock_timestamp() WHERE id=$1",
+        [second],
+      );
+      await confirmPhase5Report(db, second, decider);
+      await db.query('UPDATE match SET official_report_version_id=$1 WHERE id=$2', [
+        second,
+        first.matchId,
+      ]);
+      expect(await inspect()).toMatchObject({
+        complete: false,
+        statisticsRevision: '1',
+        reportVersionIds: [second],
+      });
+      await rebuild(2n);
+      const after = await inspect();
+      expect(after).toMatchObject({
+        complete: true,
+        statisticsRevision: '2',
+        reportVersionIds: [second],
+      });
+      expect(after.clubs).toEqual(before.clubs);
+      expect(after.players).toEqual(before.players);
+    } finally {
+      db.release();
+      await pool.end();
+    }
+  });
   it('uses only current official pointers, ignores pending corrections, detects stale values and repairs atomically', async () => {
     const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
     const db = await pool.connect();
+    let verificationFailure: unknown;
+    const cleanupFailures: unknown[] = [];
     try {
       const actor = base.accounts[0].id,
         decider = base.accounts[1].id;
@@ -352,10 +492,32 @@ describe('Transactional full-season projection rebuild', () => {
         expect.arrayContaining([report.versionId, correction]),
       );
       expect(freeze.facts.confirmedReportVersionIds).toHaveLength(2);
+    } catch (error) {
+      verificationFailure = error;
     } finally {
-      await db.query('ROLLBACK');
-      db.release();
-      await pool.end();
+      for (const cleanup of [
+        async () => {
+          await db.query('ROLLBACK');
+        },
+        async () => {
+          db.release(true);
+        },
+        async () => {
+          await pool.end();
+        },
+      ]) {
+        try {
+          await cleanup();
+        } catch (error) {
+          cleanupFailures.push(error);
+        }
+      }
     }
+    if (cleanupFailures.length)
+      throw new AggregateError(
+        verificationFailure ? [verificationFailure, ...cleanupFailures] : cleanupFailures,
+        'Statistics verification cleanup failed',
+      );
+    if (verificationFailure) throw verificationFailure;
   });
 });
