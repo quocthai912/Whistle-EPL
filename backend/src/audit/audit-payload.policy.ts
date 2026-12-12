@@ -1,3 +1,4 @@
+import { resultsAuditPolicies, validateResultsAudit } from './results-audit.policy';
 import type { Prisma } from '../generated/prisma/client';
 
 const accountFields = ['personnelCode', 'fullName', 'username', 'state', 'mustChangePassword'];
@@ -559,10 +560,15 @@ const businessPolicies = {
     'nonHomegrownOptIn',
   ],
 } as const;
-const policies = { ...existingPolicies, ...businessPolicies } as const;
+const policies = { ...existingPolicies, ...businessPolicies, ...resultsAuditPolicies } as const;
 export type AuditAction = keyof typeof policies;
 
 export const businessHistoryKinds = [
+  'MatchReportCase',
+  'Match',
+  'MatchProgressionCorrectionCase',
+  'ResultEligibilityReviewCase',
+
   'ScheduleChangeCase',
   'ScheduleVersion',
   'Season',
@@ -580,6 +586,48 @@ export const businessHistoryKinds = [
 export type BusinessHistoryKind = (typeof businessHistoryKinds)[number];
 
 const objectKindByAction: Partial<Record<AuditAction, BusinessHistoryKind>> = {
+  MATCH_REPORT_DRAFT_CREATED: 'MatchReportCase',
+  MATCH_REPORT_DRAFT_SAVED: 'MatchReportCase',
+  MATCH_REPORT_SUBMITTED: 'MatchReportCase',
+  MATCH_REPORT_RETURNED: 'MatchReportCase',
+  MATCH_REPORT_RETURNED_BY_PROGRESSION: 'MatchReportCase',
+  MATCH_REPORT_REJECTED: 'MatchReportCase',
+  MATCH_REPORT_WITHDRAWN: 'MatchReportCase',
+  MATCH_ACTUAL_STARTED: 'Match',
+  MATCH_ACTUAL_ENDED: 'Match',
+  MATCH_ACTUAL_COMPLETED: 'Match',
+  MATCH_ACTUAL_TIMES_CORRECTED: 'Match',
+  MATCH_ACTUAL_CORRECTED_BY_RESULT: 'Match',
+  MATCH_ACTUAL_REVERSED: 'Match',
+  MATCH_SCHEDULE_RECONCILED: 'Match',
+  OFFICIAL_RESULT_CONFIRMED: 'MatchReportCase',
+  OFFICIAL_RESULT_CORRECTION_CREATED: 'MatchReportCase',
+  OFFICIAL_RESULT_CORRECTION_BASELINE_REVIEWED: 'MatchReportCase',
+  OFFICIAL_RESULT_CORRECTION_SUCCESSOR_CREATED: 'MatchReportCase',
+  OFFICIAL_RESULT_CORRECTED: 'MatchReportCase',
+  MATCH_PROGRESSION_CORRECTION_CREATED: 'MatchProgressionCorrectionCase',
+  MATCH_PROGRESSION_CORRECTION_DRAFT_REVISED: 'MatchProgressionCorrectionCase',
+  MATCH_PROGRESSION_CORRECTION_SUBMITTED: 'MatchProgressionCorrectionCase',
+  MATCH_PROGRESSION_CORRECTION_RETURNED: 'MatchProgressionCorrectionCase',
+  MATCH_PROGRESSION_CORRECTION_REJECTED: 'MatchProgressionCorrectionCase',
+  MATCH_PROGRESSION_CORRECTION_WITHDRAWN: 'MatchProgressionCorrectionCase',
+  MATCH_PROGRESSION_CORRECTION_SUCCESSOR_CREATED: 'MatchProgressionCorrectionCase',
+  MATCH_PROGRESSION_CORRECTION_APPROVED: 'MatchProgressionCorrectionCase',
+  RESULT_ELIGIBILITY_REVIEW_CREATED: 'ResultEligibilityReviewCase',
+  RESULT_ELIGIBILITY_REVIEW_DRAFT_REVISED: 'ResultEligibilityReviewCase',
+  RESULT_ELIGIBILITY_REVIEW_SUCCESSOR_CREATED: 'ResultEligibilityReviewCase',
+  RESULT_ELIGIBILITY_REVIEW_SUBMITTED: 'ResultEligibilityReviewCase',
+  RESULT_ELIGIBILITY_REVIEW_RETURNED: 'ResultEligibilityReviewCase',
+  RESULT_ELIGIBILITY_REVIEW_REJECTED: 'ResultEligibilityReviewCase',
+  RESULT_ELIGIBILITY_REVIEW_WITHDRAWN: 'ResultEligibilityReviewCase',
+  RESULT_ELIGIBILITY_CAUSE_OPENED: 'ResultEligibilityReviewCase',
+  RESULT_ELIGIBILITY_SOURCE_CHANGED: 'ResultEligibilityReviewCase',
+  SUMMARY_ELIGIBILITY_HOLD_OPENED: 'ResultEligibilityReviewCase',
+  SUMMARY_ELIGIBILITY_HOLD_RELEASED: 'ResultEligibilityReviewCase',
+  SUMMARY_OFFICIAL_SOURCE_CHANGED: 'Season',
+  RESULT_ELIGIBILITY_BASELINE_CHANGED: 'ResultEligibilityReviewCase',
+  RESULT_ELIGIBILITY_REVIEW_DECIDED: 'ResultEligibilityReviewCase',
+
   SCHEDULE_CHANGE_ITEM_UPDATED: 'ScheduleChangeCase',
   SCHEDULE_CHANGE_OUTSIDE_SEASON_ACKNOWLEDGED: 'ScheduleChangeCase',
   SCHEDULE_CHANGE_CREATED: 'ScheduleChangeCase',
@@ -1221,6 +1269,10 @@ export function validateAuditEvent(event: {
       throw new Error('Season audit events require their exact season reference.');
   } else if (
     [
+      'Match',
+      'MatchReportCase',
+      'MatchProgressionCorrectionCase',
+      'ResultEligibilityReviewCase',
       'ScheduleVersion',
       'ScheduleChangeCase',
       'RegulationVersion',
@@ -1247,6 +1299,9 @@ export function validateAuditEvent(event: {
     throw new Error('Successful business audit events require a before summary.');
   if (!isRecord(event.after) || Object.keys(event.after).length === 0)
     throw new Error('Successful business audit events require an after summary.');
+  validateResultsAudit(event.action, event.after as Record<string, unknown>, event.seasonId);
+  if (isRecord(event.before))
+    validateResultsAudit(event.action, event.before, event.seasonId, false);
   const required = requiredAfterFields[event.action] ?? [];
   if (required.some((field) => !Object.hasOwn(event.after!, field)))
     throw new Error('Successful business audit events are missing required fields.');

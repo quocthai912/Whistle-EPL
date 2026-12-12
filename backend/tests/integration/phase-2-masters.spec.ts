@@ -101,9 +101,8 @@ describe('PHASE 2 Club and Stadium master HTTP contracts', () => {
       tokens,
       `/${id}/correction-impact?seasonId=${http.fixtures.seasons[0].id}`,
     ).expect(200);
-    // PHASE 3 registration tables exist while PHASE 4/5 scheduling/results tables remain absent,
-    // so composite masterImpact fails closed as UNAVAILABLE per the accepted PHASE 2 port contract.
-    expect(scopedImpact.body.data).toEqual({ status: 'UNAVAILABLE', affected: null });
+    // Installed Registry/Scheduling/Results provide a known empty impact for this unused Club.
+    expect(scopedImpact.body.data).toEqual({ status: 'KNOWN', affected: [] });
     await readClub(
       tokens,
       `/${id}/correction-impact?seasonId=${http.fixtures.seasons[1].id}`,

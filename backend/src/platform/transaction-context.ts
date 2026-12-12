@@ -36,6 +36,14 @@ type LockKind =
   | 'scheduleVersion'
   | 'scheduleChangeCase'
   | 'scheduleChangeVersion'
+  | 'matchReportCase'
+  | 'matchReportVersion'
+  | 'matchProgressionCorrectionCase'
+  | 'matchProgressionCorrectionVersion'
+  | 'resultEligibilityReviewCase'
+  | 'resultEligibilityReviewVersion'
+  | 'playerMasterCorrectionBasis'
+  | 'matchScheduleReconciliation'
   | 'match';
 export type LockResource = {
   kind: LockKind;
@@ -170,6 +178,44 @@ const resources = {
     keyType: 'uuid',
   },
   match: { order: 8, table: 'match', column: 'id', keyType: 'uuid' },
+  matchReportCase: { order: 8, table: 'match_report_case', column: 'id', keyType: 'uuid' },
+  matchReportVersion: { order: 8, table: 'match_report_version', column: 'id', keyType: 'uuid' },
+  matchProgressionCorrectionCase: {
+    order: 8,
+    table: 'match_progression_correction_case',
+    column: 'id',
+    keyType: 'uuid',
+  },
+  matchProgressionCorrectionVersion: {
+    order: 8,
+    table: 'match_progression_correction_version',
+    column: 'id',
+    keyType: 'uuid',
+  },
+  resultEligibilityReviewCase: {
+    order: 8,
+    table: 'result_eligibility_review_case',
+    column: 'id',
+    keyType: 'uuid',
+  },
+  resultEligibilityReviewVersion: {
+    order: 8,
+    table: 'result_eligibility_review_version',
+    column: 'id',
+    keyType: 'uuid',
+  },
+  playerMasterCorrectionBasis: {
+    order: 8,
+    table: 'player_master_correction_basis',
+    column: 'id',
+    keyType: 'uuid',
+  },
+  matchScheduleReconciliation: {
+    order: 8,
+    table: 'match_schedule_reconciliation',
+    column: 'id',
+    keyType: 'uuid',
+  },
 } as const;
 
 const UUID4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -293,7 +339,8 @@ export class TransactionContext {
           resources[b.kind].keyType === 'uuid' ? b.key.toLowerCase() : b.key,
         ),
     );
-    for (const lock of ordered) {
+    for (let index = 0; index < ordered.length; index++) {
+      const lock = ordered[index];
       const resource = resources[lock.kind];
       const mode = lock.mode === 'exclusive' ? 'FOR UPDATE' : 'FOR SHARE';
       if (resource.table === null) {
@@ -303,12 +350,26 @@ export class TransactionContext {
         const scope = `${resource.advisoryPrefix}${lock.key}`;
         await this.db.$queryRawUnsafe(`SELECT ${fn}(hashtextextended($1, 0))::text`, scope);
       } else {
-        const cast = resource.keyType === 'uuid' ? '::uuid' : '';
-        const rows = await this.db.$queryRawUnsafe<unknown[]>(
-          `SELECT "${resource.column}" FROM "${resource.table}" WHERE "${resource.column}"=$1${cast} ${mode}`,
-          lock.key,
+        const keys = [lock.key];
+        // PostgreSQL UUID order matches the canonical lock key order. Text collation may differ.
+        while (
+          resource.keyType === 'uuid' &&
+          ordered[index + 1]?.kind === lock.kind &&
+          ordered[index + 1].mode === lock.mode
+        )
+          keys.push(ordered[++index].key);
+        const cast = resource.keyType === 'uuid' ? 'uuid' : 'text';
+        const rows = await this.db.$queryRawUnsafe<{ key: string }[]>(
+          `SELECT "${resource.column}" AS key FROM "${resource.table}" WHERE "${resource.column}"=ANY($1::${cast}[]) ORDER BY "${resource.column}" ${mode}`,
+          keys,
         );
-        if (rows.length !== 1) throw new MissingLockResource(lock.kind, lock.key);
+        if (rows.length !== keys.length) {
+          const found = new Set(rows.map((r) => r.key));
+          throw new MissingLockResource(
+            lock.kind,
+            keys.find((key) => !found.has(key))!,
+          );
+        }
       }
     }
   }

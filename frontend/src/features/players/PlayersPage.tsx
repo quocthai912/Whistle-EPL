@@ -42,12 +42,13 @@ type PlayerListResponse = {
 type PlayerImpactResponse = {
   status: 'KNOWN';
   affected: {
-    kind: 'CLUB_APPLICATION' | 'PLAYER_REGISTRATION';
+    kind: 'CLUB_APPLICATION' | 'PLAYER_REGISTRATION' | 'MATCH_REPORT';
     id: string;
     clubCode: string;
     clubName: string;
     latestVersionNumber: number | null;
     state: string | null;
+    matchLabel?: string;
   }[];
 };
 
@@ -459,6 +460,7 @@ function PlayerImpactResults({ path }: { path: string }) {
   const kindLabels = {
     CLUB_APPLICATION: 'Hồ sơ tham dự câu lạc bộ',
     PLAYER_REGISTRATION: 'Hồ sơ đăng ký cầu thủ',
+    MATCH_REPORT: 'Biên bản trận đấu',
   };
   return (
     <>
@@ -468,7 +470,10 @@ function PlayerImpactResults({ path }: { path: string }) {
           <ul>
             {result.data.affected.map((item) => (
               <li key={`${item.kind}-${item.id}`}>
-                {kindLabels[item.kind]} · {item.clubName} ({item.clubCode})
+                {kindLabels[item.kind]} ·{' '}
+                {item.kind === 'MATCH_REPORT'
+                  ? item.matchLabel
+                  : `${item.clubName} (${item.clubCode})`}
                 {item.latestVersionNumber ? ` · Phiên bản ${item.latestVersionNumber}` : ''}
               </li>
             ))}
