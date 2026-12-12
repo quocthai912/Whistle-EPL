@@ -400,6 +400,16 @@ complete the Specification/implementation/acceptance gates or alter statuses/che
 
 ## PHASE 5 - Official results and statistics
 
+**T013–T019 local implementation verified, 2026-12-12 (Asia/Bangkok):**
+[Verification](../docs/verification/phase-5/t013-t019.md) records report/progression
+HTTP, authorized projections and frontend/session contracts, 170 distinct PostgreSQL,
+182 backend unit and 252 frontend unit cases across qualified runs, and final
+quality/build PASS. Initial failures and retries remain disclosed. Independent
+review ended after interim findings because of workspace credits; no final
+independent sign-off is claimed. Local execution progress is 19/69; publication,
+Issue synchronization, T020–T069 and the five acceptance checkboxes below remain
+pending. PHASE 5 stays `IN_PROGRESS`; prior PHASE acceptance is preserved.
+
 **Confirmed media/API scope:** Appropriate result/report screens consume managed media/fallbacks without automatic changes from external data. See [media policy](design/media.md) and [INT-01](design/integrations.md). This adds scope/evidence requirements, not progress.
 
 **Implementation Status:** `IN_PROGRESS`.

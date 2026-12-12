@@ -1,0 +1,260 @@
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  Inject,
+  Param,
+  Patch,
+  Post,
+  Query,
+  Req,
+  Res,
+} from '@nestjs/common';
+import type { Request } from 'express';
+import type { Response } from 'express';
+import { uuid, invalid } from '../identity-access/accounts.dto';
+import { ReportProjection } from './report-projection';
+import { MatchReportsService } from './match-reports.service';
+import { HttpBusinessExecutionAdapter } from '../platform/http-business-execution';
+import {
+  CreateReportDto,
+  SaveReportDto,
+  ValidateReportDto,
+  StartMatchDto,
+  EndMatchDto,
+  CompletedMatchDto,
+  CorrectMatchTimesDto,
+  SubmitReportDto,
+  ProcessReportDto,
+} from './match-reports.dto';
+import { MatchProgressionService, type ActualRecording } from './match-progression.service';
+import { withPaginationMeta } from '../platform/response-envelope.interceptor';
+
+@Controller('api/v1')
+export class MatchReportsController {
+  constructor(
+    @Inject(ReportProjection) private readonly projection: ReportProjection,
+    @Inject(MatchReportsService) private readonly reports: MatchReportsService,
+    @Inject(MatchProgressionService) private readonly progression: MatchProgressionService,
+    @Inject(HttpBusinessExecutionAdapter) private readonly execution: HttpBusinessExecutionAdapter,
+  ) {}
+  @Post('matches/:matchId/progression/start')
+  @HttpCode(200)
+  start(@Req() request: Request, @Param('matchId') matchId: string, @Body() input: StartMatchDto) {
+    return this.record(request, matchId, 'START', input);
+  }
+  @Post('matches/:matchId/progression/end')
+  @HttpCode(200)
+  end(@Req() request: Request, @Param('matchId') matchId: string, @Body() input: EndMatchDto) {
+    return this.record(request, matchId, 'END', input);
+  }
+  @Post('matches/:matchId/progression/record-completed')
+  @HttpCode(200)
+  completed(
+    @Req() request: Request,
+    @Param('matchId') matchId: string,
+    @Body() input: CompletedMatchDto,
+  ) {
+    return this.record(request, matchId, 'COMPLETED', input);
+  }
+  @Post('matches/:matchId/progression/correct-times')
+  @HttpCode(200)
+  correctTimes(
+    @Req() request: Request,
+    @Param('matchId') matchId: string,
+    @Body() input: CorrectMatchTimesDto,
+  ) {
+    return this.record(request, matchId, 'CORRECT_TIMES', input);
+  }
+  private record(
+    request: Request,
+    matchId: string,
+    kind: ActualRecording['kind'],
+    input: StartMatchDto | EndMatchDto | CompletedMatchDto | CorrectMatchTimesDto,
+  ) {
+    const { expectedReportRevision, reportVersionId, ...facts } = input;
+    return this.execution.withScope(
+      request,
+      async (scope) =>
+        (
+          await this.progression.record(
+            scope,
+            uuid(reportVersionId),
+            {
+              ...facts,
+              reviewedScheduleRevisionId: uuid(facts.reviewedScheduleRevisionId),
+              kind,
+              expectedRevision: expectedReportRevision,
+            },
+            request.get('Idempotency-Key') ?? '',
+            uuid(matchId),
+          )
+        ).data,
+    );
+  }
+  @Post('match-report-versions/:versionId/submit')
+  @HttpCode(200)
+  submit(
+    @Req() request: Request,
+    @Param('versionId') versionId: string,
+    @Body() input: SubmitReportDto,
+  ) {
+    return this.execution.withScope(request, async (scope) => {
+      const { id, revision } = await this.reports.submit(scope, uuid(versionId), input, true);
+      return { id, revision };
+    });
+  }
+  @Post('match-report-versions/:versionId/withdraw')
+  @HttpCode(200)
+  withdraw(
+    @Req() request: Request,
+    @Param('versionId') versionId: string,
+    @Body() input: ProcessReportDto,
+  ) {
+    return this.process(request, versionId, 'withdraw', input);
+  }
+  @Post('match-report-versions/:versionId/return')
+  @HttpCode(200)
+  returnReport(
+    @Req() request: Request,
+    @Param('versionId') versionId: string,
+    @Body() input: ProcessReportDto,
+  ) {
+    return this.process(request, versionId, 'return', input);
+  }
+  @Post('match-report-versions/:versionId/reject')
+  @HttpCode(200)
+  reject(
+    @Req() request: Request,
+    @Param('versionId') versionId: string,
+    @Body() input: ProcessReportDto,
+  ) {
+    return this.process(request, versionId, 'reject', input);
+  }
+  private process(
+    request: Request,
+    versionId: string,
+    action: 'return' | 'reject' | 'withdraw',
+    input: ProcessReportDto,
+  ) {
+    return this.execution.withScope(request, async (scope) => {
+      const { id, revision } = await this.reports.process(
+        scope,
+        uuid(versionId),
+        action,
+        {
+          ...input,
+          submittedVersionId: uuid(input.submittedVersionId),
+        },
+        true,
+      );
+      return { id, revision };
+    });
+  }
+  @Post('matches/:matchId/report-versions')
+  create(
+    @Req() request: Request,
+    @Param('matchId') matchId: string,
+    @Body() input: CreateReportDto,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    return this.execution.withScope(request, async (scope) => {
+      const result = await this.reports.create(
+        scope,
+        uuid(matchId),
+        {
+          ...input,
+          ...(input.predecessorVersionId
+            ? { predecessorVersionId: uuid(input.predecessorVersionId) }
+            : {}),
+        },
+        request.get('Idempotency-Key') ?? '',
+      );
+      response.status(result.status);
+      return result.data;
+    });
+  }
+  @Patch('match-report-versions/:versionId')
+  save(
+    @Req() request: Request,
+    @Param('versionId') versionId: string,
+    @Body() input: SaveReportDto,
+  ) {
+    return this.execution.withScope(
+      request,
+      async (scope) =>
+        (
+          await this.reports.save(
+            scope,
+            uuid(versionId),
+            input,
+            request.get('Idempotency-Key') ?? '',
+          )
+        ).data,
+    );
+  }
+  @Post('match-report-versions/:versionId/validate')
+  @HttpCode(200)
+  validate(
+    @Req() request: Request,
+    @Param('versionId') versionId: string,
+    @Body() input: ValidateReportDto,
+  ) {
+    return this.execution.withScope(request, async (scope) => {
+      const result = await this.reports.validate(scope, uuid(versionId), input);
+      const { filteredTotal, ...data } = result;
+      return withPaginationMeta(data, {
+        page: result.page,
+        pageSize: result.pageSize,
+        total: filteredTotal,
+      });
+    });
+  }
+  @Get('match-report-versions/:versionId')
+  detail(
+    @Req() request: Request,
+    @Param('versionId') versionId: string,
+    @Query() query: Record<string, unknown>,
+  ) {
+    if (Object.keys(query).length) throw invalid();
+    return this.projection.detail(request, uuid(versionId));
+  }
+  @Get('results-seasons')
+  seasons(@Req() request: Request, @Query() query: Record<string, unknown>) {
+    return this.projection.seasons(request, query);
+  }
+  @Get('seasons/:seasonId/result-matches')
+  matches(
+    @Req() request: Request,
+    @Param('seasonId') seasonId: string,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.projection.matches(request, uuid(seasonId), query);
+  }
+  @Get('matches/:matchId/report-versions')
+  versions(
+    @Req() request: Request,
+    @Param('matchId') matchId: string,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.projection.versions(request, uuid(matchId), query);
+  }
+  @Get('matches/:matchId/result-history')
+  history(
+    @Req() request: Request,
+    @Param('matchId') matchId: string,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.projection.history(request, uuid(matchId), query);
+  }
+  @Get('matches/:matchId/report')
+  summary(
+    @Req() request: Request,
+    @Param('matchId') matchId: string,
+    @Query() query: Record<string, unknown>,
+  ) {
+    if (Object.keys(query).length) throw invalid();
+    return this.projection.summary(request, uuid(matchId));
+  }
+}

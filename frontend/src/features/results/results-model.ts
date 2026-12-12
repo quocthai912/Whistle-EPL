@@ -1,0 +1,502 @@
+import type { SessionStore } from '../../shared/http/session-store';
+import { HttpFailure, type HttpClient } from '../../shared/http/client';
+import { utcInstantToHcmInput } from '../../shared/hcm-time';
+export { hcmInputToUtcInstant, utcInstantToHcmInput } from '../../shared/hcm-time';
+
+export type ReportState = 'DRAFT' | 'PENDING' | 'CONFIRMED' | 'RETURNED' | 'WITHDRAWN' | 'REJECTED';
+export const reportStateLabels: Record<ReportState, string> = {
+  DRAFT: 'Bản nháp',
+  PENDING: 'Chờ xác nhận',
+  CONFIRMED: 'Đã xác nhận',
+  RETURNED: 'Trả lại bổ sung',
+  WITHDRAWN: 'Đã rút',
+  REJECTED: 'Đã từ chối',
+};
+export function formatResultInstant(value: string | null): string {
+  const input = utcInstantToHcmInput(value);
+  if (!input) return '—';
+  const [date, time] = input.split('T');
+  const [year, month, day] = date.split('-');
+  return `${day}/${month}/${year} ${time.endsWith('.000') ? time.slice(0, -4) : time}`;
+}
+export type ReportContent = {
+  actualKickoff?: string | null;
+  actualEnd?: string | null;
+  enteredHomeScore?: number | null;
+  enteredAwayScore?: number | null;
+  refereeName?: string | null;
+  originalReportReference?: string | null;
+  signatureCrossChecked?: boolean;
+  discrepancyReason?: string | null;
+  historicalScheduleRevisionId?: string | null;
+  reconciliationRequested?: boolean;
+  appearances?: {
+    id?: string;
+    playerId: string;
+    clubId: string;
+    registrationVersionId: string;
+    matchPositionCode: string;
+  }[];
+  goals?: {
+    id?: string;
+    appearancePlayerId: string;
+    goalTypeId: string;
+    mainMinute: number;
+    addedMinute: number;
+  }[];
+  cards?: {
+    id?: string;
+    appearancePlayerId: string;
+    cardTypeId: string;
+    mainMinute: number;
+    addedMinute: number;
+  }[];
+};
+export type SavedReport = ReportContent & {
+  id: string;
+  revision: string;
+  expectedCaseRevision: string;
+  state: ReportState;
+};
+export type ResultAction =
+  | 'CREATE_REPORT'
+  | 'SAVE'
+  | 'VALIDATE'
+  | 'SUBMIT'
+  | 'WITHDRAW'
+  | 'RETURN'
+  | 'REJECT'
+  | 'START'
+  | 'END'
+  | 'RECORD_COMPLETED'
+  | 'CORRECT_TIMES';
+export type ResultMatch = {
+  id: string;
+  revision: string;
+  state: 'NOT_STARTED' | 'POSTPONED' | 'IN_PROGRESS' | 'ENDED';
+  actualKickoff: string | null;
+  actualEnd: string | null;
+  currentScheduleRevisionId: string | null;
+};
+export type ReportDetail = SavedReport & {
+  caseId: string;
+  matchId: string;
+  seasonId: string;
+  expectedMatchRevision: string;
+  versionNumber: number;
+  predecessorVersionId: string | null;
+  baseOfficialReportVersionId: string | null;
+  correctionReason: string | null;
+  match: ResultMatch;
+  officialVersionId: string | null;
+  pendingVersionId: string | null;
+  contentDigest: string;
+  currentBasisDigest: string;
+  derivedHomeScore: number;
+  derivedAwayScore: number;
+  allowedActions: ResultAction[];
+  blockedReasons: string[];
+  contributors: { id: string; fullName: string; personnelCode: string }[];
+  signatureCheckedBy: string | null;
+  signatureCheckedAt: string | null;
+};
+export type ReportSummary = {
+  match: ResultMatch;
+  reportCase: { id: string; revision: string; currentDraftVersionId: string | null } | null;
+  pendingVersionId: string | null;
+  officialVersionId: string | null;
+  allowedActions: ResultAction[];
+  blockedReasons: string[];
+};
+export type ReportFinding = {
+  findingId: string;
+  category: string;
+  severity: 'BLOCKING';
+  field: string;
+  code: string;
+  message: string;
+  entityId?: string;
+  playerId?: string;
+};
+export type ReportValidation = {
+  versionId: string;
+  validatedRevision: string;
+  contentDigest: string;
+  basisDigest: string;
+  totalFindings: number;
+  blockingCount: number;
+  countsByCategory: Record<string, number>;
+  countsBySeverity: Record<string, number>;
+  findings: ReportFinding[];
+};
+export type ResultAcknowledgement = { id: string; revision: string; relatedId?: string };
+export type ReportSave = {
+  expectedRevision: string;
+  expectedCaseRevision: string;
+  content: ReportContent;
+};
+export type ReportReview = {
+  expectedRevision: string;
+  expectedCaseRevision: string;
+  expectedMatchRevision: string;
+  reviewedContentDigest: string;
+  reviewedBasisDigest: string;
+};
+export type ReportProcessing = {
+  expectedRevision: string;
+  expectedCaseRevision: string;
+  submittedVersionId: string;
+  reason: string;
+};
+export type ResultPage = { page?: number; pageSize?: number };
+export type ResultSeason = {
+  id: string;
+  code: string;
+  name: string;
+  state: 'OPEN' | 'CLOSED';
+  capabilities: { canRead: boolean; canPrepare: boolean; canDecide: boolean };
+};
+export type NamedClub = { id: string; abbreviation: string; name: string };
+export type ResultMatchRow = Omit<ResultMatch, 'currentScheduleRevisionId'> & {
+  roundNumber: number;
+  homeClub: NamedClub;
+  awayClub: NamedClub;
+  resultState: 'NONE' | 'UNOFFICIAL' | 'OFFICIAL';
+  officialVersionId: string | null;
+  officialScore: { home: number; away: number } | null;
+  schedule: {
+    id: string;
+    scheduledAt: string | null;
+    allocationState: string;
+    stadium: { id: string; code: string; name: string } | null;
+  } | null;
+};
+export type ResultHistory = {
+  id: string;
+  occurredAt: string;
+  actionCode: string;
+  actorName: string | null;
+  reason: string | null;
+  before: Record<string, unknown> | null;
+  after: Record<string, unknown> | null;
+};
+
+/** Typed Results transport reuses current-session, integrity and uncertain-outcome handling. */
+export class ResultsClient {
+  constructor(private readonly http: HttpClient) {}
+  seasons(query: ResultPage & { search?: string; state?: 'OPEN' | 'CLOSED' } = {}) {
+    return this.http.request<ResultSeason[]>(`/results-seasons${queryString(query)}`);
+  }
+  matches(
+    seasonId: string,
+    query: ResultPage & {
+      roundNumber?: number;
+      clubId?: string;
+      matchState?: ResultMatch['state'];
+      resultState?: ResultMatchRow['resultState'];
+      search?: string;
+    } = {},
+  ) {
+    return this.http.request<ResultMatchRow[]>(
+      `/seasons/${resultId(seasonId)}/result-matches${queryString(query)}`,
+    );
+  }
+  summary(matchId: string) {
+    return this.http.request<ReportSummary>(`/matches/${resultId(matchId)}/report`);
+  }
+  detail(versionId: string) {
+    return this.http.request<ReportDetail>(`/match-report-versions/${resultId(versionId)}`);
+  }
+  versions(matchId: string, query: ResultPage & { state?: ReportState } = {}) {
+    return this.http.request<
+      Pick<
+        ReportDetail,
+        | 'id'
+        | 'caseId'
+        | 'versionNumber'
+        | 'revision'
+        | 'state'
+        | 'predecessorVersionId'
+        | 'baseOfficialReportVersionId'
+      >[]
+    >(`/matches/${resultId(matchId)}/report-versions${queryString(query)}`);
+  }
+  history(matchId: string, query: ResultPage & { action?: string } = {}) {
+    return this.http.request<ResultHistory[]>(
+      `/matches/${resultId(matchId)}/result-history${queryString(query)}`,
+    );
+  }
+  create(
+    matchId: string,
+    body: {
+      expectedMatchRevision: string;
+      expectedCaseRevision?: string;
+      predecessorVersionId?: string;
+    },
+    key: string,
+  ) {
+    return this.http.request<ResultAcknowledgement>(
+      `/matches/${resultId(matchId)}/report-versions`,
+      { method: 'POST', body, requestKey: key },
+    );
+  }
+  save(versionId: string, body: ReportSave, key: string) {
+    return this.http.request<ResultAcknowledgement>(
+      `/match-report-versions/${resultId(versionId)}`,
+      { method: 'PATCH', body, requestKey: key },
+    );
+  }
+  validate(
+    versionId: string,
+    body: ResultPage & {
+      expectedRevision: string;
+      category?: string;
+      severity?: 'BLOCKING';
+      reviewedContentDigest?: string;
+      reviewedBasisDigest?: string;
+    },
+  ) {
+    return this.http.request<ReportValidation>(
+      `/match-report-versions/${resultId(versionId)}/validate`,
+      { method: 'POST', body },
+    );
+  }
+  submit(versionId: string, body: ReportReview) {
+    return this.http.request<ResultAcknowledgement>(
+      `/match-report-versions/${resultId(versionId)}/submit`,
+      { method: 'POST', body },
+    );
+  }
+  process(versionId: string, action: 'return' | 'reject' | 'withdraw', body: ReportProcessing) {
+    return this.http.request<ResultAcknowledgement>(
+      `/match-report-versions/${resultId(versionId)}/${action}`,
+      { method: 'POST', body },
+    );
+  }
+  progression(
+    matchId: string,
+    action: 'start' | 'end' | 'record-completed' | 'correct-times',
+    body: {
+      reportVersionId: string;
+      expectedReportRevision: string;
+      expectedMatchRevision: string;
+      reviewedScheduleRevisionId: string;
+      actualKickoff?: string;
+      actualEnd?: string;
+      discrepancyReason?: string;
+      correctionReason?: string;
+      supportingBasis?: string;
+    },
+    key: string,
+  ) {
+    return this.http.request<ResultAcknowledgement>(
+      `/matches/${resultId(matchId)}/progression/${action}`,
+      { method: 'POST', body, requestKey: key },
+    );
+  }
+}
+function resultId(value: string): string {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value))
+    throw new HttpFailure(400, 'INVALID_INPUT');
+  return value.toLowerCase();
+}
+function queryString(value: Record<string, unknown>): string {
+  const query = new URLSearchParams();
+  for (const [key, item] of Object.entries(value))
+    if (item !== undefined && item !== '') query.set(key, String(item));
+  return query.size ? `?${query}` : '';
+}
+type EditorSnapshot = {
+  saved: SavedReport | null;
+  candidate: ReportContent | null;
+  dirty: boolean;
+  locked: boolean;
+  needsRefresh: boolean;
+  error: string | null;
+};
+type SaveIntent = {
+  key: string;
+  versionId: string;
+  epoch: number;
+  body: { expectedRevision: string; expectedCaseRevision: string; content: ReportContent };
+};
+
+/** Session-owned candidate memory for the later report screen. No writes occur on edit. */
+export class ReportEditorModel {
+  private state: EditorSnapshot = this.empty();
+  private epoch: number;
+  private intent: SaveIntent | null = null;
+  private unknownOutcome = false;
+  private readonly unsubscribe: () => void;
+  constructor(private readonly sessions: SessionStore) {
+    this.epoch = sessions.getSnapshot().epoch;
+    this.unsubscribe = sessions.subscribe(() => {
+      if (this.epoch !== sessions.getSnapshot().epoch) {
+        this.epoch = sessions.getSnapshot().epoch;
+        this.state = this.empty();
+        this.intent = null;
+        this.unknownOutcome = false;
+      }
+    });
+  }
+  private empty(): EditorSnapshot {
+    return {
+      saved: null,
+      candidate: null,
+      dirty: false,
+      locked: false,
+      needsRefresh: false,
+      error: null,
+    };
+  }
+  snapshot(): EditorSnapshot {
+    return structuredClone(this.state);
+  }
+  load(report: SavedReport, epoch: number): void {
+    if (
+      epoch !== this.epoch ||
+      !this.sessions.getSnapshot().session ||
+      this.sessions.getSnapshot().session?.changeRequired ||
+      this.state.locked ||
+      this.state.dirty
+    )
+      return;
+    this.state = {
+      saved: structuredClone(report),
+      candidate: structuredClone(report),
+      dirty: false,
+      locked: false,
+      needsRefresh: false,
+      error: null,
+    };
+  }
+  reload(report: SavedReport, epoch: number, discardConfirmed: boolean): boolean {
+    if (epoch !== this.epoch || this.state.locked || (this.state.dirty && !discardConfirmed))
+      return false;
+    this.state.dirty = false;
+    this.load(report, epoch);
+    return this.state.saved !== null;
+  }
+  edit(patch: ReportContent): void {
+    if (
+      !this.state.candidate ||
+      this.state.locked ||
+      this.state.needsRefresh ||
+      this.state.saved?.state !== 'DRAFT'
+    )
+      return;
+    this.state.candidate = { ...this.state.candidate, ...structuredClone(patch) };
+    this.state.dirty = true;
+    this.state.error = null;
+  }
+  beginSave(): SaveIntent | null {
+    if (
+      !this.state.saved ||
+      !this.state.candidate ||
+      this.state.locked ||
+      this.state.needsRefresh ||
+      this.state.saved.state !== 'DRAFT' ||
+      !this.state.dirty
+    )
+      return null;
+    this.intent = {
+      key: crypto.randomUUID(),
+      epoch: this.epoch,
+      versionId: this.state.saved.id,
+      body: {
+        expectedRevision: this.state.saved.revision,
+        expectedCaseRevision: this.state.saved.expectedCaseRevision,
+        content: reportContent(this.state.candidate),
+      },
+    };
+    this.state.locked = true;
+    return structuredClone(this.intent);
+  }
+  failed(error: string | HttpFailure, epoch: number): void {
+    if (epoch !== this.epoch) return;
+    this.state.error = typeof error === 'string' ? error : error.code;
+    this.state.locked = error instanceof HttpFailure && error.unknownOutcome;
+    this.unknownOutcome = this.state.locked;
+    this.state.needsRefresh ||= error instanceof HttpFailure && error.status === 409;
+    if (!this.state.locked) this.intent = null;
+  }
+  acknowledge(receipt: ResultAcknowledgement, key: string, epoch: number): boolean {
+    if (
+      epoch !== this.epoch ||
+      !this.intent ||
+      this.intent.key !== key ||
+      this.intent.versionId !== receipt.id ||
+      !/^[1-9][0-9]*$/.test(receipt.revision) ||
+      BigInt(receipt.revision) <= BigInt(this.intent.body.expectedRevision)
+    )
+      return false;
+    this.intent = null;
+    this.unknownOutcome = false;
+    this.state.locked = false;
+    this.state.dirty = false;
+    this.state.needsRefresh = true;
+    this.state.error = null;
+    return true;
+  }
+  reconcile(): SaveIntent | null {
+    if (!this.unknownOutcome || !this.state.locked || this.intent?.epoch !== this.epoch)
+      return null;
+    this.unknownOutcome = false;
+    return structuredClone(this.intent);
+  }
+  canLeave(discardConfirmed: boolean): boolean {
+    return !this.state.locked && (!this.state.dirty || discardConfirmed);
+  }
+  dispose(): void {
+    this.unsubscribe();
+    this.state = this.empty();
+    this.intent = null;
+  }
+}
+
+/** Strip transport metadata from the mutable candidate before sending the allowlisted Save. */
+function reportContent(value: ReportContent): ReportContent {
+  const fields = [
+    'actualKickoff',
+    'actualEnd',
+    'enteredHomeScore',
+    'enteredAwayScore',
+    'refereeName',
+    'originalReportReference',
+    'signatureCrossChecked',
+    'discrepancyReason',
+    'historicalScheduleRevisionId',
+    'reconciliationRequested',
+    'appearances',
+    'goals',
+    'cards',
+  ] as const;
+  const content = Object.fromEntries(
+    fields.filter((k) => value[k] !== undefined).map((k) => [k, structuredClone(value[k])]),
+  ) as ReportContent;
+  if (value.appearances)
+    content.appearances = value.appearances.map((a) => ({
+      ...(a.id ? { id: a.id } : {}),
+      playerId: a.playerId,
+      clubId: a.clubId,
+      registrationVersionId: a.registrationVersionId,
+      matchPositionCode: a.matchPositionCode,
+    }));
+  if (value.goals)
+    content.goals = value.goals.map((g) => ({
+      ...(g.id ? { id: g.id } : {}),
+      appearancePlayerId: g.appearancePlayerId,
+      goalTypeId: g.goalTypeId,
+      mainMinute: g.mainMinute,
+      addedMinute: g.addedMinute,
+    }));
+  if (value.cards)
+    content.cards = value.cards.map((g) => ({
+      ...(g.id ? { id: g.id } : {}),
+      appearancePlayerId: g.appearancePlayerId,
+      cardTypeId: g.cardTypeId,
+      mainMinute: g.mainMinute,
+      addedMinute: g.addedMinute,
+    }));
+  return content;
+}

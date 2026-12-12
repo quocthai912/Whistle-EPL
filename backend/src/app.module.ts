@@ -3,6 +3,8 @@ import { ResultImpactService } from './match-results/result-impact.service';
 import { SummaryEligibilityService } from './statistics-reporting/summary-eligibility.service';
 import { EligibilityReviewsService } from './match-results/eligibility-reviews.service';
 import { MatchReportsService } from './match-results/match-reports.service';
+import { MatchReportsController } from './match-results/match-reports.controller';
+import { ReportProjection } from './match-results/report-projection';
 import { MatchProgressionService } from './match-results/match-progression.service';
 import { ProgressionCorrectionsService } from './match-results/progression-corrections.service';
 import { ResultDecisionsService } from './match-results/result-decisions.service';
@@ -132,6 +134,7 @@ class ReadinessController {
 @Module({
   imports: [ScheduleModule.forRoot()],
   controllers: [
+    MatchReportsController,
     HealthController,
     ReadinessController,
     AuthController,
@@ -158,6 +161,11 @@ class ReadinessController {
     PlayerRegistrationsController,
   ],
   providers: [
+    {
+      provide: ReportProjection,
+      inject: [HttpBusinessExecutionAdapter],
+      useFactory: (execution: HttpBusinessExecutionAdapter) => new ReportProjection(execution),
+    },
     {
       provide: ScheduleChangesService,
       inject: [

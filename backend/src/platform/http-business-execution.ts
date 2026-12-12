@@ -27,6 +27,30 @@ export class HttpBusinessExecutionAdapter {
     private readonly execution: BusinessExecutionService,
   ) {}
 
+  /** Admit an owning application module which already supplies its transaction scope.
+   * Session/integrity remain checked in that transaction, including its final recheck.
+   */
+  async withScope<T>(
+    request: Request,
+    work: (scope: BusinessExecutionScope) => Promise<T>,
+  ): Promise<T> {
+    const { candidate, scope } = await this.resolve(request, {
+      locks: [],
+      authorize: async () => {},
+    });
+    const authority = scope.authority;
+    return work({
+      ...scope,
+      authority: async (context, now) => {
+        await authority(context, now);
+        await this.auth.sessions.touch(
+          context,
+          await this.auth.sessions.require(context, candidate, now),
+        );
+      },
+    });
+  }
+
   async execute<T>(
     request: Request,
     operation: HttpBusinessOperation,

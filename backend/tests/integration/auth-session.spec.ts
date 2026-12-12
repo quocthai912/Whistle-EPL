@@ -293,25 +293,48 @@ describe('authentication HTTP contract', () => {
       canCreateSeason: true,
       sharedGrants: [{ masterKind: 'CLUB_MASTER' }],
       preparationCapabilities: {
-        direct: [{ seasonId, actionCode: 'PREPARE_REGULATION_CHANGE' }],
+        direct: [
+          { seasonId, actionCode: 'PREPARE_OFFICIAL_RESULT_CORRECTION' },
+          { seasonId, actionCode: 'PREPARE_REGULATION_CHANGE' },
+        ],
         delegated: [{ seasonId: otherSeasonId, actionCode: 'PREPARE_REGULATION_CHANGE' }],
       },
     });
     expect(JSON.stringify(data)).not.toContain('grant-secret');
-    expect(JSON.stringify(data)).not.toContain('PREPARE_OFFICIAL_RESULT_CORRECTION');
+    expect(data).not.toMatchObject({
+      preparationCapabilities: {
+        delegated: expect.arrayContaining([
+          { seasonId, actionCode: 'PREPARE_OFFICIAL_RESULT_CORRECTION' },
+        ]),
+      },
+    });
     expect(db.delegationGrant.findMany).toHaveBeenCalledWith({
       where: {
         recipientId: accountId,
-        actionCode: { in: ['PREPARE_REGULATION_CHANGE'] },
-        season: {
-          roles: {
-            some: {
-              accountId,
-              revokedAt: null,
-              roleCode: { in: ['REGISTRATION_OFFICER', 'SCHEDULING_OFFICER', 'RESULTS_OFFICER'] },
+        OR: [
+          {
+            actionCode: 'PREPARE_REGULATION_CHANGE',
+            season: {
+              roles: {
+                some: {
+                  accountId,
+                  revokedAt: null,
+                  roleCode: {
+                    in: ['REGISTRATION_OFFICER', 'SCHEDULING_OFFICER', 'RESULTS_OFFICER'],
+                  },
+                },
+              },
             },
           },
-        },
+          {
+            actionCode: 'PREPARE_OFFICIAL_RESULT_CORRECTION',
+            season: {
+              roles: {
+                some: { accountId, revokedAt: null, roleCode: { in: ['RESULTS_OFFICER'] } },
+              },
+            },
+          },
+        ],
         revokedAt: null,
         terminatedAt: null,
         startsAt: { lte: now },
