@@ -590,6 +590,7 @@ const objectKindByAction: Partial<Record<AuditAction, BusinessHistoryKind>> = {
   MATCH_REPORT_DRAFT_SAVED: 'MatchReportCase',
   MATCH_REPORT_SUBMITTED: 'MatchReportCase',
   MATCH_REPORT_RETURNED: 'MatchReportCase',
+  MATCH_REPORT_RETURNED_BY_PROGRESSION: 'MatchReportCase',
   MATCH_REPORT_REJECTED: 'MatchReportCase',
   MATCH_REPORT_WITHDRAWN: 'MatchReportCase',
   MATCH_ACTUAL_STARTED: 'Match',

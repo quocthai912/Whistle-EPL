@@ -58,6 +58,41 @@ describe('Results command execution through the shared transaction interface', (
       execution.execute(scope, command, async () => acknowledgement),
     ).rejects.toMatchObject({ code: 'ACCESS_DENIED' });
   });
+  it('rolls back work and receipt when authority expires during execution', async () => {
+    const seasonId = base.seasons[0].id;
+    let allowed = true;
+    const before = await database.client.season.findUniqueOrThrow({ where: { id: seasonId } });
+    const key = randomUUID();
+    await expect(
+      execution.execute(
+        {
+          principal: { kind: 'session', accountId: base.accounts[0].id },
+          locks: [{ kind: 'season', key: seasonId, mode: 'exclusive' }],
+          authority: async () => {
+            if (!allowed) throw new ApplicationError(403, 'ACCESS_DENIED', 'Access expired');
+          },
+        },
+        {
+          action: 'MATCH_REPORT_DRAFT_CREATED',
+          key,
+          targetId: seasonId,
+          payload: { seasonId, expectedMatchRevision: '1', contentDigest: 'a'.repeat(64) },
+        },
+        async (context) => {
+          await context.db.season.update({
+            where: { id: seasonId },
+            data: { revision: { increment: 1n } },
+          });
+          allowed = false;
+          return { status: 201, data: { id: randomUUID(), revision: '1' } };
+        },
+      ),
+    ).rejects.toMatchObject({ code: 'ACCESS_DENIED' });
+    expect(
+      (await database.client.season.findUniqueOrThrow({ where: { id: seasonId } })).revision,
+    ).toBe(before.revision);
+    expect(await database.client.commandReceipt.count({ where: { requestKey: key } })).toBe(0);
+  });
   it('freezes the caller intent before lock waits and retries only established rollbacks', async () => {
     const seasonId = base.seasons[0].id;
     const scope = {

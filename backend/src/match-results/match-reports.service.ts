@@ -521,7 +521,7 @@ export class MatchReportsService {
             : intent.content.actualEnd === null
               ? null
               : parseUtcInstant(intent.content.actualEnd);
-        if (actualKickoff && actualEnd && actualEnd <= actualKickoff) throw invalid();
+        if (actualEnd && (!actualKickoff || actualEnd <= actualKickoff)) throw invalid();
         if (intent.content.actualKickoff !== undefined) {
           let regulationVersionId: string | null = null;
           if (actualKickoff) {
@@ -559,11 +559,8 @@ export class MatchReportsService {
           const existing = await context.db.goalEvent.findMany({
             where: { reportVersionId: versionId },
           });
-          if (
-            intent.content.goals.some(
-              (goal) => goal.id && !existing.some((row) => row.id === goal.id),
-            )
-          )
+          const existingIds = new Set(existing.map((row) => row.id));
+          if (intent.content.goals.some((goal) => goal.id && !existingIds.has(goal.id)))
             throw invalid();
           const identified = intent.content.goals.flatMap((goal) => (goal.id ? [goal.id] : []));
           if (new Set(identified).size !== identified.length) throw invalid();
@@ -624,21 +621,47 @@ export class MatchReportsService {
             }))
           )
             throw invalid();
+          const previousBasis = await context.db.matchReportScheduleBasis.findUnique({
+            where: { reportVersionId: versionId },
+          });
+          const sameSchedule =
+            previousBasis?.reviewedScheduleRevisionId === match.currentScheduleRevisionId;
+          const reviewedEvidence = {
+            discrepancyReason:
+              intent.content.discrepancyReason !== undefined
+                ? intent.content.discrepancyReason
+                : sameSchedule
+                  ? (previousBasis?.discrepancyReason ?? null)
+                  : null,
+            historicalScheduleRevisionId:
+              intent.content.historicalScheduleRevisionId !== undefined
+                ? intent.content.historicalScheduleRevisionId
+                : sameSchedule
+                  ? (previousBasis?.historicalScheduleRevisionId ?? null)
+                  : null,
+            reconciliationRequested:
+              intent.content.reconciliationRequested !== undefined
+                ? intent.content.reconciliationRequested
+                : sameSchedule
+                  ? (previousBasis?.reconciliationRequested ?? false)
+                  : false,
+          };
+          if (
+            reviewedEvidence.reconciliationRequested &&
+            (!reviewedEvidence.historicalScheduleRevisionId || !reviewedEvidence.discrepancyReason)
+          )
+            throw invalid('Cần lịch sử lịch đấu và căn cứ sai lệch để yêu cầu đối soát.');
           await context.db.matchReportScheduleBasis.upsert({
             where: { reportVersionId: versionId },
             create: {
               reportVersionId: versionId,
               matchId: match.id,
               reviewedScheduleRevisionId: match.currentScheduleRevisionId,
-              discrepancyReason: intent.content.discrepancyReason,
-              historicalScheduleRevisionId: intent.content.historicalScheduleRevisionId,
-              reconciliationRequested: intent.content.reconciliationRequested,
+              ...reviewedEvidence,
             },
             update: {
               reviewedScheduleRevisionId: match.currentScheduleRevisionId,
-              discrepancyReason: intent.content.discrepancyReason,
-              historicalScheduleRevisionId: intent.content.historicalScheduleRevisionId,
-              reconciliationRequested: intent.content.reconciliationRequested,
+              ...reviewedEvidence,
             },
           });
         }
@@ -811,6 +834,12 @@ export class MatchReportsService {
         )
           throw conflict('STATE_CONFLICT', 'Đang có đề nghị đảo tiến trình chờ xử lý.');
         if (assessment.findings.length) throw invalid('Biên bản còn phát hiện chặn.');
+        if (
+          await context.db.matchReportVersion.count({
+            where: { matchId: match.id, state: 'PENDING', id: { not: versionId } },
+          })
+        )
+          throw conflict('STATE_CONFLICT', 'Đang có biên bản chờ xử lý.');
         await context.recheckAuthority();
         const updated = await context.db.matchReportVersion.update({
           where: { id: versionId },

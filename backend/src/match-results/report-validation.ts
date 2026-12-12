@@ -257,7 +257,10 @@ export async function assessReport(context: TransactionContext, versionId: strin
     contentDigest: resultsDigest([report, appearances, goals, cards, schedule]),
     basisDigest: resultsDigest([
       match,
-      catalogs,
+      // Selection above proves applicability at kickoff. Approved catalog
+      // content is immutable; activation metadata may change without changing
+      // that historical applicability. Event/Registry facts are bound below.
+      catalogs.map(({ id, seasonId }) => ({ id, seasonId })),
       registrations,
       retainedVersions,
       players,

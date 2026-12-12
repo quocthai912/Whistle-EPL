@@ -42,7 +42,11 @@ export class ResultsExecution {
         ]);
         return frozen;
       },
-      work,
+      async (context, command) => {
+        const outcome = await work(context, command);
+        await context.recheckAuthority();
+        return outcome;
+      },
       project,
     );
   }

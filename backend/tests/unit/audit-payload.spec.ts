@@ -1,7 +1,32 @@
-import { auditPayload, validateAuditEvent } from '../../src/audit/audit-payload.policy';
+import {
+  auditPayload,
+  auditChangeSummary,
+  validateAuditEvent,
+} from '../../src/audit/audit-payload.policy';
 import { savedContentDigest } from '../../src/scheduling/schedule-changes.service';
 
 describe('action-specific audit payload interface', () => {
+  it('redacts retained raw time-correction evidence from audit/history reads', () => {
+    const reference = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const payload = {
+      revision: '3',
+      state: 'ENDED',
+      reportVersionId: reference,
+      timeCorrectionId: reference,
+      actualKickoff: '2026-08-20T10:05:00.000Z',
+      actualEnd: '2026-08-20T12:05:00.000Z',
+      supportingBasis: 'PRIVATE_LEGACY_CHRONOLOGY',
+    };
+    expect(auditChangeSummary('MATCH_ACTUAL_TIMES_CORRECTED', payload)).toEqual({
+      revision: '3',
+      state: 'ENDED',
+      reportVersionId: reference,
+      timeCorrectionId: reference,
+      actualKickoff: '2026-08-20T10:05:00.000Z',
+      actualEnd: '2026-08-20T12:05:00.000Z',
+    });
+    expect(() => auditPayload('MATCH_ACTUAL_TIMES_CORRECTED', payload)).toThrow();
+  });
   it('accepts safe account summaries and rejects secrets, arbitrary actions and whole bodies', () => {
     expect(
       auditPayload('ACCOUNT_CREATED', {

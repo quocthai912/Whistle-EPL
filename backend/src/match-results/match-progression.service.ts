@@ -3,7 +3,13 @@ import { BusinessExecutionService } from '../platform/business-execution';
 import type { RegulationActivationService } from '../season-regulations/regulation-activation.service';
 import { resolveEffectiveRegulationWithInstant } from '../season-regulations/season-write-context';
 import { AuditWriterService } from '../audit/audit-writer.service';
-import { assertRevision, businessText, conflict, invalid } from '../identity-access/accounts.dto';
+import {
+  assertRevision,
+  businessText,
+  conflict,
+  invalid,
+  uuid,
+} from '../identity-access/accounts.dto';
 import { assessReport, resultsDigest } from './report-validation';
 import { reportScope } from './results-access';
 import { parseUtcInstant } from '../platform/utc-instant';
@@ -35,6 +41,7 @@ export class MatchProgressionService {
   ) {
     const intent = Object.freeze({
       ...input,
+      reviewedScheduleRevisionId: uuid(input.reviewedScheduleRevisionId),
       actualKickoff: parseUtcInstant(input.actualKickoff).toISOString(),
       ...(input.actualEnd === undefined
         ? {}
@@ -218,6 +225,25 @@ export class MatchProgressionService {
               updatedAt: resolvedAt,
             },
           });
+          const evidence =
+            intent.kind === 'CORRECT_TIMES'
+              ? await context.db.matchActualTimeCorrection.create({
+                  data: {
+                    matchId: match.id,
+                    reportVersionId: versionId,
+                    recordedBy: accountId,
+                    recordedAt: resolvedAt,
+                    beforeMatchRevision: previous.revision,
+                    afterMatchRevision: updated.revision,
+                    beforeKickoff: previous.actualKickoff!,
+                    beforeEnd: previous.actualEnd,
+                    afterKickoff: kickoff,
+                    afterEnd: end,
+                    reason: reason!,
+                    supportingBasis: supportingBasis!,
+                  },
+                })
+              : null;
           await this.audit.append(context, {
             action: step.action,
             actor: context.executionActor!,
@@ -229,7 +255,7 @@ export class MatchProgressionService {
             before: actualHistory(previous, versionId),
             after: {
               ...actualHistory(updated, versionId),
-              ...(supportingBasis ? { supportingBasis } : {}),
+              ...(evidence ? { timeCorrectionId: evidence.id } : {}),
             },
           });
           previous = updated;

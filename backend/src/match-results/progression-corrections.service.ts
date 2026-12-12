@@ -7,6 +7,7 @@ import {
   denied,
   invalid,
   missing,
+  uuid,
 } from '../identity-access/accounts.dto';
 import { hasSeasonRole } from '../identity-access/authority.policy';
 import {
@@ -407,7 +408,8 @@ export class ProgressionCorrectionsService {
     input: ReportReview & { submittedVersionId: string },
     key: string,
   ) {
-    const intent = Object.freeze({ ...input });
+    versionId = uuid(versionId);
+    const intent = Object.freeze({ ...input, submittedVersionId: uuid(input.submittedVersionId) });
     return this.execution.executeCritical(
       this.scope(scope, versionId, true, 'DECIDE'),
       async (context) => {
@@ -467,7 +469,7 @@ export class ProgressionCorrectionsService {
             { kind: 'matchReportCase', key: pendingReport.caseId, mode: 'exclusive' },
             { kind: 'matchReportVersion', key: pendingReport.id, mode: 'exclusive' },
           ]);
-          await context.db.matchReportVersion.update({
+          const returned = await context.db.matchReportVersion.update({
             where: { id: pendingReport.id },
             data: {
               state: 'RETURNED',
@@ -485,9 +487,32 @@ export class ProgressionCorrectionsService {
               createdAt: resolvedAt,
             },
           });
-          await context.db.matchReportCase.update({
+          const returnedCase = await context.db.matchReportCase.update({
             where: { id: pendingReport.caseId },
             data: { revision: { increment: 1 }, updatedAt: resolvedAt },
+          });
+          await this.audit.append(context, {
+            action: 'MATCH_REPORT_RETURNED_BY_PROGRESSION',
+            actor: context.executionActor,
+            objectKind: 'MatchReportCase',
+            objectId: pendingReport.caseId,
+            seasonId: pendingReport.seasonId,
+            outcome: 'SUCCESS',
+            reason: version.correctionReason!,
+            before: {
+              matchId: match.id,
+              reportVersionId: pendingReport.id,
+              revision: pendingReport.revision.toString(),
+              state: pendingReport.state,
+            },
+            after: {
+              matchId: match.id,
+              reportVersionId: returned.id,
+              revision: returned.revision.toString(),
+              state: returned.state,
+              correctionVersionId: versionId,
+              caseRevision: returnedCase.revision.toString(),
+            },
           });
         }
         const changed = await context.db.match.update({

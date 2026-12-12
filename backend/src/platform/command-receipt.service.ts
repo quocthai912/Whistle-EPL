@@ -131,11 +131,11 @@ const rules = {
     required: [
       'seasonId',
       'predecessorVersionId',
-      'expectedRevision',
+      'expectedCaseRevision',
       'contentDigest',
       'reviewedBasisDigest',
     ],
-    optional: ['expectedCaseRevision', 'expectedMatchRevision'],
+    optional: ['expectedRevision', 'expectedMatchRevision'],
   },
   MATCH_PROGRESSION_CORRECTION_APPROVED: {
     target: 'uuid',
