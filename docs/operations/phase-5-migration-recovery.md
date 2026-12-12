@@ -9,10 +9,41 @@ then encounters the already removed `results_summary_season_key`.
 
 ## Preferred recovery
 
+Build the supplied exact pre005 recovery application **before** deployment:
+
+```powershell
+node ops/backup/build-pre005-recovery.cjs .verification/pre005-recovery
+```
+
+Use Node24.14.0 and dependencies installed from the unchanged pnpm lockfile.
+The builder checks dependency manifests, archives immutable commit
+`349bc5d3649b5a02559c0be9c20fc43a00842e4e`, selects exactly the26-migration prefix
+through004, generates that schema's own Prisma client and compiles that source.
+Its only verifier adaptation requires the three pre005 editor-parent FKs to be
+`RESTRICT`; the current application's `CASCADE` checks are unchanged. The output
+manifest records source, lockfile, descriptor and migration hashes. A failed build
+is unusable; choose a new output directory when retrying. No published migration
+file or history in this checkout is edited.
+
+This is a backup/restore application, not a business server. Build it on the recovery
+host with the pinned dependencies: its local dependency junctions/symlinks must not
+be copied to a different host as if they were a portable release. In the protected
+operator configuration, select this build's absolute directory as `OPS_APP_DIR`
+and record `pre005-recovery-v1-349bc5d` as `OPS_APP_REVISION`. Run its `backup.sh`,
+`verify-set.sh` and `restore.sh`; retain the build manifest with the recovery change
+record. Use a compatible pre005 target; a partially upgraded005 target first needs
+the checkpoint rollback below or a separately provisioned compatible target.
+
+Local verification on PostgreSQL17.11 exercised a real26-migration matched backup
+and restore with90 public tables,354 rows, one Official Result and two media objects.
+Schema and row fingerprints matched; stale projections were rejected and controlled
+rebuild was equivalent. This is isolated evidence, not a production rehearsal or
+permission to release an unverified target.
+
 Close maintenance and drain every writer, including operator/background jobs.
 Retain and verify a pre-005 matched database/media backup using the existing
 [backup procedure](backup-format.md). Recovery requires that backup's **matching
-pre005 recovery application/profile and compatible target schema**. The current005
+pre005 recovery application/profile and compatible target schema**. The current
 application deliberately rejects a26-migration backup; do not edit its manifest,
 copy migration metadata or bypass the profile check. A failed005 target may itself
 need a separately provisioned compatible recovery target through the deployment's

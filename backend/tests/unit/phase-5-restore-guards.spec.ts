@@ -61,6 +61,10 @@ describe('PHASE 5 restore verification isolation', () => {
     const outcome = runInNewContext(`(async () => { ${script.slice(start, end)} })()`, {
       AggregateError,
       verificationFailure: original,
+      dump: '/tmp/owned-verification.dump',
+      docker: (args: string[]) => {
+        calls.push(args.join(' '));
+      },
       database: {
         close: async () => {
           calls.push('database');
@@ -92,6 +96,7 @@ describe('PHASE 5 restore verification isolation', () => {
     }) as Promise<void>;
     await expect(outcome).rejects.toMatchObject({ errors: [original, cleanup] });
     expect(calls).toEqual([
+      'rm -f -- /tmp/owned-verification.dump',
       'database',
       'target',
       'source',

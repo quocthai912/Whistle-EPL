@@ -98,7 +98,7 @@ class Phase3PortraitSets(unittest.TestCase):
         tables = {'_prisma_migrations'}
         for migration in (app / 'backend/prisma/migrations').glob('*/migration.sql'):
             tables.update(re.findall(r'CREATE TABLE\s+"?([a-z_]+)"?\s*\(', migration.read_text(encoding='utf-8')))
-        self.assertEqual(module.expected_tables(module.schema_profile(app)), tables)
+        self.assertEqual(module.expected_tables(module.schema_profile(app), app), tables)
 
     def test_standalone_recovery_rejects_non_test_execution_before_loading_the_application(self):
         script = Path(__file__).with_name('phase-3-recovery.cjs')

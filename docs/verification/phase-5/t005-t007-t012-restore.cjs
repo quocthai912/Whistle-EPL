@@ -43,6 +43,7 @@ assert.equal(controlUrl.search, '');
 assert.equal(controlUrl.hash, '');
 assert(!process.env.DATABASE_URL);
 const token = randomUUID().replaceAll('-', '').slice(0, 12);
+const dump = `/tmp/results-completion-${token}.dump`;
 const sourceName = `whistle_test_phase5_integration_restore_source_${token}`;
 const targetName = `whistle_test_phase5_restore_${token}`;
 assert(/^whistle_test_phase5_integration_restore_source_[a-f0-9]{12}$/.test(sourceName));
@@ -199,7 +200,15 @@ async function schemaDigest(pool, label) {
           [club.applicationVersionId, club.applicationId],
         );
       }
-      const report = await phase5ReportFixtures(client, actor, season).pending();
+      const report = await phase5ReportFixtures(client, actor, season).pending(false);
+      const followup = (await client.query("SELECT EXISTS(SELECT 1 FROM _prisma_migrations WHERE migration_name='202612120001_results_review_followup' AND finished_at IS NOT NULL AND rolled_back_at IS NULL) AS present")).rows[0].present;
+      if (followup) {
+        await client.query("UPDATE match SET actual_kickoff='2026-08-20T10:05:00Z',actual_end='2026-08-20T12:05:00Z',revision=3 WHERE id=$1", [report.matchId]);
+        await client.query("UPDATE match_report_version SET actual_kickoff='2026-08-20T10:05:00Z',actual_end='2026-08-20T12:05:00Z',revision=2 WHERE id=$1", [report.versionId]);
+        await client.query(`INSERT INTO match_actual_time_correction(match_id,report_version_id,recorded_by,recorded_at,before_match_revision,after_match_revision,before_kickoff,before_end,after_kickoff,after_end,reason,supporting_basis)
+          VALUES($1,$2,$3,clock_timestamp(),2,3,'2026-08-20T10:00:00Z','2026-08-20T12:00:00Z','2026-08-20T10:05:00Z','2026-08-20T12:05:00Z','Corrected fixture clock reading','Private retained recovery chronology')`, [report.matchId,report.versionId,actor]);
+      }
+      await client.query("UPDATE match_report_version SET state='PENDING',submitted_at=clock_timestamp() WHERE id=$1", [report.versionId]);
       await confirmPhase5Report(client, report.versionId, decider);
       await client.query('UPDATE match SET official_report_version_id=$1 WHERE id=$2', [
         report.versionId,
@@ -244,7 +253,6 @@ async function schemaDigest(pool, label) {
       sourceSchema = await schemaDigest(source, 'source');
     await control.query(`CREATE DATABASE "${targetName}"`);
     targetCreated = true;
-    const dump = `/tmp/results-completion-${token}.dump`;
     docker(['pg_dump', '-U', 'whistle_test', '-d', sourceName, '-Fc', '-f', dump]);
     docker(['pg_restore', '-U', 'whistle_test', '-d', targetName, '--exit-on-error', dump]);
     target = new Pool({ connectionString: targetUrl.href });
@@ -296,13 +304,13 @@ async function schemaDigest(pool, label) {
       JSON.stringify(result, null, 2) + '\n',
     );
     console.log(JSON.stringify(result));
-    docker(['rm', dump]);
   } catch (error) {
     verificationFailure = error;
     throw error;
   } finally {
     const failures = [];
     for (const cleanup of [
+      async () => { docker(['rm', '-f', '--', dump]); },
       async () => { if (database) await database.close(); },
       async () => { if (target) await target.end(); },
       async () => { if (source) await source.end(); },

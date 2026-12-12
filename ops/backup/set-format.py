@@ -50,6 +50,7 @@ PHASE5_MIGRATIONS = PHASE4_MIGRATIONS + (
 )
 PHASE5_POINTS_MIGRATIONS = PHASE5_MIGRATIONS + ('202612110004_results_review_remediation',)
 PHASE5_REVIEW_MIGRATIONS = PHASE5_POINTS_MIGRATIONS + ('202612110005_results_integrity_remediation',)
+PHASE5_FOLLOWUP_MIGRATIONS = PHASE5_REVIEW_MIGRATIONS + ('202612120001_results_review_followup',)
 MEDIA_SCOPES = {'available-phase-2', 'available-phase-3', 'available-phase-4', 'available-phase-5'}
 PORTRAIT_SCOPES = {'available-phase-3', 'available-phase-4', 'available-phase-5'}
 SCHEDULING_SCOPES = {'available-phase-4', 'available-phase-5'}
@@ -325,7 +326,7 @@ def schema_profile(app):
         return 'available-phase-3'
     if names == set(PHASE4_MIGRATIONS):
         return 'available-phase-4'
-    if names in (set(PHASE5_MIGRATIONS), set(PHASE5_POINTS_MIGRATIONS), set(PHASE5_REVIEW_MIGRATIONS)):
+    if names in (set(PHASE5_MIGRATIONS), set(PHASE5_POINTS_MIGRATIONS), set(PHASE5_REVIEW_MIGRATIONS), set(PHASE5_FOLLOWUP_MIGRATIONS)):
         return 'available-phase-5'
     raise ValueError('Unsupported application/schema migration profile.')
 
@@ -398,8 +399,8 @@ def validate_phase2_inventory(inventory):
         raise ValueError('Invalid available-phase-2 media inventory counts.')
 
 
-def validate_phase3_inventory(inventory, scope='available-phase-3'):
-    expected = expected_tables(scope)
+def validate_phase3_inventory(inventory, scope='available-phase-3', app=None):
+    expected = expected_tables(scope, app)
     if set(inventory) != expected:
         raise ValueError(f'{scope.capitalize()} table inventory differs from the schema.')
     for name, value in inventory.items():
@@ -558,7 +559,7 @@ def create(app, backup, identifier, operation_id=None, application_revision=None
             raise ValueError('Available-phase-2 application revision is required.')
         validate_snapshot_at(snapshot_at)
         if scope in PORTRAIT_SCOPES:
-            validate_phase3_inventory(inventory, scope)
+            validate_phase3_inventory(inventory, scope, app)
         else:
             validate_phase2_inventory(inventory)
         stored = inventory['media_asset'].get('storedContent', [])
@@ -641,7 +642,7 @@ def verify(app, backup, identifier=None):
         validate_foundation_inventory(inventory)
     else:
         if scope in PORTRAIT_SCOPES:
-            validate_phase3_inventory(inventory, scope)
+            validate_phase3_inventory(inventory, scope, app)
         else:
             validate_phase2_inventory(inventory)
         if manifest['media'] != inventory['media_asset'].get('storedContent', []):
@@ -831,7 +832,7 @@ def sql(query):
     ).strip()
 
 
-def expected_tables(scope):
+def expected_tables(scope, app=None):
     if scope == 'available-foundation':
         return FOUNDATION_TABLES
     if scope == 'available-phase-2':
@@ -841,7 +842,7 @@ def expected_tables(scope):
     if scope == 'available-phase-4':
         return PHASE4_TABLES
     if scope == 'available-phase-5':
-        return PHASE5_TABLES
+        return PHASE5_TABLES | ({'match_actual_time_correction'} if app and {path.parent.name for path in migrations(app)} == set(PHASE5_FOLLOWUP_MIGRATIONS) else set())
     raise ValueError('Unsupported schema profile.')
 
 
@@ -853,7 +854,7 @@ def read_table_names():
 def inventory(app):
     scope = schema_profile(app)
     tables = read_table_names()
-    if tables != expected_tables(scope):
+    if tables != expected_tables(scope, app):
         raise ValueError('Database table inventory differs from the supported schema.')
     result = {}
     for name in sorted(tables):
@@ -897,7 +898,7 @@ def inventory(app):
     if scope == 'available-phase-2':
         validate_phase2_inventory(result)
     elif scope in PORTRAIT_SCOPES:
-        validate_phase3_inventory(result, scope)
+        validate_phase3_inventory(result, scope, app)
     return result
 
 
@@ -937,7 +938,7 @@ def validate_phase2_catalog(foreign_keys, unique_indexes, triggers, scope='avail
 
 
 def verify_schema(app, scope):
-    if read_table_names() != expected_tables(scope):
+    if read_table_names() != expected_tables(scope, app):
         raise ValueError('Database table inventory differs from the supported schema.')
     if scope not in MEDIA_SCOPES:
         return
@@ -1124,6 +1125,7 @@ if __name__ == '__main__':
         else:
             raise ValueError('Unknown verification action.')
     except Exception as error:
+        print(f'Backup verification stage: {action}; failure type: {type(error).__name__}.', file=sys.stderr)
         if action == 'protected-media':
             print(str(error), file=sys.stderr)
         print('Backup set verification failed; inspect protected operator state.', file=sys.stderr)

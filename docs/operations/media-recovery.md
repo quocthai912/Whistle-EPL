@@ -14,6 +14,15 @@ After a daily backup, the same operator job checks retained sets before cleaning
 
 Use `ops/backup/restore.sh SET_ID RESTORE:DATABASE:SET_ID` on the matching application release. During recovery the service stays in maintenance while the database and the selected set's media are installed and checked. If interrupted, rerun the same command with `--resume` after correcting the cause. The command checks the persisted operation and set, drains writers, and reinstalls that same snapshot. Release requires verification and invalidates earlier browser sessions. Sign in again after release.
 
+If a failed backup retains a `backup` maintenance marker and live projections cannot
+verify, select an earlier verified complete set on its matching release and use
+`ops/backup/restore.sh SET_ID RESTORE:DATABASE:SET_ID --from-backup=RETAINED_OPERATION_UUID`.
+Read that UUID from the retained marker/status first. Archive/media/structure checks
+precede a guarded handoff of that exact closed backup operation. The marker is
+replaced atomically with a restore marker, retaining the same operation ID; writers
+are never reopened. An interrupted handoff/restore then uses `--resume` for the same
+selected set. A mismatched operation or a manual/restore marker is rejected.
+
 The v1 foundation format remains usable on a matching legacy release. Validate the new recovery path in an isolated application and database before enabling nonempty production media.
 
 For the PHASE 5 remediation, preserve all published migration checksums. Existing published check/index migrations have upgrade-time locking that later migrations cannot undo, and the bigint points conversion may rewrite a populated projection table. Rehearse the full upgrade on representative data and schedule a read-maintenance window with a verified recoverable matched backup. A new-install baseline/squash is a separately approved migration strategy, not an automatic upgrade shortcut. See the [PR #283 remediation and verification](../verification/phase-5/pr283-remediation.md) for the exact constraints and isolated recovery results.

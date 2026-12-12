@@ -115,11 +115,58 @@ async function main() {
     assert.equal(inventory.match_report_version.rows, 1);
     assert.equal(inventory.appearance.rows, 2);
     assert.equal(inventory.goal_event.rows, 1);
+    assert.equal(inventory.match_actual_time_correction.rows, 1);
     // Restore must recover missing physical media from the same Results database set.
     await pool.query('UPDATE club_season_stats SET source_revision=source_revision+1');
+    assert.throws(() => run('backup.sh', ['Stale projections must fail backup verification']));
+    const retainedMarker = JSON.parse(
+      fs.readFileSync(path.join(process.env.OPS_STATE_DIR, 'maintenance.json')),
+    );
+    assert.equal(retainedMarker.kind, 'backup');
+    assert.throws(() =>
+      run('maintenance.sh', [
+        'verify',
+        'restore',
+        'Wrong kind cannot bypass projection checks',
+        retainedMarker.operationId,
+      ]),
+    );
+    assert.throws(() =>
+      run('maintenance.sh', [
+        'release',
+        'restore',
+        'Wrong kind cannot release backup closure',
+        retainedMarker.operationId,
+      ]),
+    );
+    assert.throws(() =>
+      run('maintenance.sh', [
+        'verify',
+        'backup',
+        'Stale projections must stay closed',
+        retainedMarker.operationId,
+      ]),
+    );
+    assert.throws(() =>
+      run('maintenance.sh', [
+        'release',
+        'backup',
+        'Stale projections must stay closed',
+        retainedMarker.operationId,
+      ]),
+    );
+    assert.equal(
+      (await pool.query('SELECT closed FROM maintenance_state WHERE singleton_id=1')).rows[0]
+        .closed,
+      true,
+    );
     for (const asset of media)
       fs.unlinkSync(path.join(process.env.OPS_MEDIA_ROOT, asset.object_key));
-    run('restore.sh', [set, `RESTORE:${process.env.OPS_DB_NAME}:${set}`]);
+    run('restore.sh', [
+      set,
+      `RESTORE:${process.env.OPS_DB_NAME}:${set}`,
+      `--from-backup=${retainedMarker.operationId}`,
+    ]);
     verify();
     assert.deepEqual(
       (
@@ -158,6 +205,8 @@ async function main() {
           'stale projection',
         ],
         matchedBackupRestore: true,
+        failedBackupHandoff: true,
+        staleMaintenanceReleaseBlocked: true,
       }),
     );
   } finally {

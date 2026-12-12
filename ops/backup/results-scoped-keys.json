@@ -333,5 +333,14 @@
     "case_id,id",
     "a",
     "a"
+  ],
+  ["match_actual_time_correction", "recorded_by", "account", "id", "a", "r"],
+  [
+    "match_actual_time_correction",
+    "match_id,report_version_id",
+    "match_report_version",
+    "match_id,id",
+    "a",
+    "r"
   ]
 ]

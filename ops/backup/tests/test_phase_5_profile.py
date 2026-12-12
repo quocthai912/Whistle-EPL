@@ -12,7 +12,10 @@ class Phase5Profile(unittest.TestCase):
         tables = {'_prisma_migrations'}
         for migration in (app / 'backend/prisma/migrations').glob('*/migration.sql'):
             tables.update(re.findall(r'CREATE TABLE\s+"?([a-z_]+)"?\s*\(', migration.read_text(encoding='utf-8')))
-        self.assertEqual(module.expected_tables('available-phase-5'), tables)
+        self.assertEqual(module.expected_tables('available-phase-5', app), tables)
+
+    def test_old_profiles_do_not_claim_the_followup_private_evidence_table(self):
+        self.assertNotIn('match_actual_time_correction', module.expected_tables('available-phase-5'))
 
     def test_published_results_application_has_a_matched_backup_profile(self):
         app = Path(__file__).resolve().parents[3]
