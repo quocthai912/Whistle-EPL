@@ -13,13 +13,8 @@ const rules = {
   },
   MATCH_REPORT_DRAFT_SAVED: {
     target: 'uuid',
-    required: [
-      'seasonId',
-      'expectedRevision',
-      'expectedCaseRevision',
-      'expectedMatchRevision',
-      'contentDigest',
-    ],
+    required: ['seasonId', 'expectedRevision', 'expectedCaseRevision', 'contentDigest'],
+    optional: ['expectedMatchRevision'],
   },
   MATCH_ACTUAL_STARTED: {
     target: 'uuid',
@@ -41,10 +36,10 @@ const rules = {
       'expectedRevision',
       'expectedMatchRevision',
       'currentScheduleRevisionId',
-      'actualKickoff',
       'actualEnd',
       'contentDigest',
     ],
+    optional: ['actualKickoff'],
   },
   MATCH_ACTUAL_COMPLETED: {
     target: 'uuid',

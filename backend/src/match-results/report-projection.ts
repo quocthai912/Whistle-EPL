@@ -1,0 +1,591 @@
+import type { Request } from 'express';
+import type { TransactionContext } from '../platform/transaction-context';
+import {
+  HttpBusinessExecutionAdapter,
+  type HttpBusinessOperation,
+} from '../platform/http-business-execution';
+import { hasSeasonRole } from '../identity-access/authority.policy';
+import { missing, invalid, businessText } from '../identity-access/accounts.dto';
+import { withPaginationMeta } from '../platform/response-envelope.interceptor';
+import { assessReport } from './report-validation';
+import { canCopyReportSuccessor } from './report-content';
+import { Prisma, type Match, type MatchScheduleRevision } from '../generated/prisma/client';
+import { uuid } from '../identity-access/accounts.dto';
+import { auditSelection, projectBusinessHistory } from '../audit/audit-view.policy';
+import { resultsAuditPolicies } from '../audit/results-audit.policy';
+import { recordedRegistrationLocks } from '../registry-registration/registration-results-eligibility';
+import { discoverReportScheduleResources } from '../scheduling/schedule-reconciliation.service';
+import { readOfficialSnapshotDescriptors } from '../scheduling/schedule-projection';
+import { ApplicationError } from '../platform/application-error';
+
+/** Internal Results reads select their fields explicitly, under live seasonal access. */
+export class ReportProjection {
+  constructor(private readonly execution: HttpBusinessExecutionAdapter) {}
+
+  matches(request: Request, seasonId: string, query: Record<string, unknown>) {
+    const { page, pageSize } = reportPage(query, [
+      'roundNumber',
+      'clubId',
+      'matchState',
+      'resultState',
+      'search',
+    ]);
+    const state = enumFilter(query.matchState, [
+      'NOT_STARTED',
+      'POSTPONED',
+      'IN_PROGRESS',
+      'ENDED',
+    ]);
+    const resultState = enumFilter(query.resultState, ['NONE', 'UNOFFICIAL', 'OFFICIAL']);
+    const roundNumber =
+      query.roundNumber === undefined ? undefined : reportPage({ page: query.roundNumber }).page;
+    const clubId = query.clubId === undefined ? undefined : uuid(String(query.clubId));
+    const search = reportSearch(query.search);
+    return this.execution.read(
+      request,
+      {
+        locks: [{ kind: 'season', key: seasonId, mode: 'shared' }],
+        authorize: (context, accountId) => requireReportReader(context, accountId, seasonId),
+      },
+      async (context) => {
+        if (
+          roundNumber &&
+          !(await context.db.round.count({ where: { seasonId, number: roundNumber } }))
+        )
+          throw invalid();
+        const conditions = [
+          Prisma.sql`m.season_id=${seasonId}::uuid`,
+          ...(state ? [Prisma.sql`m.state=${state}`] : []),
+          ...(roundNumber ? [Prisma.sql`r.number=${roundNumber}`] : []),
+          ...(clubId
+            ? [Prisma.sql`(m.home_club_id=${clubId}::uuid OR m.away_club_id=${clubId}::uuid)`]
+            : []),
+          ...(search
+            ? [
+                Prisma.sql`(strpos(lower(s.official_snapshot->'homeClub'->>'name'),lower(${search}))>0 OR strpos(lower(s.official_snapshot->'awayClub'->>'name'),lower(${search}))>0 OR strpos(lower(s.official_snapshot->'stadium'->>'name'),lower(${search}))>0)`,
+              ]
+            : []),
+          ...(resultState === 'OFFICIAL'
+            ? [Prisma.sql`m.official_report_version_id IS NOT NULL`]
+            : []),
+          ...(resultState === 'UNOFFICIAL'
+            ? [
+                Prisma.sql`m.official_report_version_id IS NULL AND EXISTS(SELECT 1 FROM match_report_case c WHERE c.match_id=m.id)`,
+              ]
+            : []),
+          ...(resultState === 'NONE'
+            ? [
+                Prisma.sql`m.official_report_version_id IS NULL AND NOT EXISTS(SELECT 1 FROM match_report_case c WHERE c.match_id=m.id)`,
+              ]
+            : []),
+        ];
+        const from = Prisma.sql`FROM match m JOIN round r ON r.id=m.round_id JOIN club h ON h.id=m.home_club_id JOIN club a ON a.id=m.away_club_id JOIN match_schedule_revision s ON s.id=m.current_schedule_revision_id WHERE ${Prisma.join(conditions, ' AND ')}`;
+        const ids = await context.db.$queryRaw<{ id: string }[]>(
+          Prisma.sql`SELECT m.id ${from} ORDER BY r.number,h.code,a.code,m.id LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`,
+        );
+        const count = await context.db.$queryRaw<{ total: number }[]>(
+          Prisma.sql`SELECT count(*)::int AS total ${from}`,
+        );
+        const fetched = await context.db.match.findMany({
+          where: { id: { in: ids.map((r) => r.id) } },
+          include: {
+            round: true,
+            currentScheduleRevision: true,
+            officialReportVersion: {
+              select: { id: true, enteredHomeScore: true, enteredAwayScore: true },
+            },
+            matchReportCases: { select: { id: true } },
+          },
+        });
+        const rows = ids.map((r) => fetched.find((m) => m.id === r.id)!);
+        return withPaginationMeta(
+          rows.map((row) => ({
+            id: row.id,
+            revision: row.revision.toString(),
+            roundNumber: row.round.number,
+            state: row.state,
+            actualKickoff: row.actualKickoff?.toISOString() ?? null,
+            actualEnd: row.actualEnd?.toISOString() ?? null,
+            ...projectReportSchedule(row.currentScheduleRevision),
+            officialVersionId: row.officialReportVersionId,
+            officialScore: row.officialReportVersion
+              ? {
+                  home: row.officialReportVersion.enteredHomeScore,
+                  away: row.officialReportVersion.enteredAwayScore,
+                }
+              : null,
+            resultState: row.officialReportVersionId
+              ? 'OFFICIAL'
+              : row.matchReportCases.length
+                ? 'UNOFFICIAL'
+                : 'NONE',
+          })),
+          { page, pageSize, total: count[0].total },
+        );
+      },
+    );
+  }
+
+  versions(request: Request, matchId: string, query: Record<string, unknown>) {
+    const { page, pageSize } = reportPage(query, ['state']);
+    const state = enumFilter(query.state, [
+      'DRAFT',
+      'PENDING',
+      'CONFIRMED',
+      'RETURNED',
+      'WITHDRAWN',
+      'REJECTED',
+    ]);
+    return this.execution.read(request, matchReadOperation(matchId), async (context) => {
+      const where = { matchId, ...(state ? { state } : {}) };
+      const rows = await context.db.matchReportVersion.findMany({
+        where,
+        orderBy: [{ versionNumber: 'desc' }, { id: 'asc' }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        select: {
+          id: true,
+          caseId: true,
+          versionNumber: true,
+          revision: true,
+          state: true,
+          predecessorVersionId: true,
+          baseOfficialReportVersionId: true,
+          submittedAt: true,
+          decidedAt: true,
+        },
+      });
+      return withPaginationMeta(
+        rows.map((row) => ({ ...row, revision: row.revision.toString() })),
+        { page, pageSize, total: await context.db.matchReportVersion.count({ where }) },
+      );
+    });
+  }
+
+  history(request: Request, matchId: string, query: Record<string, unknown>) {
+    const { page, pageSize } = reportPage(query, ['action']);
+    const action = enumFilter(query.action, Object.keys(resultsAuditPolicies));
+    return this.execution.read(request, matchReadOperation(matchId), async (context) => {
+      const reportCase = await context.db.matchReportCase.findUnique({ where: { matchId } });
+      const progressions = await context.db.matchProgressionCorrectionCase.findMany({
+        where: { matchId },
+        select: { id: true },
+      });
+      const reviews = await context.db.resultEligibilityReviewCase.findMany({
+        where: { matchId },
+        select: { id: true },
+      });
+      const match = await context.db.match.findUniqueOrThrow({ where: { id: matchId } });
+      const where: Prisma.AuditRecordWhereInput = {
+        seasonId: match.seasonId,
+        actionCode: action ?? { in: Object.keys(resultsAuditPolicies) },
+        OR: [
+          { objectKind: 'Match', objectId: matchId },
+          ...(reportCase ? [{ objectKind: 'MatchReportCase', objectId: reportCase.id }] : []),
+          {
+            objectKind: 'MatchProgressionCorrectionCase',
+            objectId: { in: progressions.map((p) => p.id) },
+          },
+          { objectKind: 'ResultEligibilityReviewCase', objectId: { in: reviews.map((p) => p.id) } },
+        ],
+      };
+      const rows = await context.db.auditRecord.findMany({
+        where,
+        select: auditSelection,
+        orderBy: [{ occurredAt: 'desc' }, { id: 'asc' }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+      });
+      return withPaginationMeta(projectBusinessHistory(rows), {
+        page,
+        pageSize,
+        total: await context.db.auditRecord.count({ where }),
+      });
+    });
+  }
+
+  detail(request: Request, versionId: string) {
+    const operation: HttpBusinessOperation = {
+      locks: [],
+      discover: async (db) => {
+        const report = await db.matchReportVersion.findUnique({ where: { id: versionId } });
+        const appearances = await db.appearance.findMany({ where: { reportVersionId: versionId } });
+        return report
+          ? [
+              ...(await matchReadOperation(report.matchId).discover!(db)),
+              ...appearances.flatMap((a) => recordedRegistrationLocks(a.playerId, [a])),
+              ...(await discoverReportScheduleResources(db, versionId, 'shared')),
+              { kind: 'matchReportCase', key: report.caseId, mode: 'shared' },
+              { kind: 'matchReportVersion', key: report.id, mode: 'shared' },
+            ]
+          : [];
+      },
+      authorize: async (context, accountId) => {
+        const report = await context.db.matchReportVersion.findUnique({ where: { id: versionId } });
+        if (!report) throw missing();
+        await requireReportReader(context, accountId, report.seasonId);
+      },
+    };
+    return this.execution.read(request, operation, async (context, accountId) => {
+      const assessed = await assessReport(context, versionId);
+      const { report, match } = assessed;
+      const reportCase = await context.db.matchReportCase.findUniqueOrThrow({
+        where: { id: report.caseId },
+      });
+      const season = await context.db.season.findUniqueOrThrow({ where: { id: report.seasonId } });
+      const officer = await hasSeasonRole(
+        context.db,
+        accountId,
+        ['RESULTS_OFFICER'],
+        report.seasonId,
+      );
+      const manager = await hasSeasonRole(
+        context.db,
+        accountId,
+        ['SEASON_MANAGER'],
+        report.seasonId,
+      );
+      const editors = await context.db.matchReportVersionEditor.findMany({
+        where: { versionId },
+        select: { account: { select: { id: true, fullName: true, personnelCode: true } } },
+        orderBy: { accountId: 'asc' },
+      });
+      const pendingReversal = !!(await context.db.matchProgressionCorrectionVersion.count({
+        where: { matchId: match.id, state: 'PENDING' },
+      }));
+      const now = await context.now();
+      const delegated =
+        officer &&
+        !!(await context.db.delegationGrant.count({
+          where: {
+            recipientId: accountId,
+            seasonId: report.seasonId,
+            actionCode: 'PREPARE_OFFICIAL_RESULT_CORRECTION',
+            revokedAt: null,
+            terminatedAt: null,
+            startsAt: { lte: now },
+            endsAt: { gt: now },
+          },
+        }));
+      const editable =
+        season.state === 'OPEN' &&
+        (report.baseOfficialReportVersionId ? manager || delegated : officer) &&
+        report.state === 'DRAFT' &&
+        report.baseOfficialReportVersionId === match.officialReportVersionId &&
+        reportCase.currentDraftVersionId === versionId;
+      const independent =
+        manager &&
+        report.preparedBy !== accountId &&
+        !editors.some((e) => e.account.id === accountId);
+      const actions = ['VALIDATE'];
+      if (editable) {
+        actions.push('SAVE');
+        if (
+          !report.baseOfficialReportVersionId &&
+          !pendingReversal &&
+          match.state === 'NOT_STARTED'
+        )
+          actions.push('START', 'RECORD_COMPLETED');
+        if (
+          !report.baseOfficialReportVersionId &&
+          !pendingReversal &&
+          match.state === 'IN_PROGRESS'
+        )
+          actions.push('END', 'CORRECT_TIMES');
+        if (!report.baseOfficialReportVersionId && !pendingReversal && match.state === 'ENDED')
+          actions.push('CORRECT_TIMES');
+        if (!report.baseOfficialReportVersionId && !pendingReversal && !assessed.findings.length)
+          actions.push('SUBMIT');
+      }
+      if (
+        !report.baseOfficialReportVersionId &&
+        season.state === 'OPEN' &&
+        report.state === 'PENDING'
+      ) {
+        if (officer && report.preparedBy === accountId) actions.push('WITHDRAW');
+        if (independent) actions.push('RETURN', 'REJECT');
+      }
+      return {
+        id: report.id,
+        caseId: report.caseId,
+        matchId: report.matchId,
+        seasonId: report.seasonId,
+        revision: report.revision.toString(),
+        expectedCaseRevision: reportCase.revision.toString(),
+        expectedMatchRevision: match.revision.toString(),
+        state: report.state,
+        versionNumber: report.versionNumber,
+        predecessorVersionId: report.predecessorVersionId,
+        baseOfficialReportVersionId: report.baseOfficialReportVersionId,
+        correctionReason: report.correctionReason,
+        actualKickoff: report.actualKickoff?.toISOString() ?? null,
+        actualEnd: report.actualEnd?.toISOString() ?? null,
+        enteredHomeScore: report.enteredHomeScore,
+        enteredAwayScore: report.enteredAwayScore,
+        refereeName: report.refereeName,
+        originalReportReference: report.originalReportReference,
+        signatureCrossChecked: !!report.signatureCheckedBy,
+        signatureCheckedBy: report.signatureCheckedBy,
+        signatureCheckedAt: report.signatureCheckedAt?.toISOString() ?? null,
+        submittedAt: report.submittedAt?.toISOString() ?? null,
+        decidedAt: report.decidedAt?.toISOString() ?? null,
+        decisionReason: report.decisionReason,
+        preparedBy: report.preparedBy,
+        contributors: editors.map((e) => e.account),
+        match: await projectReportMatch(context, match),
+        officialVersionId: match.officialReportVersionId,
+        pendingVersionId:
+          (
+            await context.db.matchReportVersion.findFirst({
+              where: { matchId: match.id, state: 'PENDING' },
+              select: { id: true },
+            })
+          )?.id ?? null,
+        contentDigest: assessed.contentDigest,
+        currentBasisDigest: assessed.basisDigest,
+        derivedHomeScore: assessed.derivedHomeScore,
+        derivedAwayScore: assessed.derivedAwayScore,
+        appearances: assessed.appearances.map((a) => ({
+          id: a.id,
+          playerId: a.playerId,
+          clubId: a.clubId,
+          registrationVersionId: a.registrationVersionId,
+          shirtNumber: a.shirtNumber,
+          matchPositionCode: a.matchPositionCode,
+          recordedName: a.recordedName,
+        })),
+        goals: assessed.goals.map((g) => ({
+          id: g.id,
+          appearanceId: g.appearanceId,
+          appearancePlayerId: assessed.appearances.find((a) => a.id === g.appearanceId)!.playerId,
+          goalTypeId: g.goalTypeId,
+          mainMinute: g.mainMinute,
+          addedMinute: g.addedMinute,
+        })),
+        cards: assessed.cards.map((g) => ({
+          id: g.id,
+          appearanceId: g.appearanceId,
+          appearancePlayerId: assessed.appearances.find((a) => a.id === g.appearanceId)!.playerId,
+          cardTypeId: g.cardTypeId,
+          mainMinute: g.mainMinute,
+          addedMinute: g.addedMinute,
+        })),
+        scheduleBasis: assessed.schedule
+          ? {
+              reviewedScheduleRevisionId: assessed.schedule.reviewedScheduleRevisionId,
+              discrepancyReason: assessed.schedule.discrepancyReason,
+              historicalScheduleRevisionId: assessed.schedule.historicalScheduleRevisionId,
+              reconciliationRequested: assessed.schedule.reconciliationRequested,
+            }
+          : null,
+        allowedActions: actions,
+        blockedReasons: [
+          ...(season.state === 'CLOSED' ? ['SEASON_CLOSED'] : []),
+          ...(pendingReversal ? ['PENDING_PROGRESSION_CORRECTION'] : []),
+        ],
+      };
+    });
+  }
+
+  seasons(request: Request, query: Record<string, unknown>) {
+    const { page, pageSize } = reportPage(query, ['search', 'state']);
+    const search = reportSearch(query.search);
+    const state = enumFilter(query.state, ['OPEN', 'CLOSED']);
+    return this.execution.read(
+      request,
+      { locks: [], authorize: async () => {} },
+      async (context, accountId) => {
+        const where = {
+          roles: {
+            some: {
+              accountId,
+              revokedAt: null,
+              roleCode: { in: ['RESULTS_OFFICER', 'SEASON_MANAGER'] },
+            },
+          },
+          ...(state ? { state } : {}),
+          ...(search
+            ? {
+                OR: [
+                  { code: { contains: search, mode: 'insensitive' as const } },
+                  { name: { contains: search, mode: 'insensitive' as const } },
+                ],
+              }
+            : {}),
+        };
+        const rows = await context.db.season.findMany({
+          where,
+          orderBy: [{ code: 'asc' }, { id: 'asc' }],
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+          select: {
+            id: true,
+            code: true,
+            name: true,
+            state: true,
+            roles: { where: { accountId, revokedAt: null }, select: { roleCode: true } },
+          },
+        });
+        return withPaginationMeta(
+          rows.map(({ roles, ...season }) => ({
+            ...season,
+            capabilities: {
+              canRead: true,
+              canPrepare:
+                season.state === 'OPEN' && roles.some((r) => r.roleCode === 'RESULTS_OFFICER'),
+              canDecide:
+                season.state === 'OPEN' && roles.some((r) => r.roleCode === 'SEASON_MANAGER'),
+            },
+          })),
+          {
+            page,
+            pageSize,
+            total: await context.db.season.count({ where }),
+          },
+        );
+      },
+    );
+  }
+
+  summary(request: Request, matchId: string) {
+    return this.execution.read(request, matchReadOperation(matchId), async (context, accountId) => {
+      const match = await context.db.match.findUniqueOrThrow({ where: { id: matchId } });
+      const reportCase = await context.db.matchReportCase.findUnique({ where: { matchId } });
+      const pending = await context.db.matchReportVersion.findFirst({
+        where: { matchId, state: 'PENDING' },
+        select: { id: true },
+      });
+      const latest =
+        reportCase && !reportCase.currentDraftVersionId && !pending
+          ? await context.db.matchReportVersion.findFirst({
+              where: { caseId: reportCase.id },
+              orderBy: { versionNumber: 'desc' },
+              select: { state: true, baseOfficialReportVersionId: true },
+            })
+          : null;
+      const season = await context.db.season.findUniqueOrThrow({ where: { id: match.seasonId } });
+      const canPrepare =
+        season.state === 'OPEN' &&
+        (await hasSeasonRole(context.db, accountId, ['RESULTS_OFFICER'], match.seasonId));
+      return {
+        match: await projectReportMatch(context, match),
+        reportCase: reportCase
+          ? {
+              id: reportCase.id,
+              revision: reportCase.revision.toString(),
+              currentDraftVersionId: reportCase.currentDraftVersionId,
+            }
+          : null,
+        pendingVersionId: pending?.id ?? null,
+        officialVersionId: match.officialReportVersionId,
+        allowedActions:
+          canPrepare &&
+          !reportCase?.currentDraftVersionId &&
+          !pending &&
+          !match.officialReportVersionId &&
+          match.state !== 'POSTPONED' &&
+          (!reportCase ||
+            (latest && !latest.baseOfficialReportVersionId && canCopyReportSuccessor(latest.state)))
+            ? ['CREATE_REPORT']
+            : [],
+        blockedReasons: season.state === 'OPEN' ? [] : ['SEASON_CLOSED'],
+      };
+    });
+  }
+}
+
+async function projectReportMatch(context: TransactionContext, match: Match) {
+  const schedule = match.currentScheduleRevisionId
+    ? await context.db.matchScheduleRevision.findUnique({
+        where: { id: match.currentScheduleRevisionId },
+      })
+    : null;
+  const round = await context.db.round.findUniqueOrThrow({ where: { id: match.roundId } });
+  const projected = projectReportSchedule(schedule);
+  return {
+    id: match.id,
+    seasonId: match.seasonId,
+    revision: match.revision.toString(),
+    state: match.state,
+    roundNumber: round.number,
+    actualKickoff: match.actualKickoff?.toISOString() ?? null,
+    actualEnd: match.actualEnd?.toISOString() ?? null,
+    currentScheduleRevisionId: projected.schedule.id,
+    ...projected,
+  };
+}
+
+function projectReportSchedule(schedule: MatchScheduleRevision | null) {
+  if (!schedule)
+    throw new ApplicationError(503, 'DEPENDENCY_UNAVAILABLE', 'Chưa thể xác minh lịch trận đấu.');
+  const descriptors = readOfficialSnapshotDescriptors(schedule.officialSnapshot);
+  return {
+    homeClub: descriptors.homeClub,
+    awayClub: descriptors.awayClub,
+    schedule: {
+      id: schedule.id,
+      scheduledAt: schedule.scheduledAt?.toISOString() ?? null,
+      allocationState: schedule.allocationState,
+      stadium: descriptors.stadium,
+    },
+  };
+}
+
+export function reportPage(query: Record<string, unknown>, filters: readonly string[] = []) {
+  if (Object.keys(query).some((key) => !['page', 'pageSize', ...filters].includes(key)))
+    throw invalid();
+  const integer = (value: unknown, fallback: number, max: number) => {
+    if (value === undefined) return fallback;
+    if (
+      (typeof value !== 'string' && typeof value !== 'number') ||
+      !/^[1-9][0-9]*$/.test(String(value))
+    )
+      throw invalid();
+    const n = Number(value);
+    if (!Number.isSafeInteger(n) || n > max) throw invalid();
+    return n;
+  };
+  const page = integer(query.page, 1, 100000);
+  const pageSize = integer(query.pageSize, 20, 100);
+  if ((page - 1) * pageSize > 1000000) throw invalid();
+  return { page, pageSize };
+}
+function reportSearch(value: unknown) {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string') throw invalid();
+  return businessText(value, 'name', false);
+}
+export function enumFilter(value: unknown, values: readonly string[]) {
+  if (value === undefined) return undefined;
+  if (typeof value !== 'string' || !values.includes(value)) throw invalid();
+  return value;
+}
+export function matchReadOperation(matchId: string): HttpBusinessOperation {
+  return {
+    locks: [],
+    discover: async (db) => {
+      const match = await db.match.findUnique({ where: { id: matchId } });
+      return match
+        ? [
+            { kind: 'season', key: match.seasonId, mode: 'shared' },
+            { kind: 'match', key: match.id, mode: 'shared' },
+          ]
+        : [];
+    },
+    authorize: async (context, accountId) => {
+      const match = await context.db.match.findUnique({ where: { id: matchId } });
+      if (!match) throw missing();
+      await requireReportReader(context, accountId, match.seasonId);
+    },
+  };
+}
+export async function requireReportReader(
+  context: TransactionContext,
+  accountId: string,
+  seasonId: string,
+) {
+  if (
+    !(await hasSeasonRole(context.db, accountId, ['RESULTS_OFFICER', 'SEASON_MANAGER'], seasonId))
+  )
+    throw missing();
+}

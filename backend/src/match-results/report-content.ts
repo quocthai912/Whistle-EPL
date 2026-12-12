@@ -2,6 +2,10 @@ import { randomUUID } from 'node:crypto';
 import type { TransactionContext } from '../platform/transaction-context';
 import type { MatchReportVersion } from '../generated/prisma/client';
 
+export function canCopyReportSuccessor(state: MatchReportVersion['state']): boolean {
+  return state === 'RETURNED' || state === 'WITHDRAWN' || state === 'REJECTED';
+}
+
 /** Copy candidates into new identities; the official baseline is not contributor ancestry. */
 export async function copyReport(
   context: TransactionContext,
@@ -82,15 +86,19 @@ export async function copyReport(
   });
   const sameBasis = basis.reviewedScheduleRevisionId === match.currentScheduleRevisionId;
   const released = !!match.currentScheduleRevision?.reconciliationId;
+  const keepReview = !released && !!lineage.predecessorVersionId;
   await context.db.matchReportScheduleBasis.create({
     data: {
       reportVersionId: created.id,
       matchId: source.matchId,
-      reviewedScheduleRevisionId: match.currentScheduleRevisionId!,
-      discrepancyReason: sameBasis || released ? basis.discrepancyReason : null,
+      reviewedScheduleRevisionId: keepReview
+        ? basis.reviewedScheduleRevisionId
+        : match.currentScheduleRevisionId!,
+      discrepancyReason: keepReview || sameBasis || released ? basis.discrepancyReason : null,
       historicalScheduleRevisionId:
-        sameBasis && !released ? basis.historicalScheduleRevisionId : null,
-      reconciliationRequested: sameBasis && !released && basis.reconciliationRequested,
+        (keepReview || sameBasis) && !released ? basis.historicalScheduleRevisionId : null,
+      reconciliationRequested:
+        (keepReview || sameBasis) && !released && basis.reconciliationRequested,
     },
   });
   return created;

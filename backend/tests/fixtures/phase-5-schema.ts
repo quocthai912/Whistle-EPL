@@ -72,6 +72,7 @@ export async function createPhase5SchemaSeason(
   decider: string,
   label: string,
   scoring: {
+    includeOwnGoal?: boolean;
     winPoints?: number;
     lossPoints?: number;
     registrationWindow?: { opensAt: string; closesAt: string };
@@ -100,6 +101,11 @@ export async function createPhase5SchemaSeason(
   );
   const goalType = randomUUID();
   const cardType = randomUUID();
+  if (scoring.includeOwnGoal)
+    await db.query(
+      `INSERT INTO goal_type(id,regulation_version_id,code,name,is_own_goal,enabled) VALUES($1,$2,'C','Own goal',true,true)`,
+      [randomUUID(), regulationId],
+    );
   await db.query(
     `INSERT INTO goal_type(id,regulation_version_id,code,name,is_own_goal,enabled)
      VALUES($1,$2,'A','Ordinary goal',false,true)`,

@@ -81,6 +81,54 @@ export function correctionScope(
   };
 }
 
+export function initialReportScope(
+  scope: BusinessExecutionScope,
+  matchId: string,
+  activation: RegulationActivationService,
+): BusinessExecutionScope {
+  scope = snapshotBusinessScope(scope);
+  return {
+    ...scope,
+    discover: async (db) => {
+      const match = await db.match.findUnique({ where: { id: matchId } });
+      if (!match) return [...((await scope.discover?.(db)) ?? [])];
+      const reportCase = await db.matchReportCase.findUnique({ where: { matchId } });
+      const versions = await db.matchReportVersion.findMany({ where: { matchId } });
+      return [
+        ...((await scope.discover?.(db)) ?? []),
+        { kind: 'season', key: match.seasonId, mode: 'exclusive' },
+        ...(await activation.discoverWaiting(db, match.seasonId)),
+        { kind: 'match', key: matchId, mode: 'exclusive' },
+        ...(reportCase
+          ? [{ kind: 'matchReportCase' as const, key: reportCase.id, mode: 'exclusive' as const }]
+          : []),
+        ...versions.map((v) => ({
+          kind: 'matchReportVersion' as const,
+          key: v.id,
+          mode: 'shared' as const,
+        })),
+      ];
+    },
+    authority: async (context, now) => {
+      await scope.authority(context, now);
+      const match = await context.db.match.findUnique({ where: { id: matchId } });
+      if (!match || scope.principal.kind !== 'session') throw missing();
+      const accountId = scope.principal.accountId;
+      if (
+        !(await hasSeasonRole(
+          context.db,
+          accountId,
+          ['RESULTS_OFFICER', 'SEASON_MANAGER'],
+          match.seasonId,
+        ))
+      )
+        throw missing();
+      if (!(await hasSeasonRole(context.db, accountId, ['RESULTS_OFFICER'], match.seasonId)))
+        throw denied();
+    },
+  };
+}
+
 /** Protect target scope and current role before work or receipt lookup, without state predicates. */
 export function reportScope(
   scope: BusinessExecutionScope,

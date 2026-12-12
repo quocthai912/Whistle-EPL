@@ -4,6 +4,19 @@ import type { TransactionContext } from '../platform/transaction-context';
 import { assessRecordedRegistration } from '../registry-registration/registration-results-eligibility';
 import { assessReportSchedule } from '../scheduling/schedule-reconciliation.service';
 
+/** Structured football minute; storage bounds are technical, never a stoppage-time policy. */
+export function validReportMinute(mainMinute: number, addedMinute: number): boolean {
+  return (
+    Number.isInteger(mainMinute) &&
+    mainMinute >= 1 &&
+    mainMinute <= 90 &&
+    Number.isInteger(addedMinute) &&
+    addedMinute >= 0 &&
+    addedMinute <= 2147483647 &&
+    (addedMinute === 0 || mainMinute === 45 || mainMinute === 90)
+  );
+}
+
 export type ReportFinding = {
   findingId: string;
   category: string;

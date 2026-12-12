@@ -19,7 +19,7 @@ export type ActualRecording = {
   expectedRevision: string;
   expectedMatchRevision: string;
   reviewedScheduleRevisionId: string;
-  actualKickoff: string;
+  actualKickoff?: string;
   actualEnd?: string;
   correctionReason?: string;
   supportingBasis?: string;
@@ -39,6 +39,7 @@ export class MatchProgressionService {
     versionId: string,
     input: ActualRecording,
     key: string,
+    expectedMatchId?: string,
   ) {
     const intent = Object.freeze({
       ...input,
@@ -46,7 +47,9 @@ export class MatchProgressionService {
         ? {}
         : { discrepancyReason: businessText(input.discrepancyReason, 'reason') }),
       reviewedScheduleRevisionId: uuid(input.reviewedScheduleRevisionId),
-      actualKickoff: parseUtcInstant(input.actualKickoff).toISOString(),
+      ...(input.actualKickoff === undefined
+        ? {}
+        : { actualKickoff: parseUtcInstant(input.actualKickoff).toISOString() }),
       ...(input.actualEnd === undefined
         ? {}
         : { actualEnd: parseUtcInstant(input.actualEnd).toISOString() }),
@@ -58,6 +61,7 @@ export class MatchProgressionService {
       CORRECT_TIMES: 'MATCH_ACTUAL_TIMES_CORRECTED',
     } as const;
     if (!Object.hasOwn(actions, intent.kind)) throw invalid();
+    if (intent.kind !== 'END' && !intent.actualKickoff) throw invalid();
     const reason =
       intent.kind === 'CORRECT_TIMES'
         ? businessText(intent.correctionReason ?? '', 'reason')
@@ -72,6 +76,7 @@ export class MatchProgressionService {
         const report = await context.db.matchReportVersion.findUniqueOrThrow({
           where: { id: versionId },
         });
+        if (expectedMatchId !== undefined && report.matchId !== expectedMatchId) throw invalid();
         return {
           action: actions[intent.kind],
           key,
@@ -82,7 +87,7 @@ export class MatchProgressionService {
             expectedRevision: intent.expectedRevision,
             expectedMatchRevision: intent.expectedMatchRevision,
             currentScheduleRevisionId: intent.reviewedScheduleRevisionId,
-            actualKickoff: intent.actualKickoff,
+            ...(intent.actualKickoff ? { actualKickoff: intent.actualKickoff } : {}),
             ...(intent.actualEnd ? { actualEnd: intent.actualEnd } : {}),
             ...(reason ? { reason } : {}),
             contentDigest: resultsDigest({
@@ -132,7 +137,8 @@ export class MatchProgressionService {
           })
         )
           throw conflict();
-        const kickoff = new Date(intent.actualKickoff);
+        const kickoff =
+          intent.kind === 'END' ? match.actualKickoff! : new Date(intent.actualKickoff!);
         const end = intent.actualEnd ? new Date(intent.actualEnd) : null;
         const needsEnd =
           intent.kind === 'END' ||
@@ -144,7 +150,11 @@ export class MatchProgressionService {
           (end && (kickoff >= end || end > resolvedAt))
         )
           throw invalid();
-        if (intent.kind === 'END' && kickoff.getTime() !== match.actualKickoff?.getTime())
+        if (
+          intent.kind === 'END' &&
+          intent.actualKickoff &&
+          new Date(intent.actualKickoff).getTime() !== match.actualKickoff?.getTime()
+        )
           throw conflict('BASIS_CHANGED');
         const catalog = await context.db.regulationVersion.findMany({
           where: {
