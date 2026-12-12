@@ -72,6 +72,7 @@ export class ReportContentDto {
   cards?: ReportCardDto[];
 }
 export class SaveReportDto extends RevisionDto {
+  @ValidateIf(optional) @IsUUID('4') reviewedScheduleRevisionId?: string;
   @IsString() @Matches(revision) expectedCaseRevision!: string;
   @IsObject() @ValidateNested() @Type(() => ReportContentDto) content!: ReportContentDto;
 }

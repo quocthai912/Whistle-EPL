@@ -71,11 +71,14 @@ test('accepts one successful receipt, blocks resubmission until refresh and igno
   expect(editor.snapshot()).toMatchObject({ dirty: false, locked: false, needsRefresh: true });
   expect(editor.beginSave()).toBeNull();
   editor.failed(new HttpFailure(503, 'REFRESH_FAILED'), epoch);
+  editor.load(report, epoch);
+  expect(editor.reload(report, epoch, false)).toBe(false);
   expect(editor.snapshot().needsRefresh).toBe(true);
   expect(editor.reload({ ...report, revision: '2', expectedCaseRevision: '2' }, epoch, false)).toBe(
     true,
   );
-  expect(editor.snapshot().needsRefresh).toBe(false);
+  editor.load(report, epoch);
+  expect(editor.snapshot()).toMatchObject({ needsRefresh: false, saved: { revision: '2' } });
   store.clear();
   expect(editor.acknowledge({ id: 'report', revision: '2' }, intent.key, epoch)).toBe(false);
   editor.dispose();

@@ -133,6 +133,7 @@ export type ResultAcknowledgement = { id: string; revision: string; relatedId?: 
 export type ReportSave = {
   expectedRevision: string;
   expectedCaseRevision: string;
+  reviewedScheduleRevisionId?: string;
   content: ReportContent;
 };
 export type ReportReview = {
@@ -318,7 +319,7 @@ type SaveIntent = {
   key: string;
   versionId: string;
   epoch: number;
-  body: { expectedRevision: string; expectedCaseRevision: string; content: ReportContent };
+  body: ReportSave;
 };
 
 /** Session-owned candidate memory for the later report screen. No writes occur on edit. */
@@ -327,6 +328,7 @@ export class ReportEditorModel {
   private epoch: number;
   private intent: SaveIntent | null = null;
   private unknownOutcome = false;
+  private readonly acknowledgedRevisions = new Map<string, bigint>();
   private readonly unsubscribe: () => void;
   constructor(private readonly sessions: SessionStore) {
     this.epoch = sessions.getSnapshot().epoch;
@@ -334,6 +336,7 @@ export class ReportEditorModel {
       if (this.epoch !== sessions.getSnapshot().epoch) {
         this.epoch = sessions.getSnapshot().epoch;
         this.state = this.empty();
+        this.acknowledgedRevisions.clear();
         this.intent = null;
         this.unknownOutcome = false;
       }
@@ -353,14 +356,19 @@ export class ReportEditorModel {
     return structuredClone(this.state);
   }
   load(report: SavedReport, epoch: number): void {
+    this.reload(report, epoch, false);
+  }
+  reload(report: SavedReport, epoch: number, discardConfirmed: boolean): boolean {
+    const acknowledged = this.acknowledgedRevisions.get(report.id);
     if (
       epoch !== this.epoch ||
       !this.sessions.getSnapshot().session ||
       this.sessions.getSnapshot().session?.changeRequired ||
       this.state.locked ||
-      this.state.dirty
+      (this.state.dirty && !discardConfirmed) ||
+      (acknowledged !== undefined && BigInt(report.revision) < acknowledged)
     )
-      return;
+      return false;
     this.state = {
       saved: structuredClone(report),
       candidate: structuredClone(report),
@@ -369,13 +377,7 @@ export class ReportEditorModel {
       needsRefresh: false,
       error: null,
     };
-  }
-  reload(report: SavedReport, epoch: number, discardConfirmed: boolean): boolean {
-    if (epoch !== this.epoch || this.state.locked || (this.state.dirty && !discardConfirmed))
-      return false;
-    this.state.dirty = false;
-    this.load(report, epoch);
-    return this.state.saved !== null;
+    return true;
   }
   edit(patch: ReportContent): void {
     if (
@@ -389,7 +391,7 @@ export class ReportEditorModel {
     this.state.dirty = true;
     this.state.error = null;
   }
-  beginSave(): SaveIntent | null {
+  beginSave(reviewedScheduleRevisionId?: string): SaveIntent | null {
     if (
       !this.state.saved ||
       !this.state.candidate ||
@@ -406,6 +408,7 @@ export class ReportEditorModel {
       body: {
         expectedRevision: this.state.saved.revision,
         expectedCaseRevision: this.state.saved.expectedCaseRevision,
+        ...(reviewedScheduleRevisionId ? { reviewedScheduleRevisionId } : {}),
         content: reportContent(this.state.candidate),
       },
     };
@@ -430,6 +433,7 @@ export class ReportEditorModel {
       BigInt(receipt.revision) <= BigInt(this.intent.body.expectedRevision)
     )
       return false;
+    this.acknowledgedRevisions.set(receipt.id, BigInt(receipt.revision));
     this.intent = null;
     this.unknownOutcome = false;
     this.state.locked = false;
@@ -449,6 +453,7 @@ export class ReportEditorModel {
   }
   dispose(): void {
     this.unsubscribe();
+    this.acknowledgedRevisions.clear();
     this.state = this.empty();
     this.intent = null;
   }

@@ -8,7 +8,8 @@ import { hasSeasonRole } from '../identity-access/authority.policy';
 import { missing, invalid, businessText } from '../identity-access/accounts.dto';
 import { withPaginationMeta } from '../platform/response-envelope.interceptor';
 import { assessReport } from './report-validation';
-import { Prisma, type Match } from '../generated/prisma/client';
+import { canCopyReportSuccessor } from './report-content';
+import { Prisma, type Match, type MatchScheduleRevision } from '../generated/prisma/client';
 import { uuid } from '../identity-access/accounts.dto';
 import { auditSelection, projectBusinessHistory } from '../audit/audit-view.policy';
 import { resultsAuditPolicies } from '../audit/results-audit.policy';
@@ -61,7 +62,7 @@ export class ReportProjection {
             : []),
           ...(search
             ? [
-                Prisma.sql`(strpos(lower(h.name),lower(${search}))>0 OR strpos(lower(a.name),lower(${search}))>0)`,
+                Prisma.sql`(strpos(lower(s.official_snapshot->'homeClub'->>'name'),lower(${search}))>0 OR strpos(lower(s.official_snapshot->'awayClub'->>'name'),lower(${search}))>0 OR strpos(lower(s.official_snapshot->'stadium'->>'name'),lower(${search}))>0)`,
               ]
             : []),
           ...(resultState === 'OFFICIAL'
@@ -78,7 +79,7 @@ export class ReportProjection {
               ]
             : []),
         ];
-        const from = Prisma.sql`FROM match m JOIN round r ON r.id=m.round_id JOIN club h ON h.id=m.home_club_id JOIN club a ON a.id=m.away_club_id WHERE ${Prisma.join(conditions, ' AND ')}`;
+        const from = Prisma.sql`FROM match m JOIN round r ON r.id=m.round_id JOIN club h ON h.id=m.home_club_id JOIN club a ON a.id=m.away_club_id JOIN match_schedule_revision s ON s.id=m.current_schedule_revision_id WHERE ${Prisma.join(conditions, ' AND ')}`;
         const ids = await context.db.$queryRaw<{ id: string }[]>(
           Prisma.sql`SELECT m.id ${from} ORDER BY r.number,h.code,a.code,m.id LIMIT ${pageSize} OFFSET ${(page - 1) * pageSize}`,
         );
@@ -89,9 +90,7 @@ export class ReportProjection {
           where: { id: { in: ids.map((r) => r.id) } },
           include: {
             round: true,
-            currentScheduleRevision: {
-              include: { stadium: { select: { id: true, code: true, name: true } } },
-            },
+            currentScheduleRevision: true,
             officialReportVersion: {
               select: { id: true, enteredHomeScore: true, enteredAwayScore: true },
             },
@@ -99,28 +98,15 @@ export class ReportProjection {
           },
         });
         const rows = ids.map((r) => fetched.find((m) => m.id === r.id)!);
-        const clubs = await context.db.club.findMany({
-          where: { id: { in: rows.flatMap((r) => [r.homeClubId, r.awayClubId]) } },
-          select: { id: true, abbreviation: true, name: true },
-        });
         return withPaginationMeta(
           rows.map((row) => ({
             id: row.id,
             revision: row.revision.toString(),
             roundNumber: row.round.number,
             state: row.state,
-            homeClub: clubs.find((c) => c.id === row.homeClubId)!,
-            awayClub: clubs.find((c) => c.id === row.awayClubId)!,
             actualKickoff: row.actualKickoff?.toISOString() ?? null,
             actualEnd: row.actualEnd?.toISOString() ?? null,
-            schedule: row.currentScheduleRevision
-              ? {
-                  id: row.currentScheduleRevision.id,
-                  scheduledAt: row.currentScheduleRevision.scheduledAt?.toISOString() ?? null,
-                  stadium: row.currentScheduleRevision.stadium,
-                  allocationState: row.currentScheduleRevision.allocationState,
-                }
-              : null,
+            ...projectReportSchedule(row.currentScheduleRevision),
             officialVersionId: row.officialReportVersionId,
             officialScore: row.officialReportVersion
               ? {
@@ -469,6 +455,14 @@ export class ReportProjection {
         where: { matchId, state: 'PENDING' },
         select: { id: true },
       });
+      const latest =
+        reportCase && !reportCase.currentDraftVersionId && !pending
+          ? await context.db.matchReportVersion.findFirst({
+              where: { caseId: reportCase.id },
+              orderBy: { versionNumber: 'desc' },
+              select: { state: true, baseOfficialReportVersionId: true },
+            })
+          : null;
       const season = await context.db.season.findUniqueOrThrow({ where: { id: match.seasonId } });
       const canPrepare =
         season.state === 'OPEN' &&
@@ -485,7 +479,13 @@ export class ReportProjection {
         pendingVersionId: pending?.id ?? null,
         officialVersionId: match.officialReportVersionId,
         allowedActions:
-          canPrepare && !reportCase && !match.officialReportVersionId && match.state !== 'POSTPONED'
+          canPrepare &&
+          !reportCase?.currentDraftVersionId &&
+          !pending &&
+          !match.officialReportVersionId &&
+          match.state !== 'POSTPONED' &&
+          (!reportCase ||
+            (latest && !latest.baseOfficialReportVersionId && canCopyReportSuccessor(latest.state)))
             ? ['CREATE_REPORT']
             : [],
         blockedReasons: season.state === 'OPEN' ? [] : ['SEASON_CLOSED'],
@@ -501,20 +501,27 @@ async function projectReportMatch(context: TransactionContext, match: Match) {
       })
     : null;
   const round = await context.db.round.findUniqueOrThrow({ where: { id: match.roundId } });
-  if (!schedule)
-    throw new ApplicationError(503, 'DEPENDENCY_UNAVAILABLE', 'Chưa thể xác minh lịch trận đấu.');
-  const descriptors = readOfficialSnapshotDescriptors(schedule.officialSnapshot);
+  const projected = projectReportSchedule(schedule);
   return {
     id: match.id,
     seasonId: match.seasonId,
     revision: match.revision.toString(),
     state: match.state,
     roundNumber: round.number,
-    homeClub: descriptors.homeClub,
-    awayClub: descriptors.awayClub,
     actualKickoff: match.actualKickoff?.toISOString() ?? null,
     actualEnd: match.actualEnd?.toISOString() ?? null,
-    currentScheduleRevisionId: schedule.id,
+    currentScheduleRevisionId: projected.schedule.id,
+    ...projected,
+  };
+}
+
+function projectReportSchedule(schedule: MatchScheduleRevision | null) {
+  if (!schedule)
+    throw new ApplicationError(503, 'DEPENDENCY_UNAVAILABLE', 'Chưa thể xác minh lịch trận đấu.');
+  const descriptors = readOfficialSnapshotDescriptors(schedule.officialSnapshot);
+  return {
+    homeClub: descriptors.homeClub,
+    awayClub: descriptors.awayClub,
     schedule: {
       id: schedule.id,
       scheduledAt: schedule.scheduledAt?.toISOString() ?? null,

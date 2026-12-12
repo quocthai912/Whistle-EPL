@@ -533,6 +533,51 @@ describe('US1 report preparation through protected HTTP', () => {
       .expect(403);
   });
 
+  it('lists and searches approved descriptors after club and stadium master names change', async () => {
+    const match = season.matches[0];
+    const summary = (
+      await f.apiRequest(officer, 'get', `/matches/${match.matchId}/report`).expect(200)
+    ).body.data.match;
+    await f.database.client.club.update({
+      where: { id: match.home.clubId },
+      data: { name: 'New live club name', abbreviation: 'NEW' },
+    });
+    await f.database.client.stadium.update({
+      where: { id: summary.schedule.stadium.id },
+      data: { name: 'New live stadium name' },
+    });
+    const path = `/seasons/${season.seasonId}/result-matches`;
+    const approved = await f
+      .apiRequest(officer, 'get', `${path}?search=${encodeURIComponent(match.home.name)}`)
+      .expect(200);
+    expect(approved.body.data).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: match.matchId,
+          homeClub: summary.homeClub,
+          awayClub: summary.awayClub,
+          schedule: summary.schedule,
+        }),
+      ]),
+    );
+    const stadium = await f
+      .apiRequest(
+        officer,
+        'get',
+        `${path}?search=${encodeURIComponent(summary.schedule.stadium.name)}`,
+      )
+      .expect(200);
+    expect(stadium.body.data).toEqual(
+      expect.arrayContaining([expect.objectContaining({ id: match.matchId })]),
+    );
+    for (const name of ['New live club name', 'New live stadium name']) {
+      const live = await f
+        .apiRequest(officer, 'get', `${path}?search=${encodeURIComponent(name)}`)
+        .expect(200);
+      expect(live.body).toMatchObject({ data: [], meta: { total: 0 } });
+    }
+  });
+
   it('shows an explicit empty report for a published Match and conceals it from another actor', async () => {
     const matchId = season.matches[0].matchId;
     const response = await f.apiRequest(officer, 'get', `/matches/${matchId}/report`).expect(200);
@@ -739,6 +784,13 @@ describe('US1 report preparation through protected HTTP', () => {
       })
       .expect(409);
     await f.apiRequest(officer, 'post', `${path}/submit`, review).expect(200);
+    const summaryPath = `/matches/${match.matchId}/report`;
+    await f
+      .apiRequest(officer, 'get', summaryPath)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.data.allowedActions).not.toContain('CREATE_REPORT');
+      });
     const pending = (await f.apiRequest(officer, 'get', path).expect(200)).body.data;
     expect(pending).toMatchObject({ state: 'PENDING', officialVersionId: null });
     await f
@@ -763,6 +815,12 @@ describe('US1 report preparation through protected HTTP', () => {
       })
       .expect(200);
     const returned = (await f.apiRequest(officer, 'get', path).expect(200)).body.data;
+    await f
+      .apiRequest(officer, 'get', summaryPath)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.data.allowedActions).toContain('CREATE_REPORT');
+      });
     const successor = (
       await f
         .apiRequest(
@@ -778,6 +836,12 @@ describe('US1 report preparation through protected HTTP', () => {
         )
         .expect(201)
     ).body.data;
+    await f
+      .apiRequest(officer, 'get', summaryPath)
+      .expect(200)
+      .expect(({ body }) => {
+        expect(body.data.allowedActions).not.toContain('CREATE_REPORT');
+      });
     const next = (
       await f.apiRequest(officer, 'get', `/match-report-versions/${successor.id}`).expect(200)
     ).body.data;

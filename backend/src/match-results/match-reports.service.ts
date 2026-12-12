@@ -13,7 +13,7 @@ import { correctionScope, reportScope, initialReportScope } from './results-acce
 import type { RegulationActivationService } from '../season-regulations/regulation-activation.service';
 import { resolveEffectiveRegulationWithInstant } from '../season-regulations/season-write-context';
 import { AuditWriterService } from '../audit/audit-writer.service';
-import { copyReport } from './report-content';
+import { canCopyReportSuccessor, copyReport } from './report-content';
 import { parseUtcInstant } from '../platform/utc-instant';
 import { normalizeMultilineText } from '../platform/business-text';
 
@@ -55,7 +55,7 @@ export type ReportSuccessor = {
 export type ReportSave = {
   expectedRevision: string;
   expectedCaseRevision: string;
-  expectedMatchRevision?: string;
+  reviewedScheduleRevisionId?: string;
   content: {
     actualKickoff?: string | null;
     actualEnd?: string | null;
@@ -166,7 +166,7 @@ export class MatchReportsService {
           });
           if (
             !source ||
-            !['RETURNED', 'WITHDRAWN', 'REJECTED'].includes(source.state) ||
+            !canCopyReportSuccessor(source.state) ||
             (await context.db.matchReportVersion.count({ where: { matchId, state: 'PENDING' } }))
           )
             throw conflict();
@@ -475,10 +475,7 @@ export class MatchReportsService {
         assertRevision(source.revision, intent.expectedRevision);
         assertRevision(reportCase.revision, intent.expectedCaseRevision);
         assertRevision(match.revision, intent.expectedMatchRevision);
-        if (
-          !['RETURNED', 'REJECTED', 'WITHDRAWN'].includes(source.state) ||
-          reportCase.currentDraftVersionId
-        )
+        if (!canCopyReportSuccessor(source.state) || reportCase.currentDraftVersionId)
           throw conflict();
         if (context.executionActor?.kind !== 'ACCOUNT') throw denied();
         const last = await context.db.matchReportVersion.findFirstOrThrow({
@@ -541,6 +538,15 @@ export class MatchReportsService {
 
   async save(scope: BusinessExecutionScope, versionId: string, input: ReportSave, key: string) {
     const intent: ReportSave = structuredClone(input);
+    const editsScheduleEvidence =
+      intent.content.discrepancyReason !== undefined ||
+      intent.content.historicalScheduleRevisionId !== undefined ||
+      intent.content.reconciliationRequested !== undefined;
+    const reviewedScheduleRevisionId =
+      intent.reviewedScheduleRevisionId === undefined
+        ? undefined
+        : uuid(intent.reviewedScheduleRevisionId);
+    if (editsScheduleEvidence && !reviewedScheduleRevisionId) throw invalid();
     if (
       Object.keys(intent.content).some(
         (field) =>
@@ -672,10 +678,11 @@ export class MatchReportsService {
             seasonId: report.seasonId,
             expectedRevision: intent.expectedRevision,
             expectedCaseRevision: intent.expectedCaseRevision,
-            ...(intent.expectedMatchRevision
-              ? { expectedMatchRevision: intent.expectedMatchRevision }
-              : {}),
-            contentDigest: resultsDigest(intent.content),
+            contentDigest: resultsDigest(
+              editsScheduleEvidence
+                ? { reviewedScheduleRevisionId, content: intent.content }
+                : intent.content,
+            ),
           },
         };
       },
@@ -696,8 +703,8 @@ export class MatchReportsService {
           throw conflict('BASIS_CHANGED');
         assertRevision(report.revision, intent.expectedRevision);
         assertRevision(reportCase.revision, intent.expectedCaseRevision);
-        if (intent.expectedMatchRevision !== undefined)
-          assertRevision(match.revision, intent.expectedMatchRevision);
+        if (editsScheduleEvidence && reviewedScheduleRevisionId !== match.currentScheduleRevisionId)
+          throw conflict('BASIS_CHANGED');
         if (report.state !== 'DRAFT' || reportCase.currentDraftVersionId !== versionId)
           throw conflict();
         if (context.executionActor?.kind !== 'ACCOUNT') throw denied();
@@ -885,12 +892,7 @@ export class MatchReportsService {
             revision: { increment: 1 },
           },
         });
-        if (
-          intent.content.discrepancyReason !== undefined ||
-          intent.content.historicalScheduleRevisionId !== undefined ||
-          intent.content.reconciliationRequested !== undefined
-        ) {
-          if (!match.currentScheduleRevisionId) throw conflict('BASIS_CHANGED');
+        if (editsScheduleEvidence && reviewedScheduleRevisionId) {
           if (
             intent.content.historicalScheduleRevisionId &&
             !(await context.db.matchScheduleRevision.count({
@@ -902,7 +904,7 @@ export class MatchReportsService {
             where: { reportVersionId: versionId },
           });
           const sameSchedule =
-            previousBasis?.reviewedScheduleRevisionId === match.currentScheduleRevisionId;
+            previousBasis?.reviewedScheduleRevisionId === reviewedScheduleRevisionId;
           const reviewedEvidence = {
             discrepancyReason:
               intent.content.discrepancyReason !== undefined
@@ -933,11 +935,11 @@ export class MatchReportsService {
             create: {
               reportVersionId: versionId,
               matchId: match.id,
-              reviewedScheduleRevisionId: match.currentScheduleRevisionId,
+              reviewedScheduleRevisionId,
               ...reviewedEvidence,
             },
             update: {
-              reviewedScheduleRevisionId: match.currentScheduleRevisionId,
+              reviewedScheduleRevisionId,
               ...reviewedEvidence,
             },
           });

@@ -1750,7 +1750,6 @@ CREATE TRIGGER test_reject_player_audit BEFORE INSERT ON audit_record FOR EACH R
               {
                 expectedRevision: '1',
                 expectedCaseRevision: '2',
-                expectedMatchRevision: '2',
                 content: { goals: [], actualKickoff: '2026-07-10T10:00:00Z' },
               },
               randomUUID(),
@@ -1763,7 +1762,6 @@ CREATE TRIGGER test_reject_player_audit BEFORE INSERT ON audit_record FOR EACH R
           {
             expectedRevision: '1',
             expectedCaseRevision: '2',
-            expectedMatchRevision: '2',
             content: {
               originalReportReference: 'Corrected signed original reference',
               signatureCrossChecked: true,

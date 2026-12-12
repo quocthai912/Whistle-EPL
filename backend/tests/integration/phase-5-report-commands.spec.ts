@@ -228,7 +228,6 @@ describe('Saved Results application commands on PostgreSQL', () => {
       {
         expectedRevision: '1',
         expectedCaseRevision: '4',
-        expectedMatchRevision: '3',
         content: {
           cards: [
             {
@@ -398,7 +397,6 @@ describe('Saved Results application commands on PostgreSQL', () => {
         {
           expectedRevision: '1',
           expectedCaseRevision: '1',
-          expectedMatchRevision: '2',
           content: { actualKickoff: null },
         },
         key,
@@ -421,7 +419,6 @@ describe('Saved Results application commands on PostgreSQL', () => {
       {
         expectedRevision: '1',
         expectedCaseRevision: '1',
-        expectedMatchRevision: '2',
         content: { actualKickoff: null, actualEnd: null, goals: [] },
       },
       randomUUID(),
@@ -432,7 +429,6 @@ describe('Saved Results application commands on PostgreSQL', () => {
       {
         expectedRevision: '2',
         expectedCaseRevision: '2',
-        expectedMatchRevision: '2',
         content: { actualKickoff: '2026-08-20T10:00:00Z' },
       },
       randomUUID(),
@@ -454,7 +450,6 @@ describe('Saved Results application commands on PostgreSQL', () => {
         {
           expectedRevision: '1',
           expectedCaseRevision: '1',
-          expectedMatchRevision: '2',
           content: { refereeName: 'Unselected Draft edit' },
         },
         saveKey,
@@ -562,7 +557,6 @@ describe('Saved Results application commands on PostgreSQL', () => {
         {
           expectedRevision: '1',
           expectedCaseRevision: '1',
-          expectedMatchRevision: '1',
           content: { refereeName: 'Unreadable report' },
         },
         randomUUID(),
@@ -579,7 +573,7 @@ describe('Saved Results application commands on PostgreSQL', () => {
         {
           expectedRevision: '1',
           expectedCaseRevision: '1',
-          expectedMatchRevision: '1',
+          reviewedScheduleRevisionId: season.matches[0].revisionId,
           content: { historicalScheduleRevisionId: '' },
         },
         key,
@@ -768,7 +762,6 @@ describe('Saved Results application commands on PostgreSQL', () => {
         {
           expectedRevision: '1',
           expectedCaseRevision: '1',
-          expectedMatchRevision: '2',
           content: {
             goals: [
               {
@@ -847,7 +840,6 @@ describe('Saved Results application commands on PostgreSQL', () => {
           {
             expectedRevision: '1',
             expectedCaseRevision: '1',
-            expectedMatchRevision: '2',
             content: {
               goals: [
                 {
@@ -931,7 +923,6 @@ describe('Saved Results application commands on PostgreSQL', () => {
       const original = {
         expectedRevision: '1',
         expectedCaseRevision: '1',
-        expectedMatchRevision: '2',
         content: { refereeName: 'Reviewed while waiting' },
       };
       expect(await reports.save(scope, report.versionId, original, key)).toMatchObject({
@@ -993,7 +984,6 @@ describe('Saved Results application commands on PostgreSQL', () => {
       {
         expectedRevision: '1',
         expectedCaseRevision: '1',
-        expectedMatchRevision: '2',
         content: {
           actualKickoff: '2026-08-20T10:05:00.000Z',
           actualEnd: '2026-08-20T12:05:00.000Z',
@@ -1116,7 +1106,6 @@ describe('Saved Results application commands on PostgreSQL', () => {
       {
         expectedRevision: '1',
         expectedCaseRevision: '1',
-        expectedMatchRevision: '2',
         content: { originalReportReference: 'Replacement signed original' },
       },
       randomUUID(),
@@ -1135,7 +1124,6 @@ describe('Saved Results application commands on PostgreSQL', () => {
       {
         expectedRevision: '2',
         expectedCaseRevision: '2',
-        expectedMatchRevision: '2',
         content: {
           originalReportReference: 'Replacement signed original',
           signatureCrossChecked: true,
@@ -1171,7 +1159,6 @@ describe('Saved Results application commands on PostgreSQL', () => {
         {
           expectedRevision: '1',
           expectedCaseRevision: '1',
-          expectedMatchRevision: '2',
           content: {
             originalReportReference: 'Independently edited signed report reference',
             signatureCrossChecked: true,
@@ -1602,7 +1589,6 @@ CREATE TRIGGER test_reject_results_audit BEFORE INSERT ON audit_record FOR EACH 
         {
           expectedRevision: '1',
           expectedCaseRevision: '6',
-          expectedMatchRevision: '3',
           content: { refereeName: 'Reviewed referee' },
         },
         randomUUID(),
@@ -1699,7 +1685,6 @@ CREATE TRIGGER test_reject_results_audit BEFORE INSERT ON audit_record FOR EACH 
       {
         expectedRevision: '1',
         expectedCaseRevision: '4',
-        expectedMatchRevision: '3',
         content: { enteredHomeScore: 0, enteredAwayScore: 0, goals: [] },
       },
       randomUUID(),
@@ -2257,7 +2242,7 @@ CREATE TRIGGER test_reject_results_audit BEFORE INSERT ON audit_record FOR EACH 
       {
         expectedRevision: '1',
         expectedCaseRevision: '1',
-        expectedMatchRevision: '1',
+        reviewedScheduleRevisionId: season.matches[0].revisionId,
         content: { discrepancyReason: 'Evidence explicitly reviewed against R1' },
       },
       randomUUID(),
@@ -2293,6 +2278,59 @@ CREATE TRIGGER test_reject_results_audit BEFORE INSERT ON audit_record FOR EACH 
     expect(assessed.findings.map((row) => row.code)).toContain('SCHEDULE_REVIEW_CHANGED');
   });
 
+  it('keeps the reviewed schedule and evidence when a successor is created after schedule drift', async () => {
+    report = await savedReport(true);
+    await reports.save(
+      scope,
+      report.versionId,
+      {
+        expectedRevision: '1',
+        expectedCaseRevision: '1',
+        reviewedScheduleRevisionId: season.matches[0].revisionId,
+        content: { discrepancyReason: 'Evidence reviewed against the original schedule' },
+      },
+      randomUUID(),
+    );
+    const assessed = await reports.validate(scope, report.versionId, { expectedRevision: '2' });
+    await reports.submit(scope, report.versionId, {
+      expectedRevision: '2',
+      expectedCaseRevision: '2',
+      expectedMatchRevision: '2',
+      reviewedContentDigest: assessed.contentDigest,
+      reviewedBasisDigest: assessed.basisDigest,
+    });
+    await reports.process(scope, report.versionId, 'withdraw', {
+      expectedRevision: '3',
+      expectedCaseRevision: '3',
+      submittedVersionId: report.versionId,
+      reason: 'Review replacement schedule',
+    });
+    await amendedSchedule('2026-08-21T09:00:00Z', '2026-08-25T10:00:00Z');
+    const successor = await reports.create(
+      scope,
+      report.matchId,
+      {
+        expectedCaseRevision: '4',
+        expectedMatchRevision: '2',
+        predecessorVersionId: report.versionId,
+      },
+      randomUUID(),
+    );
+    expect(
+      await database.client.matchReportScheduleBasis.findUniqueOrThrow({
+        where: { reportVersionId: successor.data.id },
+      }),
+    ).toMatchObject({
+      reviewedScheduleRevisionId: season.matches[0].revisionId,
+      discrepancyReason: 'Evidence reviewed against the original schedule',
+    });
+    const validation = await reports.validate(scope, successor.data.id, {
+      expectedRevision: '1',
+      pageSize: 100,
+    });
+    expect(validation.findings.map((row) => row.code)).toContain('SCHEDULE_REVIEW_CHANGED');
+  });
+
   it('preserves an unreleased reconciliation proposal in a successor with the same reviewed schedule', async () => {
     const { match, historical, change, erroneous } = await amendedSchedule(
       '2026-08-21T09:00:00Z',
@@ -2315,7 +2353,7 @@ CREATE TRIGGER test_reject_results_audit BEFORE INSERT ON audit_record FOR EACH 
       {
         expectedRevision: '1',
         expectedCaseRevision: '1',
-        expectedMatchRevision: '2',
+        reviewedScheduleRevisionId: erroneous.id,
         content: {
           discrepancyReason: 'Signed original proves the prior occurrence',
           historicalScheduleRevisionId: historical.id,
@@ -2470,7 +2508,7 @@ CREATE TRIGGER test_reject_results_audit BEFORE INSERT ON audit_record FOR EACH 
         {
           expectedRevision: '1',
           expectedCaseRevision: '1',
-          expectedMatchRevision: '1',
+          reviewedScheduleRevisionId: season.matches[0].revisionId,
           content: { reconciliationRequested: true },
         },
         randomUUID(),
@@ -2482,7 +2520,7 @@ CREATE TRIGGER test_reject_results_audit BEFORE INSERT ON audit_record FOR EACH 
       {
         expectedRevision: '1',
         expectedCaseRevision: '1',
-        expectedMatchRevision: '1',
+        reviewedScheduleRevisionId: season.matches[0].revisionId,
         content: {
           reconciliationRequested: true,
           historicalScheduleRevisionId: season.matches[0].revisionId,
@@ -2497,7 +2535,7 @@ CREATE TRIGGER test_reject_results_audit BEFORE INSERT ON audit_record FOR EACH 
       {
         expectedRevision: '2',
         expectedCaseRevision: '2',
-        expectedMatchRevision: '1',
+        reviewedScheduleRevisionId: season.matches[0].revisionId,
         content: { discrepancyReason: 'Clarified retained evidence' },
       },
       randomUUID(),
@@ -2528,7 +2566,7 @@ CREATE TRIGGER test_reject_results_audit BEFORE INSERT ON audit_record FOR EACH 
       {
         expectedRevision: '1',
         expectedCaseRevision: '1',
-        expectedMatchRevision: '1',
+        reviewedScheduleRevisionId: erroneous.id,
         content: {
           historicalScheduleRevisionId: historical.id,
           reconciliationRequested: true,
@@ -2551,7 +2589,7 @@ CREATE TRIGGER test_reject_results_audit BEFORE INSERT ON audit_record FOR EACH 
       {
         expectedRevision: '2',
         expectedCaseRevision: '2',
-        expectedMatchRevision: '1',
+        reviewedScheduleRevisionId: erroneous.id,
         content: {
           historicalScheduleRevisionId: erroneous.id,
           reconciliationRequested: false,
@@ -2575,23 +2613,36 @@ CREATE TRIGGER test_reject_results_audit BEFORE INSERT ON audit_record FOR EACH 
       {
         expectedRevision: '1',
         expectedCaseRevision: '1',
-        expectedMatchRevision: '1',
+        reviewedScheduleRevisionId: season.matches[0].revisionId,
         content: { discrepancyReason: 'Evidence reviewed only for original schedule A' },
       },
       randomUUID(),
     );
     const { erroneous } = await amendedSchedule('2026-08-19T09:00:00Z', '2026-08-20T11:00:00Z');
-    await reports.save(
-      scope,
-      report.versionId,
-      {
-        expectedRevision: '2',
-        expectedCaseRevision: '2',
-        expectedMatchRevision: '1',
-        content: { reconciliationRequested: false },
-      },
-      randomUUID(),
-    );
+    const replacementEvidence = {
+      expectedRevision: '2',
+      expectedCaseRevision: '2',
+      reviewedScheduleRevisionId: erroneous.id,
+      content: { reconciliationRequested: false },
+    };
+    const saveKey = randomUUID();
+    await expect(
+      reports.save(
+        scope,
+        report.versionId,
+        { ...replacementEvidence, reviewedScheduleRevisionId: season.matches[0].revisionId },
+        saveKey,
+      ),
+    ).rejects.toMatchObject({ code: 'BASIS_CHANGED' });
+    await reports.save(scope, report.versionId, replacementEvidence, saveKey);
+    await expect(
+      reports.save(
+        scope,
+        report.versionId,
+        { ...replacementEvidence, reviewedScheduleRevisionId: season.matches[0].revisionId },
+        saveKey,
+      ),
+    ).rejects.toMatchObject({ status: 409 });
     expect(
       await database.client.matchReportScheduleBasis.findUniqueOrThrow({
         where: { reportVersionId: report.versionId },
@@ -2608,7 +2659,7 @@ CREATE TRIGGER test_reject_results_audit BEFORE INSERT ON audit_record FOR EACH 
       {
         expectedRevision: '3',
         expectedCaseRevision: '3',
-        expectedMatchRevision: '1',
+        reviewedScheduleRevisionId: erroneous.id,
         content: { discrepancyReason: 'New evidence explicitly reviewed for schedule B' },
       },
       randomUUID(),
@@ -2619,7 +2670,7 @@ CREATE TRIGGER test_reject_results_audit BEFORE INSERT ON audit_record FOR EACH 
       {
         expectedRevision: '4',
         expectedCaseRevision: '4',
-        expectedMatchRevision: '1',
+        reviewedScheduleRevisionId: erroneous.id,
         content: { reconciliationRequested: false },
       },
       randomUUID(),
@@ -2813,7 +2864,6 @@ CREATE TRIGGER test_reject_reconciliation_stats BEFORE INSERT ON club_season_sta
       {
         expectedRevision: '1',
         expectedCaseRevision: '4',
-        expectedMatchRevision: current.revision.toString(),
         content: { goals: [], enteredHomeScore: 0, enteredAwayScore: 0 },
       },
       randomUUID(),
@@ -2875,9 +2925,6 @@ CREATE TRIGGER test_reject_reconciliation_stats BEFORE INSERT ON club_season_sta
     const withEventsCase = await database.client.matchReportCase.findUniqueOrThrow({
       where: { id: withEvents.caseId },
     });
-    const withEventsMatch = await database.client.match.findUniqueOrThrow({
-      where: { id: report.matchId },
-    });
     expect(withEvents.regulationVersionId).toBe(season.regulationId);
     await expect(
       reports.save(
@@ -2886,7 +2933,6 @@ CREATE TRIGGER test_reject_reconciliation_stats BEFORE INSERT ON club_season_sta
         {
           expectedRevision: withEvents.revision.toString(),
           expectedCaseRevision: withEventsCase.revision.toString(),
-          expectedMatchRevision: withEventsMatch.revision.toString(),
           content: { actualKickoff: null, actualEnd: null },
         },
         randomUUID(),
@@ -2902,16 +2948,12 @@ CREATE TRIGGER test_reject_reconciliation_stats BEFORE INSERT ON club_season_sta
     const draftCase = await database.client.matchReportCase.findUniqueOrThrow({
       where: { id: initial.caseId },
     });
-    const draftMatch = await database.client.match.findUniqueOrThrow({
-      where: { id: draft.matchId },
-    });
     await reports.save(
       scope,
       draft.versionId,
       {
         expectedRevision: initial.revision.toString(),
         expectedCaseRevision: draftCase.revision.toString(),
-        expectedMatchRevision: draftMatch.revision.toString(),
         content: { actualKickoff: '2026-09-01T14:00:00.000Z' },
       },
       randomUUID(),
@@ -2929,7 +2971,6 @@ CREATE TRIGGER test_reject_reconciliation_stats BEFORE INSERT ON club_season_sta
       {
         expectedRevision: bound.revision.toString(),
         expectedCaseRevision: boundCase.revision.toString(),
-        expectedMatchRevision: draftMatch.revision.toString(),
         content: { actualKickoff: null },
       },
       randomUUID(),
