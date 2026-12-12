@@ -1,5 +1,17 @@
 # Progress Checker - Phase development and acceptance
 
+**T020–T026 publication / PR #292 remediation checkpoint, 2026-12-13 (Asia/Bangkok):**
+The live feature ref resolves to published a04f52cb8c4b5b794d6b55bb30275e4de1b04614,
+preserving 33 tested source identities, 32 migration identities and 33 changed blobs.
+[Publication and criterion reconciliation](../docs/verification/phase-5/t020-t026-publication.md) verifies
+#231–#234 CLOSED/COMPLETED with all 10/10 criteria checked, completed present,
+ready-for-agent absent and one pinned evidence comment each. PHASE 5 Task Issues:
+23 CLOSED / 46 OPEN. #230/#235/#236 remain open pending publication of PR #292 fixes.
+The original local verification milestone below is historical; new corrective code
+and synchronization edits are local and uncommitted. PHASE 5 remains IN_PROGRESS;
+T027–T069, PHASE 1–4 acceptance and the five PHASE 5 acceptance checkboxes are unchanged.
+
+
 **Latest local T004–T012 remediation, 2026-12-12 (Asia/Bangkok):** The
 [PR #286/#288 reconciliation](../docs/verification/phase-5/pr286-288-remediation.md)
 records all 40 findings and the combined implementation, recovery and verification

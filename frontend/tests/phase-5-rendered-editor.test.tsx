@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { StrictMode } from 'react';
 import { fireEvent, screen, waitFor } from '@testing-library/react';
 import { MatchReportEditor } from '../src/features/results/MatchReportEditor';
 import { reportFixture, resultResponse, resultUi } from './phase-5-ui.fixture';
@@ -19,12 +20,14 @@ test('explicitly saves partial report input without recording actual play', asyn
         refereeName: 'Nguyễn Văn An',
       });
     },
-    <MatchReportEditor
-      detail={detail}
-      onUpdated={() => {}}
-      onGuardChange={() => {}}
-      onAccessLost={() => {}}
-    />,
+    <StrictMode>
+      <MatchReportEditor
+        detail={detail}
+        onUpdated={() => {}}
+        onGuardChange={() => {}}
+        onAccessLost={() => {}}
+      />
+    </StrictMode>,
   );
   fireEvent.change(screen.getByRole('textbox', { name: 'Họ tên trọng tài' }), {
     target: { value: 'Nguyễn Văn An' },
@@ -89,6 +92,7 @@ test('keeps distinct equal-looking goal events and sends player references witho
 
 test('clearing saved discrepancy evidence displays the same null value sent on Save', async () => {
   const detail = reportFixture();
+  const bodies: { content: { discrepancyReason?: string | null } }[] = [];
   detail.scheduleBasis = {
     reviewedScheduleRevisionId: detail.match.currentScheduleRevisionId!,
     discrepancyReason: 'Căn cứ cũ',
@@ -96,7 +100,17 @@ test('clearing saved discrepancy evidence displays the same null value sent on S
     reconciliationRequested: false,
   };
   resultUi(
-    async () => resultResponse({ id: detail.id, revision: '2' }),
+    async (_url, init) => {
+      if (init?.method === 'PATCH') {
+        bodies.push(JSON.parse(String(init.body)));
+        return resultResponse({ id: detail.id, revision: '2' });
+      }
+      return resultResponse({
+        ...detail,
+        revision: '2',
+        scheduleBasis: { ...detail.scheduleBasis, discrepancyReason: null },
+      });
+    },
     <MatchReportEditor
       detail={detail}
       onUpdated={() => {}}
@@ -108,6 +122,9 @@ test('clearing saved discrepancy evidence displays the same null value sent on S
   expect(reason).toHaveValue('Căn cứ cũ');
   fireEvent.change(reason, { target: { value: '' } });
   expect(reason).toHaveValue('');
+  fireEvent.click(screen.getByRole('button', { name: 'Lưu bản nháp' }));
+  await waitFor(() => expect(bodies).toHaveLength(1));
+  expect(bodies[0].content.discrepancyReason).toBeNull();
 }, 20000);
 
 test('review orders 45+2 before minute 46 regardless of stored event identity order', () => {

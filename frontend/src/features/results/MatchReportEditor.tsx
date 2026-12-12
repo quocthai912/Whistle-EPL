@@ -49,6 +49,7 @@ export function MatchReportEditor({
     setSnapshot(model.snapshot());
   }
   useEffect(() => {
+    model.connect();
     model.load(initial.detail, initial.epoch);
     return () => model.dispose();
   }, [initial, model]);

@@ -6,7 +6,7 @@ const proposal = ['matchId', 'versionId', 'revision', 'state'] as const;
 export const resultsAuditPolicies = {
   MATCH_REPORT_DRAFT_CREATED: report,
   MATCH_REPORT_DRAFT_SAVED: report,
-  MATCH_REPORT_SUBMITTED: report,
+  MATCH_REPORT_SUBMITTED: [...report, 'reviewedContentDigest', 'reviewedBasisDigest'],
   MATCH_REPORT_RETURNED: report,
   MATCH_REPORT_RETURNED_BY_PROGRESSION: [...report, 'correctionVersionId', 'caseRevision'],
   MATCH_REPORT_REJECTED: report,
@@ -155,7 +155,10 @@ export function validateResultsAudit(
       (typeof value !== 'string' || !['ALLOCATED', 'RELEASED'].includes(value))
     )
       throw new Error('Invalid Results audit allocation state.');
-    if (key === 'contentDigest' && (typeof value !== 'string' || !/^[a-f0-9]{64}$/.test(value)))
+    if (
+      ['contentDigest', 'reviewedContentDigest', 'reviewedBasisDigest'].includes(key) &&
+      (typeof value !== 'string' || !/^[a-f0-9]{64}$/.test(value))
+    )
       throw new Error('Invalid Results audit content digest.');
     if (key.endsWith('Id') && (typeof value !== 'string' || !uuid.test(value)))
       throw new Error('Invalid Results audit reference.');

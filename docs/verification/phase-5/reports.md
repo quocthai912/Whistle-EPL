@@ -1,5 +1,10 @@
 # T020–T021 — Report workspace and real US1 browser flow
 
+Published starting point: `a04f52cb8c4b5b794d6b55bb30275e4de1b04614`;
+T021/#231 is verified CLOSED/COMPLETED. The
+[PR #292 remediation record](pr292-remediation.md) owns the subsequent recovery,
+hover and browser additions; its publication remains separate.
+
 This is the intermediate US1 execution record. The
 [combined T020–T026 verification](t020-t026.md) supersedes its test totals and
 scope status while retaining the initial outcomes below.

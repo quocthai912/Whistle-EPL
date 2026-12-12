@@ -3,6 +3,31 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { MatchReportReview } from '../src/features/results/MatchReportReview';
 import { reportFixture, resultResponse, resultUi } from './phase-5-ui.fixture';
 
+test('explains a new factual-reversal blocker even when the submitted content and score are unchanged', async () => {
+  const report = reportFixture();
+  report.state = 'PENDING';
+  report.allowedActions = ['CONFIRM'];
+  resultUi(
+    async () =>
+      resultResponse({
+        ...report,
+        allowedActions: [],
+        blockedReasons: ['PENDING_PROGRESSION_CORRECTION'],
+      }),
+    <MatchReportReview
+      detail={report}
+      onUpdated={() => {}}
+      onGuardChange={() => {}}
+      onAccessLost={() => {}}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Xem xét xác nhận' }));
+  await screen.findByText('Đang có đề nghị đảo tiến trình chờ xử lý.');
+  expect(
+    screen.queryByRole('button', { name: 'Xác nhận kết quả chính thức' }),
+  ).not.toBeInTheDocument();
+}, 20000);
+
 test('reviews complete saved content and independently confirms the exact submitted version', async () => {
   const report = reportFixture();
   report.state = 'PENDING';

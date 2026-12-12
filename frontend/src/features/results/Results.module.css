@@ -105,11 +105,17 @@
   background: white;
   cursor: pointer;
 }
-.page button:hover:not(:disabled) {
+.page button:hover:not(:disabled):not([data-primary]):not([aria-pressed='true']) {
   background: #f8f6ff;
   border-color: #bcaaec;
 }
 .page button[data-primary] {
+  color: white;
+  background: #552cb6;
+  border-color: #552cb6;
+}
+.page button[data-primary]:hover:not(:disabled),
+.page .versionStrip button[aria-pressed='true']:hover:not(:disabled) {
   color: white;
   background: #552cb6;
   border-color: #552cb6;

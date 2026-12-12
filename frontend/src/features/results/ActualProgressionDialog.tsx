@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { WorkspaceDialog } from '../accounts/WorkspaceDialog';
 import { useDialogFeedback } from '../accounts/use-dialog-feedback';
 import { DateTimePicker } from '../../shared/DatePickers';
@@ -50,17 +50,35 @@ export function ActualProgressionDialog({
   );
   const [comparison, setComparison] = useState<ReportDetail>();
   const inFlight = useRef(false);
+  const reading = useRef(false);
+  const active = useRef(true);
+  const [refreshing, setRefreshing] = useState(false);
+  useEffect(() => {
+    active.current = true;
+    return () => {
+      active.current = false;
+    };
+  }, []);
   const intent = useRef<{ body: Parameters<ResultsClient['progression']>[2]; key: string } | null>(
     null,
   );
   const feedback = useDialogFeedback(error);
   const locked = state !== 'idle';
   async function refresh() {
-    const fresh = (await api.detail(detail.id)).data;
-    if (store.getSnapshot().epoch !== epoch) return;
-    onUpdated(fresh);
-    onGuardChange({ dirty: false, locked: false });
-    onClose();
+    if (reading.current || !active.current) return;
+    reading.current = true;
+    setRefreshing(true);
+    try {
+      const fresh = (await api.detail(detail.id)).data;
+      if (!active.current || store.getSnapshot().epoch !== epoch) return;
+      active.current = false;
+      onUpdated(fresh);
+      onGuardChange({ dirty: false, locked: false });
+      onClose();
+    } finally {
+      reading.current = false;
+      if (active.current) setRefreshing(false);
+    }
   }
   async function execute() {
     if (inFlight.current || store.getSnapshot().epoch !== epoch || !store.getSnapshot().session)
@@ -94,7 +112,7 @@ export function ActualProgressionDialog({
             ...(actualEnd ? { actualEnd } : {}),
             ...(action === 'correct-times'
               ? { correctionReason: reason.trim(), supportingBasis: basis.trim() }
-              : reason.trim()
+              : action !== 'end' && reason.trim()
                 ? { discrepancyReason: reason.trim() }
                 : {}),
           },
@@ -197,14 +215,16 @@ export function ActualProgressionDialog({
                 />
               </label>
             )}
-            <label className={css.wide}>
-              Lý do{action === 'correct-times' ? ' sửa thời gian' : ' chênh lệch lịch (nếu cần)'}
-              <textarea
-                maxLength={2000}
-                value={reason}
-                onChange={(e) => setReason(e.target.value)}
-              />
-            </label>
+            {action !== 'end' && (
+              <label className={css.wide}>
+                Lý do{action === 'correct-times' ? ' sửa thời gian' : ' chênh lệch lịch (nếu cần)'}
+                <textarea
+                  maxLength={2000}
+                  value={reason}
+                  onChange={(e) => setReason(e.target.value)}
+                />
+              </label>
+            )}
             {action === 'correct-times' && (
               <label className={css.wide}>
                 Căn cứ đối chiếu
@@ -275,8 +295,10 @@ export function ActualProgressionDialog({
           {state === 'committed' && (
             <button
               type="button"
+              disabled={refreshing}
               onClick={() =>
                 void refresh().catch((e) => {
+                  if (!active.current || store.getSnapshot().epoch !== epoch) return;
                   if (isResultsReadLoss(e)) onAccessLost();
                   else setError('Chưa thể tải dữ liệu hiện tại.');
                 })

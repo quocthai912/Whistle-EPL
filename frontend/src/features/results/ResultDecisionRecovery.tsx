@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from '../../shared/http/use-session';
 import { HttpFailure } from '../../shared/http/client';
 import { isResultsReadLoss } from './results-access';
@@ -7,6 +7,8 @@ import {
   assertResultAcknowledgement,
   formatResultInstant,
   reportStateLabels,
+  resultBlockerMessage,
+  normalizeResultReason,
   type ReportDetail,
   type ReportReview,
   type ReportValidation,
@@ -59,9 +61,21 @@ export function ResultDecisionRecovery({
   const [comparison, setComparison] = useState<ReportDetail>();
   const [acknowledgedRevision, setAcknowledgedRevision] = useState<string>();
   const flight = useRef(false);
+  const reading = useRef(false);
+  const mounted = useRef(true);
+  const finished = useRef(false);
+  const [refreshing, setRefreshing] = useState(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   const currentAction = intent?.action ?? action;
   const target = intent?.reviewed ?? reviewed;
   const live = () =>
+    mounted.current &&
+    !finished.current &&
     store.getSnapshot().epoch === owner.epoch &&
     store.getSnapshot().session?.account.id === owner.accountId &&
     !store.getSnapshot().session?.changeRequired;
@@ -83,14 +97,27 @@ export function ResultDecisionRecovery({
     return false;
   }
   async function refresh(command: FrozenDecision, revision?: string) {
-    const fresh = (await api.detail(command.reviewed.id)).data;
-    if (!live()) return;
-    if (fresh.id !== command.reviewed.id || (revision && BigInt(fresh.revision) < BigInt(revision)))
-      throw new HttpFailure(503, 'INVALID_RESPONSE');
-    onUpdated(fresh);
-    onGuardChange({ dirty: false, locked: false });
-    setStatus('done');
-    setError('');
+    if (reading.current || !live()) return;
+    reading.current = true;
+    setRefreshing(true);
+    try {
+      const fresh = (await api.detail(command.reviewed.id)).data;
+      if (!live()) return;
+      if (
+        fresh.id !== command.reviewed.id ||
+        !/^[1-9][0-9]*$/.test(fresh.revision) ||
+        (revision && BigInt(fresh.revision) < BigInt(revision))
+      )
+        throw new HttpFailure(503, 'INVALID_RESPONSE');
+      finished.current = true;
+      onUpdated(fresh);
+      onGuardChange({ dirty: false, locked: false });
+      setStatus('done');
+      setError('');
+    } finally {
+      reading.current = false;
+      if (mounted.current) setRefreshing(false);
+    }
   }
   async function execute(reconcile = false) {
     if (
@@ -115,7 +142,7 @@ export function ResultDecisionRecovery({
         submittedVersionId: reviewed.id,
         reviewedContentDigest: reviewed.contentDigest,
         reviewedBasisDigest: reviewed.currentBasisDigest,
-        ...(action !== 'confirm' ? { reason: reason.normalize('NFC').trim() } : {}),
+        ...(action !== 'confirm' ? { reason: normalizeResultReason(reason) } : {}),
       },
     };
     if (
@@ -182,9 +209,10 @@ export function ResultDecisionRecovery({
         if (
           fresh.state === state &&
           fresh.decidedBy === intent.accountId &&
-          fresh.decisionReason === intent.body.reason &&
+          normalizeResultReason(fresh.decisionReason ?? '') === intent.body.reason &&
           BigInt(fresh.revision) > BigInt(intent.body.expectedRevision)
         ) {
+          finished.current = true;
           onUpdated(fresh);
           onGuardChange({ dirty: false, locked: false });
           setStatus('done');
@@ -269,6 +297,11 @@ export function ResultDecisionRecovery({
                   <td>{formatResultInstant(comparison.actualKickoff ?? null)}</td>
                 </tr>
                 <tr>
+                  <td>Lý do chặn</td>
+                  <td>{target.blockedReasons.map(resultBlockerMessage).join('; ') || '—'}</td>
+                  <td>{comparison.blockedReasons.map(resultBlockerMessage).join('; ') || '—'}</td>
+                </tr>
+                <tr>
                   <td>Người tham gia sửa</td>
                   <td>{target.contributors.map((c) => c.fullName).join(', ')}</td>
                   <td>{comparison.contributors.map((c) => c.fullName).join(', ')}</td>
@@ -329,9 +362,10 @@ export function ResultDecisionRecovery({
         )}
         {status === 'committed' && intent && (
           <button
+            disabled={refreshing}
             onClick={() =>
               void refresh(intent, acknowledgedRevision).catch((e) => {
-                if (!accessFailure(e)) setError('Chưa tải lại được kết quả đã ghi nhận.');
+                if (live() && !accessFailure(e)) setError('Chưa tải lại được kết quả đã ghi nhận.');
               })
             }
           >

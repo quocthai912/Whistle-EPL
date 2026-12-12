@@ -12,6 +12,20 @@ export const reportStateLabels: Record<ReportState, string> = {
   WITHDRAWN: 'Đã rút',
   REJECTED: 'Đã từ chối',
 };
+export function resultBlockerMessage(code: string): string {
+  return (
+    (
+      {
+        SEASON_CLOSED: 'Mùa giải đã đóng; chỉ được xem dữ liệu.',
+        PENDING_PROGRESSION_CORRECTION: 'Đang có đề nghị đảo tiến trình chờ xử lý.',
+      } as Record<string, string>
+    )[code] ?? 'Căn cứ hiện tại chưa cho phép thao tác này. Tải lại để xem xét.'
+  );
+}
+
+export function normalizeResultReason(value: string): string {
+  return value.normalize('NFC').trim().replace(/\r\n?/g, '\n');
+}
 export function formatResultInstant(value: string | null): string {
   const input = utcInstantToHcmInput(value);
   if (!input) return '—';
@@ -237,6 +251,9 @@ export type ResultHistory = {
   occurredAt: string;
   actionCode: string;
   actorName: string | null;
+  actorId: string | null;
+  objectKind: string;
+  objectId: string;
   reason: string | null;
   before: Record<string, unknown> | null;
   after: Record<string, unknown> | null;
@@ -437,19 +454,23 @@ export class ReportEditorModel {
   private intent: SaveIntent | null = null;
   private unknownOutcome = false;
   private readonly acknowledgedRevisions = new Map<string, bigint>();
-  private readonly unsubscribe: () => void;
+  private unsubscribe?: () => void;
   constructor(private readonly sessions: SessionStore) {
     this.epoch = sessions.getSnapshot().epoch;
-    this.unsubscribe = sessions.subscribe(() => {
-      if (this.epoch !== sessions.getSnapshot().epoch) {
-        this.epoch = sessions.getSnapshot().epoch;
-        this.state = this.empty();
-        this.acknowledgedRevisions.clear();
-        this.intent = null;
-        this.unknownOutcome = false;
-      }
-    });
   }
+  connect(): void {
+    this.unsubscribe?.();
+    this.syncSession();
+    this.unsubscribe = this.sessions.subscribe(this.syncSession);
+  }
+  private syncSession = () => {
+    if (this.epoch === this.sessions.getSnapshot().epoch) return;
+    this.epoch = this.sessions.getSnapshot().epoch;
+    this.state = this.empty();
+    this.acknowledgedRevisions.clear();
+    this.intent = null;
+    this.unknownOutcome = false;
+  };
   private empty(): EditorSnapshot {
     return {
       saved: null,
@@ -560,10 +581,12 @@ export class ReportEditorModel {
     return !this.state.locked && (!this.state.dirty || discardConfirmed);
   }
   dispose(): void {
-    this.unsubscribe();
+    this.unsubscribe?.();
+    this.unsubscribe = undefined;
     this.acknowledgedRevisions.clear();
     this.state = this.empty();
     this.intent = null;
+    this.unknownOutcome = false;
   }
 }
 

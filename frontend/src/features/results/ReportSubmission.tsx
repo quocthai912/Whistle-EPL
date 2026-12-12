@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSession } from '../../shared/http/use-session';
 import { HttpFailure } from '../../shared/http/client';
 import { WorkspaceDialog } from '../accounts/WorkspaceDialog';
@@ -8,12 +8,21 @@ import {
   validateSavedReport,
   reportStateLabels,
   formatResultInstant,
+  normalizeResultReason,
   type ReportDetail,
   type ReportValidation,
+  type ReportReview,
+  type ReportProcessing,
 } from './results-model';
 import { isResultsReadLoss } from './results-access';
 import type { ResultsGuard } from './MatchReportEditor';
 import css from './Results.module.css';
+
+type SubmissionIntent = {
+  reviewed: ReportDetail;
+  epoch: number;
+  accountId: string;
+} & ({ action: 'submit'; body: ReportReview } | { action: 'withdraw'; body: ReportProcessing });
 
 export function ReportSubmission({
   detail,
@@ -28,7 +37,7 @@ export function ReportSubmission({
   onGuardChange: (guard: ResultsGuard) => void;
   onAccessLost: () => void;
 }) {
-  const { client, store, epoch } = useSession();
+  const { client, store, epoch, session } = useSession();
   const api = useMemo(() => new ResultsClient(client), [client]);
   const [validation, setValidation] = useState<ReportValidation>();
   const [open, setOpen] = useState(false);
@@ -40,6 +49,22 @@ export function ReportSubmission({
   const [comparison, setComparison] = useState<ReportDetail>();
   const receiptRevision = useRef<string | null>(null);
   const flight = useRef(false);
+  const reading = useRef(false);
+  const mounted = useRef(true);
+  const intent = useRef<SubmissionIntent | null>(null);
+  const [owner] = useState(() => ({ epoch, accountId: session?.account.id }));
+  const [retryReady, setRetryReady] = useState(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
+  const live = () =>
+    mounted.current &&
+    store.getSnapshot().epoch === owner.epoch &&
+    store.getSnapshot().session?.account.id === owner.accountId &&
+    !store.getSnapshot().session?.changeRequired;
   const proof =
     validation?.validatedRevision === detail.revision &&
     validation.contentDigest === detail.contentDigest &&
@@ -53,7 +78,7 @@ export function ReportSubmission({
       ? validation
       : undefined;
   function failure(e: unknown) {
-    if (store.getSnapshot().epoch !== epoch) return;
+    if (!live()) return;
     if (isResultsReadLoss(e)) {
       onAccessLost();
       return;
@@ -81,92 +106,188 @@ export function ReportSubmission({
     }
   }
   async function refresh() {
-    const fresh = (await api.detail(detail.id)).data;
-    if (store.getSnapshot().epoch !== epoch) return;
-    if (
-      fresh.id !== detail.id ||
-      !/^[1-9][0-9]*$/.test(fresh.revision) ||
-      (receiptRevision.current && BigInt(fresh.revision) < BigInt(receiptRevision.current))
-    )
-      throw new HttpFailure(503, 'INVALID_RESPONSE');
-    if (recovery === 'conflict') {
-      setComparison(fresh);
-      return;
-    }
-    if (
-      recovery === 'unknown' &&
-      !(action === 'submit'
-        ? fresh.submittedAt && fresh.contentDigest === detail.contentDigest
-        : fresh.state === 'WITHDRAWN' &&
-          fresh.decidedBy === store.getSnapshot().session?.account.id &&
-          fresh.decisionReason === reason.trim())
-    ) {
-      if (fresh.state !== detail.state) {
-        setRecovery('conflict');
+    const command = intent.current;
+    if (reading.current || !command || !live()) return;
+    reading.current = true;
+    setBusy(true);
+    setRetryReady(false);
+    try {
+      const fresh = (await api.detail(command.reviewed.id)).data;
+      if (!live()) return;
+      if (
+        fresh.id !== command.reviewed.id ||
+        fresh.matchId !== command.reviewed.matchId ||
+        fresh.seasonId !== command.reviewed.seasonId ||
+        fresh.caseId !== command.reviewed.caseId ||
+        !/^[1-9][0-9]*$/.test(fresh.revision) ||
+        (receiptRevision.current && BigInt(fresh.revision) < BigInt(receiptRevision.current))
+      )
+        throw new HttpFailure(503, 'INVALID_RESPONSE');
+      if (recovery === 'conflict' && !receiptRevision.current) {
         setComparison(fresh);
+        return;
       }
-      setError('Chưa xác minh được kết quả xử lý. Giữ nguyên yêu cầu để kiểm tra lại.');
-      return;
+      if (!receiptRevision.current) {
+        const proven =
+          command.action === 'submit'
+            ? await submittedTransition(command, fresh)
+            : fresh.state === 'WITHDRAWN' &&
+              fresh.decidedBy === command.accountId &&
+              normalizeResultReason(fresh.decisionReason ?? '') === command.body.reason &&
+              BigInt(fresh.revision) === BigInt(command.body.expectedRevision) + 1n;
+        if (!live()) return;
+        if (!proven) {
+          const unchanged =
+            fresh.state === command.reviewed.state &&
+            fresh.revision === command.reviewed.revision &&
+            fresh.expectedCaseRevision === command.reviewed.expectedCaseRevision &&
+            fresh.expectedMatchRevision === command.reviewed.expectedMatchRevision &&
+            fresh.contentDigest === command.reviewed.contentDigest &&
+            fresh.currentBasisDigest === command.reviewed.currentBasisDigest &&
+            fresh.allowedActions.includes(command.action === 'submit' ? 'SUBMIT' : 'WITHDRAW');
+          if (unchanged) setRetryReady(true);
+          else {
+            setRecovery('conflict');
+            setComparison(fresh);
+          }
+          setError('Chưa xác minh được kết quả xử lý. Giữ nguyên yêu cầu để kiểm tra lại.');
+          return;
+        }
+      }
+      intent.current = null;
+      onUpdated(fresh);
+      setOpen(false);
+      setRecovery(undefined);
+      setValidation(undefined);
+      onGuardChange({ dirty: false, locked: false });
+    } finally {
+      reading.current = false;
+      if (mounted.current) setBusy(false);
     }
-    onUpdated(fresh);
-    setOpen(false);
-    setRecovery(undefined);
-    setValidation(undefined);
-    onGuardChange({ dirty: false, locked: false });
   }
-  async function submit() {
+  async function submittedTransition(
+    command: Extract<SubmissionIntent, { action: 'submit' }>,
+    fresh: ReportDetail,
+  ) {
+    for (let page = 1; page <= 10000; page++) {
+      const response = await api.history(command.reviewed.matchId, {
+        action: 'MATCH_REPORT_SUBMITTED',
+        page,
+        pageSize: 100,
+      });
+      if (!live()) return false;
+      if (
+        response.data.some(
+          (event) =>
+            event.actionCode === 'MATCH_REPORT_SUBMITTED' &&
+            event.actorId === command.accountId &&
+            event.objectKind === 'MatchReportCase' &&
+            event.objectId === command.reviewed.caseId &&
+            event.before?.reportVersionId === command.reviewed.id &&
+            event.before.matchId === command.reviewed.matchId &&
+            event.before.state === 'DRAFT' &&
+            event.before.revision === command.body.expectedRevision &&
+            event.before.reviewedContentDigest === command.body.reviewedContentDigest &&
+            event.before.reviewedBasisDigest === command.body.reviewedBasisDigest &&
+            event.after?.reportVersionId === command.reviewed.id &&
+            event.after.matchId === command.reviewed.matchId &&
+            event.after.state === 'PENDING' &&
+            event.after.revision === String(BigInt(command.body.expectedRevision) + 1n) &&
+            BigInt(fresh.revision) >= BigInt(String(event.after.revision)),
+        )
+      )
+        return true;
+      const total = (response.meta as { total?: number } | undefined)?.total;
+      if (response.data.length < 100 || (total !== undefined && page * 100 >= total)) return false;
+    }
+    throw new HttpFailure(503, 'DEPENDENCY_UNAVAILABLE');
+  }
+  async function submit(retry = false) {
     if (
       flight.current ||
-      (action === 'submit' ? !proof : !reason.trim()) ||
-      guard.dirty ||
-      guard.locked ||
-      recovery
+      reading.current ||
+      !live() ||
+      (retry
+        ? !retryReady || !intent.current
+        : (action === 'submit' ? !proof : !reason.trim()) ||
+          guard.dirty ||
+          guard.locked ||
+          !!recovery)
     )
       return;
-    flight.current = true;
-    setBusy(true);
-    onGuardChange({ dirty: false, locked: true });
-    try {
-      const receipt =
-        action === 'submit'
-          ? await api.submit(detail.id, {
+    const common = {
+      reviewed: structuredClone(detail),
+      epoch: owner.epoch,
+      accountId: owner.accountId!,
+    };
+    const command: SubmissionIntent =
+      intent.current ??
+      (action === 'submit'
+        ? {
+            ...common,
+            action,
+            body: {
               expectedRevision: detail.revision,
               expectedCaseRevision: detail.expectedCaseRevision,
               expectedMatchRevision: detail.expectedMatchRevision,
               reviewedContentDigest: validation!.contentDigest,
               reviewedBasisDigest: validation!.basisDigest,
-            })
-          : await api.process(detail.id, 'withdraw', {
+            },
+          }
+        : {
+            ...common,
+            action,
+            body: {
               expectedRevision: detail.revision,
               expectedCaseRevision: detail.expectedCaseRevision,
               submittedVersionId: detail.id,
-              reason: reason.trim(),
-            });
-      assertResultAcknowledgement(receipt.data, detail.id, detail.revision);
-      if (store.getSnapshot().epoch !== epoch) return;
+              reason: normalizeResultReason(reason),
+            },
+          });
+    if (
+      command.epoch !== store.getSnapshot().epoch ||
+      command.accountId !== store.getSnapshot().session?.account.id
+    )
+      return;
+    intent.current = command;
+    flight.current = true;
+    setBusy(true);
+    setRetryReady(false);
+    setError('');
+    onGuardChange({ dirty: false, locked: true });
+    try {
+      const receipt =
+        command.action === 'submit'
+          ? await api.submit(command.reviewed.id, command.body)
+          : await api.process(command.reviewed.id, 'withdraw', command.body);
+      if (!live()) return;
+      assertResultAcknowledgement(receipt.data, command.reviewed.id, command.body.expectedRevision);
       receiptRevision.current = receipt.data.revision;
       setRecovery('committed');
       try {
         await refresh();
       } catch (e) {
         failure(e);
-        setError('Đã nộp biên bản thành công. Chưa tải lại được dữ liệu.');
+        if (live()) setError('Thao tác đã thành công. Chưa tải lại được dữ liệu.');
       }
     } catch (e) {
-      if (store.getSnapshot().epoch !== epoch) return;
+      if (!live()) return;
       if (e instanceof HttpFailure && e.unknownOutcome) {
         setRecovery('unknown');
         setError('Chưa xác định kết quả nộp biên bản. Kiểm tra lại đúng phiên bản.');
       } else {
         setRecovery(e instanceof HttpFailure && e.status === 409 ? 'conflict' : undefined);
+        if (!(e instanceof HttpFailure && e.status === 409)) intent.current = null;
         onGuardChange({ dirty: true, locked: false });
         failure(e);
       }
     } finally {
       flight.current = false;
-      setBusy(false);
+      if (mounted.current) setBusy(false);
     }
   }
+  if (epoch !== owner.epoch || session?.account.id !== owner.accountId || session?.changeRequired)
+    return <p role="alert">Phiên đăng nhập đã thay đổi. Tải lại biên bản trong phiên hiện tại.</p>;
   return (
     <section className={css.page} aria-label="Kiểm tra và nộp biên bản">
       <div className={css.actions}>
@@ -181,6 +302,9 @@ export function ReportSubmission({
             disabled={!proof || guard.dirty || guard.locked || busy || !!recovery}
             onClick={() => {
               setAction('submit');
+              intent.current = null;
+              receiptRevision.current = null;
+              setError('');
               setOpen(true);
               onGuardChange({ dirty: true, locked: false });
             }}
@@ -193,6 +317,9 @@ export function ReportSubmission({
             disabled={busy || guard.locked || !!recovery}
             onClick={() => {
               setAction('withdraw');
+              intent.current = null;
+              receiptRevision.current = null;
+              setError('');
               setReason('');
               setOpen(true);
               onGuardChange({ dirty: true, locked: false });
@@ -325,6 +452,11 @@ export function ReportSubmission({
           {recovery && (
             <button disabled={busy} onClick={() => void refresh().catch(failure)}>
               Kiểm tra kết quả xử lý
+            </button>
+          )}
+          {recovery === 'unknown' && retryReady && (
+            <button disabled={busy} onClick={() => void submit(true)}>
+              Thử lại đúng yêu cầu
             </button>
           )}
         </div>

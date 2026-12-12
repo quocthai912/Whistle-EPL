@@ -21,6 +21,7 @@ test('retains partial candidate values and dirty state after validation failure;
     changeRequired: false,
   });
   const editor = new ReportEditorModel(store);
+  editor.connect();
   editor.load(
     {
       id: 'saved-report',
@@ -58,6 +59,7 @@ test('accepts one successful receipt, blocks resubmission until refresh and igno
   });
   const epoch = store.getSnapshot().epoch;
   const editor = new ReportEditorModel(store);
+  editor.connect();
   const report = {
     id: 'report',
     revision: '1',
@@ -92,6 +94,7 @@ test('freezes unknown save intent, requires explicit reconciliation and rejects 
   });
   const epoch = store.getSnapshot().epoch;
   const editor = new ReportEditorModel(store);
+  editor.connect();
   const saved = {
     id: 'report',
     revision: '1',
@@ -203,6 +206,7 @@ test('keeps unsaved values through late reads and conflicts, and strips historic
   });
   const epoch = store.getSnapshot().epoch;
   const editor = new ReportEditorModel(store);
+  editor.connect();
   const saved = {
     id: 'report',
     revision: '1',

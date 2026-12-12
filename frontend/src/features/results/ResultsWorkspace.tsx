@@ -424,7 +424,7 @@ function Workspace({ seasonId }: { seasonId?: string }) {
               {summary?.allowedActions.includes('CREATE_REPORT') &&
                 !detail?.allowedActions.includes('SAVE') && (
                   <button
-                    disabled={createState === 'busy' || guard.locked}
+                    disabled={createState === 'busy' || createState === 'conflict' || guard.locked}
                     onClick={() => void create()}
                   >
                     Tạo bản nháp{versions?.length ? ' kế tiếp' : ''}
@@ -575,21 +575,26 @@ function MatchChooser({
   });
   const [page, setPage] = useState(1);
   const [choices, setChoices] = useState<ResultMatchRow[]>();
+  const [choicesError, setChoicesError] = useState(false);
+  const [choicesAttempt, setChoicesAttempt] = useState(0);
   const { client } = useSession();
   useEffect(() => {
     let active = true;
     const api = new ResultsClient(client);
     void allPages((n) => api.matches(seasonId, { page: n, pageSize: 100 }))
       .then((rows) => {
-        if (active) setChoices(rows);
+        if (active) {
+          setChoices(rows);
+          setChoicesError(false);
+        }
       })
       .catch(() => {
-        if (active) setChoices([]);
+        if (active) setChoicesError(true);
       });
     return () => {
       active = false;
     };
-  }, [client, seasonId]);
+  }, [client, seasonId, choicesAttempt]);
   const query = new URLSearchParams({ page: String(page), pageSize: '20' });
   for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value);
   const list = useAdminList<ResultMatchRow[], PageMeta>(
@@ -670,8 +675,17 @@ function MatchChooser({
         loading={list.loading}
         error={list.error}
         empty={list.data?.length === 0}
-        onRetry={list.reload}
+        onRetry={() => {
+          list.reload();
+          setChoicesAttempt((n) => n + 1);
+        }}
       />
+      {choicesError && (
+        <p role="alert">
+          Chưa tải được lựa chọn vòng đấu và câu lạc bộ.{' '}
+          <button onClick={() => setChoicesAttempt((n) => n + 1)}>Tải lại bộ lọc</button>
+        </p>
+      )}
       {list.data && (
         <>
           <div className={css.tableScroll}>

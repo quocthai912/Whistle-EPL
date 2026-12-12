@@ -56,6 +56,16 @@ test('US1 prepares, explicitly records actual times, validates and submits an un
     console.info('US1: created report draft');
     await expect(page.getByRole('heading', { name: 'Bản nháp · Phiên bản 1' })).toBeVisible();
     await page.getByRole('textbox', { name: 'Họ tên trọng tài' }).fill('Trọng tài thử nghiệm');
+    for (const button of [
+      page.getByRole('button', { name: 'Lưu bản nháp', exact: true }),
+      page.getByRole('button', { name: 'Phiên bản 1 · Bản nháp', exact: true }),
+    ]) {
+      await expect(button).toBeEnabled();
+      await button.hover();
+      await expect.poll(() => button.evaluate((element) => element.matches(':hover'))).toBe(true);
+      await expect(button).toHaveCSS('color', 'rgb(255, 255, 255)');
+      await expect(button).toHaveCSS('background-color', 'rgb(85, 44, 182)');
+    }
     await page.getByRole('button', { name: 'Danh sách trận đấu', exact: true }).click();
     const dirty = page.getByRole('dialog', { name: 'Bỏ thay đổi chưa lưu?' });
     await expect(dirty).toBeVisible();
@@ -163,9 +173,18 @@ test('US1 prepares, explicitly records actual times, validates and submits an un
     await expect(
       page.getByText('Biên bản đã lưu không còn phát hiện chặn.', { exact: true }),
     ).toBeVisible();
+    let submissions = 0;
+    await page.route('**/match-report-versions/*/submit', async (route) => {
+      submissions++;
+      const response = await route.fetch();
+      expect(response.status()).toBe(200);
+      await route.abort('failed');
+    });
     await page.getByRole('button', { name: 'Nộp biên bản', exact: true }).click();
     await page.getByRole('button', { name: 'Xác nhận nộp biên bản', exact: true }).click();
+    await page.getByRole('button', { name: 'Kiểm tra kết quả xử lý', exact: true }).click();
     await expect(page.getByRole('heading', { name: 'Chờ xác nhận · Phiên bản 1' })).toBeVisible();
+    expect(submissions).toBe(1);
     await expect(page.getByText('Chưa phải kết quả chính thức', { exact: true })).toBeVisible();
     await expect(page.getByRole('textbox', { name: 'Họ tên trọng tài' })).toBeDisabled();
     await page.reload();

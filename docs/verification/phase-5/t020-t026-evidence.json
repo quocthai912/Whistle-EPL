@@ -4,7 +4,7 @@
   "timezone": "Asia/Bangkok",
   "baseline": "2f965ddfff3bbb8a0a9e0d33b83c0b791983cec5",
   "branch": "feat/phase-5-t020-t026",
-  "publication": "LOCAL_UNCOMMITTED",
+  "publication": "VERIFIED_PUBLISHED_STARTING_POINT_WITH_PR292_REMEDIATION_PENDING",
   "scope": [
     "T020",
     "T021",
@@ -702,5 +702,12 @@
       "path": ".verification/t020-t026/root-typecheck.log",
       "sha256": "21919621eba6acc86a3c31f1a797190edfea87063d6b2dba35706c695a125903"
     }
-  ]
+  ],
+  "publicationVerification": {
+    "implementation": "a04f52cb8c4b5b794d6b55bb30275e4de1b04614",
+    "liveRef": "refs/heads/feat/phase-5-t020-t026",
+    "originalEvidenceScope": "Historical original execution; source hashes retained",
+    "reconciliation": "t020-t026-publication.md",
+    "remediation": "pr292-remediation.md"
+  }
 }

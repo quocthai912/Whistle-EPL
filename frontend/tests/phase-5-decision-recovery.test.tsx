@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { ResultDecisionRecovery } from '../src/features/results/ResultDecisionRecovery';
 import { reportFixture, resultResponse, resultUi } from './phase-5-ui.fixture';
@@ -265,7 +265,13 @@ test('a definitive conflict after unknown confirmation exposes comparison withou
         if (writes === 1) throw new TypeError('Lost response');
         return failedResponse(409, 'BASIS_CHANGED');
       }
-      return resultResponse({ ...report, revision: '2', state: 'RETURNED', allowedActions: [] });
+      return resultResponse({
+        ...report,
+        revision: '2',
+        state: 'RETURNED',
+        allowedActions: [],
+        blockedReasons: ['PENDING_PROGRESSION_CORRECTION'],
+      });
     },
     <ResultDecisionRecovery
       reviewed={report}
@@ -281,5 +287,46 @@ test('a definitive conflict after unknown confirmation exposes comparison withou
   fireEvent.click(await screen.findByRole('button', { name: 'Xác minh cùng quyết định' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Tải bản hiện tại để so sánh' }));
   await screen.findByRole('table', { name: 'Đã xem và hiện tại' });
+  expect(screen.getByText('Đang có đề nghị đảo tiến trình chờ xử lý.')).toBeInTheDocument();
   expect(writes).toBe(2);
+}, 20000);
+
+test('serializes committed decision reads and does not clear a successor editor guard after unmount', async () => {
+  const { report, validation } = decisionFixture();
+  let reads = 0;
+  let release!: (response: Response) => void;
+  const pending = new Promise<Response>((resolve) => {
+    release = resolve;
+  });
+  const updated = vi.fn();
+  const guarded = vi.fn();
+  const view = resultUi(
+    async (_url, init) => {
+      if (init?.method === 'POST')
+        return resultResponse({ id: report.id, revision: '2', relatedId: report.matchId });
+      reads++;
+      return reads === 1 ? failedResponse(503, 'DEPENDENCY_UNAVAILABLE') : pending;
+    },
+    <ResultDecisionRecovery
+      reviewed={report}
+      action="confirm"
+      validation={validation}
+      onUpdated={updated}
+      onClose={() => {}}
+      onGuardChange={guarded}
+      onAccessLost={() => {}}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Xác nhận kết quả chính thức' }));
+  const retry = await screen.findByRole('button', { name: 'Tải lại kết quả đã ghi nhận' });
+  fireEvent.click(retry);
+  fireEvent.click(retry);
+  expect(reads).toBe(2);
+  const guardCalls = guarded.mock.calls.length;
+  view.unmount();
+  await act(async () => {
+    release(resultResponse({ ...report, revision: '2', state: 'CONFIRMED' }));
+  });
+  expect(updated).not.toHaveBeenCalled();
+  expect(guarded).toHaveBeenCalledTimes(guardCalls);
 }, 20000);

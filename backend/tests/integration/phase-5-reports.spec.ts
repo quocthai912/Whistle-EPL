@@ -802,6 +802,29 @@ describe('US1 report preparation through protected HTTP', () => {
       })
       .expect(409);
     await f.apiRequest(officer, 'post', `${path}/submit`, review).expect(200);
+    const submittedHistory = (
+      await f
+        .apiRequest(
+          officer,
+          'get',
+          `/matches/${match.matchId}/result-history?action=MATCH_REPORT_SUBMITTED`,
+        )
+        .expect(200)
+    ).body.data;
+    expect(submittedHistory).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          actorId: officer.accountId,
+          before: expect.objectContaining({
+            reportVersionId: made.id,
+            revision: review.expectedRevision,
+            reviewedContentDigest: checked.contentDigest,
+            reviewedBasisDigest: checked.basisDigest,
+          }),
+          after: expect.objectContaining({ reportVersionId: made.id, state: 'PENDING' }),
+        }),
+      ]),
+    );
     const summaryPath = `/matches/${match.matchId}/report`;
     await f
       .apiRequest(officer, 'get', summaryPath)

@@ -7,6 +7,7 @@ import {
   validateSavedReport,
   formatResultInstant,
   reportStateLabels,
+  resultBlockerMessage,
   type ReportDetail,
   type ReportValidation,
 } from './results-model';
@@ -77,8 +78,10 @@ export function MatchReportReview({
         !fresh.allowedActions.includes(
           nextAction === 'confirm' ? 'CONFIRM' : nextAction === 'return' ? 'RETURN' : 'REJECT',
         )
-      )
+      ) {
+        setComparison(fresh);
         throw new HttpFailure(409, 'BASIS_CHANGED');
+      }
       const findings = await validateSavedReport(api, fresh);
       if (store.getSnapshot().epoch !== epoch) return;
       setReviewed(fresh);
@@ -280,6 +283,11 @@ export function MatchReportReview({
             {comparison && (
               <>
                 <h3>Đã xem và hiện tại</h3>
+                <ul aria-label="Lý do chặn hiện tại">
+                  {comparison.blockedReasons.map((code) => (
+                    <li key={code}>{resultBlockerMessage(code)}</li>
+                  ))}
+                </ul>
                 <dl className={css.facts}>
                   <div>
                     <dt>Đã xem</dt>
