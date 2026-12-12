@@ -1,15 +1,24 @@
 # Whistle-EPL Context Package
 
-**PHASE 5 T013–T019 verified locally, 2026-12-12 (Asia/Bangkok):**
-[Implementation evidence](../docs/verification/phase-5/t013-t019.md) records the
-seven completed Tasks (19/69 locally), qualified regression/retry results and final
-quality/build gates. The final independent review was interrupted by workspace
-credits; its completed interim findings were fixed. No publication, Issue closure,
-browser acceptance or project PHASE acceptance is inferred. PHASE 5 remains
-`IN_PROGRESS`; T020–T069, PHASE 1–4 acceptance and all five PHASE 5 software/acceptance
-checkboxes are unchanged.
+**T013–T019 publication verified, 2026-12-12 (Asia/Bangkok):**
+Implementation and tested evidence are published at [`7f63ecc5`](https://github.com/quocthai912/Whistle-EPL/commit/7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed) on
+`refs/heads/feat/phase-5-t013-t019`. The live tree preserves all 28 changed blobs, 23 tested source
+identities and all 32 migration identities. [Publication/criterion reconciliation](../docs/verification/phase-5/t013-t019-publication.md) maps all **11/11 criteria**
+for #223–#229 to existing verification. **T001–T019 are complete and published
+(19/69)**. GitHub #223–#229 are verified **CLOSED/COMPLETED**, with all 11 criteria
+checked, one pinned evidence comment each, `completed` present and `ready-for-agent`
+absent. Titles, criterion wording, other body sections, assignees and native
+dependencies are preserved. Overall PHASE 5 Task Issues: **19 CLOSED / 50 OPEN**.
+No hosted CI run was
+returned for this branch. Initial test failures, passing unchanged-assertion retries
+and incomplete final independent review remain explicit. T020–T069, PHASE 1–4
+acceptance and all five PHASE 5 software/acceptance checkboxes are unchanged;
+PHASE 5 stays `IN_PROGRESS`. These synchronization edits are local and uncommitted.
 
-**PR #286/#288 T004–T012 remediation, 2026-12-12 (Asia/Bangkok):** The
+Earlier dated milestones below retain their execution-time status and source pins;
+the current snapshot above supersedes their Task totals and publication status.
+
+**Historical PR #286/#288 T004–T012 remediation checkpoint, 2026-12-12 (Asia/Bangkok):** The
 [current reconciliation](../docs/verification/phase-5/pr286-288-remediation.md)
 supplies the combined review ledger, corrected foundation/recovery sources and
 [verification record](../docs/verification/phase-5/pr286-288-evidence.json).
@@ -36,9 +45,9 @@ separately. Earlier evidence below is historical and does not certify this chang
 tree. PHASE 5 remains `IN_PROGRESS`; Task/acceptance checkboxes and T013+ are unchanged.
 No commit/push or GitHub mutation is performed by this remediation.
 
-**PR #283 local remediation verified, 2026-12-11 (Asia/Bangkok):** The 44-finding remediation ledger (Part 2 evidence deferred) records 41 implemented fixes and three intrinsic published-migration locking conflicts retained as release constraints after reviewed commit `d4619603ca980b44dc3c18981918902de16358c9`. Combined broad/corrected runs verify 217 distinct PostgreSQL cases and 158 backend unit cases; actual matched Results/media backup/restore and all 26 ops tests PASS. The initial root unit command failed in 11 unchanged frontend cases under concurrent load; all pass in a separate 46-case retry with unchanged assertions/deadlines. These qualified results do not relabel that initial command PASS. Current evidence and source identities (Part 2 evidence deferred) are separate from the published milestones below. All 25 published migrations are preserved; two forward migrations bring the tested chain to 27. PHASE 5 remains `IN_PROGRESS`; T013–T069, Phase acceptance and their checkboxes are unchanged. Changes have not been committed/pushed or used to mutate GitHub Issues/review threads.
+**Historical PR #283 local remediation checkpoint, 2026-12-11 (Asia/Bangkok):** The 44-finding remediation ledger (Part 2 evidence deferred) records 41 implemented fixes and three intrinsic published-migration locking conflicts retained as release constraints after reviewed commit `d4619603ca980b44dc3c18981918902de16358c9`. Combined broad/corrected runs verify 217 distinct PostgreSQL cases and 158 backend unit cases; actual matched Results/media backup/restore and all 26 ops tests PASS. The initial root unit command failed in 11 unchanged frontend cases under concurrent load; all pass in a separate 46-case retry with unchanged assertions/deadlines. These qualified results do not relabel that initial command PASS. Current evidence and source identities (Part 2 evidence deferred) are separate from the published milestones below. All 25 published migrations are preserved; two forward migrations bring the tested chain to 27. PHASE 5 remains `IN_PROGRESS`; T013–T069, Phase acceptance and their checkboxes are unchanged. Changes have not been committed/pushed or used to mutate GitHub Issues/review threads.
 
-**T005/T006/T007/T012 publication verified, 2026-12-11 (Asia/Bangkok):** Implementation and completion evidence are published at [`b2610527`](https://github.com/quocthai912/Whistle-EPL/commit/b2610527cf64ea6169c573926faca0ccdc1cd357) on `refs/heads/feat/phase-5-results-foundation`, against review base `7140c9be79a3c8943c38427d24839db624895a50`. The live tree preserves all 45 tested source files, the delivered restore script, all 45 changed blobs and the contents of 22 previously published migrations; three new additive migrations bring the total to 25. Publication and criterion reconciliation (Part 2 evidence deferred) maps all **47/47 criteria** (T005: 24, T006: 9, T007: 9, T012: 5) to the completion evidence (Part 2 evidence deferred): 181 PostgreSQL + 148 backend unit + 246 frontend unit tests PASS, root quality/build and actual restore/rebuild PASS, Standards/Spec zero open findings. **T001–T012 are complete and published (12/69)**. GitHub #215/#216/#217/#222 are verified CLOSED/COMPLETED, all 47/47 criteria checked, with one pinned evidence comment each, `completed` present and `ready-for-agent` absent. Titles, criterion wording, other body sections, assignees and native dependencies are preserved. Overall PHASE 5 Task Issues: **12 CLOSED / 57 OPEN**. No hosted CI run was returned for this branch. T013–T069 and the five software/acceptance checkboxes remain open; PHASE 5 stays `IN_PROGRESS`. No new Results HTTP/UI, merge/deployment or Phase acceptance is inferred. These new publication/tracker synchronization edits are local until separately committed/pushed.
+**Historical T005/T006/T007/T012 publication milestone, 2026-12-11 (Asia/Bangkok):** Implementation and completion evidence are published at [`b2610527`](https://github.com/quocthai912/Whistle-EPL/commit/b2610527cf64ea6169c573926faca0ccdc1cd357) on `refs/heads/feat/phase-5-results-foundation`, against review base `7140c9be79a3c8943c38427d24839db624895a50`. The live tree preserves all 45 tested source files, the delivered restore script, all 45 changed blobs and the contents of 22 previously published migrations; three new additive migrations bring the total to 25. Publication and criterion reconciliation (Part 2 evidence deferred) maps all **47/47 criteria** (T005: 24, T006: 9, T007: 9, T012: 5) to the completion evidence (Part 2 evidence deferred): 181 PostgreSQL + 148 backend unit + 246 frontend unit tests PASS, root quality/build and actual restore/rebuild PASS, Standards/Spec zero open findings. **T001–T012 are complete and published (12/69)**. GitHub #215/#216/#217/#222 are verified CLOSED/COMPLETED, all 47/47 criteria checked, with one pinned evidence comment each, `completed` present and `ready-for-agent` absent. Titles, criterion wording, other body sections, assignees and native dependencies are preserved. Overall PHASE 5 Task Issues: **12 CLOSED / 57 OPEN**. No hosted CI run was returned for this branch. T013–T069 and the five software/acceptance checkboxes remain open; PHASE 5 stays `IN_PROGRESS`. No new Results HTTP/UI, merge/deployment or Phase acceptance is inferred. These new publication/tracker synchronization edits are local until separately committed/pushed.
 
 <!-- /coderabbit-ai-generated:v1 -->
 

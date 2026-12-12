@@ -1,6 +1,6 @@
 # PHASE 5 REST Contract
 
-**Status:** APPROVED design under the Team Leader's Plan approval on 2026-12-10; see [approval evidence](../approval.md). Generated under the authorized Specification → clarification → Plan → Tasks → analysis workflow; API behavior described here remains planned, not implemented.
+**Status:** APPROVED design under the Team Leader's Plan approval on 2026-12-10; see [approval evidence](../approval.md). Generated under the authorized Specification → clarification → Plan → Tasks → analysis workflow; implementation is incremental: the T013–T019 report/preparation/progression HTTP surface is [published at `7f63ecc5`](https://github.com/quocthai912/Whistle-EPL/commit/7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed); other workflow routes remain assigned to their open Tasks. See [publication evidence](../../../docs/verification/phase-5/t013-t019-publication.md).
 
 Apply the [Specification](../spec.md), [research decisions R01–R07](../research.md), [data model](../data-model.md), [execution contract](execution.md), D012/D019/D024/D030/D063–D065/D083–D085/D095–D096 and D104–D112. Business ownership remains in the linked English Context owners; this document fixes transport, target and validation details for this feature.
 

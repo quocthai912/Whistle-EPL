@@ -4,7 +4,7 @@
   "timezone": "Asia/Bangkok",
   "baseline": "17e3e11697c47ef56389597ef031805d864235f9",
   "branch": "feat/phase-5-t013-t019",
-  "publication": "LOCAL_UNCOMMITTED",
+  "publication": "VERIFIED_PUBLISHED",
   "scope": [
     "T013",
     "T014",
@@ -105,7 +105,8 @@
     "specAndPlanUnchanged": true,
     "phaseAcceptanceUnchanged": true,
     "issuesMutated": false,
-    "commitOrPush": false
+    "commitOrPush": false,
+    "recordScope": "Historical implementation verification, before Team Leader publication and the separately authorized closure workflow."
   },
   "sourceIdentities": [
     {
@@ -376,5 +377,13 @@
       "path": ".verification/t013-t019/unit.log",
       "sha256": "bf0f8f396194964293370e5d2a721f1c7bb3df872a8422d405c203f3bc0e0f31"
     }
-  ]
+  ],
+  "publicationAtVerification": "LOCAL_UNCOMMITTED",
+  "publishedCommit": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+  "publishedRef": "refs/heads/feat/phase-5-t013-t019",
+  "verifiedLiveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+  "publicationEvidence": "t013-t019-publication.json",
+  "trackerSynchronization": "VERIFIED_COMPLETED",
+  "trackerEvidence": "t013-t019-publication.json",
+  "synchronizationEdits": "LOCAL_UNCOMMITTED"
 }
