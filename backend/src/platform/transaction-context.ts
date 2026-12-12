@@ -339,7 +339,8 @@ export class TransactionContext {
           resources[b.kind].keyType === 'uuid' ? b.key.toLowerCase() : b.key,
         ),
     );
-    for (const lock of ordered) {
+    for (let index = 0; index < ordered.length; index++) {
+      const lock = ordered[index];
       const resource = resources[lock.kind];
       const mode = lock.mode === 'exclusive' ? 'FOR UPDATE' : 'FOR SHARE';
       if (resource.table === null) {
@@ -349,12 +350,26 @@ export class TransactionContext {
         const scope = `${resource.advisoryPrefix}${lock.key}`;
         await this.db.$queryRawUnsafe(`SELECT ${fn}(hashtextextended($1, 0))::text`, scope);
       } else {
-        const cast = resource.keyType === 'uuid' ? '::uuid' : '';
-        const rows = await this.db.$queryRawUnsafe<unknown[]>(
-          `SELECT "${resource.column}" FROM "${resource.table}" WHERE "${resource.column}"=$1${cast} ${mode}`,
-          lock.key,
+        const keys = [lock.key];
+        // PostgreSQL UUID order matches the canonical lock key order. Text collation may differ.
+        while (
+          resource.keyType === 'uuid' &&
+          ordered[index + 1]?.kind === lock.kind &&
+          ordered[index + 1].mode === lock.mode
+        )
+          keys.push(ordered[++index].key);
+        const cast = resource.keyType === 'uuid' ? 'uuid' : 'text';
+        const rows = await this.db.$queryRawUnsafe<{ key: string }[]>(
+          `SELECT "${resource.column}" AS key FROM "${resource.table}" WHERE "${resource.column}"=ANY($1::${cast}[]) ORDER BY "${resource.column}" ${mode}`,
+          keys,
         );
-        if (rows.length !== 1) throw new MissingLockResource(lock.kind, lock.key);
+        if (rows.length !== keys.length) {
+          const found = new Set(rows.map((r) => r.key));
+          throw new MissingLockResource(
+            lock.kind,
+            keys.find((key) => !found.has(key))!,
+          );
+        }
       }
     }
   }

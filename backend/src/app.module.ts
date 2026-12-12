@@ -297,18 +297,12 @@ class ReadinessController {
     },
     {
       provide: PlayerPortraitsService,
-      inject: [
-        HttpBusinessExecutionAdapter,
-        AuditWriterService,
-        LocalMediaStore,
-        ResultImpactService,
-      ],
+      inject: [HttpBusinessExecutionAdapter, AuditWriterService, LocalMediaStore],
       useFactory: (
         execution: HttpBusinessExecutionAdapter,
         audit: AuditWriterService,
         storage: LocalMediaStore,
-        resultImpact: ResultImpactService,
-      ) => new PlayerPortraitsService(execution, audit, storage, resultImpact),
+      ) => new PlayerPortraitsService(execution, audit, storage),
     },
     {
       provide: RegistrationIntakeService,

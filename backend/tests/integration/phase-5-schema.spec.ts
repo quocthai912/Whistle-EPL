@@ -107,8 +107,59 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
       );
       a = await scheduledSeason('A');
       b = await scheduledSeason('B');
-      for (const name of migrations.filter((name) => name >= '202612100001'))
-        await db.query(readFileSync(resolve('prisma/migrations', name, 'migration.sql'), 'utf8'));
+      const legacy = await scheduledSeason('LEGACY');
+      const ids = legacy.matches.slice(0, 2).map((m) => m.matchId);
+      await db.query(
+        "UPDATE match SET state=CASE WHEN id=$1 THEN 'IN_PROGRESS' ELSE 'ENDED' END WHERE id=ANY($2::uuid[])",
+        [ids[0], ids],
+      );
+      for (const name of migrations.filter((name) => name >= '202612100001')) {
+        const sql = readFileSync(resolve('prisma/migrations', name, 'migration.sql'), 'utf8');
+        if (name.endsWith('progression_preflight')) {
+          await expect(db.query(sql)).rejects.toThrow('requires recorded actual times');
+          await db.query(
+            'CREATE TEMP TABLE progression_evidence(match_id uuid PRIMARY KEY,kickoff timestamptz NOT NULL,ended timestamptz,reference text NOT NULL)',
+          );
+          const reconcile = readFileSync(
+            resolve('scripts/reconcile-phase4-progression.sql'),
+            'utf8',
+          );
+          await expect(db.query(reconcile)).rejects.toThrow(
+            'Incomplete or inconsistent recorded progression evidence',
+          );
+          await db.query('ROLLBACK');
+          await db.query(
+            "INSERT INTO progression_evidence VALUES ($1,'2026-08-20 10:08Z',NULL,'signed kickoff'),($2,'2026-08-20 12:05Z','2026-08-20 13:57Z','signed match sheet')",
+            ids,
+          );
+          await db.query(reconcile);
+        }
+        if (name.endsWith('results_ancestry_preflight')) {
+          await db.query('BEGIN');
+          try {
+            const original = await phase5ReportFixtures(db, actor, a).draft();
+            const badId = randomUUID();
+            await db.query(
+              `INSERT INTO match_report_version(id,season_id,case_id,match_id,version_number,prepared_by,predecessor_version_id)
+              VALUES($1,$2,$3,$4,2,$5,$1)`,
+              [badId, a.seasonId, original.caseId, original.matchId, actor],
+            );
+            await expect(db.query(sql)).rejects.toThrow(
+              'Self-predecessor in match_report_version: ' + badId,
+            );
+          } finally {
+            await db.query('ROLLBACK');
+          }
+        }
+        await db.query(sql);
+      }
+      expect(
+        (
+          await db.query(
+            'SELECT actual_kickoff=kickoff AND actual_end IS NOT DISTINCT FROM ended AS valid FROM match JOIN progression_evidence ON id=match_id',
+          )
+        ).rows,
+      ).toEqual([{ valid: true }, { valid: true }]);
       database = new DatabaseService(isolatedUrl);
     })().finally(() => clearTimeout(deadline));
     return setupPromise;

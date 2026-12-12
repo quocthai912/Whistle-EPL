@@ -531,7 +531,7 @@ export class EligibilityReviewsService {
         match,
         playerId: player.id,
         sourceCauseId: basis.id,
-        sourceRevision: player.revision.toString(),
+        sourceRevision: player.eligibilityRevision.toString(),
       };
     }
     const correction = await db.registrationCorrectionVersion.findUniqueOrThrow({

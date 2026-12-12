@@ -1,8 +1,8 @@
 import type { Prisma } from '../generated/prisma/client';
 import type { LockResource } from '../platform/transaction-context';
 import {
-  assessRecordedRegistration,
-  discoverRecordedRegistration,
+  assessRecordedRegistrations,
+  recordedRegistrationLocks,
 } from '../registry-registration/registration-results-eligibility';
 import type {
   DependencyModuleRegistration,
@@ -191,7 +191,7 @@ export const resultImpactReviewsProvider: DependencyProvider<'resultImpactReview
       v.eligibility_basis_digest AS "eligibilityBasisDigest",coalesce(pb.player_id,pr.player_id) AS "playerId",m.official_report_version_id AS "officialReportVersionId",
       NOT coalesce(v.state='APPROVED' AND v.disposition='VERIFIED_NO_IMPACT' AND v.assessed_report_version_id=m.official_report_version_id
         AND v.reviewed_source_basis->>'sourceCauseId'=coalesce(c.registration_correction_version_id,c.player_master_correction_basis_id)::text
-        AND v.reviewed_source_basis->>'sourceRevision'=coalesce(p.revision,rv.revision)::text,false) AS unresolved
+        AND v.reviewed_source_basis->>'sourceRevision'=coalesce(p.eligibility_revision,rv.revision)::text,false) AS unresolved
       FROM result_eligibility_review_case c JOIN match m ON m.id=c.match_id
       LEFT JOIN result_eligibility_review_version v ON v.id=c.current_decision_version_id
       LEFT JOIN player_master_correction_basis pb ON pb.id=c.player_master_correction_basis_id
@@ -200,19 +200,27 @@ export const resultImpactReviewsProvider: DependencyProvider<'resultImpactReview
       LEFT JOIN player_registration pr ON pr.id=rc.registration_id
       LEFT JOIN registration_version rv ON rv.id=rc.proposed_version_id
       WHERE c.season_id=${request.seasonId}::uuid ORDER BY c.id`;
-    const assessedCauses = [];
-    for (const row of causes) {
-      const { eligibilityBasisDigest, playerId, officialReportVersionId, ...cause } = row;
-      if (!cause.unresolved) {
-        cause.unresolved =
-          !eligibilityBasisDigest ||
-          !officialReportVersionId ||
-          eligibilityBasisDigest !==
-            (await assessRecordedRegistration(context, officialReportVersionId, playerId))
-              .eligibilityBasisDigest;
-      }
-      assessedCauses.push(cause);
-    }
+    const pending = causes.filter(
+      (c) => !c.unresolved && c.eligibilityBasisDigest && c.officialReportVersionId,
+    );
+    const assessments = await assessRecordedRegistrations(
+      context,
+      pending.map((c) => ({ reportVersionId: c.officialReportVersionId!, playerId: c.playerId })),
+    );
+    const digests = new Map(
+      pending.map((c, i) => [c.caseId, assessments[i].eligibilityBasisDigest]),
+    );
+    const assessedCauses = causes.map((row) => ({
+      caseId: row.caseId,
+      matchId: row.matchId,
+      affectedReportVersionId: row.affectedReportVersionId,
+      currentDecisionVersionId: row.currentDecisionVersionId,
+      disposition: row.disposition,
+      unresolved:
+        row.unresolved ||
+        !row.eligibilityBasisDigest ||
+        row.eligibilityBasisDigest !== digests.get(row.caseId),
+    }));
     const holds = (
       await context.db.seasonSummaryEligibilityHold.findMany({
         where: { seasonId: request.seasonId },
@@ -245,9 +253,10 @@ export const resultImpactReviewsProvider: DependencyProvider<'resultImpactReview
 export async function discoverImpactReviewLocks(
   db: Prisma.TransactionClient,
   seasonId: string,
+  caseIds?: string[],
 ): Promise<LockResource[]> {
   const causes = await db.resultEligibilityReviewCase.findMany({
-    where: { seasonId },
+    where: { seasonId, id: caseIds ? { in: caseIds } : undefined },
     include: {
       playerMasterCorrectionBasis: true,
       registrationCorrectionVersion: {
@@ -256,8 +265,19 @@ export async function discoverImpactReviewLocks(
     },
   });
   const locks: LockResource[] = seasonLock(seasonId);
+  const matches = await db.match.findMany({
+    where: { id: { in: references(causes.map((c) => c.matchId)) } },
+    select: { id: true, officialReportVersionId: true },
+  });
+  const roster = await db.appearance.findMany({
+    where: {
+      reportVersionId: {
+        in: matches.flatMap((m) => (m.officialReportVersionId ? [m.officialReportVersionId] : [])),
+      },
+    },
+  });
   for (const cause of causes) {
-    const match = await db.match.findUniqueOrThrow({ where: { id: cause.matchId } });
+    const match = matches.find((m) => m.id === cause.matchId)!;
     const playerId =
       cause.playerMasterCorrectionBasis?.playerId ??
       cause.registrationCorrectionVersion!.correctionCase.registration.playerId;
@@ -273,7 +293,12 @@ export async function discoverImpactReviewLocks(
       });
     if (match.officialReportVersionId)
       locks.push(
-        ...(await discoverRecordedRegistration(db, match.officialReportVersionId, playerId)),
+        ...recordedRegistrationLocks(
+          playerId,
+          roster.filter(
+            (a) => a.reportVersionId === match.officialReportVersionId && a.playerId === playerId,
+          ),
+        ),
       );
   }
   return locks;

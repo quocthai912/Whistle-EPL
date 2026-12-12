@@ -928,6 +928,7 @@ model Nationality {
 }
 
 model Player {
+  eligibilityRevision BigInt @default(1) @map("eligibility_revision")
   id                           String                        @id @default(uuid(4)) @db.Uuid
   code                         String                        @unique
   fullName                     String                        @map("full_name")

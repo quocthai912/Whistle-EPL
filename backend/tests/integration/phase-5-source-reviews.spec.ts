@@ -14,6 +14,7 @@ import { resultImpactReviewsProvider } from '../../src/match-results/results-dep
 import { SeasonDependenciesService } from '../../src/season-regulations/season-dependencies.service';
 import { assessRecordedRegistration } from '../../src/registry-registration/registration-results-eligibility';
 import { phase3Workflows } from '../fixtures/phase-3-workflows';
+import { AuditWriterService } from '../../src/audit/audit-writer.service';
 import { ResultImpactService } from '../../src/match-results/result-impact.service';
 
 describe('Genuine Registry corrections and Results eligibility causes', () => {
@@ -607,6 +608,12 @@ CREATE TRIGGER test_reject_player_audit BEFORE INSERT ON audit_record FOR EACH R
     { unrelatedPending: false, officialCorrection: true, officialRemoval: true },
     { unrelatedPending: false, officialCorrection: false, ordinaryProfile: true },
     { unrelatedPending: false, officialCorrection: false, indirectRegistration: true },
+    {
+      unrelatedPending: false,
+      officialCorrection: false,
+      indirectRegistration: true,
+      quotaChange: true,
+    },
     { unrelatedPending: false, officialCorrection: false, indirectPlan: true },
     { unrelatedPending: false, officialCorrection: false, directPlan: true },
     { unrelatedPending: false, officialCorrection: false, descriptiveClub: true },
@@ -624,6 +631,7 @@ CREATE TRIGGER test_reject_player_audit BEFORE INSERT ON audit_record FOR EACH R
       officialRemoval = false,
       ordinaryProfile = false,
       indirectRegistration = false,
+      quotaChange = false,
       indirectPlan = false,
       directPlan = false,
       descriptiveClub = false,
@@ -1069,17 +1077,15 @@ CREATE TRIGGER test_reject_player_audit BEFORE INSERT ON audit_record FOR EACH R
           where: { id: season.clubs[0].playerId },
         });
         if (portraitExpiry) {
-          const impacts = fixture.app.get(ResultImpactService);
-          const originalUpdated = impacts.playerUpdated.bind(impacts);
+          const audit = fixture.app.get(AuditWriterService);
+          const originalUpdated = audit.append.bind(audit);
           const auditCount = await fixture.database.client.auditRecord.count({
             where: { objectId: cause.id },
           });
-          const expired = jest
-            .spyOn(impacts, 'playerUpdated')
-            .mockImplementationOnce(async (...args) => {
-              await originalUpdated(...args);
-              fixture.clock.set(new Date('2026-12-13T23:59:00.000Z'));
-            });
+          const expired = jest.spyOn(audit, 'append').mockImplementationOnce(async (...args) => {
+            await originalUpdated(...args);
+            fixture.clock.set(new Date('2026-12-13T23:59:00.000Z'));
+          });
           try {
             const response = await phase3Workflows(fixture).portrait(
               actor,
@@ -1124,6 +1130,7 @@ CREATE TRIGGER test_reject_player_audit BEFORE INSERT ON audit_record FOR EACH R
           ).toBe(auditCount);
           return;
         }
+        const before = await reviews.inspectCause(scope, cause.id);
         const uploaded = await phase3Workflows(fixture).portrait(
           actor,
           sourcePlayer.id,
@@ -1136,17 +1143,20 @@ CREATE TRIGGER test_reject_player_audit BEFORE INSERT ON audit_record FOR EACH R
               summaryCaseId_reviewCaseId: { summaryCaseId: summaryCase.id, reviewCaseId: cause.id },
             },
           }),
-        ).toMatchObject({ releasedAt: null, releasedByReviewVersionId: null });
+        ).toMatchObject({
+          releasedAt: expect.any(Date),
+          releasedByReviewVersionId: created.data.id,
+        });
         expect(
           await fixture.database.client.seasonSummaryCase.findUniqueOrThrow({
             where: { id: summaryCase.id },
           }),
-        ).toMatchObject({ needsEligibilityReview: true });
+        ).toMatchObject({ needsEligibilityReview: false });
         expect(
           await fixture.database.client.season.findUniqueOrThrow({
             where: { id: season.seasonId },
           }),
-        ).toMatchObject({ statisticsRevision: 1n, resultReviewRevision: 4n });
+        ).toMatchObject({ statisticsRevision: 1n, resultReviewRevision: 3n });
         expect(
           await fixture.database.client.resultEligibilityReviewCase.count({
             where: { seasonId: season.seasonId },
@@ -1162,7 +1172,35 @@ CREATE TRIGGER test_reject_player_audit BEFORE INSERT ON audit_record FOR EACH R
           await fixture.database.client.season.findUniqueOrThrow({
             where: { id: season.seasonId },
           }),
-        ).toMatchObject({ statisticsRevision: 1n, resultReviewRevision: 5n });
+        ).toMatchObject({ statisticsRevision: 1n, resultReviewRevision: 3n });
+        expect((await reviews.inspectCause(scope, cause.id)).basisDigest).toBe(before.basisDigest);
+        expect(
+          await fixture.database.client.seasonSummaryEligibilityHold.findUniqueOrThrow({
+            where: {
+              summaryCaseId_reviewCaseId: { summaryCaseId: summaryCase.id, reviewCaseId: cause.id },
+            },
+          }),
+        ).toMatchObject({
+          releasedByReviewVersionId: created.data.id,
+          releasedAt: expect.any(Date),
+        });
+        await fixture
+          .apiRequest(actor, 'patch', `/players/${sourcePlayer.id}`, {
+            expectedRevision: (sourcePlayer.revision + 2n).toString(),
+            positionCode: 'CB',
+          })
+          .expect(200);
+        expect((await reviews.inspectCause(scope, cause.id)).basisDigest).toBe(before.basisDigest);
+        expect(
+          await fixture.database.client.seasonSummaryEligibilityHold.findUniqueOrThrow({
+            where: {
+              summaryCaseId_reviewCaseId: { summaryCaseId: summaryCase.id, reviewCaseId: cause.id },
+            },
+          }),
+        ).toMatchObject({
+          releasedByReviewVersionId: created.data.id,
+          releasedAt: expect.any(Date),
+        });
         return;
       }
       if (unresolvedSuccessor) {
@@ -1329,6 +1367,13 @@ CREATE TRIGGER test_reject_player_audit BEFORE INSERT ON audit_record FOR EACH R
             .apiRequest(officer, 'post', path, {
               targetVersionId: quotaRegistration.versionId,
               shirtNumber: 3,
+              ...(quotaChange
+                ? {
+                    qualifyingValue: 1,
+                    nonHomegrownOptIn: true,
+                    verifiedRegulationVersionId: season.regulationId,
+                  }
+                : {}),
               disposition: 'RETAIN_VALID',
               reason: 'Correct another registration consumed by the quota basis',
               basis: 'Verified independent Registry source',
@@ -1336,12 +1381,29 @@ CREATE TRIGGER test_reject_player_audit BEFORE INSERT ON audit_record FOR EACH R
             })
             .expect(201);
           const id = proposed.body.data.correctionVersionId as string;
+          const edited = quotaChange
+            ? await fixture
+                .apiRequest(officer, 'patch', `${path}/${id}`, {
+                  expectedRevision: proposed.body.data.revision,
+                  notes: 'Retain the verifier reference',
+                })
+                .expect(200)
+            : proposed;
+          if (quotaChange)
+            expect(
+              await fixture.database.client.registrationVersion.findUniqueOrThrow({
+                where: { id: proposed.body.data.proposedVersionId },
+              }),
+            ).toMatchObject({
+              decisionRegulationVersionId: season.regulationId,
+              homegrownFinding: false,
+            });
           const submitted = await fixture
             .apiRequest(officer, 'post', `${path}/${id}/submit`, {
-              expectedRevision: proposed.body.data.revision,
+              expectedRevision: edited.body.data.revision,
             })
             .expect(200);
-          await fixture
+          const decision = await fixture
             .apiRequest(
               approver,
               'post',
@@ -1354,7 +1416,18 @@ CREATE TRIGGER test_reject_player_audit BEFORE INSERT ON audit_record FOR EACH R
               },
               randomUUID(),
             )
-            .expect(200);
+            .expect(quotaChange ? 409 : 200);
+          if (quotaChange) {
+            expect(decision.body.error.message).toContain('đồng đội');
+            expect(
+              (
+                await fixture.database.client.playerRegistration.findUniqueOrThrow({
+                  where: { id: quotaRegistration.id },
+                })
+              ).currentValidatedVersionId,
+            ).toBe(quotaRegistration.versionId);
+            return;
+          }
         }
         expect(
           await fixture.database.client.resultEligibilityReviewCase.count({
@@ -1446,8 +1519,13 @@ CREATE TRIGGER test_reject_player_audit BEFORE INSERT ON audit_record FOR EACH R
           },
           randomUUID(),
         );
+        let rosterEdit:
+          | NonNullable<
+              import('../../src/match-results/match-reports.service').ReportSave['content']['appearances']
+            >
+          | undefined;
+        let cardPlayer: string | undefined;
         if (officialRemoval) {
-          // Controlled Draft content at the SQL seam; appearance editing has no Results HTTP API yet.
           const club = season.clubs[0];
           const player = await fixture.database.client.player.create({
             data: {
@@ -1482,27 +1560,42 @@ CREATE TRIGGER test_reject_player_audit BEFORE INSERT ON audit_record FOR EACH R
             where: { id: registration.id },
             data: { currentValidatedVersionId: version.id },
           });
-          await fixture.database.client.goalEvent.deleteMany({
-            where: { reportVersionId: correction.data.id },
-          });
-          await fixture.database.client.cardEvent.deleteMany({
-            where: { reportVersionId: correction.data.id },
-          });
-          await fixture.database.client.appearance.updateMany({
-            where: { reportVersionId: correction.data.id, playerId: club.playerId },
-            data: {
-              playerId: player.id,
-              registrationCaseId: registration.id,
-              registrationVersionId: version.id,
-              shirtNumber: 2,
-              recordedName: null,
+          const others = await fixture.database.client.appearance.findMany({
+            where: { reportVersionId: correction.data.id, playerId: { not: club.playerId } },
+            select: {
+              id: true,
+              playerId: true,
+              clubId: true,
+              registrationVersionId: true,
+              matchPositionCode: true,
             },
           });
-          expect(
-            await fixture.database.client.appearance.count({
-              where: { reportVersionId: correction.data.id, playerId: club.playerId },
-            }),
-          ).toBe(0);
+          rosterEdit = [
+            ...others,
+            {
+              playerId: player.id,
+              registrationVersionId: version.id,
+              clubId: club.clubId,
+              matchPositionCode: 'GK',
+            },
+          ];
+          cardPlayer = player.id;
+        }
+        if (officialRemoval) {
+          // Clearing/changing the catalog cannot strand an omitted card on the draft.
+          await expect(
+            reports.save(
+              manager,
+              correction.data.id,
+              {
+                expectedRevision: '1',
+                expectedCaseRevision: '2',
+                expectedMatchRevision: '2',
+                content: { goals: [], actualKickoff: '2026-07-10T10:00:00Z' },
+              },
+              randomUUID(),
+            ),
+          ).rejects.toMatchObject({ code: 'VALIDATION_FAILED' });
         }
         await reports.save(
           manager,
@@ -1514,11 +1607,38 @@ CREATE TRIGGER test_reject_player_audit BEFORE INSERT ON audit_record FOR EACH R
             content: {
               originalReportReference: 'Corrected signed original reference',
               signatureCrossChecked: true,
-              ...(officialRemoval ? { enteredHomeScore: 0, enteredAwayScore: 0, goals: [] } : {}),
+              ...(officialRemoval
+                ? {
+                    enteredHomeScore: 0,
+                    enteredAwayScore: 0,
+                    goals: [],
+                    appearances: rosterEdit,
+                    cards: [
+                      {
+                        appearancePlayerId: cardPlayer!,
+                        cardTypeId: season.cardType,
+                        mainMinute: 12,
+                        addedMinute: 0,
+                      },
+                    ],
+                  }
+                : {}),
             },
           },
           randomUUID(),
         );
+        if (officialRemoval) {
+          expect(
+            await fixture.database.client.appearance.count({
+              where: { reportVersionId: report.versionId, playerId: season.clubs[0].playerId },
+            }),
+          ).toBe(1);
+          expect(
+            await fixture.database.client.cardEvent.count({
+              where: { reportVersionId: correction.data.id, appearance: { playerId: cardPlayer } },
+            }),
+          ).toBe(1);
+        }
         let candidate = await reports.validate(manager, correction.data.id, {
           expectedRevision: '2',
         });

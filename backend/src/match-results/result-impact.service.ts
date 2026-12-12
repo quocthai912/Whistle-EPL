@@ -5,7 +5,7 @@ import { conflict } from '../identity-access/accounts.dto';
 import { SummaryEligibilityService } from '../statistics-reporting/summary-eligibility.service';
 import { requireCurrentPlayerCorrection } from '../registry-registration/player-correction-provenance';
 import {
-  assessRecordedRegistration,
+  assessRecordedRegistrations,
   registrationReviewFootprint,
 } from '../registry-registration/registration-results-eligibility';
 import { discoverImpactReviewLocks } from './results-dependency-facts';
@@ -132,17 +132,23 @@ export class ResultImpactService {
   async discoverRegistration(
     db: Prisma.TransactionClient,
     registrationId: string,
-    additionalSeasonIds: readonly string[] = [],
+    additionalClubs: readonly { seasonId: string; clubId: string }[] = [],
   ): Promise<LockResource[]> {
     const registration = await db.playerRegistration.findUnique({
       where: { id: registrationId },
       select: { playerId: true },
     });
     if (!registration) return [];
-    const causes = await this.registrationReviewCauses(db, registrationId, additionalSeasonIds);
+    const causes = await this.registrationReviewCauses(db, registrationId, additionalClubs);
     const locks = await this.discoverPlayer(db, registration.playerId);
     for (const seasonId of new Set(causes.map((row) => row.seasonId))) {
-      locks.push(...(await discoverImpactReviewLocks(db, seasonId)));
+      locks.push(
+        ...(await discoverImpactReviewLocks(
+          db,
+          seasonId,
+          causes.filter((c) => c.seasonId === seasonId).map((c) => c.id),
+        )),
+      );
       const summaries = await db.seasonSummaryCase.findMany({ where: { seasonId } });
       locks.push({ kind: 'season', key: seasonId, mode: 'exclusive' });
       locks.push(
@@ -168,37 +174,28 @@ export class ResultImpactService {
   private async registrationReviewCauses(
     db: Prisma.TransactionClient,
     registrationId: string,
-    additionalSeasonIds: readonly string[] = [],
+    additionalClubs: readonly { seasonId: string; clubId: string }[] = [],
   ) {
-    const footprint = await registrationReviewFootprint(db, registrationId, additionalSeasonIds);
-    const causes = [
-      ...(await this.playerCauses(db, footprint.playerId)),
-      ...(await db.resultEligibilityReviewCase.findMany({
-        where: { seasonId: { in: footprint.seasonIds } },
-      })),
-    ];
-    return [...new Map(causes.map((row) => [row.id, row])).values()].sort((a, b) =>
-      a.id < b.id ? -1 : a.id > b.id ? 1 : 0,
-    );
-  }
-
-  private async registryBasis(context: TransactionContext, cause: ResultEligibilityReviewCase) {
-    const match = await context.db.match.findUniqueOrThrow({ where: { id: cause.matchId } });
-    if (!match.officialReportVersionId) return null;
-    const playerId = cause.playerMasterCorrectionBasisId
-      ? (
-          await context.db.playerMasterCorrectionBasis.findUniqueOrThrow({
-            where: { id: cause.playerMasterCorrectionBasisId },
-          })
-        ).playerId
-      : (
-          await context.db.registrationCorrectionVersion.findUniqueOrThrow({
-            where: { id: cause.registrationCorrectionVersionId! },
-            include: { correctionCase: { include: { registration: true } } },
-          })
-        ).correctionCase.registration.playerId;
-    return (await assessRecordedRegistration(context, match.officialReportVersionId, playerId))
-      .eligibilityBasisDigest;
+    const footprint = await registrationReviewFootprint(db, registrationId, additionalClubs);
+    return db.$queryRaw<
+      Array<{
+        id: string;
+        revision: bigint;
+        seasonId: string;
+        reportVersionId: string | null;
+        playerId: string;
+      }>
+    >`
+      SELECT c.id,c.revision,c.season_id AS "seasonId",m.official_report_version_id AS "reportVersionId",coalesce(b.player_id,r.player_id) AS "playerId"
+      FROM result_eligibility_review_case c JOIN match m ON m.id=c.match_id
+      LEFT JOIN player_master_correction_basis b ON b.id=c.player_master_correction_basis_id
+      LEFT JOIN registration_correction_version cv ON cv.id=c.registration_correction_version_id
+      LEFT JOIN player_registration r ON r.id=cv.registration_id
+      WHERE coalesce(b.player_id,r.player_id)=${footprint.playerId}::uuid OR EXISTS (
+        SELECT FROM appearance a JOIN unnest(${footprint.clubs.map((x) => x.seasonId)}::uuid[],${footprint.clubs.map((x) => x.clubId)}::uuid[]) AS f(season_id,club_id)
+        ON f.season_id=c.season_id AND f.club_id=a.club_id
+        WHERE a.report_version_id=m.official_report_version_id AND a.player_id=coalesce(b.player_id,r.player_id))
+      ORDER BY c.id`;
   }
 
   /** Coordinate direct and quota/competition dependencies around an owning Registry mutation. */
@@ -206,31 +203,27 @@ export class ResultImpactService {
     context: TransactionContext,
     registrationId: string,
     write: () => Promise<T>,
-    additionalSeasonIds: readonly string[] = [],
+    additionalClubs: readonly { seasonId: string; clubId: string }[] = [],
   ): Promise<T> {
     context.assertLockCoverage(
-      await this.discoverRegistration(context.db, registrationId, additionalSeasonIds),
+      await this.discoverRegistration(context.db, registrationId, additionalClubs),
     );
-    const before = [];
-    for (const cause of await this.registrationReviewCauses(
-      context.db,
-      registrationId,
-      additionalSeasonIds,
-    ))
-      before.push({ cause, digest: await this.registryBasis(context, cause) });
+    const causes = await this.registrationReviewCauses(context.db, registrationId, additionalClubs);
+    const targets = causes.flatMap((c) =>
+      c.reportVersionId ? [{ ...c, reportVersionId: c.reportVersionId }] : [],
+    );
+    const before = await assessRecordedRegistrations(context, targets);
     const result = await write();
-    const changed = [];
-    for (const previous of before) {
-      const current = await context.db.resultEligibilityReviewCase.findUniqueOrThrow({
-        where: { id: previous.cause.id },
-      });
-      // Direct correction coordination already published this case in the same transaction.
-      if (
-        current.revision === previous.cause.revision &&
-        previous.digest !== (await this.registryBasis(context, current))
-      )
-        changed.push(current);
-    }
+    const after = await assessRecordedRegistrations(context, targets);
+    const changedIds = targets.filter(
+      (_, i) => before[i].eligibilityBasisDigest !== after[i].eligibilityBasisDigest,
+    );
+    const candidates = await context.db.resultEligibilityReviewCase.findMany({
+      where: { id: { in: changedIds.map((c) => c.id) } },
+    });
+    const changed = candidates.filter((c) =>
+      changedIds.some((old) => old.id === c.id && old.revision === c.revision),
+    );
     await this.publishCauses(context, changed, []);
     await context.recheckAuthority();
     return result;
@@ -241,6 +234,12 @@ export class ResultImpactService {
       throw new Error('A source correction needs its Registry account actor.');
     const correction = await context.db.registrationCorrectionVersion.findUniqueOrThrow({
       where: { id: correctionVersionId },
+      include: {
+        proposedVersion: {
+          select: { homegrownFinding: true, playingStart: true, playingEnd: true },
+        },
+        targetVersion: { select: { homegrownFinding: true, playingStart: true, playingEnd: true } },
+      },
     });
     const registration = await context.db.playerRegistration.findUniqueOrThrow({
       where: { id: correction.registrationId },
@@ -251,6 +250,36 @@ export class ResultImpactService {
     )
       throw conflict('BASIS_CHANGED');
     context.assertLockCoverage(await this.discoverRegistration(context.db, registration.id));
+    // A registration cause can assess only its own player. Fail closed when an
+    // overlapping teammate appearance could require an independent quota review.
+    if (
+      correction.disposition === 'RETAIN_VALID' &&
+      correction.proposedVersion.homegrownFinding !== correction.targetVersion.homegrownFinding
+    ) {
+      const intervals = [correction.proposedVersion, correction.targetVersion].filter(
+        (v) => v.playingStart,
+      );
+      if (
+        await context.db.matchReportVersion.findFirst({
+          where: {
+            state: 'CONFIRMED',
+            seasonId: registration.seasonId,
+            appearances: {
+              some: { clubId: registration.clubId, playerId: { not: registration.playerId } },
+            },
+            OR: intervals.map((v) => ({
+              actualKickoff: { gte: v.playingStart!, lt: v.playingEnd ?? undefined },
+            })),
+          },
+          select: { id: true },
+        })
+      )
+        throw conflict(
+          'STATE_CONFLICT',
+          'Không thể xác minh ảnh hưởng hạn ngạch đến đồng đội trong báo cáo đã xác nhận.',
+        );
+    }
+
     const reports = await context.db.matchReportVersion.findMany({
       where: {
         state: 'CONFIRMED',

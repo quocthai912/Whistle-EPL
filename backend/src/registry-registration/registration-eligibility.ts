@@ -529,7 +529,13 @@ export function assessHistoricalRegistrationEligibility(
     verificationRegulation &&
     current.seasonId === verificationRegulation.seasonId &&
     (
-      ['homegrownSeasons', 'homegrownMonths', 'homegrownAgeStart', 'homegrownAgeEnd'] as const
+      [
+        input.candidate.homegrownEvidence?.evidenceBranch === 'MONTHS'
+          ? 'homegrownMonths'
+          : 'homegrownSeasons',
+        'homegrownAgeStart',
+        'homegrownAgeEnd',
+      ] as const
     ).every((key) => current[key] === verificationRegulation[key]);
   return assessEligibility(input, compatible ? verificationRegulation : current);
 }

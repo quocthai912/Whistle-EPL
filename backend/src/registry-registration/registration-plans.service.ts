@@ -1727,7 +1727,9 @@ export class RegistrationPlansService {
               { kind: 'player', key: oldReg.playerId, mode: 'exclusive' },
               { kind: 'club', key: oldReg.clubId, mode: 'exclusive' },
               { kind: 'club', key: destClubId, mode: 'exclusive' },
-              ...(await this.resultImpact.discoverRegistration(db, caseId, [destSeasonId])),
+              ...(await this.resultImpact.discoverRegistration(db, caseId, [
+                { seasonId: destSeasonId, clubId: destClubId },
+              ])),
             ];
           },
           authorize: async (context, accountId) => {
@@ -2419,15 +2421,14 @@ export class RegistrationPlansService {
                 },
               };
             },
-            [
-              destCaseIdInput
-                ? (
-                    await context.db.playerRegistration.findUnique({
-                      where: { id: destCaseIdInput },
-                    })
-                  )?.seasonId
-                : inlineDestSeasonId,
-            ].filter((value): value is string => typeof value === 'string'),
+            destCaseIdInput
+              ? [
+                  await context.db.playerRegistration.findUniqueOrThrow({
+                    where: { id: destCaseIdInput },
+                    select: { clubId: true, seasonId: true },
+                  }),
+                ]
+              : [{ clubId: inlineDestClubId!, seasonId: inlineDestSeasonId! }],
           ),
         async (context, outcome) => {
           const op = await context.db.transferOperation.findUnique({

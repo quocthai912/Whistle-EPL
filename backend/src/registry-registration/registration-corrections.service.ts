@@ -296,6 +296,7 @@ function mergeCandidateFields(
   actorId: string,
   now: Date,
   fallbackRegulationId: string | null,
+  draftVerificationId?: string | null,
 ): MergedRegistrationCorrectionCandidate {
   const shirtNumber = updates.shirtNumber !== undefined ? updates.shirtNumber : base.shirtNumber;
   if (shirtNumber === null || !isValidShirtNumber(shirtNumber)) {
@@ -357,6 +358,7 @@ function mergeCandidateFields(
     : null;
   const verifiedRegulationVersionId = hasVerificationEvidence
     ? (updates.verifiedRegulationVersionId ??
+      draftVerificationId ??
       readEvidenceRegulationVersionId(base) ??
       (evidenceEdited ? fallbackRegulationId : null))
     : null;
@@ -1501,6 +1503,7 @@ export class RegistrationCorrectionsService {
             accountId,
             now,
             reg.season.currentRegulationVersionId,
+            corrVersion.proposedVersion.decisionRegulationVersionId,
           );
 
           const evaluation = await this.evaluateForRegistration(

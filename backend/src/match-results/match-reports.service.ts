@@ -72,6 +72,20 @@ export type ReportSave = {
       mainMinute: number;
       addedMinute: number;
     }[];
+    cards?: {
+      id?: string;
+      appearancePlayerId: string;
+      cardTypeId: string;
+      mainMinute: number;
+      addedMinute: number;
+    }[];
+    appearances?: {
+      id?: string;
+      playerId: string;
+      clubId: string;
+      registrationVersionId: string;
+      matchPositionCode: string;
+    }[];
   };
 };
 
@@ -398,6 +412,8 @@ export class MatchReportsService {
             'enteredHomeScore',
             'enteredAwayScore',
             'goals',
+            'cards',
+            'appearances',
           ].includes(field),
       )
     )
@@ -437,34 +453,68 @@ export class MatchReportsService {
         (!Number.isSafeInteger(score) || score < 0 || score > 2147483647)
       )
         throw invalid();
-    if (intent.content.goals !== undefined) {
-      if (!Array.isArray(intent.content.goals)) throw invalid();
-      for (const goal of intent.content.goals) {
-        if (
-          !goal ||
-          typeof goal !== 'object' ||
-          Object.keys(goal).some(
-            (key) =>
-              !['id', 'appearancePlayerId', 'goalTypeId', 'mainMinute', 'addedMinute'].includes(
-                key,
-              ),
-          ) ||
-          !Number.isInteger(goal.mainMinute) ||
-          goal.mainMinute < 1 ||
-          goal.mainMinute > 90 ||
-          !Number.isInteger(goal.addedMinute) ||
-          goal.addedMinute < 0 ||
-          goal.addedMinute > 2147483647 ||
-          (goal.addedMinute > 0 && goal.mainMinute !== 45 && goal.mainMinute !== 90)
-        )
-          throw invalid();
-        if (goal.id !== undefined) goal.id = uuid(goal.id);
-        goal.appearancePlayerId = uuid(goal.appearancePlayerId);
-        goal.goalTypeId = uuid(goal.goalTypeId);
+    for (const kind of ['goals', 'cards', 'appearances'] as const) {
+      const rows = intent.content[kind];
+      if (rows === undefined) continue;
+      if (!Array.isArray(rows)) throw invalid();
+      const ids = new Set<string>();
+      for (const row of rows) {
+        if (!row || typeof row !== 'object' || Array.isArray(row)) throw invalid();
+        if (row.id !== undefined) {
+          row.id = uuid(row.id);
+          if (ids.has(row.id)) throw invalid();
+          ids.add(row.id);
+        }
+        if (kind === 'appearances') {
+          const a = row as NonNullable<ReportSave['content']['appearances']>[number];
+          if (
+            Object.keys(a).some(
+              (k) =>
+                ![
+                  'id',
+                  'playerId',
+                  'clubId',
+                  'registrationVersionId',
+                  'matchPositionCode',
+                ].includes(k),
+            ) ||
+            typeof a.matchPositionCode !== 'string'
+          )
+            throw invalid();
+          a.playerId = uuid(a.playerId);
+          a.clubId = uuid(a.clubId);
+          a.registrationVersionId = uuid(a.registrationVersionId);
+        } else {
+          const e = row as NonNullable<ReportSave['content']['goals']>[number] & {
+            cardTypeId: string;
+          };
+          const type = kind === 'goals' ? 'goalTypeId' : 'cardTypeId';
+          if (
+            Object.keys(e).some(
+              (k) => !['id', 'appearancePlayerId', type, 'mainMinute', 'addedMinute'].includes(k),
+            ) ||
+            !Number.isInteger(e.mainMinute) ||
+            e.mainMinute < 1 ||
+            e.mainMinute > 90 ||
+            !Number.isInteger(e.addedMinute) ||
+            e.addedMinute < 0 ||
+            e.addedMinute > 2147483647 ||
+            (e.addedMinute > 0 && ![45, 90].includes(e.mainMinute))
+          )
+            throw invalid();
+          e.appearancePlayerId = uuid(e.appearancePlayerId);
+          e[type] = uuid(e[type]);
+        }
       }
     }
     return this.execution.executeCritical(
-      reportScope(scope, versionId, 'PREPARE', this.activation),
+      reportScope(
+        scope,
+        versionId,
+        'PREPARE',
+        this.activation,
+        intent.content.appearances?.map((a) => a.registrationVersionId),
+      ),
       async (context) => {
         const report = await context.db.matchReportVersion.findUniqueOrThrow({
           where: { id: versionId },
@@ -522,8 +572,9 @@ export class MatchReportsService {
               ? null
               : parseUtcInstant(intent.content.actualEnd);
         if (actualEnd && (!actualKickoff || actualEnd <= actualKickoff)) throw invalid();
+        let regulationVersionId = report.regulationVersionId;
         if (intent.content.actualKickoff !== undefined) {
-          let regulationVersionId: string | null = null;
+          regulationVersionId = null;
           if (actualKickoff) {
             const catalogs = await context.db.regulationVersion.findMany({
               where: {
@@ -541,51 +592,129 @@ export class MatchReportsService {
             data: { regulationVersionId },
           });
         }
-        if (intent.content.goals) {
-          if (intent.content.goals.length) {
-            const catalog = await context.db.matchReportVersion.findUniqueOrThrow({
-              where: { id: versionId },
-              select: { regulationVersionId: true },
-            });
-            const typeIds = [...new Set(intent.content.goals.map((goal) => goal.goalTypeId))];
-            if (
-              !catalog.regulationVersionId ||
-              (await context.db.goalType.count({
-                where: { id: { in: typeIds }, regulationVersionId: catalog.regulationVersionId },
-              })) !== typeIds.length
+        const { appearances, goals, cards } = intent.content;
+        const where = { reportVersionId: versionId };
+        const oldGoals =
+          goals !== undefined ||
+          appearances !== undefined ||
+          regulationVersionId !== report.regulationVersionId
+            ? await context.db.goalEvent.findMany({ where })
+            : [];
+        const oldCards =
+          cards !== undefined ||
+          appearances !== undefined ||
+          regulationVersionId !== report.regulationVersionId
+            ? await context.db.cardEvent.findMany({ where })
+            : [];
+        for (const [events, old] of [
+          [goals, oldGoals],
+          [cards, oldCards],
+        ] as const) {
+          if (events?.some((e) => e.id && !old.some((o) => o.id === e.id))) throw invalid();
+        }
+        if (goals) await context.db.goalEvent.deleteMany({ where });
+        if (cards) await context.db.cardEvent.deleteMany({ where });
+        if (appearances) {
+          const old = await context.db.appearance.findMany({ where });
+          const keep = new Set(appearances.map((a) => a.id));
+          if (
+            new Set(appearances.map((a) => a.playerId)).size !== appearances.length ||
+            appearances.some(
+              (a) => a.id && !old.some((o) => o.id === a.id && o.playerId === a.playerId),
             )
-              throw invalid('Loại sự kiện không thuộc danh mục áp dụng tại giờ bắt đầu.');
-          }
-          const existing = await context.db.goalEvent.findMany({
-            where: { reportVersionId: versionId },
-          });
-          const existingIds = new Set(existing.map((row) => row.id));
-          if (intent.content.goals.some((goal) => goal.id && !existingIds.has(goal.id)))
+          )
             throw invalid();
-          const identified = intent.content.goals.flatMap((goal) => (goal.id ? [goal.id] : []));
-          if (new Set(identified).size !== identified.length) throw invalid();
-          await context.db.goalEvent.deleteMany({
-            where: { reportVersionId: versionId, id: { notIn: identified } },
-          });
-          for (const goal of intent.content.goals) {
-            const appearance = await context.db.appearance.findUnique({
+          const removed = old.filter((o) => !keep.has(o.id)).map((o) => o.id);
+          if (
+            (!cards && oldCards.some((e) => removed.includes(e.appearanceId))) ||
+            (!goals && oldGoals.some((e) => removed.includes(e.appearanceId)))
+          )
+            throw invalid();
+          await context.db.appearance.deleteMany({ where: { ...where, id: { in: removed } } });
+          for (const a of appearances) {
+            const source = await context.db.registrationVersion.findFirst({
               where: {
-                reportVersionId_playerId: {
-                  reportVersionId: versionId,
-                  playerId: goal.appearancePlayerId,
-                },
+                id: a.registrationVersionId,
+                state: 'VALID',
+                seasonId: report.seasonId,
+                registration: { playerId: a.playerId, clubId: a.clubId },
               },
+              include: { registration: { include: { player: true } } },
             });
-            if (!appearance) throw invalid();
+            if (
+              !source?.shirtNumber ||
+              ![match.homeClubId, match.awayClubId].includes(a.clubId) ||
+              !(await context.db.position.findUnique({ where: { code: a.matchPositionCode } }))
+            )
+              throw invalid();
+            const snapshot = source.officialSnapshot;
+            const identity =
+              snapshot && typeof snapshot === 'object' && !Array.isArray(snapshot)
+                ? snapshot.player
+                : null;
+            const recordedName =
+              identity &&
+              typeof identity === 'object' &&
+              !Array.isArray(identity) &&
+              typeof identity.fullName === 'string'
+                ? identity.fullName
+                : source.registration.player.fullName;
             const data = {
-              appearanceId: appearance.id,
-              goalTypeId: goal.goalTypeId,
-              mainMinute: goal.mainMinute,
-              addedMinute: goal.addedMinute,
+              playerId: a.playerId,
+              clubId: a.clubId,
+              registrationCaseId: source.caseId,
+              registrationVersionId: source.id,
+              shirtNumber: source.shirtNumber,
+              recordedName,
+              matchPositionCode: a.matchPositionCode,
             };
-            if (goal.id) await context.db.goalEvent.update({ where: { id: goal.id }, data });
+            if (a.id) await context.db.appearance.update({ where: { id: a.id }, data });
+            else await context.db.appearance.create({ data: { ...where, ...data } });
+          }
+        }
+        if (goals || cards || regulationVersionId !== report.regulationVersionId) {
+          const goalIds = [...new Set((goals ?? oldGoals).map((e) => e.goalTypeId))];
+          const cardIds = [...new Set((cards ?? oldCards).map((e) => e.cardTypeId))];
+          if (
+            (goalIds.length &&
+              (!regulationVersionId ||
+                (await context.db.goalType.count({
+                  where: { id: { in: goalIds }, regulationVersionId },
+                })) !== goalIds.length)) ||
+            (cardIds.length &&
+              (!regulationVersionId ||
+                (await context.db.cardType.count({
+                  where: { id: { in: cardIds }, regulationVersionId },
+                })) !== cardIds.length))
+          )
+            throw invalid('Loại sự kiện không thuộc danh mục áp dụng tại giờ bắt đầu.');
+          const roster = await context.db.appearance.findMany({ where });
+          for (const e of [...(goals ?? []), ...(cards ?? [])]) {
+            const appearanceId = roster.find((a) => a.playerId === e.appearancePlayerId)?.id;
+            if (!appearanceId) throw invalid();
+            const data = {
+              ...where,
+              id: e.id,
+              appearanceId,
+              mainMinute: e.mainMinute,
+              addedMinute: e.addedMinute,
+            };
+            if ('goalTypeId' in e)
+              await context.db.goalEvent.create({
+                data: {
+                  ...data,
+                  createdAt: oldGoals.find((o) => o.id === e.id)?.createdAt,
+                  goalTypeId: e.goalTypeId,
+                },
+              });
             else
-              await context.db.goalEvent.create({ data: { ...data, reportVersionId: versionId } });
+              await context.db.cardEvent.create({
+                data: {
+                  ...data,
+                  createdAt: oldCards.find((o) => o.id === e.id)?.createdAt,
+                  cardTypeId: e.cardTypeId,
+                },
+              });
           }
         }
         const updated = await context.db.matchReportVersion.update({

@@ -502,7 +502,11 @@ export class PlayersService {
             };
             return [
               ...(await playerDuplicateGuard(db, [prevTuple, nextTuple])),
-              ...(await this.resultImpact.discoverPlayer(db, id)),
+              ...(nextTuple.birthDateIso !== prevTuple.birthDateIso ||
+              nextTuple.fullName !== prevTuple.fullName ||
+              nextTuple.nationalityCode !== prevTuple.nationalityCode
+                ? await this.resultImpact.discoverPlayer(db, id)
+                : []),
             ];
           },
         },
@@ -592,8 +596,9 @@ export class PlayersService {
               after: afterSummary,
               reason: reason!,
             });
-            await this.resultImpact.playerCorrected(context, provenance.id);
-          } else {
+            if (duplicateTupleChanged)
+              await this.resultImpact.playerCorrected(context, provenance.id);
+          } else if (duplicateTupleChanged) {
             await this.resultImpact.playerUpdated(context, id);
           }
 

@@ -87,6 +87,7 @@ export function reportScope(
   versionId: string,
   access: 'READ' | 'PREPARE' | 'DECIDE',
   activation?: RegulationActivationService,
+  proposedRegistrations: readonly string[] = [],
 ): BusinessExecutionScope {
   scope = snapshotBusinessScope(scope);
   return {
@@ -105,6 +106,22 @@ export function reportScope(
       const registryLocks = appearances.flatMap((row) =>
         recordedRegistrationLocks(row.playerId, [row]),
       );
+      if (proposedRegistrations.length && report) {
+        const sources = await db.registrationVersion.findMany({
+          where: { seasonId: report.seasonId, id: { in: [...proposedRegistrations] } },
+          include: { registration: true },
+        });
+        for (const source of sources)
+          registryLocks.push(
+            ...recordedRegistrationLocks(source.registration.playerId, [
+              {
+                clubId: source.registration.clubId,
+                registrationCaseId: source.caseId,
+                registrationVersionId: source.id,
+              },
+            ]),
+          );
+      }
       const causes =
         report && access === 'DECIDE'
           ? await db.resultEligibilityReviewCase.findMany({ where: { matchId: report.matchId } })

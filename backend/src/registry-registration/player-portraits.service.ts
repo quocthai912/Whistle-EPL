@@ -8,14 +8,12 @@ import type { HttpBusinessExecutionAdapter } from '../platform/http-business-exe
 import { MissingLockResource, type LockResource } from '../platform/transaction-context';
 import { requirePlayerMasterWrite } from './registration-execution';
 import type { Prisma } from '../generated/prisma/client';
-import type { ResultImpactService } from '../match-results/result-impact.service';
 
 export class PlayerPortraitsService {
   constructor(
     private readonly execution: HttpBusinessExecutionAdapter,
     private readonly audit: AuditWriterService,
     private readonly storage: LocalMediaStore,
-    private readonly resultImpact: ResultImpactService,
   ) {}
 
   private async discover(db: Prisma.TransactionClient, playerId: string): Promise<LockResource[]> {
@@ -24,7 +22,6 @@ export class PlayerPortraitsService {
       select: { currentPortraitId: true },
     });
     return [
-      ...(await this.resultImpact.discoverPlayer(db, playerId)),
       ...(player?.currentPortraitId
         ? [
             {
@@ -78,7 +75,6 @@ export class PlayerPortraitsService {
             data: { currentPortraitId: assetId, revision: { increment: 1 }, updatedAt: now },
             select: { revision: true },
           });
-          await this.resultImpact.playerUpdated(context, playerId);
           if (previous) {
             await db.mediaAsset.update({ where: { id: previous }, data: { unreferencedAt: now } });
           }
@@ -141,7 +137,6 @@ export class PlayerPortraitsService {
             data: { currentPortraitId: null, revision: { increment: 1 }, updatedAt: now },
             select: { revision: true },
           });
-          await this.resultImpact.playerUpdated(context, playerId);
           await db.mediaAsset.update({
             where: { id: player.currentPortraitId },
             data: { unreferencedAt: now },

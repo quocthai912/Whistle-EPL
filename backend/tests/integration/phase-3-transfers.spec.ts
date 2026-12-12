@@ -398,7 +398,7 @@ describe('PHASE 3 US4 — Playing intervals, paired transfers, prospective plans
       const discovering = jest
         .spyOn(impacts, 'discoverRegistration')
         .mockImplementation(async (...args) => {
-          if (args[2]?.includes(unrelatedSeasonId))
+          if (args[2]?.some((club) => club.seasonId === unrelatedSeasonId))
             throw new ApplicationError(
               503,
               'DEPENDENCY_UNAVAILABLE',
@@ -409,7 +409,7 @@ describe('PHASE 3 US4 — Playing intervals, paired transfers, prospective plans
       const coordinating = jest
         .spyOn(impacts, 'coordinateRegistration')
         .mockImplementation(async (...args) => {
-          if (args[3]?.includes(unrelatedSeasonId))
+          if (args[3]?.some((club) => club.seasonId === unrelatedSeasonId))
             throw new ApplicationError(
               503,
               'DEPENDENCY_UNAVAILABLE',
@@ -730,12 +730,14 @@ describe('PHASE 3 US4 — Playing intervals, paired transfers, prospective plans
       );
       expect(
         discovering.mock.calls.some(
-          (args) => args[1] === oldReg.caseId && args[2]?.includes(season2Id),
+          (args) =>
+            args[1] === oldReg.caseId && args[2]?.some((club) => club.seasonId === season2Id),
         ),
       ).toBe(true);
       expect(
         coordinating.mock.calls.some(
-          (args) => args[1] === oldReg.caseId && args[3]?.includes(season2Id),
+          (args) =>
+            args[1] === oldReg.caseId && args[3]?.some((club) => club.seasonId === season2Id),
         ),
       ).toBe(true);
     } finally {
