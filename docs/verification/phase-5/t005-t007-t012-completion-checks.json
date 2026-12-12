@@ -1,0 +1,178 @@
+{
+  "date": "2026-12-11",
+  "timeZone": "Asia/Bangkok",
+  "reviewBase": "7140c9be79a3c8943c38427d24839db624895a50",
+  "publication": {
+    "status": "VERIFIED_PUBLISHED",
+    "commit": "b2610527cf64ea6169c573926faca0ccdc1cd357",
+    "remoteRef": "refs/heads/feat/phase-5-results-foundation",
+    "liveRefSha": "b2610527cf64ea6169c573926faca0ccdc1cd357",
+    "verification": "t005-t007-t012-publication-checks.json",
+    "trackerSynchronization": "VERIFIED_CLOSED_COMPLETED",
+    "synchronizationEdits": "LOCAL_UNCOMMITTED",
+    "issues": [
+      {
+        "task": "T005",
+        "number": 215,
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checkedCriteria": 24,
+        "comment": "https://github.com/quocthai912/Whistle-EPL/issues/215#issuecomment-7621521271"
+      },
+      {
+        "task": "T006",
+        "number": 216,
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checkedCriteria": 9,
+        "comment": "https://github.com/quocthai912/Whistle-EPL/issues/216#issuecomment-7621535055"
+      },
+      {
+        "task": "T007",
+        "number": 217,
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checkedCriteria": 9,
+        "comment": "https://github.com/quocthai912/Whistle-EPL/issues/217#issuecomment-7621561383"
+      },
+      {
+        "task": "T012",
+        "number": 222,
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checkedCriteria": 5,
+        "comment": "https://github.com/quocthai912/Whistle-EPL/issues/222#issuecomment-7621584845"
+      }
+    ]
+  },
+  "selectedTasks": [
+    "T005",
+    "T006",
+    "T007",
+    "T012"
+  ],
+  "taskCriteria": 47,
+  "uniqueClauses": 39,
+  "initialTakeover": {
+    "status": "PASS",
+    "files": 6,
+    "tests": 89
+  },
+  "phase5": {
+    "status": "PASS",
+    "files": 6,
+    "tests": 93
+  },
+  "affectedPostgres": {
+    "status": "PASS",
+    "files": 10,
+    "tests": 88
+  },
+  "backendUnit": {
+    "status": "PASS",
+    "files": 19,
+    "tests": 148
+  },
+  "frontendUnit": {
+    "status": "PASS",
+    "files": 25,
+    "tests": 246
+  },
+  "quality": [
+    {
+      "name": "lint",
+      "exitCode": 0
+    },
+    {
+      "name": "typecheck",
+      "exitCode": 0
+    },
+    {
+      "name": "format:check",
+      "exitCode": 0
+    },
+    {
+      "name": "build",
+      "exitCode": 0
+    }
+  ],
+  "prisma": {
+    "validate": "PASS",
+    "schemaDiff": "empty",
+    "appliedMigrations": 25,
+    "publishedMigrationContentsUnchanged": 22,
+    "preexistingCRLFWorktreeMappings": 2,
+    "newMigrations": 3,
+    "finalMigrationStatus": "up to date"
+  },
+  "restore": {
+    "status": "PASS",
+    "postgres": "17.11 (Debian 17.11-1.pgdg12+2)",
+    "appliedMigrations": 25,
+    "publicTables": 90,
+    "rows": 351,
+    "schema": {
+      "sha256": "8a7b2fdcd32b89682cbfb8d6d4e4151faa0dfc9fc96c73b07285d2555225f8e2",
+      "constraints": 693,
+      "triggers": 120,
+      "functions": 267,
+      "indexes": 439
+    },
+    "restoredRowsEqual": true,
+    "restoredSchemaEqual": true,
+    "checkExpressionComparison": "PostgreSQL parse/deparse with constraint flags retained",
+    "staleProjectionRejected": true,
+    "rebuildEquivalent": true,
+    "allProtectedTablesUnchanged": true,
+    "officialSeasons": 1,
+    "officialReports": 1,
+    "rawCheckSyntaxDifferences": 10,
+    "deliveredScript": {
+      "path": "docs/verification/phase-5/t005-t007-t012-restore.cjs",
+      "sha256": "c395429f72af221e3a6c3b02c068c81fd1c05462fe4e4c4d21a169147ab7cbeb",
+      "execution": "PASS",
+      "syntaxCheck": "PASS",
+      "independentSafetyReviewFindings": 0
+    }
+  },
+  "reviews": {
+    "standards": {
+      "openFindings": 0,
+      "priorFindingsFixed": 2
+    },
+    "spec": {
+      "openFindings": 0,
+      "priorFindingsFixed": 2
+    }
+  },
+  "scopedConvergence": {
+    "status": "CONVERGED",
+    "tasks": 4,
+    "taskCriteria": 47,
+    "uniqueClauses": 39,
+    "constitutionPrinciples": 5,
+    "actionableGaps": 0,
+    "appendedTasks": 0,
+    "laterTasksRemainOpen": "T013–T069",
+    "tasksFileSha256Unchanged": "4e8421138ea9e2922de52a16a2be6e660c97e66369c4513385ee850bf3a57619"
+  },
+  "sourceIdentities": "t005-t007-t012-completion-identities.json",
+  "verification": "t005-t007-t012-completion.md",
+  "limits": [
+    "No new Results HTTP/UI",
+    "No hosted CI, merge/deployment or PHASE acceptance; publication and tracker outcomes are recorded separately",
+    "No PHASE 5 acceptance or later-task completion"
+  ],
+  "operationalIterations": [
+    "Sandbox blocked Docker pipe before database creation; isolated verification was rerun with approved access.",
+    "Initial restore fixture omitted approved participant pointers; rebuild correctly rejected it. Controlled fixture was corrected.",
+    "Raw CHECK definitions differed after PostgreSQL expanded BETWEEN into equivalent AND expressions; all ten differences matched after native parse/deparse. Exact other schema definitions and all table digests remained covered."
+  ],
+  "hooks": {
+    "configurationPresent": false,
+    "registeredHooks": 0
+  },
+  "phase5ChecklistMarkersPreserved": 8,
+  "phase5SoftwareAcceptanceMarkersPreserved": 5,
+  "testedPublicationState": "LOCAL_UNCOMMITTED"
+}
