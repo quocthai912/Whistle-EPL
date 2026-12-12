@@ -27,7 +27,9 @@ import {
   CorrectMatchTimesDto,
   SubmitReportDto,
   ProcessReportDto,
+  ConfirmReportDto,
 } from './match-reports.dto';
+import { ResultDecisionsService } from './result-decisions.service';
 import { MatchProgressionService, type ActualRecording } from './match-progression.service';
 import { withPaginationMeta } from '../platform/response-envelope.interceptor';
 
@@ -37,8 +39,29 @@ export class MatchReportsController {
     @Inject(ReportProjection) private readonly projection: ReportProjection,
     @Inject(MatchReportsService) private readonly reports: MatchReportsService,
     @Inject(MatchProgressionService) private readonly progression: MatchProgressionService,
+    @Inject(ResultDecisionsService) private readonly decisions: ResultDecisionsService,
     @Inject(HttpBusinessExecutionAdapter) private readonly execution: HttpBusinessExecutionAdapter,
   ) {}
+  @Post('match-report-versions/:versionId/confirm')
+  @HttpCode(200)
+  confirm(
+    @Req() request: Request,
+    @Param('versionId') versionId: string,
+    @Body() input: ConfirmReportDto,
+  ) {
+    return this.execution.withScope(
+      request,
+      async (scope) =>
+        (
+          await this.decisions.confirm(
+            scope,
+            uuid(versionId),
+            { ...input, submittedVersionId: uuid(input.submittedVersionId) },
+            request.get('Idempotency-Key') ?? '',
+          )
+        ).data,
+    );
+  }
   @Post('matches/:matchId/progression/start')
   @HttpCode(200)
   start(@Req() request: Request, @Param('matchId') matchId: string, @Body() input: StartMatchDto) {

@@ -1,5 +1,15 @@
 # Whistle-EPL Context Package
 
+**Local T020–T026 verification milestone, 2026-12-13 (Asia/Bangkok):**
+Report preparation, explicit actual progression and independent initial confirmation
+are implemented locally. [Verification and retained limits](../docs/verification/phase-5/t020-t026.md)
+record protected PostgreSQL checks, real Chrome/Edge flows and independent review.
+T001–T026 are complete locally (26/69); the previously verified published milestone
+remains T001–T019 (19/69). T027–T069 remain unchecked. No commit, push, hosted CI,
+Issue closure or Phase acceptance is inferred. PHASE 5 remains `IN_PROGRESS`;
+PHASE 1–4 acceptance and all five PHASE 5 software/acceptance checkboxes are unchanged.
+The dated milestones below retain their historical execution/publication status.
+
 **T013–T019 publication verified, 2026-12-12 (Asia/Bangkok):**
 Implementation and tested evidence are published at [`7f63ecc5`](https://github.com/quocthai912/Whistle-EPL/commit/7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed) on
 `refs/heads/feat/phase-5-t013-t019`. The live tree preserves all 28 changed blobs, 23 tested source
