@@ -1,14 +1,33 @@
 # PHASE 5 Validation and Run Guide
 
+**T005/T006/T007/T012 publication verified, 2026-12-11 (Asia/Bangkok):** Implementation and completion evidence are published at [`b2610527`](https://github.com/quocthai912/Whistle-EPL/commit/b2610527cf64ea6169c573926faca0ccdc1cd357) on `refs/heads/feat/phase-5-results-foundation`, against review base `7140c9be79a3c8943c38427d24839db624895a50`. The live tree preserves all 45 tested source files, the delivered restore script, all 45 changed blobs and the contents of 22 previously published migrations; three new additive migrations bring the total to 25. [Publication and criterion reconciliation](../../docs/verification/phase-5/t005-t007-t012-publication.md) maps all **47/47 criteria** (T005: 24, T006: 9, T007: 9, T012: 5) to the [completion evidence](../../docs/verification/phase-5/t005-t007-t012-completion.md): 181 PostgreSQL + 148 backend unit + 246 frontend unit tests PASS, root quality/build and actual restore/rebuild PASS, Standards/Spec zero open findings. **T001–T012 are complete and published (12/69)**. GitHub #215/#216/#217/#222 are verified CLOSED/COMPLETED, all 47/47 criteria checked, with one pinned evidence comment each, `completed` present and `ready-for-agent` absent. Titles, criterion wording, other body sections, assignees and native dependencies are preserved. Overall PHASE 5 Task Issues: **12 CLOSED / 57 OPEN**. No hosted CI run was returned for this branch. T013–T069 and the five software/acceptance checkboxes remain open; PHASE 5 stays `IN_PROGRESS`. No new Results HTTP/UI, merge/deployment or Phase acceptance is inferred. These new publication/tracker synchronization edits are local until separately committed/pushed.
+
+**Historical publication and criterion audit before the T005/T006/T007/T012 completion, 2026-12-11 (Asia/Bangkok):** Published implementation/evidence is verified at [`d61cd4d6d85c1f1c8ff44815c0c137481e4168dc`](https://github.com/quocthai912/Whistle-EPL/commit/d61cd4d6d85c1f1c8ff44815c0c137481e4168dc) on live `refs/heads/feat/phase-5-results-foundation`: all 43 changed blobs, 37 tested implementation blobs and 20 unchanged published migrations match. [Publication/criterion audit](../../docs/verification/phase-5/t004-t012-publication.md) supersedes the earlier 12/69 completion claim: T001–T004 and T008–T011 have supported criteria (8/69); T005/T006/T007/T012 remain incomplete because their full Issue criteria include missing validation/decision/reconciliation/eligibility coordination. Their existing foundation code and passing tests are retained. #214 was already CLOSED/COMPLETED; #218–#221 are freshly verified CLOSED/COMPLETED, all 8/8 criteria checked, `completed` present and `ready-for-agent` absent, with one evidence comment each and unchanged native dependencies. Overall PHASE 5 Task Issues: 8 CLOSED / 61 OPEN. #215/#216/#217/#222 stay OPEN. PHASE 5 stays IN_PROGRESS with all five software/acceptance checkboxes unchecked. No hosted CI run was returned for this branch; local PASS evidence is kept separate. These documentation synchronization edits are local and uncommitted.
+
+**T004 publication verified, 2026-12-10:** RED schema-test authoring is published at
+`0ca104824cf96c7dba9901662140f495d1bb133c` on live `refs/heads/feat/phase-5-results-foundation-t004`.
+[Publication/criterion evidence](../../docs/verification/phase-5/t004-publication.md)
+verifies three blobs, the tested source hash and 20 unchanged migration identities.
+PostgreSQL 17.11: 32 tests, 22 expected RED and 10 PASS; static checks and 4/4 profile
+guards PASS; both review axes have zero open findings. T001–T004 are complete and
+published (4/69), with T005–T069 still open. #214 is verified CLOSED/COMPLETED, 1/1 criterion checked, `completed` present and `ready-for-agent` absent, with [one evidence comment](https://github.com/quocthai912/Whistle-EPL/issues/214#issuecomment-7592990378).
+This is test authoring, not Results business functionality or Phase acceptance;
+new synchronization edits are local.
+
+
 **Execution update, 2026-12-10:** T001–T003 setup/design/oracle work is published at
 `01123f808db055dc09df7f5c73382eb337a9ef53`; see [baseline](../../docs/verification/phase-5/baseline.md)
 and [publication evidence](../../docs/verification/phase-5/t001-t003-publication.md).
 The four guarded profile names and actor slots now exist; the Phase5 Playwright
-matcher is registered and T002 layout approval is recorded. Results application
-code, live Phase5 E2E suites, load/recovery tools and full report manifests remain
-later Tasks. Planning-era statements below describe the document-generation snapshot.
+matcher is registered and T002 layout approval is recorded. Application commands and their PostgreSQL evidence are now published as recorded above; live Results HTTP/UI/E2E, load and full operational acceptance remain later Tasks. Planning-era statements below describe the document-generation snapshot.
 
-**Status**: APPROVED guide under the Team Leader's Plan approval on 2026-12-10; see [approval evidence](approval.md). PHASE 5 application code, fixture/load/recovery tools and tests described as planned below do not exist yet. No listed check, migration, seed, benchmark or workflow was executed by document generation. [Specification](spec.md), [research](research.md), [verification](verification.md), [REST](contracts/rest.md), [execution](contracts/execution.md) and [UI](contracts/ui.md) define the intended package.
+**Historical document-generation status**: APPROVED guide under the Team Leader's Plan approval on 2026-12-10; see [approval evidence](approval.md). PHASE 5 application code, fixture/load/recovery tools and tests described as planned below do not exist yet. No listed check, migration, seed, benchmark or workflow was executed by document generation. [Specification](spec.md), [research](research.md), [verification](verification.md), [REST](contracts/rest.md), [execution](contracts/execution.md) and [UI](contracts/ui.md) define the intended package.
+
+## Published foundation checks and remaining workflow scope
+
+The published implementation has 25 migrations: the 22 previously published contents are preserved and three new additive migrations complete source-review integrity. Application validation/submit/decision, explicit progression and reversal, genuine Registry source coordination, eligibility review and summary/rebuild effects are verified at the approved PostgreSQL/application seams. Existing PHASE 5 suites are `phase-5-{schema,report-commands,source-reviews,execution,dependencies,statistics}.spec.ts` (six actual files), plus independent pure calculation suites. The schema suite accepts the guarded isolated CI control database and requires CREATE DATABASE permission.
+
+T005/T006/T007/T012 satisfy all 47 criteria; see [per-criterion completion evidence](../../docs/verification/phase-5/t005-t007-t012-completion.md) and [publication reconciliation](../../docs/verification/phase-5/t005-t007-t012-publication.md). Run the six PostgreSQL suites serially, then backend and frontend units separately; use the delivered [guarded dump/restore/rebuild script](../../docs/verification/phase-5/t005-t007-t012-restore.cjs) under the exact admitted profile described in the completion report. Planned HTTP/UI/browser/load/operational instructions below remain later work, not executed acceptance evidence.
 
 ## Prerequisites and target separation
 
@@ -16,6 +35,23 @@ later Tasks. Planning-era statements below describe the document-generation snap
 2. Use the locked manifests: Node 24.14.0, pnpm 10.33.2 and the repository's pinned dependencies. Reference operations use Ubuntu Server 24.04 LTS, Docker/Compose, PostgreSQL 17.11/client tools, Bash/Python and the selected trusted HTTPS profile. Follow [installation](../../docs/operations/installation.md), [maintenance](../../docs/operations/maintenance.md) and existing protected operator configuration. No new dependency or provider is selected here.
 3. Positively identify distinct integration, browser, performance and restore targets. Test runners require `NODE_ENV=test`, explicit loopback host/port, `whistle_test_*` names and no ambiguous alias of an operational database. Keep credentials in protected configuration, never evidence, commands or committed fixture data. The runner's optional operational `DATABASE_URL` must not alias its test target; configure the backend process and migration process through their own selected isolated profiles.
 4. Existing migration commands operate on `DATABASE_URL`: select the positively verified isolated migration profile before running them. Use committed migrations, never `db push` or edits to published migration history. Install complete Results/Statistics schema, providers and writer registration together; partial introduction is unavailable, not empty or ready.
+
+The schema and interrupted-migration suites create uniquely named disposable databases.
+Run these suites on a dedicated local PostgreSQL test instance with a dedicated test
+role granted `CREATEDB` (and operator permissions for the migration event-trigger
+fault drill). The ordinary application/integration role remains `NOCREATEDB`; it
+cannot run database-provisioning suites. The existing `fixture-isolation.spec.ts`
+also creates a disposable database and uses the dedicated role. Supply it only
+through their protected `TEST_DATABASE_URL`, with `NODE_ENV=test`. The schema suite
+owns and removes only its admitted random `whistle_test_phase5_integration_schema_*`
+database; do not grant these privileges to an operational application role.
+
+With the ordinary `NOCREATEDB` isolated profile, run application integrations with
+`pnpm --filter @whistle-epl/backend test:integration --testPathIgnorePatterns '(fixture-isolation|phase-5-(schema|migration-recovery))\.spec\.ts$'`.
+In a separate shell selecting the dedicated provisioning profile, run
+`pnpm --filter @whistle-epl/backend test:integration --runTestsByPath tests/integration/fixture-isolation.spec.ts tests/integration/phase-5-schema.spec.ts tests/integration/phase-5-migration-recovery.spec.ts`.
+Running the complete integration command below includes the provisioning suites
+and therefore requires that dedicated isolated profile.
 5. Prepare isolated D090/D097 full-season data: 20 clubs, 38 rounds, 380 published stable Matches, at least 600 Player Profiles, declared eligibility/calendar/point/Q/R settings, authorized media/fallbacks and distinct staff. Controlled trusted clock and fixture settings are test inputs, not operational defaults/backdated business approvals. Real workflow acceptance must execute the owning actions even when terminal fixtures isolate other tests.
 
 ## Existing commands

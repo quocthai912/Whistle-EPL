@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -Eeuo pipefail
 source "$(dirname -- "$0")/common.sh"
-[[ ( $# = 2 || ( $# = 3 && $3 = --resume ) ) && $1 =~ ^[0-9]{8}T[0-9]{6}Z-[0-9a-f-]{36}$ && $2 = "RESTORE:$OPS_DB_NAME:$1" ]] || { echo 'Usage: restore.sh set-id RESTORE:database:set-id [--resume]' >&2; exit 1; }
+[[ ( $# = 2 || ( $# = 3 && ( $3 = --resume || $3 =~ ^--from-backup=[0-9a-f-]{36}$ ) ) ) && $1 =~ ^[0-9]{8}T[0-9]{6}Z-[0-9a-f-]{36}$ && $2 = "RESTORE:$OPS_DB_NAME:$1" ]] || { echo 'Usage: restore.sh set-id RESTORE:database:set-id [--resume|--from-backup=retained-operation-uuid]' >&2; exit 1; }
 ops_lock
 OPS_SET="$OPS_BACKUP_DIR/$1"
 python3 "$OPS_SCRIPT_DIR/set-format.py" preflight-media "$OPS_APP_DIR" "$OPS_SET"
@@ -21,8 +21,13 @@ print(operation)
 ' "$OPS_SET")
   ops_maintenance resume-restore restore 'drain for resumed restore' "$OPS_ID" "$OPS_SET"
 else
-  ops_verify_database
-  ops_maintenance close restore "restore set $1" "$OPS_ID" "$OPS_SET"
+  ops_verify_structure
+  if [[ ${3:-} = --from-backup=* ]]; then
+    OPS_ID=${3#--from-backup=}
+    ops_maintenance handoff-restore restore "restore set $1 after failed backup" "$OPS_ID" "$OPS_SET"
+  else
+    ops_maintenance close restore "restore set $1" "$OPS_ID" "$OPS_SET"
+  fi
 fi
 OPS_DONE=0
 trap 'if [[ $OPS_DONE != 1 ]]; then ops_feedback "RESTORE_FAILED maintenance remains closed; repair and verify explicitly"; fi' EXIT

@@ -2,6 +2,15 @@
 
 Owners: D088/D097; see maintenance.md, scheduling.md and installation.md. Default protected backup root: `/srv/whistle/backups`, separate from live DB, app/Git/public paths. Retain at least seven verified complete sets. Operator-only access protects confidentiality/integrity; checksums detect damage, not malicious trusted-administrator replacement.
 
+Restore admission checks the live database's compatible structure, validated guards
+and exact migration profile. Current live projection freshness is checked after the
+selected backup is installed, together with its inventory and media; stale live
+projections must not prevent a healthy matched backup from replacing them. Backup
+creation, normal verification and maintenance release continue to require full
+projection/source checks. A failed post-install check keeps maintenance closed.
+For immutable PHASE 5 migration005 interruption, use the separate
+[migration recovery procedure](phase-5-migration-recovery.md).
+
 Each `<UTC timestamp>-<UUID>` directory contains PG17 custom-format `database.dump`, `inventory.json`, `manifest.json` and `manifest.sha256`. Inventory records actual table counts and content SHA-256 values without row values. Maintenance fields, account auth revision and session revocation fields are excluded because restore deliberately changes them. Other content and relationships must match.
 
 Format v1 is `available-foundation` for the exact legacy foundation migration profile. Its empty `media` array means media is outside that recovery scope. Verify and restore it only with its matching legacy application/schema; do not restore it into an expanded schema or convert it automatically.
