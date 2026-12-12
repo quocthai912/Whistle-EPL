@@ -1,4 +1,4 @@
-"""Strict matched foundation, PHASE 2, PHASE 3 and PHASE 4 database/media backup sets."""
+"""Strict matched foundation and PHASE 2–5 database/media backup sets."""
 import hashlib
 import json
 import os
@@ -41,8 +41,18 @@ PHASE4_MIGRATIONS = PHASE3_MIGRATIONS + (
     '202612010001_phase4_foundation_integrity',
     '202612070001_phase4_restore_search_path',
 )
-MEDIA_SCOPES = {'available-phase-2', 'available-phase-3', 'available-phase-4'}
-PORTRAIT_SCOPES = {'available-phase-3', 'available-phase-4'}
+PHASE5_MIGRATIONS = PHASE4_MIGRATIONS + (
+    '202612100001_phase5_results_foundation',
+    '202612100002_phase5_results_integrity',
+    '202612110001_review_source_freshness',
+    '202612110002_eligibility_basis_digest',
+    '202612110003_legacy_review_readiness',
+)
+PHASE5_POINTS_MIGRATIONS = PHASE5_MIGRATIONS + ('202612110004_results_review_remediation',)
+PHASE5_REVIEW_MIGRATIONS = PHASE5_POINTS_MIGRATIONS + ('202612110005_results_integrity_remediation',)
+MEDIA_SCOPES = {'available-phase-2', 'available-phase-3', 'available-phase-4', 'available-phase-5'}
+PORTRAIT_SCOPES = {'available-phase-3', 'available-phase-4', 'available-phase-5'}
+SCHEDULING_SCOPES = {'available-phase-4', 'available-phase-5'}
 
 FOUNDATION_TABLES = {
     '_prisma_migrations', 'account', 'session', 'prelogin_csrf_context',
@@ -77,6 +87,17 @@ PHASE4_TABLES = PHASE3_TABLES | {
     'match', 'match_schedule_revision',
     'schedule_change_case', 'schedule_change_version', 'schedule_change_item',
     'schedule_change_version_editor', 'schedule_change_decision_evidence',
+}
+PHASE5_TABLES = PHASE4_TABLES | {
+    'match_report_case', 'match_report_version', 'match_report_version_editor',
+    'match_report_schedule_basis', 'appearance', 'goal_event', 'card_event',
+    'match_progression_correction_case',
+    'match_progression_correction_version', 'match_progression_correction_version_editor',
+    'match_report_progression_return', 'season_result_freeze', 'club_season_stats',
+    'player_season_stats', 'match_schedule_reconciliation', 'player_master_correction_basis',
+    'result_eligibility_review_case', 'result_eligibility_review_version',
+    'result_eligibility_review_version_editor', 'result_eligibility_review_registration_basis',
+    'season_summary_eligibility_hold',
 }
 PHASE2_REQUIRED_COLUMNS = {
     'club': {
@@ -304,6 +325,8 @@ def schema_profile(app):
         return 'available-phase-3'
     if names == set(PHASE4_MIGRATIONS):
         return 'available-phase-4'
+    if names in (set(PHASE5_MIGRATIONS), set(PHASE5_POINTS_MIGRATIONS), set(PHASE5_REVIEW_MIGRATIONS)):
+        return 'available-phase-5'
     raise ValueError('Unsupported application/schema migration profile.')
 
 
@@ -376,7 +399,7 @@ def validate_phase2_inventory(inventory):
 
 
 def validate_phase3_inventory(inventory, scope='available-phase-3'):
-    expected = PHASE4_TABLES if scope == 'available-phase-4' else PHASE3_TABLES
+    expected = expected_tables(scope)
     if set(inventory) != expected:
         raise ValueError(f'{scope.capitalize()} table inventory differs from the schema.')
     for name, value in inventory.items():
@@ -385,7 +408,7 @@ def validate_phase3_inventory(inventory, scope='available-phase-3'):
             expected_keys.add('currentLogoReferences')
         if name == 'player':
             expected_keys.add('currentPortraitReferences')
-        if scope == 'available-phase-4' and name == 'match':
+        if scope in SCHEDULING_SCOPES and name == 'match':
             expected_keys.add('currentScheduleRevisionReferences')
         if name == 'media_asset' and isinstance(value, dict) and value.get('rows'):
             expected_keys.add('storedContent')
@@ -409,7 +432,7 @@ def validate_phase3_inventory(inventory, scope='available-phase-3'):
         or logo_refs + portrait_refs > len(stored)
     ):
         raise ValueError(f'Invalid {scope} media inventory counts.')
-    if scope == 'available-phase-4':
+    if scope in SCHEDULING_SCOPES:
         match_refs = inventory['match']['currentScheduleRevisionReferences']
         if type(match_refs) is not int or match_refs != inventory['match']['rows'] or match_refs > inventory['match_schedule_revision']['rows']:
             raise ValueError('Invalid available-phase-4 match schedule revision inventory counts.')
@@ -743,7 +766,7 @@ def verify_archive(app, backup):
                 or asset['content_deleted_at'] != null
             ):
                 raise ValueError('Archive current portrait reference is invalid.')
-    if manifest['scope'] == 'available-phase-4':
+    if manifest['scope'] in SCHEDULING_SCOPES:
         matches = archive_rows(backup, 'match')
         revisions = archive_rows(backup, 'match_schedule_revision')
         if len(matches) != inventory['match']['rows'] or len(revisions) != inventory['match_schedule_revision']['rows']:
@@ -817,6 +840,8 @@ def expected_tables(scope):
         return PHASE3_TABLES
     if scope == 'available-phase-4':
         return PHASE4_TABLES
+    if scope == 'available-phase-5':
+        return PHASE5_TABLES
     raise ValueError('Unsupported schema profile.')
 
 
@@ -855,7 +880,7 @@ def inventory(app):
         if scope in PORTRAIT_SCOPES and name == 'player':
             portrait_references = int(sql('SELECT count(*) FROM "player" WHERE "current_portrait_id" IS NOT NULL'))
             result[name]['currentPortraitReferences'] = portrait_references
-        if scope == 'available-phase-4' and name == 'match':
+        if scope in SCHEDULING_SCOPES and name == 'match':
             match_references = int(sql('SELECT count(*) FROM "match" WHERE "current_schedule_revision_id" IS NOT NULL'))
             result[name]['currentScheduleRevisionReferences'] = match_references
         if scope in MEDIA_SCOPES and name == 'media_asset' and row_count:
@@ -1014,7 +1039,7 @@ def verify_schema(app, scope):
     validate_phase2_catalog(foreign_keys, unique_indexes, triggers, scope)
 
 
-def database(app):
+def database(app, projections=True):
     scope = schema_profile(app)
     expected = {}
     for path in migrations(app):
@@ -1036,6 +1061,11 @@ def database(app):
     if sql("SELECT count(*) FROM pg_constraint WHERE connamespace='public'::regnamespace AND NOT convalidated") != '0':
         raise ValueError('Invalid constraints.')
     verify_schema(app, scope)
+    if scope == 'available-phase-5':
+        command = ['node', str(Path(app) / 'ops/backup/verify-results.cjs')]
+        if not projections:
+            command.append('--structure-only')
+        subprocess.run(command, check=True)
     # Detect dangling references even if an archive was produced with disabled triggers.
     query = """SELECT format('SELECT count(*) FROM %s c WHERE %s AND NOT EXISTS (SELECT 1 FROM %s p WHERE %s)',
       conrelid::regclass, string_agg(format('c.%I IS NOT NULL', ca.attname),' AND ' ORDER BY keys.ord),
@@ -1059,6 +1089,8 @@ if __name__ == '__main__':
             print(json.dumps(inventory(app), sort_keys=True))
         elif action == 'database':
             database(app)
+        elif action == 'database-structure':
+            database(app, projections=False)
         elif action == 'create':
             operation_id = arguments[2] if len(arguments) > 2 else None
             application_revision = arguments[3] if len(arguments) > 3 else None

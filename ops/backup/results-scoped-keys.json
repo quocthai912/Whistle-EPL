@@ -1,0 +1,337 @@
+[
+  ["appearance", "club_id", "club", "id", "a", "r"],
+  ["appearance", "match_position_code", "\"position\"", "code", "a", "r"],
+  ["appearance", "player_id", "player", "id", "a", "r"],
+  [
+    "appearance",
+    "registration_case_id,registration_version_id",
+    "registration_version",
+    "case_id,id",
+    "a",
+    "a"
+  ],
+  ["appearance", "report_version_id", "match_report_version", "id", "a", "r"],
+  ["card_event", "card_type_id", "card_type", "id", "a", "r"],
+  ["card_event", "report_version_id,appearance_id", "appearance", "report_version_id,id", "a", "a"],
+  ["card_event", "report_version_id", "match_report_version", "id", "a", "r"],
+  ["club_season_stats", "club_id", "club", "id", "a", "r"],
+  ["club_season_stats", "season_id", "season", "id", "a", "r"],
+  ["goal_event", "goal_type_id", "goal_type", "id", "a", "r"],
+  ["goal_event", "report_version_id,appearance_id", "appearance", "report_version_id,id", "a", "a"],
+  ["goal_event", "report_version_id", "match_report_version", "id", "a", "r"],
+  ["match", "id,official_report_version_id", "match_report_version", "match_id,id", "a", "a"],
+  [
+    "match_progression_correction_case",
+    "id,current_accepted_version_id",
+    "match_progression_correction_version",
+    "case_id,id",
+    "a",
+    "a"
+  ],
+  [
+    "match_progression_correction_case",
+    "id,current_draft_version_id",
+    "match_progression_correction_version",
+    "case_id,id",
+    "a",
+    "a"
+  ],
+  ["match_progression_correction_case", "season_id", "season", "id", "a", "r"],
+  ["match_progression_correction_case", "season_id,match_id", "match", "season_id,id", "a", "a"],
+  [
+    "match_progression_correction_version",
+    "case_id,predecessor_version_id",
+    "match_progression_correction_version",
+    "case_id,id",
+    "a",
+    "a"
+  ],
+  [
+    "match_progression_correction_version",
+    "match_id,reviewed_report_version_id",
+    "match_report_version",
+    "match_id,id",
+    "a",
+    "a"
+  ],
+  [
+    "match_progression_correction_version",
+    "match_id,reviewed_schedule_revision_id",
+    "match_schedule_revision",
+    "match_id,id",
+    "a",
+    "a"
+  ],
+  [
+    "match_progression_correction_version",
+    "season_id,match_id,case_id",
+    "match_progression_correction_case",
+    "season_id,match_id,id",
+    "a",
+    "a"
+  ],
+  ["match_progression_correction_version", "decided_by", "account", "id", "a", "r"],
+  ["match_progression_correction_version", "prepared_by", "account", "id", "a", "r"],
+  ["match_progression_correction_version", "season_id", "season", "id", "a", "r"],
+  ["match_progression_correction_version_editor", "account_id", "account", "id", "a", "r"],
+  [
+    "match_progression_correction_version_editor",
+    "version_id",
+    "match_progression_correction_version",
+    "id",
+    "a",
+    "c"
+  ],
+  [
+    "match_report_case",
+    "id,current_draft_version_id",
+    "match_report_version",
+    "case_id,id",
+    "a",
+    "a"
+  ],
+  ["match_report_case", "season_id", "season", "id", "a", "r"],
+  ["match_report_case", "season_id,match_id", "match", "season_id,id", "a", "a"],
+  [
+    "match_report_progression_return",
+    "match_id,correction_version_id",
+    "match_progression_correction_version",
+    "match_id,id",
+    "a",
+    "a"
+  ],
+  [
+    "match_report_progression_return",
+    "match_id,report_version_id",
+    "match_report_version",
+    "match_id,id",
+    "a",
+    "a"
+  ],
+  [
+    "match_report_schedule_basis",
+    "match_id,historical_schedule_revision_id",
+    "match_schedule_revision",
+    "match_id,id",
+    "a",
+    "a"
+  ],
+  [
+    "match_report_schedule_basis",
+    "match_id,report_version_id",
+    "match_report_version",
+    "match_id,id",
+    "a",
+    "a"
+  ],
+  [
+    "match_report_schedule_basis",
+    "match_id,reviewed_schedule_revision_id",
+    "match_schedule_revision",
+    "match_id,id",
+    "a",
+    "a"
+  ],
+  [
+    "match_report_version",
+    "case_id,base_official_report_version_id",
+    "match_report_version",
+    "case_id,id",
+    "a",
+    "a"
+  ],
+  [
+    "match_report_version",
+    "case_id,predecessor_version_id",
+    "match_report_version",
+    "case_id,id",
+    "a",
+    "a"
+  ],
+  ["match_report_version", "decided_by", "account", "id", "a", "r"],
+  ["match_report_version", "prepared_by", "account", "id", "a", "r"],
+  ["match_report_version", "season_id", "season", "id", "a", "r"],
+  [
+    "match_report_version",
+    "season_id,match_id,case_id",
+    "match_report_case",
+    "season_id,match_id,id",
+    "a",
+    "a"
+  ],
+  [
+    "match_report_version",
+    "season_id,regulation_version_id",
+    "regulation_version",
+    "season_id,id",
+    "a",
+    "a"
+  ],
+  ["match_report_version", "signature_checked_by", "account", "id", "a", "r"],
+  ["match_report_version_editor", "account_id", "account", "id", "a", "r"],
+  ["match_report_version_editor", "version_id", "match_report_version", "id", "a", "c"],
+  ["match_schedule_reconciliation", "approved_by", "account", "id", "a", "r"],
+  [
+    "match_schedule_reconciliation",
+    "match_id,authorizing_report_version_id",
+    "match_report_version",
+    "match_id,id",
+    "a",
+    "a"
+  ],
+  [
+    "match_schedule_reconciliation",
+    "match_id,erroneous_schedule_revision_id",
+    "match_schedule_revision",
+    "match_id,id",
+    "a",
+    "a"
+  ],
+  [
+    "match_schedule_reconciliation",
+    "match_id,historical_schedule_revision_id",
+    "match_schedule_revision",
+    "match_id,id",
+    "a",
+    "a"
+  ],
+  ["match_schedule_reconciliation", "season_id,match_id", "match", "season_id,id", "a", "a"],
+  [
+    "match_schedule_revision",
+    "match_id,reconciliation_id",
+    "match_schedule_reconciliation",
+    "match_id,id",
+    "a",
+    "a"
+  ],
+  ["player_master_correction_basis", "player_id", "player", "id", "a", "r"],
+  ["player_master_correction_basis", "recorded_by", "account", "id", "a", "r"],
+  ["player_season_stats", "player_id", "player", "id", "a", "r"],
+  ["player_season_stats", "season_id", "season", "id", "a", "r"],
+  [
+    "result_eligibility_review_case",
+    "id,current_decision_version_id",
+    "result_eligibility_review_version",
+    "case_id,id",
+    "a",
+    "a"
+  ],
+  [
+    "result_eligibility_review_case",
+    "player_master_correction_basis_id",
+    "player_master_correction_basis",
+    "id",
+    "a",
+    "r"
+  ],
+  [
+    "result_eligibility_review_case",
+    "registration_correction_version_id",
+    "registration_correction_version",
+    "id",
+    "a",
+    "r"
+  ],
+  [
+    "result_eligibility_review_case",
+    "season_id,match_id,affected_report_version_id",
+    "match_report_version",
+    "season_id,match_id,id",
+    "a",
+    "a"
+  ],
+  ["result_eligibility_review_case", "season_id", "season", "id", "a", "r"],
+  [
+    "result_eligibility_review_registration_basis",
+    "season_id,registration_case_id,registration_version_id",
+    "registration_version",
+    "season_id,case_id,id",
+    "a",
+    "a"
+  ],
+  [
+    "result_eligibility_review_registration_basis",
+    "review_version_id",
+    "result_eligibility_review_version",
+    "id",
+    "a",
+    "r"
+  ],
+  [
+    "result_eligibility_review_version",
+    "case_id,predecessor_version_id",
+    "result_eligibility_review_version",
+    "case_id,id",
+    "a",
+    "a"
+  ],
+  [
+    "result_eligibility_review_version",
+    "assessed_report_version_id",
+    "match_report_version",
+    "id",
+    "a",
+    "r"
+  ],
+  ["result_eligibility_review_version", "decided_by", "account", "id", "a", "r"],
+  ["result_eligibility_review_version", "prepared_by", "account", "id", "a", "r"],
+  [
+    "result_eligibility_review_version",
+    "season_id,case_id",
+    "result_eligibility_review_case",
+    "season_id,id",
+    "a",
+    "a"
+  ],
+  ["result_eligibility_review_version", "season_id", "season", "id", "a", "r"],
+  ["result_eligibility_review_version_editor", "account_id", "account", "id", "a", "r"],
+  [
+    "result_eligibility_review_version_editor",
+    "version_id",
+    "result_eligibility_review_version",
+    "id",
+    "a",
+    "c"
+  ],
+  [
+    "season_result_freeze",
+    "season_id,first_official_report_version_id",
+    "match_report_version",
+    "season_id,id",
+    "a",
+    "a"
+  ],
+  ["season_result_freeze", "season_id", "season", "id", "a", "r"],
+  [
+    "season_result_freeze",
+    "season_id,ranking_regulation_version_id",
+    "regulation_version",
+    "season_id,id",
+    "a",
+    "a"
+  ],
+  [
+    "season_summary_eligibility_hold",
+    "season_id,review_case_id",
+    "result_eligibility_review_case",
+    "season_id,id",
+    "a",
+    "r"
+  ],
+  [
+    "season_summary_eligibility_hold",
+    "season_id,summary_case_id",
+    "season_summary_case",
+    "season_id,id",
+    "a",
+    "r"
+  ],
+  [
+    "season_summary_eligibility_hold",
+    "review_case_id,released_by_review_version_id",
+    "result_eligibility_review_version",
+    "case_id,id",
+    "a",
+    "a"
+  ]
+]

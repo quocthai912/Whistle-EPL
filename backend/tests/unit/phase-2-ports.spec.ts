@@ -335,6 +335,7 @@ describe('PHASE 2 typed later-fact ports', () => {
           basisStatisticsRevision: null,
           sourceSnapshot: null,
           needsReconfirmation: false,
+          needsEligibilityReview: false,
         },
         unresolvedRequests: [],
         waitingEffects: [],
@@ -446,6 +447,7 @@ describe('PHASE 2 typed later-fact ports', () => {
   });
 
   it('requires an immutable source snapshot for a confirmed summary basis', async () => {
+    let eligibilityHold = false;
     const summaryCaseId = randomUUID();
     const summaryVersionId = randomUUID();
     const regulationVersionId = randomUUID();
@@ -466,6 +468,7 @@ describe('PHASE 2 typed later-fact ports', () => {
           revision: 2n,
           currentConfirmedVersionId: summaryVersionId,
           needsReconfirmation: false,
+          needsEligibilityReview: eligibilityHold,
           currentConfirmedVersion: {
             id: summaryVersionId,
             revision: 1n,
@@ -492,6 +495,13 @@ describe('PHASE 2 typed later-fact ports', () => {
       },
     });
     expect(hasUsableSummaryBasisForClosure(result)).toBe(true);
+    eligibilityHold = true;
+    const held = await target.read('seasonSummary', context, { seasonId });
+    expect(held).toMatchObject({
+      status: 'KNOWN',
+      facts: { sourceSnapshot, needsReconfirmation: false, needsEligibilityReview: true },
+    });
+    expect(hasUsableSummaryBasisForClosure(held)).toBe(false);
   });
 
   it('returns unavailable instead of claiming empty when a provider throws or omits its source revision', async () => {
@@ -594,6 +604,7 @@ describe('PHASE 2 typed later-fact ports', () => {
           content: { standings: [], champion: null, totalGoals: 12 },
         },
         needsReconfirmation: false,
+        needsEligibilityReview: false,
       },
       unresolvedRequests: [],
       waitingEffects: [],

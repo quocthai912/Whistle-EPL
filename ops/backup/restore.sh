@@ -21,7 +21,7 @@ print(operation)
 ' "$OPS_SET")
   ops_maintenance resume-restore restore 'drain for resumed restore' "$OPS_ID" "$OPS_SET"
 else
-  ops_verify_database
+  ops_verify_structure
   ops_maintenance close restore "restore set $1" "$OPS_ID" "$OPS_SET"
 fi
 OPS_DONE=0

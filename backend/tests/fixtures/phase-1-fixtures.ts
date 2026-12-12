@@ -124,7 +124,7 @@ export async function resetPhase1Fixtures(
       public.schedule_case,public.schedule_version,public.schedule_version_participation_basis,
       public.schedule_draft_item,public.schedule_version_editor,public.round,
       public.match,public.match_schedule_revision,public.schedule_change_case,public.schedule_change_version,
-      public.schedule_change_item,public.schedule_change_version_editor,public.schedule_change_decision_evidence`);
+      public.schedule_change_item,public.schedule_change_version_editor,public.schedule_change_decision_evidence,public.match_report_case,public.match_report_version,public.match_report_version_editor,public.match_report_schedule_basis,public.appearance,public.goal_event,public.card_event,public.match_progression_correction_case,public.match_progression_correction_version,public.match_progression_correction_version_editor,public.match_report_progression_return,public.season_result_freeze,public.club_season_stats,public.player_season_stats,public.match_schedule_reconciliation,public.player_master_correction_basis,public.result_eligibility_review_case,public.result_eligibility_review_version,public.result_eligibility_review_version_editor,public.result_eligibility_review_registration_basis,public.season_summary_eligibility_hold`);
   } finally {
     await client.$disconnect();
   }
