@@ -231,11 +231,30 @@ describe('immutable Results migration recovery and real 003 to 005 upgrade', () 
               ? 'match_report_version_editor'
               : 'match_progression_correction_version_editor';
           await db.query(
-            `CREATE FUNCTION test_migration_fault() RETURNS event_trigger LANGUAGE plpgsql AS $$ BEGIN IF EXISTS(SELECT 1 FROM pg_constraint WHERE conrelid='${table}'::regclass AND contype='f' AND confdeltype='c' AND convalidated) THEN RAISE EXCEPTION 'Injected validation interruption'; END IF; END; $$; CREATE EVENT TRIGGER test_migration_fault ON ddl_command_end WHEN TAG IN ('ALTER TABLE') EXECUTE FUNCTION test_migration_fault()`,
+            `CREATE FUNCTION test_migration_fault() RETURNS event_trigger LANGUAGE plpgsql AS $$ BEGIN IF EXISTS(SELECT 1 FROM pg_constraint WHERE conrelid='${table}'::regclass AND contype='f' AND confdeltype='c' AND convalidated) THEN RAISE EXCEPTION 'Injected validation interruption at ${table}; first=%; second=%',
+              (SELECT convalidated::text FROM pg_constraint WHERE conname='match_report_version_editor_version_id_fkey'),
+              (SELECT convalidated::text FROM pg_constraint WHERE conname='match_progression_correction_version_editor_version_id_fkey'); END IF; END; $$; CREATE EVENT TRIGGER test_migration_fault ON ddl_command_end WHEN TAG IN ('ALTER TABLE') EXECUTE FUNCTION test_migration_fault()`,
           );
         }
         addThrough(recovery.migration);
-        expect(() => prisma('deploy')).toThrow();
+        let interrupted: unknown;
+        try {
+          prisma('deploy');
+        } catch (error) {
+          interrupted = error;
+        }
+        expect(interrupted).toBeDefined();
+        const diagnostic = String((interrupted as { stderr?: string }).stderr ?? '');
+        if (stage === 'first validation')
+          expect(diagnostic).toContain(
+            'Injected validation interruption at match_report_version_editor; first=true; second=false',
+          );
+        if (stage === 'second validation')
+          expect(diagnostic).toContain(
+            'Injected validation interruption at match_progression_correction_version_editor; first=true; second=true',
+          );
+        if (stage === 'after repair before bookkeeping')
+          expect(diagnostic).toContain('Injected bookkeeping interruption');
         if (stage === 'after repair before bookkeeping')
           await db.query(
             'DROP TRIGGER test_migration_fault ON _prisma_migrations; DROP FUNCTION test_migration_fault()',

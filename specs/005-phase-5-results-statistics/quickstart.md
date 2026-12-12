@@ -16,6 +16,23 @@ later Tasks. Planning-era statements below describe the document-generation snap
 2. Use the locked manifests: Node 24.14.0, pnpm 10.33.2 and the repository's pinned dependencies. Reference operations use Ubuntu Server 24.04 LTS, Docker/Compose, PostgreSQL 17.11/client tools, Bash/Python and the selected trusted HTTPS profile. Follow [installation](../../docs/operations/installation.md), [maintenance](../../docs/operations/maintenance.md) and existing protected operator configuration. No new dependency or provider is selected here.
 3. Positively identify distinct integration, browser, performance and restore targets. Test runners require `NODE_ENV=test`, explicit loopback host/port, `whistle_test_*` names and no ambiguous alias of an operational database. Keep credentials in protected configuration, never evidence, commands or committed fixture data. The runner's optional operational `DATABASE_URL` must not alias its test target; configure the backend process and migration process through their own selected isolated profiles.
 4. Existing migration commands operate on `DATABASE_URL`: select the positively verified isolated migration profile before running them. Use committed migrations, never `db push` or edits to published migration history. Install complete Results/Statistics schema, providers and writer registration together; partial introduction is unavailable, not empty or ready.
+
+The schema and interrupted-migration suites create uniquely named disposable databases.
+Run these suites on a dedicated local PostgreSQL test instance with a dedicated test
+role granted `CREATEDB` (and operator permissions for the migration event-trigger
+fault drill). The ordinary application/integration role remains `NOCREATEDB`; it
+cannot run database-provisioning suites. The existing `fixture-isolation.spec.ts`
+also creates a disposable database and uses the dedicated role. Supply it only
+through their protected `TEST_DATABASE_URL`, with `NODE_ENV=test`. The schema suite
+owns and removes only its admitted random `whistle_test_phase5_integration_schema_*`
+database; do not grant these privileges to an operational application role.
+
+With the ordinary `NOCREATEDB` isolated profile, run application integrations with
+`pnpm --filter @whistle-epl/backend test:integration --testPathIgnorePatterns '(fixture-isolation|phase-5-(schema|migration-recovery))\.spec\.ts$'`.
+In a separate shell selecting the dedicated provisioning profile, run
+`pnpm --filter @whistle-epl/backend test:integration --runTestsByPath tests/integration/fixture-isolation.spec.ts tests/integration/phase-5-schema.spec.ts tests/integration/phase-5-migration-recovery.spec.ts`.
+Running the complete integration command below includes the provisioning suites
+and therefore requires that dedicated isolated profile.
 5. Prepare isolated D090/D097 full-season data: 20 clubs, 38 rounds, 380 published stable Matches, at least 600 Player Profiles, declared eligibility/calendar/point/Q/R settings, authorized media/fallbacks and distinct staff. Controlled trusted clock and fixture settings are test inputs, not operational defaults/backdated business approvals. Real workflow acceptance must execute the owning actions even when terminal fixtures isolate other tests.
 
 ## Existing commands

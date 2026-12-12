@@ -339,7 +339,12 @@ export const dependencySources: Record<
 > = {
   targetMatchResults: {
     owner: 'match-results',
-    relations: ['match', 'match_report_case', 'match_report_version'],
+    relations: [
+      'match',
+      'match_report_case',
+      'match_report_version',
+      'match_actual_time_correction',
+    ],
     ownedRelations: ['match_report_case', 'match_report_version'],
     writers: ['match-results'],
   },

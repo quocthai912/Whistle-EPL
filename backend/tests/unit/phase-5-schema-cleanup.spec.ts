@@ -50,6 +50,10 @@ export async function probeSchemaLifecycle(
     'node:crypto': { randomUUID: () => 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa' },
     'node:fs': { readdirSync: () => [], readFileSync: () => '' },
     'node:path': { resolve },
+    // Network/process probes are registered test bodies, not suite setup hooks.
+    // Keep the lifecycle VM isolated; those probes run against real PostgreSQL.
+    'node:net': {},
+    'node:child_process': {},
     'node:timers': {
       setTimeout: (callback: () => void) => {
         expire = callback;

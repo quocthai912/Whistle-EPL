@@ -7,6 +7,8 @@ import { randomUUID } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { setTimeout, clearTimeout } from 'node:timers';
+import { createServer, connect, type Socket, type AddressInfo } from 'node:net';
+import { spawn } from 'node:child_process';
 import { Pool, type PoolClient } from 'pg';
 import { DatabaseService } from '../../src/platform/database.service';
 import {
@@ -32,8 +34,10 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
     ...process.env,
     TEST_DATABASE_URL: target.href,
   }).databaseUrl;
+  const creatorApplication = `p5_schema_${databaseName.slice(-16)}`;
   const control = new Pool({
     connectionString: databaseUrl,
+    application_name: creatorApplication,
     connectionTimeoutMillis: 5000,
     statement_timeout: 45000,
     query_timeout: 50000,
@@ -42,6 +46,7 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
   let db: PoolClient;
   let database: DatabaseService;
   let created = false;
+  let uncertainCreation = false;
   let setupPromise: Promise<void> | undefined;
   let setupExpired = false;
   let cancelSetup: Promise<unknown> | undefined;
@@ -59,7 +64,18 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
     }, 55000);
     deadline.unref();
     setupPromise = (async () => {
-      await control.query(`CREATE DATABASE "${databaseName}"`);
+      try {
+        await control.query(`CREATE DATABASE "${databaseName}"`);
+      } catch (error) {
+        // A definite duplicate-name rejection proves no ownership. A lost
+        // response can follow a committed CREATE and needs independent evidence.
+        const code = (error as { code?: string }).code;
+        uncertainCreation =
+          !code ||
+          code.startsWith('08') ||
+          ['ECONNRESET', 'ETIMEDOUT', 'EPIPE', '57P01', '57P02', '57P03'].includes(code);
+        throw error;
+      }
       created = true;
       if (setupExpired) throw new Error('PHASE 5 schema setup deadline exceeded');
       pool = new Pool({
@@ -136,6 +152,38 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
         failures.push(error);
       }
     try {
+      if (uncertainCreation) {
+        const reconciliation = new Pool({
+          connectionString: databaseUrl,
+          connectionTimeoutMillis: 5000,
+          statement_timeout: 5000,
+          query_timeout: 6000,
+        });
+        try {
+          const deadline = Date.now() + 55000;
+          while (
+            (
+              await reconciliation.query(
+                "SELECT 1 FROM pg_stat_activity WHERE application_name=$1 AND state='active' AND query=$2",
+                [creatorApplication, `CREATE DATABASE "${databaseName}"`],
+              )
+            ).rowCount
+          ) {
+            if (Date.now() >= deadline)
+              throw new Error('Database creation outcome remains uncertain');
+            await new Promise((resolve) => setTimeout(resolve, 100));
+          }
+          const ownership = await reconciliation.query(
+            'SELECT pg_get_userbyid(datdba)=current_user AS owned FROM pg_database WHERE datname=$1',
+            [databaseName],
+          );
+          if (ownership.rowCount && !ownership.rows[0].owned)
+            throw new Error('Schema database ownership differs');
+          if (ownership.rowCount) await reconciliation.query(`DROP DATABASE "${databaseName}"`);
+        } finally {
+          await reconciliation.end();
+        }
+      }
       // Only the positively admitted database created by this suite is removed.
       if (created) await control.query(`DROP DATABASE "${databaseName}"`);
     } catch (error) {
@@ -343,6 +391,271 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
       [other.versionId, first.versionId],
     );
   });
+  it('requires matching before and after correction fact keys', async () => {
+    for (const [before, after, valid] of [
+      [{ fullName: 'Before' }, { fullName: 'After' }, true],
+      [{ fullName: 'Before' }, { fullName: 'After', birthDate: '1999-01-01' }, false],
+      [{ fullName: 'Before', birthDate: '1999-01-01' }, { fullName: 'After' }, false],
+    ] as const) {
+      expect(
+        (
+          await db.query('SELECT valid_player_correction_snapshot($1::jsonb) AS valid', [
+            JSON.stringify({ schemaVersion: 1, before, after }),
+          ])
+        ).rows[0].valid,
+      ).toBe(valid);
+    }
+  });
+  it.each(['lost response', 'duplicate rejection'] as const)(
+    'reconciles database ownership after CREATE %s',
+    async (outcome) => {
+      let ownedName: string | undefined;
+      let droppedResponse = false;
+      let preparedDuplicate = false;
+      const sockets = new Set<Socket>();
+      const upstream = new URL(databaseUrl);
+      const proxy = createServer((client) => {
+        const server = connect({
+          host: upstream.hostname === '[::1]' ? '::1' : upstream.hostname,
+          port: Number(upstream.port),
+        });
+        let serverData = Buffer.alloc(0);
+        let commandText = '';
+        sockets.add(client);
+        sockets.add(server);
+        for (const socket of [client, server]) {
+          socket.on('error', () => {});
+          socket.on('close', () => {
+            sockets.delete(socket);
+          });
+        }
+        client.on('data', (data) => {
+          commandText = (commandText + data.toString('utf8')).slice(-512);
+          const name = commandText.match(
+            /CREATE DATABASE "(whistle_test_phase5_integration_schema_[a-f0-9]{16})"/,
+          );
+          if (name && !droppedResponse) {
+            commandText = '';
+            ownedName = name[1];
+            if (outcome === 'duplicate rejection') {
+              void control.query(`CREATE DATABASE "${ownedName}"`).then(
+                () => {
+                  preparedDuplicate = true;
+                  server.write(data);
+                },
+                () => {
+                  client.destroy();
+                  server.destroy();
+                },
+              );
+              return;
+            }
+          }
+          server.write(data);
+        });
+        server.on('data', (data) => {
+          serverData = Buffer.concat([serverData, data]);
+          while (serverData.length >= 5) {
+            const packetLength = serverData.readInt32BE(1) + 1;
+            if (packetLength < 5 || packetLength > 16 * 1024 * 1024) {
+              client.destroy();
+              server.destroy();
+              return;
+            }
+            if (serverData.length < packetLength) return;
+            const packet = serverData.subarray(0, packetLength);
+            serverData = serverData.subarray(packetLength);
+            // PostgreSQL emits CommandComplete only after CREATE DATABASE commits.
+            // Lose that response, then allow independent reconciliation connections.
+            if (
+              outcome === 'lost response' &&
+              ownedName &&
+              !droppedResponse &&
+              packet[0] === 67 &&
+              packet.subarray(5).equals(Buffer.from('CREATE DATABASE\0'))
+            ) {
+              droppedResponse = true;
+              client.destroy();
+              server.destroy();
+              return;
+            }
+            client.write(packet);
+          }
+        });
+        client.on('end', () => {
+          server.end();
+        });
+        server.on('end', () => {
+          client.end();
+        });
+      });
+      try {
+        await new Promise<void>((resolve, reject) => {
+          proxy.once('error', reject);
+          proxy.listen(0, '127.0.0.1', resolve);
+        });
+        const target = new URL(databaseUrl);
+        target.hostname = '127.0.0.1';
+        target.port = String((proxy.address() as AddressInfo).port);
+        const config = resolve('jest.integration.config.cjs');
+        const result = await new Promise<number | null>((resolve, reject) => {
+          const child = spawn(
+            process.execPath,
+            [
+              require.resolve('jest/bin/jest'),
+              '--config',
+              config,
+              '--runInBand',
+              '--runTestsByPath',
+              __filename,
+              '--testNamePattern',
+              'requires matching before and after correction fact keys',
+            ],
+            {
+              cwd: process.cwd(),
+              env: { ...process.env, TEST_DATABASE_URL: target.href, PGSSLMODE: 'disable' },
+              stdio: 'ignore',
+            },
+          );
+          const deadline = setTimeout(() => {
+            child.kill();
+            reject(new Error('CREATE response-loss probe timed out'));
+          }, 60000);
+          child.once('error', (error) => {
+            clearTimeout(deadline);
+            reject(error);
+          });
+          child.once('close', (code) => {
+            clearTimeout(deadline);
+            resolve(code);
+          });
+        });
+        expect(droppedResponse).toBe(outcome === 'lost response');
+        expect(preparedDuplicate).toBe(outcome === 'duplicate rejection');
+        expect(result).toBe(1);
+        expect(ownedName).toMatch(/^whistle_test_phase5_integration_schema_[a-f0-9]{16}$/);
+        expect(
+          (await control.query('SELECT datname FROM pg_database WHERE datname=$1', [ownedName]))
+            .rows,
+        ).toEqual(outcome === 'lost response' ? [] : [{ datname: ownedName }]);
+      } finally {
+        for (const socket of sockets) socket.destroy();
+        await new Promise<void>((resolve) => {
+          proxy.close(() => resolve());
+        });
+        if (
+          (droppedResponse || preparedDuplicate) &&
+          ownedName &&
+          /^whistle_test_phase5_integration_schema_[a-f0-9]{16}$/.test(ownedName)
+        )
+          await control.query(`DROP DATABASE IF EXISTS "${ownedName}" WITH (FORCE)`);
+      }
+    },
+    90000,
+  );
+  it('rejects a report version that names itself as predecessor at insertion', async () => {
+    const report = await draft();
+    const id = randomUUID();
+    await rejected(
+      `INSERT INTO match_report_version(id,season_id,case_id,match_id,version_number,prepared_by,predecessor_version_id)
+      VALUES($1,$2,$3,$4,2,$5,$1)`,
+      [id, a.seasonId, report.caseId, report.matchId, actor],
+      ['23514'],
+    );
+  });
+  it('retains private time-correction evidence with same-Match references', async () => {
+    const report = await phase5ReportFixtures(db, actor, a).pending(false);
+    const id = randomUUID();
+    await db.query(
+      "UPDATE match SET revision=3,actual_kickoff='2026-08-20T10:05:00Z',actual_end='2026-08-20T12:05:00Z' WHERE id=$1",
+      [report.matchId],
+    );
+    const insert = `INSERT INTO match_actual_time_correction(id,match_id,report_version_id,recorded_by,recorded_at,before_match_revision,after_match_revision,before_kickoff,before_end,after_kickoff,after_end,reason,supporting_basis)
+      VALUES($1,$2,$3,$4,clock_timestamp(),2,3,'2026-08-20T10:00:00Z','2026-08-20T12:00:00Z','2026-08-20T10:05:00Z','2026-08-20T12:05:00Z','Correct clock recording','Verified chronology')`;
+    await db.query(insert, [id, report.matchId, report.versionId, actor]);
+    await rejected(
+      "UPDATE match_actual_time_correction SET supporting_basis='Replacement history' WHERE id=$1",
+      [id],
+      ['23514'],
+    );
+    await rejected('DELETE FROM match_actual_time_correction WHERE id=$1', [id], ['23514']);
+    await rejected(
+      insert,
+      [randomUUID(), a.matches[1].matchId, report.versionId, actor],
+      ['23503'],
+    );
+  });
+  it.each([
+    ['proposal', 'match'],
+    ['match', 'match'],
+    ['proposal', 'report'],
+    ['report', 'report'],
+  ] as const)(
+    'serializes a raw pending proposal when %s writes first (%s facts)',
+    async (first, fact) => {
+      const left = await pool.connect(),
+        right = await pool.connect();
+      let waiting: Promise<{ error?: { code?: string } }> | undefined;
+      try {
+        const f = await createPhase5SchemaSeason(
+          left,
+          actor,
+          decider,
+          randomUUID().slice(0, 8).toUpperCase(),
+        );
+        const report = await phase5ReportFixtures(left, actor, f).pending(false);
+        const caseId = randomUUID(),
+          versionId = randomUUID();
+        await left.query(
+          'INSERT INTO match_progression_correction_case(id,season_id,match_id) VALUES($1,$2,$3)',
+          [caseId, f.seasonId, report.matchId],
+        );
+        await left.query(
+          `INSERT INTO match_progression_correction_version(id,season_id,case_id,match_id,version_number,prepared_by,expected_match_revision,reviewed_schedule_revision_id,before_state,proposed_state,before_kickoff,before_end,correction_reason,supporting_basis)
+        SELECT $1,season_id,$2,id,1,$3,revision,current_schedule_revision_id,state,'NOT_STARTED',actual_kickoff,actual_end,'Correct false progression','Verified chronology' FROM match WHERE id=$4`,
+          [versionId, caseId, actor, report.matchId],
+        );
+        const proposal =
+          "UPDATE match_progression_correction_version SET state='PENDING',submitted_at=clock_timestamp() WHERE id=$1";
+        const match =
+          fact === 'match'
+            ? "UPDATE match SET actual_end=actual_end+interval '1 minute' WHERE id=$1"
+            : "UPDATE match_report_version SET state='PENDING',submitted_at=clock_timestamp() WHERE id=$1";
+        const editId = fact === 'match' ? report.matchId : report.versionId;
+        const rightPid = (await right.query('SELECT pg_backend_pid() AS id')).rows[0].id;
+        await left.query('BEGIN');
+        await right.query('BEGIN');
+        await left.query(first === 'proposal' ? proposal : match, [
+          first === 'proposal' ? versionId : editId,
+        ]);
+        waiting = right
+          .query(first === 'proposal' ? match : proposal, [
+            first === 'proposal' ? editId : versionId,
+          ])
+          .then(
+            () => ({}),
+            (error: { code?: string }) => ({ error }),
+          );
+        let blocked = false;
+        for (let attempt = 0; attempt < 40; attempt++) {
+          blocked = (
+            await db.query('SELECT cardinality(pg_blocking_pids($1))>0 AS blocked', [rightPid])
+          ).rows[0].blocked;
+          if (blocked) break;
+          await new Promise((resolve) => setTimeout(resolve, 25));
+        }
+        expect(blocked).toBe(true);
+        await left.query('COMMIT');
+        expect(await waiting).toMatchObject({ error: { code: '23514' } });
+      } finally {
+        await left.query('ROLLBACK');
+        await waiting;
+        await right.query('ROLLBACK');
+        left.release(true);
+        right.release(true);
+      }
+    },
+  );
   it('rejects nonconfirmed own and foreign reports as current official (C12)', async () => {
     const own = await draft();
     const other = await draft(a, a.matches[1]);
@@ -354,6 +667,45 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
       other.versionId,
       own.matchId,
     ]);
+  });
+  it('advances official results only through a correction of the outgoing version', async () => {
+    const first = await pending();
+    await confirmPhase5Report(db, first.versionId, decider);
+    await db.query('UPDATE match SET official_report_version_id=$1 WHERE id=$2', [
+      first.versionId,
+      first.matchId,
+    ]);
+    await db.query('SET CONSTRAINTS ALL IMMEDIATE');
+    const second = randomUUID();
+    await db.query(
+      `INSERT INTO match_report_version(id,season_id,case_id,match_id,version_number,prepared_by,predecessor_version_id,base_official_report_version_id,correction_reason,actual_kickoff,actual_end,regulation_version_id,entered_home_score,entered_away_score,referee_name,original_report_reference,signature_checked_by,signature_checked_at)
+      SELECT $1,season_id,case_id,match_id,2,prepared_by,id,id,'Corrected official report',actual_kickoff,actual_end,regulation_version_id,entered_home_score,entered_away_score,referee_name,original_report_reference,signature_checked_by,signature_checked_at FROM match_report_version WHERE id=$2`,
+      [second, first.versionId],
+    );
+    await db.query(
+      'INSERT INTO match_report_schedule_basis(report_version_id,match_id,reviewed_schedule_revision_id) SELECT $1,match_id,reviewed_schedule_revision_id FROM match_report_schedule_basis WHERE report_version_id=$2',
+      [second, first.versionId],
+    );
+    await db.query(
+      "UPDATE match_report_version SET state='PENDING',submitted_at=clock_timestamp() WHERE id=$1",
+      [second],
+    );
+    await confirmPhase5Report(db, second, decider);
+    await db.query('UPDATE match SET official_report_version_id=$1 WHERE id=$2', [
+      second,
+      first.matchId,
+    ]);
+    await rejected(
+      'UPDATE match SET official_report_version_id=$1 WHERE id=$2',
+      [first.versionId, first.matchId],
+      ['23514'],
+    );
+    await rejected(
+      'UPDATE match SET official_report_version_id=NULL WHERE id=$1',
+      [first.matchId],
+      ['23514'],
+    );
+    await db.query('UPDATE match SET revision=revision+1 WHERE id=$1', [first.matchId]);
   });
   it('declares scoped official, predecessor and correction-baseline FKs independently of state guards (C03/C12/C13)', async () => {
     // These scoped keys are part of the approved SQL interface. Inspect their
@@ -711,7 +1063,7 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
         a.seasonId,
       ]);
       await db.query(
-        'INSERT INTO season_summary_eligibility_hold(summary_case_id,review_case_id,season_id) VALUES($1,$2,$3)',
+        "INSERT INTO season_summary_eligibility_hold(summary_case_id,review_case_id,season_id,opened_at) VALUES($1,$2,$3,clock_timestamp()+interval '1 day')",
         [summary, review, a.seasonId],
       );
       await rejected(
@@ -767,8 +1119,13 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
         );
         await db.query('ROLLBACK TO SAVEPOINT changed_source');
         await db.query('RELEASE SAVEPOINT changed_source');
-        await db.query(
+        await rejected(
           'UPDATE season_summary_eligibility_hold SET released_at=clock_timestamp(),released_by_review_version_id=$1 WHERE summary_case_id=$2',
+          [version, summary],
+          ['23514'],
+        );
+        await db.query(
+          'UPDATE season_summary_eligibility_hold SET released_at=opened_at,released_by_review_version_id=$1 WHERE summary_case_id=$2',
           [version, summary],
         );
         return;
@@ -903,6 +1260,11 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
       [report.matchId],
       ['23514'],
     );
+    await rejected(
+      'UPDATE match SET current_schedule_revision_id=NULL WHERE id=$1',
+      [report.matchId],
+      ['23514'],
+    );
     await db.query(
       "UPDATE match_progression_correction_version SET state='APPROVED',decided_at=clock_timestamp(),decided_by=$1 WHERE id=$2",
       [decider, correction],
@@ -987,6 +1349,32 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
         JSON.stringify({
           ...snapshot,
           appearances: [first, { ...first, id: first.id.toUpperCase() }],
+        }),
+        report.versionId,
+      ],
+      ['23514'],
+    );
+  });
+  it('rejects relative signature timestamps while accepting the absolute producer timestamp', async () => {
+    const report = await phase5ReportFixtures(db, actor, a).pending(false);
+    await db.query('UPDATE match_report_version SET signature_checked_at=now() WHERE id=$1', [
+      report.versionId,
+    ]);
+    await db.query(
+      "UPDATE match_report_version SET state='PENDING',submitted_at=now() WHERE id=$1",
+      [report.versionId],
+    );
+    await db.query('SAVEPOINT absolute_signature');
+    const snapshot = await confirmPhase5Report(db, report.versionId, decider);
+    await db.query('ROLLBACK TO SAVEPOINT absolute_signature');
+    await db.query('RELEASE SAVEPOINT absolute_signature');
+    await rejected(
+      "UPDATE match_report_version SET state='CONFIRMED',decided_at=now(),decided_by=$1,official_snapshot=$2 WHERE id=$3",
+      [
+        decider,
+        JSON.stringify({
+          ...snapshot,
+          referee: { ...snapshot.referee, signatureCheckedAt: 'now' },
         }),
         report.versionId,
       ],

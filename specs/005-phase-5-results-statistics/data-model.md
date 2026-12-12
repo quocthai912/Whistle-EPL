@@ -54,6 +54,7 @@ Own-goal credited club and personal-goal exclusion derive from the appearance's 
 |---|---|---|
 | MatchProgressionCorrectionCase / Results | `seasonId U, matchId U`, revision/timestamps, current work/accepted-version pointers as applicable; unique Match and scoped version pointers. Separate from report/UC19 cases. | C03, C24 |
 | MatchProgressionCorrectionVersion / Results | Envelope plus `matchId U, expectedMatchRevision L, reviewedReportVersionId U?, reviewedScheduleRevisionId U`, `beforeState, proposedState`, `beforeKickoff Z?, beforeEnd Z?, proposedKickoff Z?, proposedEnd Z?`, `correctionReason T(2000)?, supportingBasis T(2000)?`. State/time combinations use C06; the reviewed existing Match/schedule context and before facts are bound when preparing. Reason/evidence mandatory at submission. | C02–C04, C06, C24–C26 |
+| MatchActualTimeCorrection / Results (PR #285 implementation refinement) | Private append-only evidence for timestamp-only corrections preserving actual occurrences: `id U, matchId U, reportVersionId U, recordedBy U, recordedAt Z, beforeMatchRevision L, afterMatchRevision L, beforeKickoff Z, beforeEnd Z?, afterKickoff Z, afterEnd Z?, reason T(2000), supportingBasis T(2000)`. Scoped `(matchId,reportVersionId)` FK; Account FK; unique `(matchId,afterMatchRevision)`. After revision is before+1; end presence is preserved and each end follows its kickoff. UPDATE/DELETE is rejected. Audit/history exposes only `timeCorrectionId` with bounded before/after facts; raw evidence stays in Results. Created in the same transaction as report candidates, Match revision, audit and receipt. | C02–C04, C06, C23; D106; FR-004/045 |
 | MatchProgressionCorrectionVersionEditor / Results | Typed editor membership; exclude all actual/inherited preparers/editors at decision. | C04, C25 |
 | MatchReportProgressionReturn / Results | `reportVersionId U` PK, `correctionVersionId U`, `matchId U`, server `createdAt Z`; scoped same-Match links. The correction must be independently approved; this identifies the processing return, not new report content. | C03, C26 |
 
@@ -92,6 +93,18 @@ Initial approval of an anomalous report reviews the erroneous current revision a
 | ResultEligibilityReviewVersionEditor / Results | Typed editor membership including preparer/inherited contributors. | C04, C36 |
 | SeasonSummaryEligibilityHold / Statistics & Reporting | Composite PK `(summaryCaseId U,reviewCaseId U)`; `openedAt Z, releasedAt Z?, releasedByReviewVersionId U?`. Same-season references; release identifies the evidenced approved decision of that exact review case. Keep the row/history after release. | C03, C38–C39 |
 | Existing SeasonSummaryCase / Statistics & Reporting | Add `needsEligibilityReview B = false` as a protected projection from genuine current holds/causes. Keep existing `needsReconfirmation` independently. Summary sourceSnapshot remains immutable; current confirmed-version pointer is unchanged by a hold. | C23, C38–C39 |
+
+**PR #285 source-provenance refinement, 2026-12-12:** Season additionally retains
+nullable `statisticsBasisDigest` (64 lowercase SHA-256 hex characters). Statistics
+owns the digest of sorted exact `(matchId, currentOfficialReportVersionId)` mappings
+and the first-result frozen regulation/ranking basis. Rebuild writes it together
+with all club/player projections and `statisticsRevision` in the caller transaction.
+Value/revision equality alone cannot validate rows produced from superseded sources.
+Existing initialized projections remain null/unknown after upgrade and require a
+controlled owning rebuild; migration never guesses their provenance. Retained freeze
+or confirmed history without required current pointers is incomplete, not an empty
+unplayed season. This metadata implements C27–C31 / FR-044 without changing ranking
+or sporting rules.
 
 **Implementation refinement, 2026-12-11:** `eligibilityBasisDigest` is protected SHA-256 metadata for C36–C39, computed from Registry-owned historical eligibility inputs. It binds corrected Player facts/revision, retained and current registration sources, kickoff rules, playing intervals and quota inputs. Approved club participation remains a semantic fact; a descriptive successor's accepted-version identity alone does not invalidate eligibility. Draft creation or explicit reviewed revision stores the digest; submit, independent decision and readiness reads compare it with current sources. Submitted content remains immutable. Legacy null proofs are conservatively unresolved: the additive readiness reconciliation reopens applicable holds and advances case/review revisions without fabricating a digest, editing approved snapshots/statistics, or reopening a Closed season.
 

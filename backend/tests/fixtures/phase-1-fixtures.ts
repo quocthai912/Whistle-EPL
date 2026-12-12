@@ -107,7 +107,7 @@ export async function resetPhase1Fixtures(
     log: [],
   });
   try {
-    await client.$executeRawUnsafe(`TRUNCATE TABLE public.account,public.season,public.club,public.stadium,public.player,public.media_asset,public.session,public.prelogin_csrf_context,
+    await client.$executeRawUnsafe(`TRUNCATE TABLE public.match_actual_time_correction,public.account,public.season,public.club,public.stadium,public.player,public.media_asset,public.session,public.prelogin_csrf_context,
       public.login_throttle_key,public.login_failure,public.system_role_assignment,public.season_role_assignment,
       public.shared_master_grant,public.create_season_grant,public.delegation_case,public.delegation_version,
       public.delegation_version_editor,public.delegation_grant,public.delegation_boundary,public.audit_record,public.command_receipt,

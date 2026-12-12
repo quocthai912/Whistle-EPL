@@ -3,6 +3,21 @@ import type { Prisma } from '../generated/prisma/client';
 
 // Static schema evidence for introduced capabilities, independent of runtime requests.
 const requiredColumns: Record<string, Record<string, string>> = {
+  match_actual_time_correction: {
+    id: 'uuid',
+    match_id: 'uuid',
+    report_version_id: 'uuid',
+    recorded_by: 'uuid',
+    recorded_at: 'timestamptz',
+    before_match_revision: 'int8',
+    after_match_revision: 'int8',
+    before_kickoff: 'timestamptz',
+    before_end: 'timestamptz',
+    after_kickoff: 'timestamptz',
+    after_end: 'timestamptz',
+    reason: 'text',
+    supporting_basis: 'text',
+  },
   match_report_case: {
     id: 'uuid',
     season_id: 'uuid',
@@ -240,6 +255,7 @@ const requiredColumns: Record<string, Record<string, string>> = {
   },
   season: {
     statistics_revision: 'int8',
+    statistics_basis_digest: 'varchar',
     result_review_revision: 'int8',
   },
   match_schedule_revision: {
@@ -250,6 +266,7 @@ const requiredColumns: Record<string, Record<string, string>> = {
   },
 };
 const requiredTriggers: Record<string, readonly string[]> = {
+  match_actual_time_correction: ['actual_time_correction_retain'],
   appearance: ['appearance_scope', 'appearance_content', 'appearance_selective_snapshot'],
   goal_event: ['goal_event_scope', 'goal_event_content'],
   card_event: ['card_event_scope', 'card_event_content'],
@@ -305,6 +322,7 @@ const requiredTriggers: Record<string, readonly string[]> = {
   match_schedule_revision: ['results_reconciliation_allocation'],
 };
 const ownedRelations = [
+  'match_actual_time_correction',
   'match_report_case',
   'match_report_version',
   'match_report_version_editor',

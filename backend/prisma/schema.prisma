@@ -10,6 +10,7 @@ datasource db {
 
 // SQL migrations additionally own CHECKs, live unique indexes and immutable history.
 model Account {
+  actualTimeCorrections                      MatchActualTimeCorrection[]
   scheduleChangePreparedVersions             ScheduleChangeVersion[]                   @relation("changePreparer")
   scheduleChangeDecidedVersions              ScheduleChangeVersion[]                   @relation("changeDecider")
   scheduleChangeVersionEdits                 ScheduleChangeVersionEditor[]
@@ -476,6 +477,7 @@ model Season {
   state                              String                              @default("OPEN")
   revision                           BigInt                              @default(1)
   statisticsRevision                 BigInt                              @default(0) @map("statistics_revision")
+  statisticsBasisDigest              String?                             @map("statistics_basis_digest") @db.VarChar(64)
   currentRegulationVersionId         String?                             @map("current_regulation_version_id") @db.Uuid
   createdAt                          DateTime                            @default(now()) @map("created_at") @db.Timestamptz(6)
   updatedAt                          DateTime                            @default(now()) @map("updated_at") @db.Timestamptz(6)
@@ -1648,6 +1650,7 @@ model MatchReportCase {
 }
 
 model MatchReportVersion {
+  actualTimeCorrections              MatchActualTimeCorrection[]
   id                                 String                              @id @default(uuid(4)) @db.Uuid
   seasonId                           String                              @map("season_id") @db.Uuid
   caseId                             String                              @map("case_id") @db.Uuid
@@ -1711,6 +1714,30 @@ model MatchReportVersion {
   @@index([seasonId], map: "match_report_version_season_id_idx_8fd79ee")
   @@index([seasonId, state], map: "match_report_version_season_state_idx")
   @@map("match_report_version")
+}
+
+// Restricted Results evidence; audit/history exposes only its reference.
+model MatchActualTimeCorrection {
+  id                  String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  matchId             String             @map("match_id") @db.Uuid
+  reportVersionId     String             @map("report_version_id") @db.Uuid
+  report              MatchReportVersion @relation(fields: [matchId, reportVersionId], references: [matchId, id], onDelete: Restrict, onUpdate: NoAction)
+  recordedBy          String             @map("recorded_by") @db.Uuid
+  recorder            Account            @relation(fields: [recordedBy], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  recordedAt          DateTime           @map("recorded_at") @db.Timestamptz(6)
+  beforeMatchRevision BigInt             @map("before_match_revision")
+  afterMatchRevision  BigInt             @map("after_match_revision")
+  beforeKickoff       DateTime           @map("before_kickoff") @db.Timestamptz(6)
+  beforeEnd           DateTime?          @map("before_end") @db.Timestamptz(6)
+  afterKickoff        DateTime           @map("after_kickoff") @db.Timestamptz(6)
+  afterEnd            DateTime?          @map("after_end") @db.Timestamptz(6)
+  reason              String
+  supportingBasis     String             @map("supporting_basis")
+
+  @@unique([matchId, afterMatchRevision])
+  @@index([reportVersionId])
+  @@index([recordedBy])
+  @@map("match_actual_time_correction")
 }
 
 model MatchReportVersionEditor {
