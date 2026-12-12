@@ -5,7 +5,7 @@
   "publishedStartingPoint": "a04f52cb8c4b5b794d6b55bb30275e4de1b04614",
   "originalReviewBase": "2f965ddfff3bbb8a0a9e0d33b83c0b791983cec5",
   "branch": "feat/phase-5-t020-t026",
-  "publication": "VERIFIED_LOCAL_REMEDIATION_AWAITING_AUTHORIZED_PUSH",
+  "publication": "VERIFIED_PUBLISHED",
   "scope": "PR292 ten inline findings, two test nits, related reason normalization and recovery lifetimes",
   "environment": {
     "node": "24.14.0",
@@ -135,63 +135,88 @@
     "editingWindow": "User explicitly confirmed exclusive body editing for #230-236 in this session",
     "observedClosures": [
       {
+        "issue": 230,
+        "task": "T020",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "criteria": 1,
+        "labels": "completed",
+        "comment": "https://github.com/quocthai912/Whistle-EPL/issues/230#issuecomment-7660091058",
+        "implementation": "cb73400608aff5c912a91ac8b95b59fd651c0b78",
+        "titleAndBodyPreserved": true
+      },
+      {
         "issue": 231,
         "task": "T021",
         "state": "CLOSED",
         "stateReason": "COMPLETED",
-        "labels": "completed",
         "criteria": 1,
-        "comment": [
-          "https://github.com/quocthai912/Whistle-EPL/issues/231#issuecomment-7659468941"
-        ],
-        "liveSha": "a04f52cb8c4b5b794d6b55bb30275e4de1b04614"
+        "labels": "completed",
+        "comment": "https://github.com/quocthai912/Whistle-EPL/issues/231#issuecomment-7659468941",
+        "implementation": "a04f52cb8c4b5b794d6b55bb30275e4de1b04614",
+        "titleAndBodyPreserved": true
       },
       {
         "issue": 232,
         "task": "T022",
         "state": "CLOSED",
         "stateReason": "COMPLETED",
-        "labels": "completed",
         "criteria": 1,
-        "comment": [
-          "https://github.com/quocthai912/Whistle-EPL/issues/232#issuecomment-7659472436"
-        ],
-        "liveSha": "a04f52cb8c4b5b794d6b55bb30275e4de1b04614"
+        "labels": "completed",
+        "comment": "https://github.com/quocthai912/Whistle-EPL/issues/232#issuecomment-7659472436",
+        "implementation": "a04f52cb8c4b5b794d6b55bb30275e4de1b04614",
+        "titleAndBodyPreserved": true
       },
       {
         "issue": 233,
         "task": "T023",
         "state": "CLOSED",
         "stateReason": "COMPLETED",
-        "labels": "completed",
         "criteria": 5,
-        "comment": [
-          "https://github.com/quocthai912/Whistle-EPL/issues/233#issuecomment-7659475695"
-        ],
-        "liveSha": "a04f52cb8c4b5b794d6b55bb30275e4de1b04614"
+        "labels": "completed",
+        "comment": "https://github.com/quocthai912/Whistle-EPL/issues/233#issuecomment-7659475695",
+        "implementation": "a04f52cb8c4b5b794d6b55bb30275e4de1b04614",
+        "titleAndBodyPreserved": true
       },
       {
         "issue": 234,
         "task": "T024",
         "state": "CLOSED",
         "stateReason": "COMPLETED",
-        "labels": "completed",
         "criteria": 3,
-        "comment": [
-          "https://github.com/quocthai912/Whistle-EPL/issues/234#issuecomment-7659479048"
-        ],
-        "liveSha": "a04f52cb8c4b5b794d6b55bb30275e4de1b04614"
+        "labels": "completed",
+        "comment": "https://github.com/quocthai912/Whistle-EPL/issues/234#issuecomment-7659479048",
+        "implementation": "a04f52cb8c4b5b794d6b55bb30275e4de1b04614",
+        "titleAndBodyPreserved": true
+      },
+      {
+        "issue": 235,
+        "task": "T025",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "criteria": 1,
+        "labels": "completed",
+        "comment": "https://github.com/quocthai912/Whistle-EPL/issues/235#issuecomment-7660096759",
+        "implementation": "cb73400608aff5c912a91ac8b95b59fd651c0b78",
+        "titleAndBodyPreserved": true
+      },
+      {
+        "issue": 236,
+        "task": "T026",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "criteria": 1,
+        "labels": "completed",
+        "comment": "https://github.com/quocthai912/Whistle-EPL/issues/236#issuecomment-7660103146",
+        "implementation": "cb73400608aff5c912a91ac8b95b59fd651c0b78",
+        "titleAndBodyPreserved": true
       }
     ],
-    "pending": [
-      230,
-      235,
-      236
-    ],
+    "pending": [],
     "counts": {
       "tasks": 69,
-      "closed": 23,
-      "open": 46
+      "closed": 26,
+      "open": 43
     }
   },
   "preservation": {
@@ -705,5 +730,15 @@
       "path": ".verification/pr292/typecheck.log",
       "sha256": "74098ee8ec1647a5f07064d565607d9b993fd609c9dd1990d94039e1a9c4aff9"
     }
-  ]
+  ],
+  "publishedImplementation": "cb73400608aff5c912a91ac8b95b59fd651c0b78",
+  "publicationVerification": {
+    "commit": "cb73400608aff5c912a91ac8b95b59fd651c0b78",
+    "liveRef": "refs/heads/feat/phase-5-t020-t026",
+    "liveSha": "cb73400608aff5c912a91ac8b95b59fd651c0b78",
+    "sourceIdentities": 36,
+    "migrations": 32,
+    "changedBlobs": 31,
+    "verified": true
+  }
 }

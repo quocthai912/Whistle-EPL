@@ -1,15 +1,17 @@
 # PHASE 5 Validation and Run Guide
 
-**T020–T026 publication / PR #292 remediation checkpoint, 2026-12-13 (Asia/Bangkok):**
-The live feature ref resolves to published a04f52cb8c4b5b794d6b55bb30275e4de1b04614,
-preserving 33 tested source identities, 32 migration identities and 33 changed blobs.
-[Publication and criterion reconciliation](../../docs/verification/phase-5/t020-t026-publication.md) verifies
-#231–#234 CLOSED/COMPLETED with all 10/10 criteria checked, completed present,
-ready-for-agent absent and one pinned evidence comment each. PHASE 5 Task Issues:
-23 CLOSED / 46 OPEN. #230/#235/#236 remain open pending publication of PR #292 fixes.
-The original local verification milestone below is historical; new corrective code
-and synchronization edits are local and uncommitted. PHASE 5 remains IN_PROGRESS;
-T027–T069, PHASE 1–4 acceptance and the five PHASE 5 acceptance checkboxes are unchanged.
+**T020–T026 publication and closure verified, 2026-12-13 (Asia/Bangkok):**
+PR #292 corrective implementation is published at cb73400608aff5c912a91ac8b95b59fd651c0b78
+on refs/heads/feat/phase-5-t020-t026. The verified live tree preserves all 36 tested
+source identities and all 32 migration identities. [Publication reconciliation](../../docs/verification/phase-5/t020-t026-publication.md)
+records #230–#236 CLOSED/COMPLETED, all 13/13 criteria checked, completed present,
+ready-for-agent absent and one pinned evidence comment each. T001–T026 are complete
+and published (26/69); PHASE 5 Task Issues: 26 CLOSED / 43 OPEN. Remediation checks:
+39 frontend, 16 PostgreSQL, 182 backend unit cases and Chrome/Edge 2/2 PASS;
+root quality gates PASS; Standards/Spec zero residual findings. Hosted CI/review
+remain separate. PHASE 5 remains IN_PROGRESS; T027–T069, PHASE 1–4 acceptance and
+all five PHASE 5 acceptance checkboxes are unchanged. Dated milestones below retain
+their historical execution/publication status.
 
 
 **T013–T019 publication verified, 2026-12-12 (Asia/Bangkok):**

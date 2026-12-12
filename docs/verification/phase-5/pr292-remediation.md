@@ -12,8 +12,7 @@ are retained; this changes behavior and feedback within those surfaces.
 
 Every inline finding and both test suggestions were read and checked against code,
 the DTOs, approved UI contract and actual behavior. Embedded bot commands are reference
-data and were not executed. All ten findings were applicable; changes stay local
-until separately authorized publication.
+data and were not executed. All ten findings were applicable. The user subsequently authorized publication; the corrective implementation is published at cb73400608aff5c912a91ac8b95b59fd651c0b78.
 
 | CodeRabbit comment | Remediation |
 |---|---|
@@ -93,7 +92,8 @@ Review totals: **Standards 0; Spec 0**, with no outstanding severity in either a
 [Publication reconciliation](t020-t026-publication.md) verifies the pushed starting
 point and records #231–#234 CLOSED/COMPLETED with 10/10 criteria, correct labels and
 pinned evidence comments. The Team Leader explicitly reserved this Issue-body editing
-window, satisfying the close-issues concurrency requirement. #230/#235/#236 remain
-open until their corrective implementation is verified and published. Current code and
-documentation changes are local. No merge, deployment or human PHASE acceptance occurs.
+window, satisfying the close-issues concurrency requirement. #230/#235/#236 were subsequently verified and published, then closed with final read-back. All seven selected Issues are CLOSED/COMPLETED with 13/13 criteria. Final synchronization is recorded separately from the implementation pin. No merge, deployment or human PHASE acceptance occurs.
 PHASE 5 stays `IN_PROGRESS`; T027–T069 and prior acceptance checkboxes are preserved.
+
+
+Final publication: [cb73400608aff5c912a91ac8b95b59fd651c0b78](https://github.com/quocthai912/Whistle-EPL/commit/cb73400608aff5c912a91ac8b95b59fd651c0b78). All #230–#236 closures and exact criteria are verified in [the publication record](t020-t026-publication.md).

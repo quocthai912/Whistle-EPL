@@ -1,130 +1,235 @@
 {
-  "implementation": "a04f52cb8c4b5b794d6b55bb30275e4de1b04614",
+  "implementation": "cb73400608aff5c912a91ac8b95b59fd651c0b78",
   "liveRef": "refs/heads/feat/phase-5-t020-t026",
-  "verifiedSources": 33,
+  "verifiedSources": 36,
   "verifiedMigrations": 32,
-  "verifiedChangedBlobs": 33,
+  "verifiedChangedBlobs": 31,
   "issues": [
     {
       "issue": 230,
       "task": "T020",
       "criteria": [
-        "- [ ] Implement chooser/editor/explicit-actual-time actions using approved shared families in `frontend/src/features/results/ResultsWorkspace.tsx`, `frontend/src/features/results/MatchReportEditor.tsx`, `frontend/src/features/results/ActualProgressionDialog.tsx` and `frontend/src/features/results/Results.module.css`; wire `frontend/src/app/router.tsx`, `frontend/src/features/auth/auth-routes.tsx` and `frontend/src/features/accounts/AdministrationLayout.tsx` after the UI gate."
+        "- [X] Implement chooser/editor/explicit-actual-time actions using approved shared families in `frontend/src/features/results/ResultsWorkspace.tsx`, `frontend/src/features/results/MatchReportEditor.tsx`, `frontend/src/features/results/ActualProgressionDialog.tsx` and `frontend/src/features/results/Results.module.css`; wire `frontend/src/app/router.tsx`, `frontend/src/features/auth/auth-routes.tsx` and `frontend/src/features/accounts/AdministrationLayout.tsx` after the UI gate."
       ],
-      "eligiblePublished": false,
-      "outcome": "Hold: PR292 remediation must be verified and published first"
+      "eligiblePublished": true,
+      "outcome": "Verified CLOSED/COMPLETED after publication and final read-back"
     },
     {
       "issue": 231,
       "task": "T021",
       "criteria": [
-        "- [ ] Add real US1 report preparation/progression/submission scenarios to `tests/e2e/phase-5-results.spec.ts`, with Chrome/Edge and viewport assertions; record evidence in `docs/verification/phase-5/reports.md`."
+        "- [X] Add real US1 report preparation/progression/submission scenarios to `tests/e2e/phase-5-results.spec.ts`, with Chrome/Edge and viewport assertions; record evidence in `docs/verification/phase-5/reports.md`."
       ],
       "eligiblePublished": true,
-      "outcome": "Supported by pinned published verification"
+      "outcome": "Verified CLOSED/COMPLETED after publication and final read-back"
     },
     {
       "issue": 232,
       "task": "T022",
       "criteria": [
-        "- [ ] Write failing confirmation/freeze/receipt/rollback tests in `backend/tests/integration/phase-5-confirmation.spec.ts`; use independent readers and real PostgreSQL, including a submitted reversal fixture and post-wait revocation."
+        "- [X] Write failing confirmation/freeze/receipt/rollback tests in `backend/tests/integration/phase-5-confirmation.spec.ts`; use independent readers and real PostgreSQL, including a submitted reversal fixture and post-wait revocation."
       ],
       "eligiblePublished": true,
-      "outcome": "Supported by pinned published verification"
+      "outcome": "Verified CLOSED/COMPLETED after publication and final read-back"
     },
     {
       "issue": 233,
       "task": "T023",
       "criteria": [
-        "- [ ] Implement initial result orchestration in `backend/src/match-results/result-decisions.service.ts`; pass caller transaction to validation, freeze and rebuild owners, bind exact current PENDING version and all editors, and atomically emit required official/history/audit/review effects.",
-        "- [ ] C12: \"Match officialReportVersionId references its own CONFIRMED report version; UC18 targets the exact current PENDING version with no prior official result and UC19 checks the exact same-case current official baseline.\"",
-        "- [ ] C27: \"Create one immutable same-season SeasonResultFreeze from the first confirmed report/time and exact ranking regulation; corrections/reopening cannot reset its points/ranking/Q/R basis.\"",
-        "- [ ] C28: \"Historical confirmed references retain the first freeze report, while statistical input includes only each Match's current official version and excludes Drafts, pending proposals, superseded history and playoff outcomes.\"",
-        "- [ ] C31: \"Advance nonnegative statisticsRevision once per successful official change and atomically commit current facts/pointer, full-season projections/sourceRevision, required freeze/reconciliation/review/history/audit and receipt effects; failure leaves the prior complete state.\""
+        "- [X] Implement initial result orchestration in `backend/src/match-results/result-decisions.service.ts`; pass caller transaction to validation, freeze and rebuild owners, bind exact current PENDING version and all editors, and atomically emit required official/history/audit/review effects.",
+        "- [X] C12: \"Match officialReportVersionId references its own CONFIRMED report version; UC18 targets the exact current PENDING version with no prior official result and UC19 checks the exact same-case current official baseline.\"",
+        "- [X] C27: \"Create one immutable same-season SeasonResultFreeze from the first confirmed report/time and exact ranking regulation; corrections/reopening cannot reset its points/ranking/Q/R basis.\"",
+        "- [X] C28: \"Historical confirmed references retain the first freeze report, while statistical input includes only each Match's current official version and excludes Drafts, pending proposals, superseded history and playoff outcomes.\"",
+        "- [X] C31: \"Advance nonnegative statisticsRevision once per successful official change and atomically commit current facts/pointer, full-season projections/sourceRevision, required freeze/reconciliation/review/history/audit and receipt effects; failure leaves the prior complete state.\""
       ],
       "eligiblePublished": true,
-      "outcome": "Supported by pinned published verification"
+      "outcome": "Verified CLOSED/COMPLETED after publication and final read-back"
     },
     {
       "issue": 234,
       "task": "T024",
       "criteria": [
-        "- [ ] Complete freeze/catalog/history fact consumers in `backend/src/match-results/results-dependency-facts.ts` and `backend/src/season-regulations/regulation-activation.service.ts`; preserve historical first-confirmation references independently of current pointer and actual catalog.",
-        "- [ ] C27: \"Create one immutable same-season SeasonResultFreeze from the first confirmed report/time and exact ranking regulation; corrections/reopening cannot reset its points/ranking/Q/R basis.\"",
-        "- [ ] C28: \"Historical confirmed references retain the first freeze report, while statistical input includes only each Match's current official version and excludes Drafts, pending proposals, superseded history and playoff outcomes.\""
+        "- [X] Complete freeze/catalog/history fact consumers in `backend/src/match-results/results-dependency-facts.ts` and `backend/src/season-regulations/regulation-activation.service.ts`; preserve historical first-confirmation references independently of current pointer and actual catalog.",
+        "- [X] C27: \"Create one immutable same-season SeasonResultFreeze from the first confirmed report/time and exact ranking regulation; corrections/reopening cannot reset its points/ranking/Q/R basis.\"",
+        "- [X] C28: \"Historical confirmed references retain the first freeze report, while statistical input includes only each Match's current official version and excludes Drafts, pending proposals, superseded history and playoff outcomes.\""
       ],
       "eligiblePublished": true,
-      "outcome": "Supported by pinned published verification"
+      "outcome": "Verified CLOSED/COMPLETED after publication and final read-back"
     },
     {
       "issue": 235,
       "task": "T025",
       "criteria": [
-        "- [ ] Implement frozen-intent/current-session decision recovery and explicit reconciliation in `frontend/src/features/results/ResultDecisionRecovery.tsx`; prove lost-response, 409, session loss and changed intent in `frontend/tests/phase-5-decision-recovery.test.tsx`."
+        "- [X] Implement frozen-intent/current-session decision recovery and explicit reconciliation in `frontend/src/features/results/ResultDecisionRecovery.tsx`; prove lost-response, 409, session loss and changed intent in `frontend/tests/phase-5-decision-recovery.test.tsx`."
       ],
-      "eligiblePublished": false,
-      "outcome": "Hold: PR292 remediation must be verified and published first"
+      "eligiblePublished": true,
+      "outcome": "Verified CLOSED/COMPLETED after publication and final read-back"
     },
     {
       "issue": 236,
       "task": "T026",
       "criteria": [
-        "- [ ] Implement independent exact submitted review/confirm/return/reject UI in `frontend/src/features/results/MatchReportReview.tsx`, reusing ResultDecisionRecovery and server action capabilities; expose complete validation and consequences without implementation fields."
+        "- [X] Implement independent exact submitted review/confirm/return/reject UI in `frontend/src/features/results/MatchReportReview.tsx`, reusing ResultDecisionRecovery and server action capabilities; expose complete validation and consequences without implementation fields."
       ],
-      "eligiblePublished": false,
-      "outcome": "Hold: PR292 remediation must be verified and published first"
+      "eligiblePublished": true,
+      "outcome": "Verified CLOSED/COMPLETED after publication and final read-back"
     }
   ],
-  "trackerState": "VERIFIED_PARTIAL: #231-234 CLOSED/COMPLETED, 10/10 AC; #230/#235/#236 OPEN pending remediation publication",
+  "trackerState": "VERIFIED_COMPLETE: #230-236 CLOSED/COMPLETED, 13/13 criteria",
   "bodyProtection": "User explicitly confirmed a dedicated Issue-body editing window in this session",
   "closureReadBack": [
+    {
+      "issue": 230,
+      "task": "T020",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "criteria": 1,
+      "labels": "completed",
+      "comment": "https://github.com/quocthai912/Whistle-EPL/issues/230#issuecomment-7660091058",
+      "implementation": "cb73400608aff5c912a91ac8b95b59fd651c0b78",
+      "titleAndBodyPreserved": true
+    },
     {
       "issue": 231,
       "task": "T021",
       "state": "CLOSED",
       "stateReason": "COMPLETED",
-      "labels": "completed",
       "criteria": 1,
-      "comment": [
-        "https://github.com/quocthai912/Whistle-EPL/issues/231#issuecomment-7659468941"
-      ],
-      "liveSha": "a04f52cb8c4b5b794d6b55bb30275e4de1b04614"
+      "labels": "completed",
+      "comment": "https://github.com/quocthai912/Whistle-EPL/issues/231#issuecomment-7659468941",
+      "implementation": "a04f52cb8c4b5b794d6b55bb30275e4de1b04614",
+      "titleAndBodyPreserved": true
     },
     {
       "issue": 232,
       "task": "T022",
       "state": "CLOSED",
       "stateReason": "COMPLETED",
-      "labels": "completed",
       "criteria": 1,
-      "comment": [
-        "https://github.com/quocthai912/Whistle-EPL/issues/232#issuecomment-7659472436"
-      ],
-      "liveSha": "a04f52cb8c4b5b794d6b55bb30275e4de1b04614"
+      "labels": "completed",
+      "comment": "https://github.com/quocthai912/Whistle-EPL/issues/232#issuecomment-7659472436",
+      "implementation": "a04f52cb8c4b5b794d6b55bb30275e4de1b04614",
+      "titleAndBodyPreserved": true
     },
     {
       "issue": 233,
       "task": "T023",
       "state": "CLOSED",
       "stateReason": "COMPLETED",
-      "labels": "completed",
       "criteria": 5,
-      "comment": [
-        "https://github.com/quocthai912/Whistle-EPL/issues/233#issuecomment-7659475695"
-      ],
-      "liveSha": "a04f52cb8c4b5b794d6b55bb30275e4de1b04614"
+      "labels": "completed",
+      "comment": "https://github.com/quocthai912/Whistle-EPL/issues/233#issuecomment-7659475695",
+      "implementation": "a04f52cb8c4b5b794d6b55bb30275e4de1b04614",
+      "titleAndBodyPreserved": true
     },
     {
       "issue": 234,
       "task": "T024",
       "state": "CLOSED",
       "stateReason": "COMPLETED",
-      "labels": "completed",
       "criteria": 3,
-      "comment": [
-        "https://github.com/quocthai912/Whistle-EPL/issues/234#issuecomment-7659479048"
-      ],
-      "liveSha": "a04f52cb8c4b5b794d6b55bb30275e4de1b04614"
+      "labels": "completed",
+      "comment": "https://github.com/quocthai912/Whistle-EPL/issues/234#issuecomment-7659479048",
+      "implementation": "a04f52cb8c4b5b794d6b55bb30275e4de1b04614",
+      "titleAndBodyPreserved": true
+    },
+    {
+      "issue": 235,
+      "task": "T025",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "criteria": 1,
+      "labels": "completed",
+      "comment": "https://github.com/quocthai912/Whistle-EPL/issues/235#issuecomment-7660096759",
+      "implementation": "cb73400608aff5c912a91ac8b95b59fd651c0b78",
+      "titleAndBodyPreserved": true
+    },
+    {
+      "issue": 236,
+      "task": "T026",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "criteria": 1,
+      "labels": "completed",
+      "comment": "https://github.com/quocthai912/Whistle-EPL/issues/236#issuecomment-7660103146",
+      "implementation": "cb73400608aff5c912a91ac8b95b59fd651c0b78",
+      "titleAndBodyPreserved": true
     }
-  ]
+  ],
+  "initialCriterionAssessment": [
+    {
+      "issue": 230,
+      "task": "T020",
+      "criteria": [
+        "- [X] Implement chooser/editor/explicit-actual-time actions using approved shared families in `frontend/src/features/results/ResultsWorkspace.tsx`, `frontend/src/features/results/MatchReportEditor.tsx`, `frontend/src/features/results/ActualProgressionDialog.tsx` and `frontend/src/features/results/Results.module.css`; wire `frontend/src/app/router.tsx`, `frontend/src/features/auth/auth-routes.tsx` and `frontend/src/features/accounts/AdministrationLayout.tsx` after the UI gate."
+      ],
+      "eligiblePublished": true,
+      "outcome": "Verified CLOSED/COMPLETED after publication and final read-back"
+    },
+    {
+      "issue": 231,
+      "task": "T021",
+      "criteria": [
+        "- [X] Add real US1 report preparation/progression/submission scenarios to `tests/e2e/phase-5-results.spec.ts`, with Chrome/Edge and viewport assertions; record evidence in `docs/verification/phase-5/reports.md`."
+      ],
+      "eligiblePublished": true,
+      "outcome": "Verified CLOSED/COMPLETED after publication and final read-back"
+    },
+    {
+      "issue": 232,
+      "task": "T022",
+      "criteria": [
+        "- [X] Write failing confirmation/freeze/receipt/rollback tests in `backend/tests/integration/phase-5-confirmation.spec.ts`; use independent readers and real PostgreSQL, including a submitted reversal fixture and post-wait revocation."
+      ],
+      "eligiblePublished": true,
+      "outcome": "Verified CLOSED/COMPLETED after publication and final read-back"
+    },
+    {
+      "issue": 233,
+      "task": "T023",
+      "criteria": [
+        "- [X] Implement initial result orchestration in `backend/src/match-results/result-decisions.service.ts`; pass caller transaction to validation, freeze and rebuild owners, bind exact current PENDING version and all editors, and atomically emit required official/history/audit/review effects.",
+        "- [X] C12: \"Match officialReportVersionId references its own CONFIRMED report version; UC18 targets the exact current PENDING version with no prior official result and UC19 checks the exact same-case current official baseline.\"",
+        "- [X] C27: \"Create one immutable same-season SeasonResultFreeze from the first confirmed report/time and exact ranking regulation; corrections/reopening cannot reset its points/ranking/Q/R basis.\"",
+        "- [X] C28: \"Historical confirmed references retain the first freeze report, while statistical input includes only each Match's current official version and excludes Drafts, pending proposals, superseded history and playoff outcomes.\"",
+        "- [X] C31: \"Advance nonnegative statisticsRevision once per successful official change and atomically commit current facts/pointer, full-season projections/sourceRevision, required freeze/reconciliation/review/history/audit and receipt effects; failure leaves the prior complete state.\""
+      ],
+      "eligiblePublished": true,
+      "outcome": "Verified CLOSED/COMPLETED after publication and final read-back"
+    },
+    {
+      "issue": 234,
+      "task": "T024",
+      "criteria": [
+        "- [X] Complete freeze/catalog/history fact consumers in `backend/src/match-results/results-dependency-facts.ts` and `backend/src/season-regulations/regulation-activation.service.ts`; preserve historical first-confirmation references independently of current pointer and actual catalog.",
+        "- [X] C27: \"Create one immutable same-season SeasonResultFreeze from the first confirmed report/time and exact ranking regulation; corrections/reopening cannot reset its points/ranking/Q/R basis.\"",
+        "- [X] C28: \"Historical confirmed references retain the first freeze report, while statistical input includes only each Match's current official version and excludes Drafts, pending proposals, superseded history and playoff outcomes.\""
+      ],
+      "eligiblePublished": true,
+      "outcome": "Verified CLOSED/COMPLETED after publication and final read-back"
+    },
+    {
+      "issue": 235,
+      "task": "T025",
+      "criteria": [
+        "- [X] Implement frozen-intent/current-session decision recovery and explicit reconciliation in `frontend/src/features/results/ResultDecisionRecovery.tsx`; prove lost-response, 409, session loss and changed intent in `frontend/tests/phase-5-decision-recovery.test.tsx`."
+      ],
+      "eligiblePublished": true,
+      "outcome": "Verified CLOSED/COMPLETED after publication and final read-back"
+    },
+    {
+      "issue": 236,
+      "task": "T026",
+      "criteria": [
+        "- [X] Implement independent exact submitted review/confirm/return/reject UI in `frontend/src/features/results/MatchReportReview.tsx`, reusing ResultDecisionRecovery and server action capabilities; expose complete validation and consequences without implementation fields."
+      ],
+      "eligiblePublished": true,
+      "outcome": "Verified CLOSED/COMPLETED after publication and final read-back"
+    }
+  ],
+  "finalTaskCounts": {
+    "tasks": 69,
+    "closed": 26,
+    "open": 43
+  }
 }

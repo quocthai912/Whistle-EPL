@@ -33,11 +33,17 @@ each body, label and closure stage; body read-back preserved all non-acceptance 
 Read-back verifies **#231–#234 CLOSED/COMPLETED, all 10/10 criteria checked**,
 `completed` present, `ready-for-agent` absent and one pinned completion comment each.
 Titles, assignees and native dependency relationships were not modified.
-**#230/#235/#236 remain OPEN** pending remediation publication; the current Task Issue
-total is **23 CLOSED / 46 OPEN**. No completion mutation was applied to the three held Issues.
+Initial checkpoint: #230/#235/#236 were held until their fixes were published.
 
 The original local test failures, unchanged-assertion retries and baseline timeout
 remain in [the implementation report](t020-t026.md). Newly observed hosted CI results
 do not rewrite those local outcomes. New remediation and synchronization edits are
 local until separately committed/pushed. PHASE 5 remains `IN_PROGRESS`; T027–T069,
 all five PHASE 5 acceptance checkboxes and PHASE 1–4 acceptance are unchanged.
+
+
+## Final publication and closure
+
+Corrective implementation is published at [cb73400608aff5c912a91ac8b95b59fd651c0b78](https://github.com/quocthai912/Whistle-EPL/commit/cb73400608aff5c912a91ac8b95b59fd651c0b78). GitHub live-tree verification confirmed all 36 tested source identities, 32 unchanged migrations and 31 changed blobs. Fresh final read-back verifies all seven Issues #230–#236 CLOSED/COMPLETED with **13/13 criteria** checked, correct labels and exactly one pinned completion comment each. Full criterion wording, titles and all non-acceptance body text match the original snapshots. Task totals are **26 CLOSED / 43 OPEN (69)**.
+
+[Remediation evidence](pr292-remediation.md) records 39 frontend, 16 PostgreSQL, 182 backend unit cases, Chrome/Edge 2/2 and quality gates PASS; Standards/Spec zero residual findings. At post-push inspection the PR was MERGEABLE/BLOCKED while new CI ran, with CodeRabbit SKIPPED. No merge or Phase acceptance is inferred. The original 10-supported/3-held assessment above is historical and is superseded by this verified closure.
