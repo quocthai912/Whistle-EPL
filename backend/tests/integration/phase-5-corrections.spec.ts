@@ -4,6 +4,26 @@ import { setupPhase3HttpFixture, type Phase3AuthTokens } from './phase-3-fixture
 import { preparePhase5Workflow } from '../fixtures/phase-5-workflow';
 import { SeasonDependenciesService } from '../../src/season-regulations/season-dependencies.service';
 
+async function waitForBlockedChain(observer: Pool, blockerPid: number, expected: number) {
+  const deadline = Date.now() + 10000;
+  while (Date.now() < deadline) {
+    const waited = await observer.query<{ blocked: number }>(
+      `WITH RECURSIVE chain AS (
+         SELECT $1::int AS pid
+         UNION
+         SELECT a.pid FROM pg_stat_activity a
+         JOIN chain c ON c.pid = ANY(pg_blocking_pids(a.pid))
+         WHERE a.datname = current_database()
+       )
+       SELECT (count(*) - 1)::int AS blocked FROM chain`,
+      [blockerPid],
+    );
+    if (waited.rows[0].blocked >= expected) return;
+    await new Promise((r) => setTimeout(r, 25));
+  }
+  throw new Error(`Expected ${expected} PostgreSQL sessions blocked by pid ${blockerPid}.`);
+}
+
 describe('US3 official result corrections through protected HTTP and independent PostgreSQL readers (T029)', () => {
   const f = setupPhase3HttpFixture('2026-08-21T12:00:00.000Z');
   const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
@@ -86,53 +106,47 @@ describe('US3 official result corrections through protected HTTP and independent
         randomUUID(),
       )
       .expect(200);
-    await f
-      .apiRequest(
-        officer,
-        'patch',
-        path,
-        {
-          expectedRevision: '2',
-          expectedCaseRevision: '2',
-          content: {
-            enteredHomeScore: 2,
-            enteredAwayScore: 0,
-            refereeName: 'Trọng tài ban đầu',
-            originalReportReference: 'BM3-V1-2-0',
-            signatureCrossChecked: true,
-            appearances: [
-              {
-                playerId: home.playerId,
-                clubId: home.clubId,
-                registrationVersionId: home.registrationVersionId,
-                matchPositionCode: 'GK',
-              },
-              {
-                playerId: away.playerId,
-                clubId: away.clubId,
-                registrationVersionId: away.registrationVersionId,
-                matchPositionCode: 'GK',
-              },
-            ],
-            goals: [
-              {
-                appearancePlayerId: home.playerId,
-                goalTypeId: season.goalType,
-                mainMinute: 25,
-                addedMinute: 0,
-              },
-              {
-                appearancePlayerId: away.playerId,
-                goalTypeId: ownGoalTypeId,
-                mainMinute: 60,
-                addedMinute: 0,
-              },
-            ],
+    const initialSaveKey = randomUUID();
+    const initialSaveBody = {
+      expectedRevision: '2',
+      expectedCaseRevision: '2',
+      content: {
+        enteredHomeScore: 2,
+        enteredAwayScore: 0,
+        refereeName: 'Trọng tài ban đầu',
+        originalReportReference: 'BM3-V1-2-0',
+        signatureCrossChecked: true,
+        appearances: [
+          {
+            playerId: home.playerId,
+            clubId: home.clubId,
+            registrationVersionId: home.registrationVersionId,
+            matchPositionCode: 'GK',
           },
-        },
-        randomUUID(),
-      )
-      .expect(200);
+          {
+            playerId: away.playerId,
+            clubId: away.clubId,
+            registrationVersionId: away.registrationVersionId,
+            matchPositionCode: 'GK',
+          },
+        ],
+        goals: [
+          {
+            appearancePlayerId: home.playerId,
+            goalTypeId: season.goalType,
+            mainMinute: 25,
+            addedMinute: 0,
+          },
+          {
+            appearancePlayerId: away.playerId,
+            goalTypeId: ownGoalTypeId,
+            mainMinute: 60,
+            addedMinute: 0,
+          },
+        ],
+      },
+    };
+    await f.apiRequest(officer, 'patch', path, initialSaveBody, initialSaveKey).expect(200);
     const draft = (await f.apiRequest(officer, 'get', path).expect(200)).body.data;
     const val = (
       await f
@@ -169,7 +183,15 @@ describe('US3 official result corrections through protected HTTP and independent
     const summary = (
       await f.apiRequest(managerA, 'get', `/matches/${match.matchId}/report`).expect(200)
     ).body.data;
-    return { match, home, away, v1Id: String(made.id), summary };
+    return {
+      match,
+      home,
+      away,
+      v1Id: String(made.id),
+      summary,
+      initialSaveKey,
+      initialSaveBody,
+    };
   }
 
   async function readProjection(matchId: string) {
@@ -1364,12 +1386,54 @@ describe('US3 official result corrections through protected HTTP and independent
       source_revision: '2',
     });
 
+    // Public recovery for stale correction draft C2 via explicit review-baseline against new official C1,
+    // followed by submitting & withdrawing C2 so no direct database pointer clearing is ever needed.
+    await f
+      .apiRequest(managerB, 'post', `/result-corrections/${c2Id}/review-baseline`, {
+        expectedRevision: c2StaleView.revision,
+        expectedCaseRevision: c2StaleView.expectedCaseRevision,
+        expectedMatchRevision: c2StaleView.expectedMatchRevision,
+        baseOfficialReportVersionId: c1Id,
+        reviewedContentDigest: c2StaleView.contentDigest,
+        reviewedBasisDigest: c2StaleView.currentBasisDigest,
+        correctionReason: 'Rà soát lại đề nghị C2 trên căn cứ chính thức mới C1',
+      })
+      .expect(200);
+    const c2Rebased = (
+      await f.apiRequest(managerB, 'get', `/result-corrections/${c2Id}`).expect(200)
+    ).body.data;
+    expect(c2Rebased.baseOfficialReportVersionId).toBe(c1Id);
+    const c2RebasedVal = (
+      await f
+        .apiRequest(managerB, 'post', `/result-corrections/${c2Id}/validate`, {
+          expectedRevision: c2Rebased.revision,
+        })
+        .expect(200)
+    ).body.data;
+    await f
+      .apiRequest(managerB, 'post', `/result-corrections/${c2Id}/submit`, {
+        expectedRevision: c2Rebased.revision,
+        expectedCaseRevision: c2Rebased.expectedCaseRevision,
+        expectedMatchRevision: c2Rebased.expectedMatchRevision,
+        baseOfficialReportVersionId: c1Id,
+        reviewedContentDigest: c2RebasedVal.contentDigest,
+        reviewedBasisDigest: c2RebasedVal.basisDigest,
+      })
+      .expect(200);
+    const c2Pending = (
+      await f.apiRequest(managerB, 'get', `/result-corrections/${c2Id}`).expect(200)
+    ).body.data;
+    await f
+      .apiRequest(managerB, 'post', `/result-corrections/${c2Id}/withdraw`, {
+        expectedRevision: c2Pending.revision,
+        expectedCaseRevision: c2Pending.expectedCaseRevision,
+        submittedVersionId: c2Id,
+        reason: 'Rút đề nghị sau khi rà soát để chuẩn bị đề nghị mới',
+      })
+      .expect(200);
+
     // Concurrent PostgreSQL lock-wait race: two competing correction creations against the same baseline C1
-    // after C2 is no longer the current draft -> exactly one succeeds (201) and the loser rejects (409).
-    await f.database.client.matchReportCase.update({
-      where: { matchId: match.matchId },
-      data: { currentDraftVersionId: null },
-    });
+    // -> exactly one succeeds (201) and the loser rejects (409).
     const summaryC1 = (
       await f.apiRequest(managerA, 'get', `/matches/${match.matchId}/report`).expect(200)
     ).body.data;
@@ -1402,16 +1466,7 @@ describe('US3 official result corrections through protected HTTP and independent
       )
       .then((res) => res);
     try {
-      const deadline = Date.now() + 10000;
-      while (Date.now() < deadline) {
-        const waited = await pool.query<{ count: string }>(
-          `SELECT count(*)::text AS count FROM pg_stat_activity
-            WHERE datname = current_database() AND wait_event_type = 'Lock' AND pid <> $1`,
-          [blockerPid],
-        );
-        if (Number(waited.rows[0].count) >= 2) break;
-        await new Promise((r) => setTimeout(r, 25));
-      }
+      await waitForBlockedChain(pool, blockerPid, 2);
       await blocker.query('COMMIT');
     } catch (error) {
       await blocker.query('ROLLBACK').catch(() => undefined);
@@ -1427,7 +1482,7 @@ describe('US3 official result corrections through protected HTTP and independent
   });
 
   it('enforces exact-key replay and rejects changed-intent key reuse across UC19 create, save and approve (T033)', async () => {
-    const { match, v1Id, summary } = await confirmInitialTwoNil();
+    const { match, v1Id, summary, initialSaveKey, initialSaveBody } = await confirmInitialTwoNil();
     const createKey = randomUUID();
     const createBody = {
       expectedMatchRevision: summary.match.revision,
@@ -1454,7 +1509,7 @@ describe('US3 official result corrections through protected HTTP and independent
       )
       .expect(201);
     expect(created2.body.data).toEqual(created1.body.data);
-    await f
+    const createReuse = await f
       .apiRequest(
         managerA,
         'post',
@@ -1463,6 +1518,7 @@ describe('US3 official result corrections through protected HTTP and independent
         createKey,
       )
       .expect(409);
+    expect(createReuse.body.error.code).toBe('IDEMPOTENCY_KEY_REUSED');
 
     const v2Id = String(created1.body.data.id);
     const draft = (await f.apiRequest(managerA, 'get', `/result-corrections/${v2Id}`).expect(200))
@@ -1480,7 +1536,7 @@ describe('US3 official result corrections through protected HTTP and independent
       .apiRequest(managerA, 'patch', `/result-corrections/${v2Id}`, saveBody, saveKey)
       .expect(200);
     expect(saved2.body.data).toEqual(saved1.body.data);
-    await f
+    const saveReuse = await f
       .apiRequest(
         managerA,
         'patch',
@@ -1489,20 +1545,21 @@ describe('US3 official result corrections through protected HTTP and independent
         saveKey,
       )
       .expect(409);
+    expect(saveReuse.body.error.code).toBe('IDEMPOTENCY_KEY_REUSED');
 
-    // Initial-report save receipt cannot replay through /result-corrections/:id (tested by Results Officer who owns initial save).
+    // Exact initial-report save receipt replays on /match-report-versions/:id (200)
+    // but cannot replay through /result-corrections/:id (400).
     await f
       .apiRequest(
         officer,
         'patch',
-        `/result-corrections/${v1Id}`,
-        {
-          expectedRevision: '1',
-          expectedCaseRevision: '1',
-          content: { refereeName: 'Không được phép phát lại trên bản đầu' },
-        },
-        randomUUID(),
+        `/match-report-versions/${v1Id}`,
+        initialSaveBody,
+        initialSaveKey,
       )
+      .expect(200);
+    await f
+      .apiRequest(officer, 'patch', `/result-corrections/${v1Id}`, initialSaveBody, initialSaveKey)
       .expect(400);
 
     // Submit and verify exact replay + changed-intent 409 on approve.
@@ -1545,7 +1602,7 @@ describe('US3 official result corrections through protected HTTP and independent
       .apiRequest(managerB, 'post', `/result-corrections/${v2Id}/approve`, approveBody, approveKey)
       .expect(200);
     expect(approved2.body.data).toEqual(approved1.body.data);
-    await f
+    const approveReuse = await f
       .apiRequest(
         managerB,
         'post',
@@ -1554,6 +1611,7 @@ describe('US3 official result corrections through protected HTTP and independent
         approveKey,
       )
       .expect(409);
+    expect(approveReuse.body.error.code).toBe('IDEMPOTENCY_KEY_REUSED');
   });
 
   it('rolls back correction save and approval faults completely and preserves both projections and history (T033)', async () => {
@@ -1621,6 +1679,7 @@ describe('US3 official result corrections through protected HTTP and independent
       expect(afterFail.revision).toBe(draft.revision);
       expect(afterFail.enteredHomeScore).toBe(2);
       expect(afterFail.enteredAwayScore).toBe(0);
+      expect(afterFail.goals).toEqual(draft.goals);
       expect(await readProjection(match.matchId)).toEqual(beforeSaveProj);
       const afterSaveFailHistory = (
         await f.apiRequest(managerA, 'get', `/matches/${match.matchId}/result-history`).expect(200)
@@ -1991,8 +2050,10 @@ describe('US3 official result corrections through protected HTTP and independent
     const v2Pending = (
       await f.apiRequest(managerB, 'get', `/result-corrections/${v2Id}`).expect(200)
     ).body.data;
-    // Concurrent PostgreSQL lock-wait source-change race: a transfer/source revision commits
-    // while approval waits on the Season lock -> approval observes changed basis and rejects 409.
+    // Concurrent PostgreSQL lock-wait source-change race: a registration source revision commits
+    // while approval waits on the Season lock (without touching match.revision) -> approval detects
+    // the changed registration basis and rejects with 409 BASIS_CHANGED while V1 remains official.
+    const nextAwayRegVerId = randomUUID();
     const sourceBlocker = await pool.connect();
     await sourceBlocker.query('BEGIN');
     const sourcePid = (await sourceBlocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
@@ -2015,19 +2076,27 @@ describe('US3 official result corrections through protected HTTP and independent
       )
       .then((res) => res);
     try {
-      const deadline = Date.now() + 10000;
-      while (Date.now() < deadline) {
-        const waited = await pool.query<{ count: string }>(
-          `SELECT count(*)::text AS count FROM pg_stat_activity
-            WHERE datname = current_database() AND wait_event_type = 'Lock' AND pid <> $1`,
-          [sourcePid],
-        );
-        if (Number(waited.rows[0].count) >= 1) break;
-        await new Promise((r) => setTimeout(r, 25));
-      }
-      await sourceBlocker.query(`UPDATE "match" SET revision = revision + 1 WHERE id = $1`, [
-        match.matchId,
-      ]);
+      await waitForBlockedChain(pool, sourcePid, 1);
+      await sourceBlocker.query(
+        `INSERT INTO registration_version (
+           id, season_id, case_id, version_number, predecessor_version_id, prepared_by, state,
+           shirt_number, playing_start, playing_end, received_at, receipt_timing_status,
+           receipt_regulation_version_id, decision_regulation_version_id, u21_finding,
+           homegrown_finding, evidence_branch, qualifying_value, evidence_summary,
+           evidence_reference, affiliated_association_basis, verified_by, verified_at, official_snapshot
+         )
+         SELECT $1, season_id, case_id, version_number + 1, id, prepared_by, 'VALID',
+                shirt_number, playing_start, '2027-05-01T00:00:00Z'::timestamptz, received_at,
+                receipt_timing_status, receipt_regulation_version_id, decision_regulation_version_id,
+                u21_finding, homegrown_finding, evidence_branch, qualifying_value, evidence_summary,
+                evidence_reference, affiliated_association_basis, verified_by, verified_at, official_snapshot
+         FROM registration_version WHERE id = $2`,
+        [nextAwayRegVerId, away.registrationVersionId],
+      );
+      await sourceBlocker.query(
+        `UPDATE player_registration SET current_validated_version_id = $1 WHERE id = $2`,
+        [nextAwayRegVerId, away.registrationId],
+      );
       await sourceBlocker.query('COMMIT');
     } catch (error) {
       await sourceBlocker.query('ROLLBACK').catch(() => undefined);
@@ -2037,12 +2106,15 @@ describe('US3 official result corrections through protected HTTP and independent
     }
     const racedRes = await racedApprove;
     expect(racedRes.status).toBe(409);
+    expect(racedRes.body.error.code).toBe('BASIS_CHANGED');
     expect((await readProjection(match.matchId)).match.official).toBe(v1Id);
 
-    // Reload fresh match revision and approve cleanly.
+    // Reload fresh basis digest (same match revision) and approve cleanly.
     const v2FreshPending = (
       await f.apiRequest(managerB, 'get', `/result-corrections/${v2Id}`).expect(200)
     ).body.data;
+    expect(v2FreshPending.expectedMatchRevision).toBe(v2Pending.expectedMatchRevision);
+    expect(v2FreshPending.currentBasisDigest).not.toBe(v2Pending.currentBasisDigest);
     await f
       .apiRequest(
         managerB,

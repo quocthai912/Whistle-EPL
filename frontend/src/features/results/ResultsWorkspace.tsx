@@ -140,6 +140,15 @@ function Workspace({ seasonId }: { seasonId?: string }) {
               ...current,
               match: next.match,
               officialVersionId: next.officialVersionId,
+              officialScore:
+                next.officialVersionId !== current.officialVersionId
+                  ? next.officialVersionId === next.id
+                    ? {
+                        home: next.enteredHomeScore ?? null,
+                        away: next.enteredAwayScore ?? null,
+                      }
+                    : null
+                  : current.officialScore,
               pendingVersionId: next.pendingVersionId,
               allowedActions: [],
             }

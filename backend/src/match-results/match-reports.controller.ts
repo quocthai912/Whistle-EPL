@@ -30,6 +30,7 @@ import {
   ConfirmReportDto,
   CreateCorrectionDto,
   CreateCorrectionSuccessorDto,
+  ReviewCorrectionBaselineDto,
   SubmitCorrectionDto,
   ApproveCorrectionDto,
 } from './match-reports.dto';
@@ -398,6 +399,21 @@ export class MatchReportsController {
         },
         'CORRECTION_ONLY',
       );
+      return { id, revision };
+    });
+  }
+  @Post('result-corrections/:requestId/review-baseline')
+  @HttpCode(200)
+  reviewCorrectionBaseline(
+    @Req() request: Request,
+    @Param('requestId') requestId: string,
+    @Body() input: ReviewCorrectionBaselineDto,
+  ) {
+    return this.execution.withScope(request, async (scope) => {
+      const { id, revision } = await this.reports.reviewCorrectionBaseline(scope, uuid(requestId), {
+        ...input,
+        baseOfficialReportVersionId: uuid(input.baseOfficialReportVersionId),
+      });
       return { id, revision };
     });
   }

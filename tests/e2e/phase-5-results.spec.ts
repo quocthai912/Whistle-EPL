@@ -452,6 +452,8 @@ test('US2 returns pending report, confirms successor with lost-response recovery
       officerPage.getByRole('heading', { name: 'Chờ xác nhận · Phiên bản 2' }),
     ).toBeVisible();
     const pendingV2Url = officerPage.url();
+    const submittedV2Id = new URL(pendingV2Url).searchParams.get('version');
+    expect(submittedV2Id).toBeTruthy();
 
     // 4. Independent Manager confirms V2 across 3 viewports with lost-response recovery.
     await managerPage.goto(pendingV2Url);
@@ -474,6 +476,7 @@ test('US2 returns pending report, confirms successor with lost-response recovery
     ]) {
       await managerPage.setViewportSize({ width, height });
       await confirmButton.scrollIntoViewIfNeeded();
+      await confirmButton.click({ trial: true });
       await expect
         .poll(() => managerPage.evaluate(() => document.documentElement.scrollWidth), {
           timeout: 5000,
@@ -534,7 +537,8 @@ test('US2 returns pending report, confirms successor with lost-response recovery
       players: 2,
       confirmedAudits: 1,
     });
-    expect(afterConfirm.summary.official).not.toBeNull();
+    expect(afterConfirm.summary.official).toBe(submittedV2Id);
+    expect(afterConfirm.summary.firstOfficial).toBe(submittedV2Id);
     expect(afterConfirm.clubStats.find((c) => c.club === match.home.clubId)).toEqual({
       club: match.home.clubId,
       played: 1,

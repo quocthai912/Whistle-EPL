@@ -35,13 +35,16 @@ export async function readPhase5BrowserOfficialState(
     const summary = (
       await pool.query<{
         official: string | null;
+        firstOfficial: string | null;
         rev: string;
         freezes: number;
         clubs: number;
         players: number;
         confirmedAudits: number;
       }>(
-        `SELECT m.official_report_version_id::text AS official, s.statistics_revision::text AS rev,
+        `SELECT m.official_report_version_id::text AS official,
+         (SELECT first_official_report_version_id::text FROM season_result_freeze WHERE season_id=s.id LIMIT 1) AS "firstOfficial",
+         s.statistics_revision::text AS rev,
          (SELECT count(*)::int FROM season_result_freeze WHERE season_id=s.id) AS freezes,
          (SELECT count(*)::int FROM club_season_stats WHERE season_id=s.id) AS clubs,
          (SELECT count(*)::int FROM player_season_stats WHERE season_id=s.id) AS players,

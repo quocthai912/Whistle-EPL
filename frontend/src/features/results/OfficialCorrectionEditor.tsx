@@ -128,6 +128,8 @@ export function OfficialCorrectionEditor({
   if (!detail.baseOfficialReportVersionId) return null;
   const access = resultsAccess(session, detail.seasonId);
   const delegatedOnly = access.canPrepareCorrection && !access.canDecide;
+  const supersededBaseline =
+    !!detail.baseline && detail.officialVersionId !== detail.baseOfficialReportVersionId;
   const staleBaseline =
     ['DRAFT', 'PENDING'].includes(detail.state) &&
     detail.officialVersionId !== detail.baseOfficialReportVersionId;
@@ -136,7 +138,7 @@ export function OfficialCorrectionEditor({
       ? scoreLabel(detail.enteredHomeScore, detail.enteredAwayScore)
       : summary?.officialScore
         ? scoreLabel(summary.officialScore.home, summary.officialScore.away)
-        : !staleBaseline && detail.baseline
+        : !supersededBaseline && detail.baseline
           ? scoreLabel(detail.baseline.enteredHomeScore, detail.baseline.enteredAwayScore)
           : '—';
   return (
@@ -152,7 +154,9 @@ export function OfficialCorrectionEditor({
       {detail.officialVersionId !== detail.id && (
         <p className={css.notice}>
           Kết quả chính thức đang có hiệu lực ({effectiveScore}
-          {!staleBaseline && detail.baseline ? ` · Phiên bản ${detail.baseline.versionNumber}` : ''}
+          {!supersededBaseline && detail.baseline
+            ? ` · Phiên bản ${detail.baseline.versionNumber}`
+            : ''}
           ) vẫn được giữ nguyên cho đến khi đề nghị điều chỉnh được phê duyệt độc lập.
         </p>
       )}
@@ -201,7 +205,7 @@ export function OfficialCorrectionEditor({
           <CorrectionComparisonTable
             baseline={detail.baseline}
             proposal={detail}
-            staleBaseline={staleBaseline}
+            staleBaseline={supersededBaseline}
           />
         </>
       )}
@@ -412,7 +416,16 @@ export function CreateOfficialCorrectionDialog({
             value={reason}
             maxLength={2000}
             disabled={status !== 'idle'}
-            onChange={(e) => setReason(e.target.value)}
+            onChange={(e) => {
+              const next = e.target.value;
+              setReason(next);
+              onGuardChange({
+                dirty:
+                  normalizeResultReason(next) !==
+                  normalizeResultReason(predecessor?.correctionReason ?? ''),
+                locked: false,
+              });
+            }}
           />
         </label>
         {error && (

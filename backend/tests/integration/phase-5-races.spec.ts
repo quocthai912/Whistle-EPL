@@ -9,14 +9,20 @@ async function waitForBlockedCount(observer: Pool, blockerPid: number, expected:
   const deadline = Date.now() + 10000;
   while (Date.now() < deadline) {
     const result = await observer.query(
-      `SELECT count(*)::int AS blocked FROM pg_stat_activity
-       WHERE datname = current_database() AND wait_event_type = 'Lock' AND pid <> $1`,
+      `WITH RECURSIVE chain AS (
+         SELECT $1::int AS pid
+         UNION
+         SELECT a.pid FROM pg_stat_activity a
+         JOIN chain c ON c.pid = ANY(pg_blocking_pids(a.pid))
+         WHERE a.datname = current_database()
+       )
+       SELECT (count(*) - 1)::int AS blocked FROM chain`,
       [blockerPid],
     );
     if (result.rows[0].blocked >= expected) return;
     await new Promise((resolve) => setTimeout(resolve, 10));
   }
-  throw new Error(`Expected ${expected} blocked PostgreSQL sessions.`);
+  throw new Error(`Expected ${expected} PostgreSQL sessions blocked by pid ${blockerPid}.`);
 }
 
 describe('US2 concurrency, activation, closure, security-wait and scheduling races on PostgreSQL (T027)', () => {

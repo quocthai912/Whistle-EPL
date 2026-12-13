@@ -126,6 +126,9 @@ export class CreateCorrectionSuccessorDto {
 export class SubmitCorrectionDto extends SubmitReportDto {
   @IsUUID('4') baseOfficialReportVersionId!: string;
 }
+export class ReviewCorrectionBaselineDto extends SubmitCorrectionDto {
+  @IsString() correctionReason!: string;
+}
 export class ApproveCorrectionDto extends ConfirmReportDto {
   @IsUUID('4') baseOfficialReportVersionId!: string;
 }
