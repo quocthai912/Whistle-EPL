@@ -414,6 +414,26 @@ complete the Specification/implementation/acceptance gates or alter statuses/che
 
 ## PHASE 5 - Official results and statistics
 
+**T027–T033 publication and closure verified, 2026-12-13 (Asia/Bangkok):**
+PR [#294](https://github.com/quocthai912/Whistle-EPL/pull/294) is merged into live
+`refs/heads/development` at
+[`7c3110a50255d79040dcc0cfa8b50e506541ff33`](https://github.com/quocthai912/Whistle-EPL/commit/7c3110a50255d79040dcc0cfa8b50e506541ff33)
+(implementation commits `e347047`, `1a6ac39`, `ef45622`; review base `24da52c0`).
+All 25 changed/added blobs match the live tree and published migrations are
+unchanged. [Publication reconciliation](../docs/verification/phase-5/t027-t033-publication.md)
+and [US2 browser confirmation evidence](../docs/verification/phase-5/confirmation.md)
+verify `#237`–`#243` **CLOSED/COMPLETED**, all **11/11 criteria** checked,
+`completed` present, `ready-for-agent` absent, and one pinned evidence comment
+each. **T001–T033 are complete and published (33/69)**; PHASE 5 Task Issues:
+**33 CLOSED / 36 OPEN**. Local checks on the published tree: root quality/build
+gates, `182/182` backend units, `14/14` confirmation, `7/7` races, `9/9`
+corrections (plus `dependencies`/`reports`), `12/12` touched frontend Vitest, and
+real Chrome/Edge E2E `4/4` PASS; Standards/Spec review and scoped convergence
+report zero gaps. Hosted CI remains separate. PHASE 5 remains `IN_PROGRESS`;
+T034–T069, UC22 (`seasonClosingReadiness`), PHASE 1–4 acceptance, and all five
+PHASE 5 acceptance checkboxes are unchanged. These synchronization edits are local
+on `feat/close-issues-t027-t033` until separately committed/pushed.
+
 **Local T020–T026 verification milestone, 2026-12-13 (Asia/Bangkok):**
 Report preparation, explicit actual progression and independent initial confirmation
 are implemented locally. [Verification and retained limits](../docs/verification/phase-5/t020-t026.md)
