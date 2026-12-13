@@ -97,11 +97,11 @@ const rules = {
       'seasonId',
       'baseOfficialReportVersionId',
       'predecessorVersionId',
-      'expectedRevision',
+      'expectedCaseRevision',
       'contentDigest',
       'reason',
     ],
-    optional: ['expectedCaseRevision', 'expectedMatchRevision'],
+    optional: ['expectedRevision', 'expectedMatchRevision'],
   },
   OFFICIAL_RESULT_CORRECTED: {
     target: 'uuid',

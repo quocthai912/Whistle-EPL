@@ -72,7 +72,11 @@ export function MatchReportEditor({
     setMessage('');
   }
   async function reload(discard = false) {
-    const fresh = (await api.detail(detail.id)).data;
+    const fresh = (
+      await (detail.baseOfficialReportVersionId
+        ? api.correctionDetail(detail.id)
+        : api.detail(detail.id))
+    ).data;
     if (store.getSnapshot().epoch !== epoch) return;
     if (!model.reload(fresh, epoch, discard)) return;
     setSnapshot(model.snapshot());
@@ -87,7 +91,11 @@ export function MatchReportEditor({
     setSnapshot(model.snapshot());
     setError('');
     try {
-      const receipt = (await api.save(intent.versionId, intent.body, intent.key)).data;
+      const receipt = (
+        await (detail.baseOfficialReportVersionId
+          ? api.saveCorrection(intent.versionId, intent.body, intent.key)
+          : api.save(intent.versionId, intent.body, intent.key))
+      ).data;
       if (!model.acknowledge(receipt, intent.key, epoch)) {
         if (store.getSnapshot().epoch !== epoch) return;
         throw new HttpFailure(0, 'INVALID_RESPONSE', undefined, true);
@@ -292,8 +300,11 @@ export function MatchReportEditor({
         {snapshot.needsRefresh && !snapshot.locked && (
           <button
             onClick={() =>
-              void api
-                .detail(detail.id)
+              void (
+                detail.baseOfficialReportVersionId
+                  ? api.correctionDetail(detail.id)
+                  : api.detail(detail.id)
+              )
                 .then((r) => {
                   if (store.getSnapshot().epoch === epoch) setComparison(r.data);
                 })

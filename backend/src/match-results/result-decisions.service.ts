@@ -62,6 +62,8 @@ export class ResultDecisionsService {
         const report = await context.db.matchReportVersion.findUniqueOrThrow({
           where: { id: versionId },
         });
+        if (correction && !report.baseOfficialReportVersionId) throw invalid();
+        if (!correction && report.baseOfficialReportVersionId) throw invalid();
         return {
           action,
           key,

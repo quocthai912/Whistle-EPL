@@ -28,6 +28,11 @@ import {
   SubmitReportDto,
   ProcessReportDto,
   ConfirmReportDto,
+  CreateCorrectionDto,
+  CreateCorrectionSuccessorDto,
+  ReviewCorrectionBaselineDto,
+  SubmitCorrectionDto,
+  ApproveCorrectionDto,
 } from './match-reports.dto';
 import { ResultDecisionsService } from './result-decisions.service';
 import { MatchProgressionService, type ActualRecording } from './match-progression.service';
@@ -124,7 +129,12 @@ export class MatchReportsController {
     @Body() input: SubmitReportDto,
   ) {
     return this.execution.withScope(request, async (scope) => {
-      const { id, revision } = await this.reports.submit(scope, uuid(versionId), input, true);
+      const { id, revision } = await this.reports.submit(
+        scope,
+        uuid(versionId),
+        input,
+        'INITIAL_ONLY',
+      );
       return { id, revision };
     });
   }
@@ -170,7 +180,7 @@ export class MatchReportsController {
           ...input,
           submittedVersionId: uuid(input.submittedVersionId),
         },
-        true,
+        'INITIAL_ONLY',
       );
       return { id, revision };
     });
@@ -279,5 +289,203 @@ export class MatchReportsController {
   ) {
     if (Object.keys(query).length) throw invalid();
     return this.projection.summary(request, uuid(matchId));
+  }
+  @Post('matches/:matchId/result-corrections')
+  createCorrection(
+    @Req() request: Request,
+    @Param('matchId') matchId: string,
+    @Body() input: CreateCorrectionDto,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    return this.execution.withScope(request, async (scope) => {
+      const result = await this.reports.createCorrection(
+        scope,
+        uuid(matchId),
+        {
+          ...input,
+          baseOfficialReportVersionId: uuid(input.baseOfficialReportVersionId),
+        },
+        request.get('Idempotency-Key') ?? '',
+      );
+      response.status(result.status);
+      return result.data;
+    });
+  }
+  @Get('result-corrections/:requestId')
+  correctionDetail(
+    @Req() request: Request,
+    @Param('requestId') requestId: string,
+    @Query() query: Record<string, unknown>,
+  ) {
+    if (Object.keys(query).length) throw invalid();
+    return this.projection.correctionDetail(request, uuid(requestId));
+  }
+  @Patch('result-corrections/:requestId')
+  saveCorrection(
+    @Req() request: Request,
+    @Param('requestId') requestId: string,
+    @Body() input: SaveReportDto,
+  ) {
+    return this.execution.withScope(
+      request,
+      async (scope) =>
+        (
+          await this.reports.save(
+            scope,
+            uuid(requestId),
+            input,
+            request.get('Idempotency-Key') ?? '',
+            true,
+          )
+        ).data,
+    );
+  }
+  @Post('result-corrections/:requestId/versions')
+  createCorrectionSuccessor(
+    @Req() request: Request,
+    @Param('requestId') requestId: string,
+    @Body() input: CreateCorrectionSuccessorDto,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const id = uuid(requestId);
+    if (uuid(input.predecessorVersionId) !== id) throw invalid();
+    return this.execution.withScope(request, async (scope) => {
+      const result = await this.reports.successor(
+        scope,
+        id,
+        {
+          expectedCaseRevision: input.expectedCaseRevision,
+          baseOfficialReportVersionId: uuid(input.baseOfficialReportVersionId),
+          correctionReason: input.correctionReason,
+        },
+        request.get('Idempotency-Key') ?? '',
+        true,
+      );
+      response.status(result.status);
+      return result.data;
+    });
+  }
+  @Post('result-corrections/:requestId/validate')
+  @HttpCode(200)
+  validateCorrection(
+    @Req() request: Request,
+    @Param('requestId') requestId: string,
+    @Body() input: ValidateReportDto,
+  ) {
+    return this.execution.withScope(request, async (scope) => {
+      const result = await this.reports.validate(scope, uuid(requestId), input, true);
+      const { filteredTotal, ...data } = result;
+      return withPaginationMeta(data, {
+        page: result.page,
+        pageSize: result.pageSize,
+        total: filteredTotal,
+      });
+    });
+  }
+  @Post('result-corrections/:requestId/submit')
+  @HttpCode(200)
+  submitCorrection(
+    @Req() request: Request,
+    @Param('requestId') requestId: string,
+    @Body() input: SubmitCorrectionDto,
+  ) {
+    return this.execution.withScope(request, async (scope) => {
+      const { id, revision } = await this.reports.submit(
+        scope,
+        uuid(requestId),
+        {
+          ...input,
+          baseOfficialReportVersionId: uuid(input.baseOfficialReportVersionId),
+        },
+        'CORRECTION_ONLY',
+      );
+      return { id, revision };
+    });
+  }
+  @Post('result-corrections/:requestId/review-baseline')
+  @HttpCode(200)
+  reviewCorrectionBaseline(
+    @Req() request: Request,
+    @Param('requestId') requestId: string,
+    @Body() input: ReviewCorrectionBaselineDto,
+  ) {
+    return this.execution.withScope(request, async (scope) => {
+      const { id, revision } = await this.reports.reviewCorrectionBaseline(scope, uuid(requestId), {
+        ...input,
+        baseOfficialReportVersionId: uuid(input.baseOfficialReportVersionId),
+      });
+      return { id, revision };
+    });
+  }
+  @Post('result-corrections/:requestId/approve')
+  @HttpCode(200)
+  approveCorrection(
+    @Req() request: Request,
+    @Param('requestId') requestId: string,
+    @Body() input: ApproveCorrectionDto,
+  ) {
+    return this.execution.withScope(
+      request,
+      async (scope) =>
+        (
+          await this.decisions.approveCorrection(
+            scope,
+            uuid(requestId),
+            {
+              ...input,
+              submittedVersionId: uuid(input.submittedVersionId),
+              baseOfficialReportVersionId: uuid(input.baseOfficialReportVersionId),
+            },
+            request.get('Idempotency-Key') ?? '',
+          )
+        ).data,
+    );
+  }
+  @Post('result-corrections/:requestId/return')
+  @HttpCode(200)
+  returnCorrection(
+    @Req() request: Request,
+    @Param('requestId') requestId: string,
+    @Body() input: ProcessReportDto,
+  ) {
+    return this.processCorrection(request, requestId, 'return', input);
+  }
+  @Post('result-corrections/:requestId/reject')
+  @HttpCode(200)
+  rejectCorrection(
+    @Req() request: Request,
+    @Param('requestId') requestId: string,
+    @Body() input: ProcessReportDto,
+  ) {
+    return this.processCorrection(request, requestId, 'reject', input);
+  }
+  @Post('result-corrections/:requestId/withdraw')
+  @HttpCode(200)
+  withdrawCorrection(
+    @Req() request: Request,
+    @Param('requestId') requestId: string,
+    @Body() input: ProcessReportDto,
+  ) {
+    return this.processCorrection(request, requestId, 'withdraw', input);
+  }
+  private processCorrection(
+    request: Request,
+    requestId: string,
+    action: 'return' | 'reject' | 'withdraw',
+    input: ProcessReportDto,
+  ) {
+    return this.execution.withScope(request, async (scope) => {
+      const { id, revision } = await this.reports.process(
+        scope,
+        uuid(requestId),
+        action,
+        {
+          ...input,
+          submittedVersionId: uuid(input.submittedVersionId),
+        },
+        'CORRECTION_ONLY',
+      );
+      return { id, revision };
+    });
   }
 }

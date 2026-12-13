@@ -63,6 +63,7 @@ export function correctionScope(
         ['RESULTS_OFFICER'],
         match.seasonId,
       );
+      if (!manager && !officer) throw missing();
       const delegated =
         officer &&
         !!(await context.db.delegationGrant.count({

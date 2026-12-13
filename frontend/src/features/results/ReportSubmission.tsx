@@ -120,7 +120,11 @@ export function ReportSubmission({
     setBusy(true);
     setRetryReady(false);
     try {
-      const fresh = (await api.detail(reviewed.id)).data;
+      const fresh = (
+        await (reviewed.baseOfficialReportVersionId
+          ? api.correctionDetail(reviewed.id)
+          : api.detail(reviewed.id))
+      ).data;
       if (!live()) return;
       if (
         fresh.id !== reviewed.id ||
@@ -267,10 +271,18 @@ export function ReportSubmission({
     setError('');
     onGuardChange({ dirty: false, locked: true });
     try {
+      const isCorrection = !!command.reviewed.baseOfficialReportVersionId;
       const receipt =
         command.action === 'submit'
-          ? await api.submit(command.reviewed.id, command.body)
-          : await api.process(command.reviewed.id, 'withdraw', command.body);
+          ? isCorrection
+            ? await api.submitCorrection(command.reviewed.id, {
+                ...command.body,
+                baseOfficialReportVersionId: command.reviewed.baseOfficialReportVersionId!,
+              })
+            : await api.submit(command.reviewed.id, command.body)
+          : isCorrection
+            ? await api.processCorrection(command.reviewed.id, 'withdraw', command.body)
+            : await api.process(command.reviewed.id, 'withdraw', command.body);
       if (!live()) return;
       assertResultAcknowledgement(receipt.data, command.reviewed.id, command.body.expectedRevision);
       receiptRevision.current = receipt.data.revision;

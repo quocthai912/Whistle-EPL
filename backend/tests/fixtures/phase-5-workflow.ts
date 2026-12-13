@@ -23,6 +23,72 @@ export async function preparePhase5BrowserWorkflow(
   }
 }
 
+/** Independent PostgreSQL reader for verifying browser-committed official and statistical state. */
+export async function readPhase5BrowserOfficialState(
+  url: string,
+  seasonId: string,
+  matchId: string,
+) {
+  const target = assertIsolatedTarget(url);
+  const pool = new Pool({ connectionString: target });
+  try {
+    const summary = (
+      await pool.query<{
+        official: string | null;
+        firstOfficial: string | null;
+        rev: string;
+        freezes: number;
+        clubs: number;
+        players: number;
+        confirmedAudits: number;
+      }>(
+        `SELECT m.official_report_version_id::text AS official,
+         (SELECT first_official_report_version_id::text FROM season_result_freeze WHERE season_id=s.id LIMIT 1) AS "firstOfficial",
+         s.statistics_revision::text AS rev,
+         (SELECT count(*)::int FROM season_result_freeze WHERE season_id=s.id) AS freezes,
+         (SELECT count(*)::int FROM club_season_stats WHERE season_id=s.id) AS clubs,
+         (SELECT count(*)::int FROM player_season_stats WHERE season_id=s.id) AS players,
+         (SELECT count(*)::int FROM audit_record WHERE season_id=s.id AND action_code='OFFICIAL_RESULT_CONFIRMED') AS "confirmedAudits"
+         FROM match m JOIN season s ON s.id=m.season_id WHERE m.id=$1`,
+        [matchId],
+      )
+    ).rows[0];
+    const clubStats = (
+      await pool.query<{
+        club: string;
+        played: number;
+        wins: number;
+        draws: number;
+        losses: number;
+        goals_for: number;
+        goals_against: number;
+        goal_difference: number;
+        points: string;
+        source_revision: string;
+      }>(
+        `SELECT club_id::text AS club, played, wins, draws, losses, goals_for, goals_against, goal_difference, points::text, source_revision::text
+         FROM club_season_stats WHERE season_id=$1`,
+        [seasonId],
+      )
+    ).rows;
+    const playerStats = (
+      await pool.query<{
+        player: string;
+        goals: number;
+        clean_sheets: number;
+        source_revision: string;
+      }>(
+        `SELECT player_id::text AS player, goals, clean_sheets, source_revision::text
+         FROM player_season_stats WHERE season_id=$1`,
+        [seasonId],
+      )
+    ).rows;
+    return { summary, clubStats, playerStats };
+  } finally {
+    await pool.end();
+  }
+}
+
 /** Explicit isolated upstream basis; Results commands remain real HTTP/browser operations. */
 export async function preparePhase5Workflow(
   sql: PoolClient,

@@ -163,6 +163,24 @@ const changeLabels: Record<string, string> = {
   decisionEvidenceDigest: 'Mã chứng cứ quyết định',
   reviewedContentDigest: 'Mã nội dung đã xem',
   reviewedBasisDigest: 'Mã cơ sở đã xem',
+  reportVersionId: 'Mã phiên bản biên bản',
+  baseOfficialReportVersionId: 'Mã phiên bản chính thức gốc',
+  officialReportVersionId: 'Mã kết quả chính thức hiện tại',
+  firstOfficialReportVersionId: 'Mã kết quả chính thức đầu tiên',
+  statisticsRevision: 'Lần cập nhật thống kê',
+  resultReviewRevision: 'Lần rà soát kết quả',
+  actualKickoff: 'Giờ bắt đầu thực tế',
+  actualEnd: 'Giờ kết thúc thực tế',
+  enteredHomeScore: 'Bàn thắng đội nhà',
+  enteredAwayScore: 'Bàn thắng đội khách',
+  homeScore: 'Bàn thắng đội nhà',
+  awayScore: 'Bàn thắng đội khách',
+  correctionReason: 'Lý do điều chỉnh',
+  discrepancyReason: 'Lý do chênh lệch lịch',
+  summaryCaseId: 'Mã hồ sơ tổng kết mùa giải',
+  summaryVersionId: 'Mã phiên bản tổng kết mùa giải',
+  needsReconfirmation: 'Cần xác nhận lại tổng kết',
+  freezeId: 'Mã bản đóng băng căn cứ mùa giải',
 };
 /** Uses an own-property display label, preserving unknown historical codes as text. */
 const label = (names: Record<string, string>, key: string) =>
@@ -231,7 +249,24 @@ function changeValue(name: string, value: Change[string], actionCode: string, af
                   REPLACED: 'Đã thay thế',
                   APPROVED: 'Đã duyệt',
                 }
-              : stateNames,
+              : actionCode.startsWith('MATCH_') ||
+                  actionCode.startsWith('OFFICIAL_RESULT_') ||
+                  actionCode.startsWith('SEASON_RESULT_') ||
+                  actionCode.startsWith('SEASON_SUMMARY_')
+                ? {
+                    ...stateNames,
+                    NOT_STARTED: 'Chưa bắt đầu',
+                    POSTPONED: 'Đã hoãn',
+                    IN_PROGRESS: 'Đang diễn ra',
+                    ENDED: 'Đã kết thúc',
+                    DRAFT: 'Bản nháp',
+                    PENDING: 'Chờ xác nhận',
+                    CONFIRMED: 'Đã xác nhận chính thức',
+                    RETURNED: 'Trả lại bổ sung',
+                    REJECTED: 'Đã từ chối',
+                    WITHDRAWN: 'Đã rút',
+                  }
+                : stateNames,
     role: { SOURCE: 'Câu lạc bộ nguồn', DESTINATION: 'Câu lạc bộ đích' },
     disposition: {
       RETAIN_VALID: 'Giữ hiệu lực hợp lệ',
