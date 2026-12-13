@@ -1,5 +1,10 @@
 # PR #292 — Review remediation
 
+Subsequent CodeRabbit revision `4510c284e37df3bda4bdf49a4f3c943e1961bc53`
+is retained. Its Windows CI synchronization follow-up is documented in
+[the dedicated regression-test record](pr292-windows-ci.md); the original results
+below retain their execution-time scope.
+
 Date: 2026-12-13 (Asia/Bangkok). Published starting point:
 `a04f52cb8c4b5b794d6b55bb30275e4de1b04614`; original review base:
 `2f965ddfff3bbb8a0a9e0d33b83c0b791983cec5`.

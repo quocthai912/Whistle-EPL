@@ -1,0 +1,113 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-13",
+  "timezone": "Asia/Bangkok",
+  "startingRevision": "4510c284e37df3bda4bdf49a4f3c943e1961bc53",
+  "failedRun": 49031213981,
+  "failedJob": 150815399623,
+  "failure": "Click on a detached Back button after URL publication and before keyed React view commit",
+  "probe": {
+    "editorReady": false,
+    "current": false,
+    "connected": false
+  },
+  "changedTest": {
+    "sha256": "b4c07309e1fecf34ec92cfaa119ab03d8ba4e3922484b580cc3ed95295b54ac7",
+    "path": "frontend/tests/phase-5-workspace.test.tsx",
+    "gitBlob": "2a013eb72a3e04f6a3f4be065b8f8d6c122a2ea0"
+  },
+  "checks": {
+    "resultsFrontend": {
+      "passed": 46,
+      "files": 7,
+      "seconds": 53.69
+    },
+    "format": "PASS",
+    "standalonePasses": 3,
+    "standardsFindings": 0,
+    "regressionSensitivity": "RED when the acknowledgement guard is removed; source restored identically",
+    "lint": "PASS",
+    "typecheck": "PASS",
+    "specFindings": 0
+  },
+  "preserved": {
+    "dependencyVersions": true,
+    "productionSource": true,
+    "timeoutMilliseconds": 20000,
+    "ciPolicy": true,
+    "taskAndPhaseMarkers": true
+  },
+  "productionTrees": [
+    {
+      "path": "frontend/src",
+      "gitTree": "c3da51db9f472f67e25ceec6d1119f290c8daddb"
+    },
+    {
+      "path": "backend/src",
+      "gitTree": "e52ff4f1a9858d74c965434dbf2c2d6930363f3e"
+    },
+    {
+      "path": "backend/prisma",
+      "gitTree": "a9bd3259006f62e98df62bba339741eb1c264963"
+    },
+    {
+      "path": ".github",
+      "gitTree": "a69424b2b88ad9cf29094cb1f359e8c2a2bc919d"
+    }
+  ],
+  "publication": "PREPUBLICATION_VERIFICATION_SNAPSHOT",
+  "logs": [
+    {
+      "path": ".verification/pr292-ci/failed.log",
+      "sha256": "dd378d1686ec131debd25a12934b8b79e29c0ca4636f0c652218ffa426fc2db5"
+    },
+    {
+      "path": ".verification/pr292-ci/format-write.log",
+      "sha256": "c97e9be971cff969e248931a061067580aa9b13f83fc5ac2252b483d7b82bb78"
+    },
+    {
+      "path": ".verification/pr292-ci/format.log",
+      "sha256": "f20510a9da4717c51c4cffee6d0dd88d6c9a723d0a83711d01216f5b48961283"
+    },
+    {
+      "path": ".verification/pr292-ci/green-1.log",
+      "sha256": "d9428444e4a6215559875877fc8fc17c78e6f2e8c256f3828340783e6a74a6f8"
+    },
+    {
+      "path": ".verification/pr292-ci/green-2.log",
+      "sha256": "d6e56b0a3da095af6acb6984052b27407b63b38425e747df7da0c94e23d00882"
+    },
+    {
+      "path": ".verification/pr292-ci/green-3.log",
+      "sha256": "a6ebeacd0a51243a56f542464cb6fd7d9ab685b546a1b34bff3881585601d7e5"
+    },
+    {
+      "path": ".verification/pr292-ci/lint.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": ".verification/pr292-ci/probe-confirmed.log",
+      "sha256": "c11ed6f101ad5d99d198a0cc191ef7460a93db2558baf60e55edbede2f47cb8b"
+    },
+    {
+      "path": ".verification/pr292-ci/probe.log",
+      "sha256": "88fa1d3f2757487958b1b19423583d4f6424ecbb0643efc671b17d84f5a7ba68"
+    },
+    {
+      "path": ".verification/pr292-ci/repro.log",
+      "sha256": "d1ced1b7d135b02c8d1fbe631f1b3f7fea489f69b3a52018a0e5ae68975f3ce2"
+    },
+    {
+      "path": ".verification/pr292-ci/results-tests.log",
+      "sha256": "b96fa1828aa56f1b94442c78e2e43ebad0151e75f82098e66163efcedf30e6ac"
+    },
+    {
+      "path": ".verification/pr292-ci/sensitivity-red.log",
+      "sha256": "098c3674de017992ac94037e2a05bef1a4a0e13444c57b49ab285f50c2ff0b9e"
+    },
+    {
+      "path": ".verification/pr292-ci/typecheck.log",
+      "sha256": "a6d98327ba3e71cfe99f225f7650607e8e939bf67c9240c4aed971e1d0c229cb"
+    }
+  ]
+}

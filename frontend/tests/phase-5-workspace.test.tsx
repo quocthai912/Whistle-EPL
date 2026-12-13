@@ -223,6 +223,22 @@ test('ignores a late created-draft read after another read recovers the acknowle
     async (url, init) => {
       const path = String(url);
       if (path.includes('results-seasons')) return workspaceSeason(report);
+      if (path.includes('/result-matches'))
+        return new Response(
+          JSON.stringify({
+            data: [
+              {
+                ...report.match,
+                resultState: 'UNOFFICIAL',
+                officialVersionId: null,
+                officialScore: null,
+              },
+            ],
+            meta: { page: 1, pageSize: path.includes('pageSize=100') ? 100 : 20, total: 1 },
+            requestId: 'recovered-create-matches',
+          }),
+          { headers: { 'Content-Type': 'application/json' } },
+        );
       if (init?.method === 'POST') {
         created = true;
         return resultResponse({ id: report.id, revision: '1' });
@@ -253,10 +269,19 @@ test('ignores a late created-draft read after another read recovers the acknowle
   await waitFor(() =>
     expect(new URLSearchParams(router.state.location.search).get('version')).toBe(report.id),
   );
-  fireEvent.click(await screen.findByRole('button', { name: 'Danh sách trận đấu' }));
+  // The router publishes its URL before the keyed report screen commits.
+  await screen.findByRole('heading', { name: 'Bản nháp · Phiên bản 1' });
+  expect(await screen.findByRole('button', { name: 'Phiên bản 1 · Bản nháp' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Danh sách trận đấu' }));
   await waitFor(() => expect(router.state.location.search).toBe(''));
+  await screen.findByRole('table', { name: 'Các trận đấu' });
   await act(async () => finishOriginalRead(resultResponse(report)));
   expect(router.state.location.search).toBe('');
+  expect(screen.getByRole('table', { name: 'Các trận đấu' })).toBeInTheDocument();
+  expect(screen.queryByRole('heading', { name: 'Bản nháp · Phiên bản 1' })).not.toBeInTheDocument();
 }, 20000);
 
 test('a successful summary refresh clears the previous summary refresh error', async () => {
