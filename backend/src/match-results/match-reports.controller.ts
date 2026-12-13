@@ -35,6 +35,7 @@ import {
   ApproveCorrectionDto,
 } from './match-reports.dto';
 import { ResultDecisionsService } from './result-decisions.service';
+import { StatisticsQueryService } from '../statistics-reporting/statistics-query.service';
 import { MatchProgressionService, type ActualRecording } from './match-progression.service';
 import { withPaginationMeta } from '../platform/response-envelope.interceptor';
 
@@ -42,11 +43,20 @@ import { withPaginationMeta } from '../platform/response-envelope.interceptor';
 export class MatchReportsController {
   constructor(
     @Inject(ReportProjection) private readonly projection: ReportProjection,
+    @Inject(StatisticsQueryService) private readonly statistics: StatisticsQueryService,
     @Inject(MatchReportsService) private readonly reports: MatchReportsService,
     @Inject(MatchProgressionService) private readonly progression: MatchProgressionService,
     @Inject(ResultDecisionsService) private readonly decisions: ResultDecisionsService,
     @Inject(HttpBusinessExecutionAdapter) private readonly execution: HttpBusinessExecutionAdapter,
   ) {}
+  @Get('seasons/:seasonId/official-statistics')
+  statisticsRead(
+    @Req() request: Request,
+    @Param('seasonId') seasonId: string,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.statistics.read(request, uuid(seasonId), query);
+  }
   @Post('match-report-versions/:versionId/confirm')
   @HttpCode(200)
   confirm(

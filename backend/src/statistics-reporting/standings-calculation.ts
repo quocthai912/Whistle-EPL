@@ -173,5 +173,5 @@ export function calculateStandings(input: StandingsInput) {
     }
     start = end;
   }
-  return { rows: result, unresolvedGroups };
+  return { rows: result, unresolvedGroups, completeRegularSeason: complete };
 }

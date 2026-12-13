@@ -1,5 +1,17 @@
 # Whistle-EPL Context Package
 
+**Local T034–T040 completion, 2026-12-13 (Asia/Bangkok):** T001–T040 are complete
+locally (40/69). [Statistics/read/history evidence](../docs/verification/phase-5/statistics.md)
+and [real correction/delegation browser evidence](../docs/verification/phase-5/corrections.md)
+record final Chrome/Edge 2/2 PASS, rendered-screen review, independent full-season /
+two-season / N4 / N6 / transfer comparisons and controlled projection validation.
+Root quality/build and 182 backend units PASS; the qualified PostgreSQL timeout
+retry is retained explicitly in the evidence. These are local uncommitted changes
+against `b345ca3`; no new publication, Issue mutation, hosted CI or Phase acceptance
+is inferred. PHASE 5 remains `IN_PROGRESS`; T041–T069, all Phase acceptance checkboxes
+and other Phase statuses are unchanged. Dated publication milestones below remain
+historical evidence, separate from this local increment.
+
 **T027–T033 publication and closure verified, 2026-12-13 (Asia/Bangkok):**
 PR [#294](https://github.com/quocthai912/Whistle-EPL/pull/294) is merged into live
 `refs/heads/development` at

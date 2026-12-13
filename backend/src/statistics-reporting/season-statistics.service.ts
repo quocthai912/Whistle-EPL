@@ -64,7 +64,7 @@ export class SeasonStatistics {
     const clubs = await context.db.club.findMany({
       where: { id: { in: participants.map((row) => row.clubId) } },
       orderBy: { code: 'asc' },
-      select: { id: true, code: true },
+      select: { id: true, code: true, name: true, abbreviation: true },
     });
     const matches = await context.db.match.findMany({
       where: { seasonId },
@@ -125,6 +125,7 @@ export class SeasonStatistics {
       };
     });
     let rows: StandingRow[];
+    let ranking: ReturnType<typeof calculateStandings> | undefined;
     let frozenRankingBasis: unknown = null;
     if (!source.length)
       rows = clubs.map((club) => ({
@@ -178,7 +179,9 @@ export class SeasonStatistics {
         rankingPriority: rules.rankingPriority,
       };
       rows = calculateStandings({ clubs, matches: source, rules }).rows;
+      ranking = calculateStandings({ clubs, matches: source, rules, seasonEnd: true });
     }
+    const achievements = calculateAchievements(source);
     return {
       season,
       officialHistoryConsistent,
@@ -191,7 +194,14 @@ export class SeasonStatistics {
         ranking: frozenRankingBasis,
       }),
       rows,
-      players: calculateAchievements(source).players,
+      players: achievements.players,
+      interpretation: {
+        clubs,
+        rows: (ranking?.rows ?? rows).map((row) => ({ ...row, points: row.points.toString() })),
+        completeRegularSeason: ranking?.completeRegularSeason ?? false,
+        consequentialTieGroups: ranking?.completeRegularSeason ? ranking.unresolvedGroups : [],
+        achievements,
+      },
       reportVersionIds: ids.sort(),
     };
   }
@@ -298,6 +308,7 @@ export class SeasonStatistics {
       complete,
       clubs: visibleClubs,
       players: visiblePlayers,
+      interpretation: source.interpretation,
     };
   }
 }

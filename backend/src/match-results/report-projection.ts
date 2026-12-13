@@ -202,7 +202,45 @@ export class ReportProjection {
         skip: (page - 1) * pageSize,
         take: pageSize,
       });
-      return withPaginationMeta(projectBusinessHistory(rows), {
+      const versions = await context.db.matchReportVersion.findMany({
+        where: { matchId },
+        select: {
+          id: true,
+          versionNumber: true,
+          state: true,
+          enteredHomeScore: true,
+          enteredAwayScore: true,
+        },
+      });
+      const byId = new Map(versions.map((version) => [version.id, version]));
+      const history = projectBusinessHistory(rows).map((row) => {
+        const describe = (side: Record<string, unknown> | null, before: boolean) => {
+          if (!side) return null;
+          const id =
+            before && row.actionCode === 'OFFICIAL_RESULT_CORRECTED'
+              ? side.baseOfficialReportVersionId
+              : side.reportVersionId;
+          const version = typeof id === 'string' ? byId.get(id) : undefined;
+          if (!version) return side;
+          return {
+            ...side,
+            versionNumber: version.versionNumber,
+            ...(['OFFICIAL_RESULT_CONFIRMED', 'OFFICIAL_RESULT_CORRECTED'].includes(
+              row.actionCode,
+            ) && version.state === 'CONFIRMED'
+              ? {
+                  homeScore: version.enteredHomeScore,
+                  awayScore: version.enteredAwayScore,
+                  ...(before && row.actionCode === 'OFFICIAL_RESULT_CORRECTED'
+                    ? { sourceState: version.state }
+                    : {}),
+                }
+              : {}),
+          };
+        };
+        return { ...row, before: describe(row.before, true), after: describe(row.after, false) };
+      });
+      return withPaginationMeta(history, {
         page,
         pageSize,
         total: await context.db.auditRecord.count({ where }),

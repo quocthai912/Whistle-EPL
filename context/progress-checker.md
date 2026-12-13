@@ -1,5 +1,17 @@
 # Progress Checker - Phase development and acceptance
 
+**Local T034–T040 verification, 2026-12-13 (Asia/Bangkok):** PHASE 5 remains
+`IN_PROGRESS`. T001–T040 are complete locally (40/69); T041–T069 remain open.
+[Statistics verification](../docs/verification/phase-5/statistics.md) and
+[correction browser evidence](../docs/verification/phase-5/corrections.md) record
+final Chrome/Edge 2/2 PASS and visual review, independent N4/N6/full-season/two-season/
+transfer results, controlled projection recovery and passing quality/build/unit
+checks. Three correction cases required a disclosed runner-budget retry; earlier
+failures are retained. Source review baseline is `b345ca3`; these changes are local
+and uncommitted, with no new Issue/publication/hosted-CI or acceptance claim.
+Preserve all five PHASE 5 acceptance checkboxes, PHASE 1–4 acceptance and PHASE 6–10
+statuses. Earlier dated publication milestones retain their execution-time scope.
+
 **T020–T026 publication and closure verified, 2026-12-13 (Asia/Bangkok):**
 PR #292 corrective implementation is published at cb73400608aff5c912a91ac8b95b59fd651c0b78
 on refs/heads/feat/phase-5-t020-t026. The verified live tree preserves all 36 tested

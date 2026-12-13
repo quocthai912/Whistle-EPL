@@ -10,6 +10,7 @@ import { ProgressionCorrectionsService } from './match-results/progression-corre
 import { ResultDecisionsService } from './match-results/result-decisions.service';
 import { ScheduleReconciliationService } from './scheduling/schedule-reconciliation.service';
 import { SeasonStatistics } from './statistics-reporting/season-statistics.service';
+import { StatisticsQueryService } from './statistics-reporting/statistics-query.service';
 import { statisticsDependencyModule } from './statistics-reporting/statistics-dependency-facts';
 import { Controller, Get, Module, ServiceUnavailableException } from '@nestjs/common';
 import { DatabaseService } from './platform/database.service';
@@ -161,6 +162,12 @@ class ReadinessController {
     PlayerRegistrationsController,
   ],
   providers: [
+    {
+      provide: StatisticsQueryService,
+      inject: [HttpBusinessExecutionAdapter, SeasonStatistics],
+      useFactory: (execution: HttpBusinessExecutionAdapter, statistics: SeasonStatistics) =>
+        new StatisticsQueryService(execution, statistics),
+    },
     {
       provide: ReportProjection,
       inject: [HttpBusinessExecutionAdapter],

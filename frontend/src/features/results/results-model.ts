@@ -306,6 +306,43 @@ export type ResultHistory = {
   before: Record<string, unknown> | null;
   after: Record<string, unknown> | null;
 };
+export type StatisticsClub = { id: string; code: string; name: string; abbreviation: string };
+export type OfficialStatistics = {
+  freshness: 'CURRENT';
+  statisticsRevision: string;
+  currentOfficialReportVersionIds: string[];
+  completeRegularSeason: boolean;
+  clubRows: {
+    clubId: string;
+    club: StatisticsClub;
+    rank: number;
+    played: number;
+    wins: number;
+    draws: number;
+    losses: number;
+    goalsFor: number;
+    goalsAgainst: number;
+    goalDifference: number;
+    points: string;
+  }[];
+  playerRows: {
+    playerId: string;
+    player: { id: string; code: string; fullName: string };
+    goals: number;
+    cleanSheets: number;
+    clubContributions: {
+      clubId: string;
+      club: StatisticsClub;
+      goals: number;
+      cleanSheets: number;
+    }[];
+  }[];
+  standingGroups: { rank: number; clubIds: string[] }[];
+  consequentialTieGroups: string[][];
+  positiveScoringLeaders: string[];
+  positiveCleanSheetLeaders: string[];
+  leadersTruncated: boolean;
+};
 
 /** Typed Results transport reuses current-session, integrity and uncertain-outcome handling. */
 export class ResultsClient {
