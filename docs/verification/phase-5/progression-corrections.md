@@ -1,9 +1,12 @@
 # T041–T047 — Mistaken progression correction (US5) & Reconciliation test-first (US6)
 
-Date: 2026-12-13 (Asia/Ho_Chi_Minh). Review baseline: `11f3c8f` on local branch
-`feat/phase-5-t041-t047`. Implementation and verification edits remain local
-until separately committed and pushed; no GitHub Issues or PHASE 5 acceptance
-checkboxes were mutated.
+Date: 2026-12-13 (Asia/Ho_Chi_Minh). Review baseline: `11f3c8f`. The tested
+implementation and initial verification evidence are published at
+`680b2005d4374908fcdd162de86567a144fa9d1c` on live
+`refs/heads/feat/phase-5-t041-t047`; [publication reconciliation](t041-t047-publication.md)
+owns remote identity and tracker observations (`#251`–`#257` closed/completed).
+These new synchronization edits remain local until separately committed/pushed;
+PHASE 5 acceptance checkboxes remain unchanged (`IN_PROGRESS`).
 
 Toolchain: Node `24.14.0`, pnpm `10.33.2` (`.verification/tools`), isolated
 PostgreSQL `17.11` (`whistle-foundation-d8ec96e4`).

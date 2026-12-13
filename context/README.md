@@ -1,5 +1,25 @@
 # Whistle-EPL Context Package
 
+<!-- phase5-t041-t047-publication-status -->
+**T041–T047 publication and closure verified, 2026-12-13 (Asia/Ho_Chi_Minh):**
+Implementation/evidence is published at `680b2005d4374908fcdd162de86567a144fa9d1c`
+on live `refs/heads/feat/phase-5-t041-t047`; original review base `11f3c8f` is
+retained. [Publication and criterion reconciliation](../docs/verification/phase-5/t041-t047-publication.md)
+verifies all 20 changed/added blobs and all 33 migration identities. `#251`–`#257`
+were freshly read back **CLOSED/COMPLETED**, all **10/10 criteria** checked,
+`completed` present, `ready-for-agent` absent, and one commit-pinned evidence
+comment each. **T001–T047 are complete and published (47/69)**; PHASE 5 Task
+Issues: **47 CLOSED / 22 OPEN**. Local verification (`10/10` US5 progression
+corrections, `11/11` races, `4/4` execution / `10/10` reports / `14/14`
+confirmation regression, `182/182` backend units, `31/31` Phase 5 frontend
+Vitest + `12/12` post-review rerun, Chrome `1/1` & Edge `1/1` E2E PASS, and
+honest T047 test-first `2 PASS / 2 FAIL` RED against unimplemented T048–T049
+behavior) remains explicit; hosted CI is separate. PHASE 5 stays `IN_PROGRESS`;
+T048–T069 and all five PHASE 5 acceptance checkboxes are unchanged. These new
+synchronization edits are local until separately committed/pushed; earlier dated
+milestones retain their historical scope.
+<!-- /phase5-t041-t047-publication-status -->
+
 <!-- phase5-t034-t040-publication-status -->
 **T034–T040 publication and closure verified, 2026-12-13 (Asia/Bangkok):**
 Implementation/evidence is published at `3f06db37c76535a6d532ec2cfd27fd23b91a4fd5` on live

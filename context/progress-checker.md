@@ -1,5 +1,25 @@
 # Progress Checker - Phase development and acceptance
 
+<!-- phase5-t041-t047-publication-status -->
+**T041–T047 publication and closure verified, 2026-12-13 (Asia/Ho_Chi_Minh):**
+Implementation/evidence is published at `680b2005d4374908fcdd162de86567a144fa9d1c`
+on live `refs/heads/feat/phase-5-t041-t047`; original review base `11f3c8f` is
+retained. [Publication and criterion reconciliation](../docs/verification/phase-5/t041-t047-publication.md)
+verifies all 20 changed/added blobs and all 33 migration identities. `#251`–`#257`
+were freshly read back **CLOSED/COMPLETED**, all **10/10 criteria** checked,
+`completed` present, `ready-for-agent` absent, and one commit-pinned evidence
+comment each. **T001–T047 are complete and published (47/69)**; PHASE 5 Task
+Issues: **47 CLOSED / 22 OPEN**. Local verification (`10/10` US5 progression
+corrections, `11/11` races, `4/4` execution / `10/10` reports / `14/14`
+confirmation regression, `182/182` backend units, `31/31` Phase 5 frontend
+Vitest + `12/12` post-review rerun, Prettier/ESLint/Typecheck/build/`verify:client`,
+Chrome `1/1` & Edge `1/1` E2E PASS, and honest T047 test-first `2 PASS / 2 FAIL`
+RED against unimplemented T048–T049 behavior) remains explicit; hosted CI is
+separate. PHASE 5 stays `IN_PROGRESS`; T048–T069 and all five PHASE 5 acceptance
+checkboxes are unchanged. These new synchronization edits are local until
+separately committed/pushed; earlier dated milestones retain their historical scope.
+<!-- /phase5-t041-t047-publication-status -->
+
 <!-- phase5-t034-t040-publication-status -->
 **T034–T040 publication and closure verified, 2026-12-13 (Asia/Bangkok):**
 Implementation/evidence is published at `3f06db37c76535a6d532ec2cfd27fd23b91a4fd5` on live
@@ -441,6 +461,29 @@ complete the Specification/implementation/acceptance gates or alter statuses/che
 **Verification Evidence:** A 20-club dataset and whole-schedule checks; shared-stadium/overlap, incomplete/invalid schedule, approval/rejection, concurrent-edit, and history cases; evidence that publication exposes only permitted schedules.
 
 ## PHASE 5 - Official results and statistics
+
+**T041–T047 publication and closure verified, 2026-12-13 (Asia/Ho_Chi_Minh):**
+Implementation/evidence is published at
+[`680b2005d4374908fcdd162de86567a144fa9d1c`](https://github.com/quocthai912/Whistle-EPL/commit/680b2005d4374908fcdd162de86567a144fa9d1c)
+on live `refs/heads/feat/phase-5-t041-t047` (review base `11f3c8f`, 20/20
+changed/added blobs and 33/33 migration files verified).
+[Publication reconciliation](../docs/verification/phase-5/t041-t047-publication.md)
+and [US5 progression-corrections evidence](../docs/verification/phase-5/progression-corrections.md)
+verify `#251`–`#257` **CLOSED/COMPLETED**, all **10/10 criteria** checked,
+`completed` present, `ready-for-agent` absent, and one pinned evidence comment
+each. **T001–T047 are complete and published (47/69)**; PHASE 5 Task Issues:
+**47 CLOSED / 22 OPEN**. Local checks on the published tree: Prettier/ESLint/
+TypeScript/build/`verify:client` PASS, `182/182` backend units, `10/10` US5
+progression corrections (including 4 trigger rollback probes), `11/11` races
+(including UC14 `POSTPONE` vs `progression/start` and same-account replay),
+`4/4` execution / `10/10` reports / `14/14` confirmation regression, `31/31`
+Phase 5 frontend Vitest (`12/12` post-review rerun), real Chrome `1/1` (35.8 s)
+& Edge `1/1` (33.3 s) E2E PASS with visual review across `1366×768`/`768×1024`/
+`360×800`, and T047 honest test-first RED (`2 PASS / 2 FAIL` on missing
+T048–T049 behavior); Standards/Spec review and scoped convergence report zero
+blocking gaps. Hosted CI remains separate. PHASE 5 stays `IN_PROGRESS`;
+T048–T069, PHASE 1–4 acceptance, and all five PHASE 5 acceptance checkboxes are
+unchanged. These synchronization edits remain local until separately committed/pushed.
 
 **T027–T033 publication and closure verified, 2026-12-13 (Asia/Bangkok):**
 PR [#294](https://github.com/quocthai912/Whistle-EPL/pull/294) is merged into live
