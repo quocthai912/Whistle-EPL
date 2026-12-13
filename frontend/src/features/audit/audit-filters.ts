@@ -142,6 +142,16 @@ export const actions: Record<string, string> = {
   MATCH_ACTUAL_COMPLETED: 'Ghi nhận trận đấu đã kết thúc',
   MATCH_ACTUAL_TIMES_CORRECTED: 'Hiệu đính thời gian thực tế trận đấu',
   MATCH_ACTUAL_CORRECTED_BY_RESULT: 'Cập nhật thời gian thực tế theo điều chỉnh kết quả',
+  MATCH_ACTUAL_REVERSED: 'Đảo diễn biến thực tế trận đấu',
+  MATCH_SCHEDULE_RECONCILED: 'Đối soát và giải phóng lịch trận đấu ghi nhầm',
+  MATCH_PROGRESSION_CORRECTION_CREATED: 'Tạo đề nghị đảo tiến trình trận đấu',
+  MATCH_PROGRESSION_CORRECTION_DRAFT_REVISED: 'Cập nhật nháp đề nghị đảo tiến trình',
+  MATCH_PROGRESSION_CORRECTION_SUCCESSOR_CREATED: 'Tạo bản kế tiếp đề nghị đảo tiến trình',
+  MATCH_PROGRESSION_CORRECTION_SUBMITTED: 'Nộp đề nghị đảo tiến trình trận đấu',
+  MATCH_PROGRESSION_CORRECTION_RETURNED: 'Trả lại đề nghị đảo tiến trình để bổ sung',
+  MATCH_PROGRESSION_CORRECTION_REJECTED: 'Từ chối đề nghị đảo tiến trình trận đấu',
+  MATCH_PROGRESSION_CORRECTION_WITHDRAWN: 'Rút đề nghị đảo tiến trình đã nộp',
+  MATCH_PROGRESSION_CORRECTION_APPROVED: 'Phê duyệt đảo tiến trình trận đấu',
   OFFICIAL_RESULT_CONFIRMED: 'Xác nhận kết quả chính thức',
   OFFICIAL_RESULT_CORRECTION_CREATED: 'Tạo đề nghị điều chỉnh kết quả chính thức',
   OFFICIAL_RESULT_CORRECTION_BASELINE_REVIEWED: 'Xem xét lại căn cứ kết quả chính thức',
@@ -173,6 +183,7 @@ export const objectKinds: Record<string, string> = {
   PlayerRegistration: 'Đăng ký cầu thủ theo mùa',
   Match: 'Trận đấu',
   MatchReportCase: 'Hồ sơ biên bản trận đấu',
+  MatchProgressionCorrectionCase: 'Hồ sơ đảo tiến trình trận đấu',
 };
 
 export const initialFilters = {

@@ -25,6 +25,7 @@ import {
 } from './OfficialCorrectionEditor';
 import { OfficialCorrectionReview } from './OfficialCorrectionReview';
 import { OfficialStatisticsPanel } from './OfficialStatisticsPanel';
+import { ProgressionCorrectionReview } from './ProgressionCorrectionReview';
 import { ResultsHistory } from './ResultsHistory';
 import css from './Results.module.css';
 import shared from '../accounts/Administration.module.css';
@@ -484,6 +485,7 @@ function Workspace({ seasonId }: { seasonId?: string }) {
                 {(
                   [
                     ['report', 'Biên bản'],
+                    ['progression', 'Sửa diễn biến'],
                     ['statistics', 'Thống kê chính thức'],
                     ['history', 'Lịch sử'],
                   ] as const
@@ -504,6 +506,16 @@ function Workspace({ seasonId }: { seasonId?: string }) {
                   </button>
                 ))}
               </nav>
+              {view === 'progression' && (
+                <ProgressionCorrectionReview
+                  key={matchId}
+                  matchId={matchId}
+                  summary={summary}
+                  onMatchChanged={() => setAttempt((n) => n + 1)}
+                  onGuardChange={setReviewGuard}
+                  onAccessLost={lost}
+                />
+              )}
               {view === 'statistics' && (
                 <OfficialStatisticsPanel
                   key={`${matchId}:${detail?.revision}`}
@@ -597,6 +609,30 @@ function Workspace({ seasonId }: { seasonId?: string }) {
                     >
                       Tải bản nháp đã tạo
                     </button>
+                  )}
+                  {detail?.progressionReturn && (
+                    <p role="status" className={css.notice}>
+                      Biên bản này đã được trả lại cùng phê duyệt đảo tiến trình trận đấu (
+                      {formatResultInstant(detail.progressionReturn.returnedAt)}). Nội dung đã nộp
+                      được giữ nguyên; cần tạo bản kế tiếp và kiểm tra lại đầy đủ trước khi nộp lại.
+                    </p>
+                  )}
+                  {summary?.progressionCorrection?.pendingVersionId && (
+                    <div className={css.notice}>
+                      Đang có đề nghị đảo tiến trình chờ phê duyệt cho trận đấu này.{' '}
+                      <button
+                        disabled={guard.locked}
+                        onClick={() =>
+                          move(() => {
+                            const next = new URLSearchParams(query);
+                            next.set('view', 'progression');
+                            void navigate(`${pathForSeason(seasonId)}?${next}`);
+                          })
+                        }
+                      >
+                        Xem đề nghị đảo tiến trình
+                      </button>
+                    </div>
                   )}
                   {detail && (
                     <>
@@ -730,6 +766,7 @@ function Workspace({ seasonId }: { seasonId?: string }) {
               onClick={() => {
                 bypass.current = true;
                 setGuard({ dirty: false, locked: false });
+                setReviewGuard({ dirty: false, locked: false });
                 if (blocker.state === 'blocked') blocker.proceed();
                 else pending?.run();
                 setPending(undefined);

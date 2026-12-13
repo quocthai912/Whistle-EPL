@@ -18,7 +18,9 @@ import {
 import type { TransactionContext } from '../platform/transaction-context';
 import type { RegulationActivationService } from '../season-regulations/regulation-activation.service';
 import { resolveEffectiveRegulationWithInstant } from '../season-regulations/season-write-context';
+import { parseUtcInstant } from '../platform/utc-instant';
 import { resultsDigest } from './report-validation';
+import { ResultsExecution } from './results-execution';
 import type { ReportReview, ReportProcessing } from './match-reports.service';
 
 export type ProgressionProposal = {
@@ -27,19 +29,59 @@ export type ProgressionProposal = {
   expectedRevision?: string;
   predecessorVersionId?: string;
   reviewedScheduleRevisionId: string;
-  reviewedReportVersionId?: string;
+  reviewedReportVersionId?: string | null;
   proposedState: 'NOT_STARTED' | 'IN_PROGRESS';
+  proposedKickoff?: string | null;
+  proposedEnd?: string | null;
   correctionReason: string;
   supportingBasis: string;
 };
 
+export type ProgressionDraftUpdate = {
+  expectedRevision: string;
+  expectedCaseRevision: string;
+  expectedMatchRevision?: string;
+  reviewedScheduleRevisionId?: string;
+  reviewedReportVersionId?: string | null;
+  proposedState?: 'NOT_STARTED' | 'IN_PROGRESS';
+  proposedKickoff?: string | null;
+  proposedEnd?: string | null;
+  correctionReason?: string;
+  supportingBasis?: string;
+  reviewedContentDigest?: string;
+  reviewedBasisDigest?: string;
+};
+
+export async function assessProgressionCorrection(context: TransactionContext, versionId: string) {
+  const version = await context.db.matchProgressionCorrectionVersion.findUniqueOrThrow({
+    where: { id: versionId },
+  });
+  const match = await context.db.match.findUniqueOrThrow({ where: { id: version.matchId } });
+  const report = version.reviewedReportVersionId
+    ? await context.db.matchReportVersion.findUnique({
+        where: { id: version.reviewedReportVersionId },
+      })
+    : null;
+  return {
+    version,
+    match,
+    report,
+    contentDigest: resultsDigest(version),
+    basisDigest: resultsDigest([match, report]),
+  };
+}
+
 /** Separate factual-reversal proposals never mutate the recorded occurrence until approval. */
 export class ProgressionCorrectionsService {
+  private readonly resultsExecution: ResultsExecution;
+
   constructor(
     private readonly execution: BusinessExecutionService,
     private readonly activation: RegulationActivationService,
     private readonly audit: AuditWriterService,
-  ) {}
+  ) {
+    this.resultsExecution = new ResultsExecution(execution);
+  }
 
   async create(
     scope: BusinessExecutionScope,
@@ -47,14 +89,68 @@ export class ProgressionCorrectionsService {
     input: ProgressionProposal,
     key: string,
   ) {
+    return this.createProposal(scope, uuid(matchId), false, input, key);
+  }
+
+  async createSuccessor(
+    scope: BusinessExecutionScope,
+    versionId: string,
+    input: ProgressionProposal & { expectedCaseRevision: string; predecessorVersionId: string },
+    key: string,
+  ) {
+    versionId = uuid(versionId);
+    if (uuid(input.predecessorVersionId) !== versionId) throw invalid();
+    return this.createProposal(
+      scope,
+      versionId,
+      true,
+      { ...input, predecessorVersionId: versionId },
+      key,
+    );
+  }
+
+  private async createProposal(
+    scope: BusinessExecutionScope,
+    targetId: string,
+    versionTarget: boolean,
+    input: ProgressionProposal,
+    key: string,
+  ) {
+    const parsedKickoff =
+      input.proposedKickoff === undefined || input.proposedKickoff === null
+        ? null
+        : parseUtcInstant(input.proposedKickoff).toISOString();
+    const parsedEnd =
+      input.proposedEnd === undefined || input.proposedEnd === null
+        ? null
+        : parseUtcInstant(input.proposedEnd).toISOString();
+    if (parsedEnd !== null || (input.proposedState === 'NOT_STARTED' && parsedKickoff !== null))
+      throw invalid();
     const intent = Object.freeze({
       ...input,
+      reviewedScheduleRevisionId: uuid(input.reviewedScheduleRevisionId),
+      reviewedReportVersionId:
+        input.reviewedReportVersionId === undefined || input.reviewedReportVersionId === null
+          ? undefined
+          : uuid(input.reviewedReportVersionId),
+      predecessorVersionId:
+        input.predecessorVersionId === undefined ? undefined : uuid(input.predecessorVersionId),
+      proposedKickoff: parsedKickoff,
+      proposedEnd: parsedEnd,
       correctionReason: businessText(input.correctionReason, 'reason'),
       supportingBasis: businessText(input.supportingBasis, 'reason'),
     });
-    return this.execution.executeCritical(
-      this.scope(scope, matchId, false, 'PREPARE'),
+    return this.resultsExecution.executeIntent(
+      this.scope(scope, targetId, versionTarget, 'PREPARE'),
       async (context) => {
+        const matchId = versionTarget
+          ? (
+              await context.db.matchProgressionCorrectionVersion.findUniqueOrThrow({
+                where: { id: targetId },
+                select: { matchId: true },
+              })
+            ).matchId
+          : targetId;
         const match = await context.db.match.findUniqueOrThrow({ where: { id: matchId } });
         const predecessor = intent.predecessorVersionId
           ? await context.db.matchProgressionCorrectionVersion.findFirst({
@@ -90,6 +186,14 @@ export class ProgressionCorrectionsService {
         };
       },
       async (context) => {
+        const matchId = versionTarget
+          ? (
+              await context.db.matchProgressionCorrectionVersion.findUniqueOrThrow({
+                where: { id: targetId },
+                select: { matchId: true },
+              })
+            ).matchId
+          : targetId;
         const match = await context.db.match.findUniqueOrThrow({ where: { id: matchId } });
         const { resolvedAt } = await resolveEffectiveRegulationWithInstant(
           context,
@@ -98,6 +202,12 @@ export class ProgressionCorrectionsService {
         );
         await this.reviewMatch(context, match, intent);
         if (context.executionActor?.kind !== 'ACCOUNT') throw denied();
+        if (
+          await context.db.matchProgressionCorrectionVersion.count({
+            where: { matchId, state: 'PENDING' },
+          })
+        )
+          throw conflict('STATE_CONFLICT', 'Đang có đề nghị đảo tiến trình chờ xử lý.');
         let proposalCase = await context.db.matchProgressionCorrectionCase.findUnique({
           where: { matchId },
         });
@@ -164,7 +274,6 @@ export class ProgressionCorrectionsService {
             ...(last ? { predecessorVersionId: last.id } : {}),
           },
         });
-        await context.recheckAuthority();
         return { status: 201, data: { id: created.id, revision: created.revision.toString() } };
       },
       async (_context, result) => result,
@@ -172,6 +281,7 @@ export class ProgressionCorrectionsService {
   }
 
   inspect(scope: BusinessExecutionScope, versionId: string) {
+    versionId = uuid(versionId);
     return this.execution.execute(this.scope(scope, versionId, true, 'READ'), (context) =>
       this.assess(context, versionId),
     );
@@ -180,55 +290,94 @@ export class ProgressionCorrectionsService {
   reviseDraft(
     scope: BusinessExecutionScope,
     versionId: string,
-    input: ProgressionProposal & ReportReview,
+    input: ProgressionDraftUpdate & { predecessorVersionId?: string },
   ) {
-    const intent = Object.freeze({
-      ...input,
-      correctionReason: businessText(input.correctionReason, 'reason'),
-      supportingBasis: businessText(input.supportingBasis, 'reason'),
-    });
-    if (intent.predecessorVersionId) throw invalid();
+    versionId = uuid(versionId);
+    if (input.predecessorVersionId) throw invalid();
+    const parsedKickoff =
+      input.proposedKickoff === undefined || input.proposedKickoff === null
+        ? input.proposedKickoff
+        : parseUtcInstant(input.proposedKickoff).toISOString();
+    const parsedEnd =
+      input.proposedEnd === undefined || input.proposedEnd === null
+        ? input.proposedEnd
+        : parseUtcInstant(input.proposedEnd).toISOString();
+    if (parsedEnd !== undefined && parsedEnd !== null) throw invalid();
+    const reasonInput =
+      input.correctionReason === undefined
+        ? undefined
+        : businessText(input.correctionReason, 'reason');
+    const basisInput =
+      input.supportingBasis === undefined
+        ? undefined
+        : businessText(input.supportingBasis, 'reason');
     return this.execution.execute(
       this.scope(scope, versionId, true, 'PREPARE'),
       async (context) => {
-        const initial = await context.db.matchProgressionCorrectionVersion.findUniqueOrThrow({
-          where: { id: versionId },
-        });
-        const { resolvedAt } = await resolveEffectiveRegulationWithInstant(
-          context,
-          initial.seasonId,
-          this.activation,
-        );
         const assessment = await this.assess(context, versionId);
         const { version, match } = assessment;
+        const { resolvedAt } = await resolveEffectiveRegulationWithInstant(
+          context,
+          version.seasonId,
+          this.activation,
+        );
         const proposalCase = await context.db.matchProgressionCorrectionCase.findUniqueOrThrow({
           where: { id: version.caseId },
         });
-        assertRevision(version.revision, intent.expectedRevision);
-        assertRevision(proposalCase.revision, intent.expectedCaseRevision);
+        assertRevision(version.revision, input.expectedRevision);
+        assertRevision(proposalCase.revision, input.expectedCaseRevision);
         if (version.state !== 'DRAFT' || proposalCase.currentDraftVersionId !== versionId)
           throw conflict();
         if (
-          assessment.contentDigest !== intent.reviewedContentDigest ||
-          assessment.basisDigest !== intent.reviewedBasisDigest
+          (input.reviewedContentDigest !== undefined &&
+            assessment.contentDigest !== input.reviewedContentDigest) ||
+          (input.reviewedBasisDigest !== undefined &&
+            assessment.basisDigest !== input.reviewedBasisDigest)
         )
           throw conflict('BASIS_CHANGED');
-        await this.reviewMatch(context, match, intent);
+        const nextProposedState = (input.proposedState ?? version.proposedState) as
+          'NOT_STARTED' | 'IN_PROGRESS';
+        if (
+          nextProposedState === 'NOT_STARTED' &&
+          parsedKickoff !== undefined &&
+          parsedKickoff !== null
+        )
+          throw invalid();
+        const effective: ProgressionProposal = {
+          expectedMatchRevision:
+            input.expectedMatchRevision ?? version.expectedMatchRevision.toString(),
+          reviewedScheduleRevisionId:
+            input.reviewedScheduleRevisionId !== undefined
+              ? uuid(input.reviewedScheduleRevisionId)
+              : version.reviewedScheduleRevisionId,
+          reviewedReportVersionId:
+            input.reviewedReportVersionId === undefined
+              ? (version.reviewedReportVersionId ?? undefined)
+              : input.reviewedReportVersionId === null
+                ? undefined
+                : uuid(input.reviewedReportVersionId),
+          proposedState: nextProposedState,
+          proposedKickoff: parsedKickoff ?? null,
+          proposedEnd: null,
+          correctionReason: reasonInput ?? businessText(version.correctionReason ?? '', 'reason'),
+          supportingBasis: basisInput ?? businessText(version.supportingBasis ?? '', 'reason'),
+        };
+        await this.reviewMatch(context, match, effective);
         if (context.executionActor?.kind !== 'ACCOUNT') throw denied();
         const updated = await context.db.matchProgressionCorrectionVersion.update({
           where: { id: versionId },
           data: {
             expectedMatchRevision: match.revision,
-            reviewedReportVersionId: intent.reviewedReportVersionId ?? null,
-            reviewedScheduleRevisionId: intent.reviewedScheduleRevisionId,
+            reviewedReportVersionId: effective.reviewedReportVersionId ?? null,
+            reviewedScheduleRevisionId: effective.reviewedScheduleRevisionId,
             beforeState: match.state,
             beforeKickoff: match.actualKickoff,
             beforeEnd: match.actualEnd,
-            proposedState: intent.proposedState,
-            proposedKickoff: intent.proposedState === 'IN_PROGRESS' ? match.actualKickoff : null,
+            proposedState: effective.proposedState,
+            proposedKickoff: effective.proposedState === 'IN_PROGRESS' ? match.actualKickoff : null,
             proposedEnd: null,
-            correctionReason: intent.correctionReason,
-            supportingBasis: intent.supportingBasis,
+            correctionReason: effective.correctionReason,
+            supportingBasis: effective.supportingBasis,
             revision: { increment: 1 },
           },
         });
@@ -254,7 +403,7 @@ export class ProgressionCorrectionsService {
           objectId: version.caseId,
           seasonId: version.seasonId,
           outcome: 'SUCCESS',
-          reason: intent.correctionReason,
+          reason: effective.correctionReason,
           before: { ...proposalHistory(version), contentDigest: assessment.contentDigest },
           after: { ...proposalHistory(updated), contentDigest: resultsDigest(updated) },
         });
@@ -278,6 +427,13 @@ export class ProgressionCorrectionsService {
     )
       throw conflict();
     if (
+      intent.proposedState === 'IN_PROGRESS' &&
+      intent.proposedKickoff !== undefined &&
+      intent.proposedKickoff !== null &&
+      parseUtcInstant(intent.proposedKickoff).getTime() !== match.actualKickoff?.getTime()
+    )
+      throw invalid();
+    if (
       await context.db.matchReportVersion.count({
         where: { matchId: match.id, state: 'CONFIRMED' },
       })
@@ -293,12 +449,23 @@ export class ProgressionCorrectionsService {
   }
 
   submit(scope: BusinessExecutionScope, versionId: string, input: ReportReview) {
+    versionId = uuid(versionId);
     const intent = Object.freeze({ ...input });
     return this.execution.execute(
       this.scope(scope, versionId, true, 'PREPARE'),
       async (context) => {
         const assessment = await this.assess(context, versionId);
         await this.check(context, assessment, intent, 'DRAFT');
+        const proposalCase = await context.db.matchProgressionCorrectionCase.findUniqueOrThrow({
+          where: { id: assessment.version.caseId },
+        });
+        if (proposalCase.currentDraftVersionId !== versionId) throw conflict();
+        if (
+          await context.db.matchProgressionCorrectionVersion.count({
+            where: { matchId: assessment.match.id, state: 'PENDING', id: { not: versionId } },
+          })
+        )
+          throw conflict('STATE_CONFLICT', 'Đang có đề nghị đảo tiến trình chờ xử lý.');
         const { resolvedAt } = await resolveEffectiveRegulationWithInstant(
           context,
           assessment.version.seasonId,
@@ -334,6 +501,7 @@ export class ProgressionCorrectionsService {
     action: 'return' | 'reject' | 'withdraw',
     input: ReportProcessing,
   ) {
+    versionId = uuid(versionId);
     const intent = Object.freeze({ ...input, reason: businessText(input.reason, 'reason') });
     const transitions = {
       return: { state: 'RETURNED', audit: 'MATCH_PROGRESSION_CORRECTION_RETURNED' },
@@ -410,7 +578,7 @@ export class ProgressionCorrectionsService {
   ) {
     versionId = uuid(versionId);
     const intent = Object.freeze({ ...input, submittedVersionId: uuid(input.submittedVersionId) });
-    return this.execution.executeCritical(
+    return this.resultsExecution.executeIntent(
       this.scope(scope, versionId, true, 'DECIDE'),
       async (context) => {
         const version = await context.db.matchProgressionCorrectionVersion.findUniqueOrThrow({
@@ -570,7 +738,6 @@ export class ProgressionCorrectionsService {
             versionId,
           },
         });
-        await context.recheckAuthority();
         return {
           status: 200,
           data: { id: versionId, revision: updated.revision.toString(), relatedId: match.id },
@@ -580,22 +747,8 @@ export class ProgressionCorrectionsService {
     );
   }
 
-  private async assess(context: TransactionContext, versionId: string) {
-    const version = await context.db.matchProgressionCorrectionVersion.findUniqueOrThrow({
-      where: { id: versionId },
-    });
-    const match = await context.db.match.findUniqueOrThrow({ where: { id: version.matchId } });
-    const report = version.reviewedReportVersionId
-      ? await context.db.matchReportVersion.findUniqueOrThrow({
-          where: { id: version.reviewedReportVersionId },
-        })
-      : null;
-    return {
-      version,
-      match,
-      contentDigest: resultsDigest(version),
-      basisDigest: resultsDigest([match, report]),
-    };
+  private assess(context: TransactionContext, versionId: string) {
+    return assessProgressionCorrection(context, versionId);
   }
 
   private async check(
@@ -742,13 +895,25 @@ export class ProgressionCorrectionsService {
         await scope.authority(context, now);
         const { match } = await target(context.db);
         if (!match || scope.principal.kind !== 'session') throw missing();
-        const roles =
-          access === 'READ'
-            ? ['RESULTS_OFFICER', 'SEASON_MANAGER']
-            : access === 'DECIDE'
-              ? ['SEASON_MANAGER']
-              : ['RESULTS_OFFICER'];
-        if (!(await hasSeasonRole(context.db, scope.principal.accountId, roles, match.seasonId)))
+        const accountId = scope.principal.accountId;
+        if (
+          !(await hasSeasonRole(
+            context.db,
+            accountId,
+            ['RESULTS_OFFICER', 'SEASON_MANAGER'],
+            match.seasonId,
+          ))
+        )
+          throw missing();
+        if (
+          access === 'DECIDE' &&
+          !(await hasSeasonRole(context.db, accountId, ['SEASON_MANAGER'], match.seasonId))
+        )
+          throw denied();
+        if (
+          access === 'PREPARE' &&
+          !(await hasSeasonRole(context.db, accountId, ['RESULTS_OFFICER'], match.seasonId))
+        )
           throw denied();
       },
     };

@@ -153,3 +153,35 @@ export class CorrectMatchTimesDto extends StartMatchDto {
   @IsString() correctionReason!: string;
   @IsString() supportingBasis!: string;
 }
+export class CreateProgressionCorrectionDto {
+  @IsString() @Matches(revision) expectedMatchRevision!: string;
+  @IsUUID('4') reviewedScheduleRevisionId!: string;
+  @ValidateIf(nullable) @IsUUID('4') reviewedReportVersionId?: string | null;
+  @IsIn(['NOT_STARTED', 'IN_PROGRESS']) proposedState!: 'NOT_STARTED' | 'IN_PROGRESS';
+  @ValidateIf(nullable) @IsString() proposedKickoff?: string | null;
+  @ValidateIf(nullable) @IsString() proposedEnd?: string | null;
+  @IsString() correctionReason!: string;
+  @IsString() supportingBasis!: string;
+}
+export class CreateProgressionCorrectionSuccessorDto extends CreateProgressionCorrectionDto {
+  @IsString() @Matches(revision) expectedCaseRevision!: string;
+  @IsUUID('4') predecessorVersionId!: string;
+  @ValidateIf(optional) @IsString() @Matches(revision) expectedRevision?: string;
+}
+export class SaveProgressionCorrectionDto extends RevisionDto {
+  @IsString() @Matches(revision) expectedCaseRevision!: string;
+  @ValidateIf(optional) @IsString() @Matches(revision) expectedMatchRevision?: string;
+  @ValidateIf(optional) @IsUUID('4') reviewedScheduleRevisionId?: string;
+  @ValidateIf(nullable) @IsUUID('4') reviewedReportVersionId?: string | null;
+  @ValidateIf(optional) @IsIn(['NOT_STARTED', 'IN_PROGRESS']) proposedState?:
+    'NOT_STARTED' | 'IN_PROGRESS';
+  @ValidateIf(nullable) @IsString() proposedKickoff?: string | null;
+  @ValidateIf(nullable) @IsString() proposedEnd?: string | null;
+  @ValidateIf(optional) @IsString() correctionReason?: string;
+  @ValidateIf(optional) @IsString() supportingBasis?: string;
+  @ValidateIf(optional) @IsString() @Matches(digest) reviewedContentDigest?: string;
+  @ValidateIf(optional) @IsString() @Matches(digest) reviewedBasisDigest?: string;
+}
+export class SubmitProgressionCorrectionDto extends SubmitReportDto {}
+export class ApproveProgressionCorrectionDto extends ConfirmReportDto {}
+export class ProcessProgressionCorrectionDto extends ProcessReportDto {}

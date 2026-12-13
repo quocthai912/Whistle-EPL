@@ -12,14 +12,31 @@ export const reportStateLabels: Record<ReportState, string> = {
   WITHDRAWN: 'Đã rút',
   REJECTED: 'Đã từ chối',
 };
+export type ProgressionProposalState =
+  'DRAFT' | 'PENDING' | 'APPROVED' | 'RETURNED' | 'REJECTED' | 'WITHDRAWN';
+export const progressionProposalStateLabels: Record<ProgressionProposalState, string> = {
+  DRAFT: 'Bản nháp',
+  PENDING: 'Chờ phê duyệt',
+  APPROVED: 'Đã phê duyệt',
+  RETURNED: 'Trả lại bổ sung',
+  REJECTED: 'Đã từ chối',
+  WITHDRAWN: 'Đã rút',
+};
+export const matchStateLabels: Record<ResultMatch['state'], string> = {
+  NOT_STARTED: 'Chưa bắt đầu',
+  POSTPONED: 'Hoãn',
+  IN_PROGRESS: 'Đang thi đấu',
+  ENDED: 'Đã kết thúc',
+};
 export function resultBlockerMessage(code: string): string {
   return (
     (
       {
         SEASON_CLOSED: 'Mùa giải đã đóng; chỉ được xem dữ liệu.',
         PENDING_PROGRESSION_CORRECTION: 'Đang có đề nghị đảo tiến trình chờ xử lý.',
-        BASIS_CHANGED:
-          'Kết quả chính thức làm căn cứ đã thay đổi. Tải lại để xem xét bản hiện tại.',
+        OFFICIAL_RESULT_EXISTS:
+          'Trận đấu đã có kết quả chính thức; không thể đảo tiến trình trước chính thức.',
+        BASIS_CHANGED: 'Căn cứ hiện tại đã thay đổi. Tải lại để xem xét bản hiện tại.',
       } as Record<string, string>
     )[code] ?? 'Căn cứ hiện tại chưa cho phép thao tác này. Tải lại để xem xét.'
   );
@@ -82,6 +99,7 @@ export type ResultAction =
   | 'CREATE_REPORT'
   | 'CREATE_CORRECTION'
   | 'CREATE_CORRECTION_SUCCESSOR'
+  | 'CREATE_PROGRESSION_CORRECTION'
   | 'REVIEW_BASELINE'
   | 'SAVE'
   | 'VALIDATE'
@@ -180,6 +198,7 @@ export type ReportDetail = SavedReport & {
   baseOfficialReportVersionId: string | null;
   correctionReason: string | null;
   baseline?: ReportBaseline | null;
+  progressionReturn?: { correctionVersionId: string; returnedAt: string } | null;
   historicalSnapshot?: Record<string, unknown> | null;
   match: ResultMatch;
   officialVersionId: string | null;
@@ -208,10 +227,70 @@ export type ReportDetail = SavedReport & {
 export type ReportSummary = {
   match: ResultMatch;
   reportCase: { id: string; revision: string; currentDraftVersionId: string | null } | null;
+  progressionCorrection?: {
+    caseId: string;
+    revision: string;
+    currentDraftVersionId: string | null;
+    pendingVersionId: string | null;
+    latestVersionId: string | null;
+    latestState: ProgressionProposalState | null;
+  } | null;
   pendingVersionId: string | null;
   officialVersionId: string | null;
   officialScore?: { home: number | null; away: number | null } | null;
   allowedActions: ResultAction[];
+  blockedReasons: string[];
+};
+export type ProgressionCorrectionAction =
+  'SAVE' | 'SUBMIT' | 'WITHDRAW' | 'APPROVE' | 'RETURN' | 'REJECT' | 'CREATE_SUCCESSOR';
+export type ProgressionCorrectionRow = {
+  id: string;
+  caseId: string;
+  matchId: string;
+  versionNumber: number;
+  revision: string;
+  state: ProgressionProposalState;
+  predecessorVersionId: string | null;
+  beforeState: ResultMatch['state'];
+  beforeKickoff: string | null;
+  beforeEnd: string | null;
+  proposedState: 'NOT_STARTED' | 'IN_PROGRESS';
+  proposedKickoff: string | null;
+  proposedEnd: string | null;
+  correctionReason: string | null;
+  supportingBasis: string | null;
+  reviewedScheduleRevisionId: string;
+  reviewedReportVersionId: string | null;
+  preparedBy: string;
+  submittedAt: string | null;
+  decidedAt: string | null;
+  decidedBy: string | null;
+  decisionReason: string | null;
+};
+export type ProgressionCorrectionDetail = ProgressionCorrectionRow & {
+  seasonId: string;
+  expectedCaseRevision: string;
+  expectedMatchRevision: string;
+  proposalExpectedMatchRevision: string;
+  reviewedReport: {
+    id: string;
+    versionNumber: number;
+    state: ReportState;
+    enteredHomeScore: number | null;
+    enteredAwayScore: number | null;
+  } | null;
+  currentPendingReport: {
+    id: string;
+    versionNumber: number;
+    state: ReportState;
+    enteredHomeScore: number | null;
+    enteredAwayScore: number | null;
+  } | null;
+  contributors: { id: string; fullName: string; personnelCode: string }[];
+  match: ResultMatch;
+  contentDigest: string;
+  currentBasisDigest: string;
+  allowedActions: ProgressionCorrectionAction[];
   blockedReasons: string[];
 };
 export type ReportFinding = {
@@ -554,6 +633,99 @@ export class ResultsClient {
     return this.http.request<ResultAcknowledgement>(
       `/matches/${resultId(matchId)}/progression/${action}`,
       { method: 'POST', body, requestKey: key },
+    );
+  }
+  progressionCorrections(
+    matchId: string,
+    query: ResultPage & { state?: ProgressionProposalState } = {},
+  ) {
+    return this.http.request<ProgressionCorrectionRow[]>(
+      `/matches/${resultId(matchId)}/progression-corrections${queryString(query)}`,
+    );
+  }
+  createProgressionCorrection(
+    matchId: string,
+    body: {
+      expectedMatchRevision: string;
+      reviewedScheduleRevisionId: string;
+      reviewedReportVersionId?: string | null;
+      proposedState: 'NOT_STARTED' | 'IN_PROGRESS';
+      correctionReason: string;
+      supportingBasis: string;
+    },
+    key: string,
+  ) {
+    return this.http.request<ResultAcknowledgement>(
+      `/matches/${resultId(matchId)}/progression-corrections`,
+      { method: 'POST', body, requestKey: key },
+    );
+  }
+  progressionCorrectionDetail(versionId: string) {
+    return this.http.request<ProgressionCorrectionDetail>(
+      `/progression-correction-versions/${resultId(versionId)}`,
+    );
+  }
+  saveProgressionCorrection(
+    versionId: string,
+    body: {
+      expectedRevision: string;
+      expectedCaseRevision: string;
+      expectedMatchRevision?: string;
+      reviewedScheduleRevisionId?: string;
+      reviewedReportVersionId?: string | null;
+      proposedState?: 'NOT_STARTED' | 'IN_PROGRESS';
+      correctionReason?: string;
+      supportingBasis?: string;
+    },
+  ) {
+    return this.http.request<ResultAcknowledgement>(
+      `/progression-correction-versions/${resultId(versionId)}`,
+      { method: 'PATCH', body },
+    );
+  }
+  createProgressionCorrectionSuccessor(
+    versionId: string,
+    body: {
+      expectedCaseRevision: string;
+      predecessorVersionId: string;
+      expectedMatchRevision: string;
+      reviewedScheduleRevisionId: string;
+      reviewedReportVersionId?: string | null;
+      proposedState: 'NOT_STARTED' | 'IN_PROGRESS';
+      correctionReason: string;
+      supportingBasis: string;
+    },
+    key: string,
+  ) {
+    return this.http.request<ResultAcknowledgement>(
+      `/progression-correction-versions/${resultId(versionId)}/versions`,
+      { method: 'POST', body, requestKey: key },
+    );
+  }
+  submitProgressionCorrection(versionId: string, body: ReportReview) {
+    return this.http.request<ResultAcknowledgement>(
+      `/progression-correction-versions/${resultId(versionId)}/submit`,
+      { method: 'POST', body },
+    );
+  }
+  approveProgressionCorrection(
+    versionId: string,
+    body: ReportReview & { submittedVersionId: string },
+    key: string,
+  ) {
+    return this.http.request<ResultAcknowledgement>(
+      `/progression-correction-versions/${resultId(versionId)}/approve`,
+      { method: 'POST', body, requestKey: key },
+    );
+  }
+  processProgressionCorrection(
+    versionId: string,
+    action: 'return' | 'reject' | 'withdraw',
+    body: ReportProcessing,
+  ) {
+    return this.http.request<ResultAcknowledgement>(
+      `/progression-correction-versions/${resultId(versionId)}/${action}`,
+      { method: 'POST', body },
     );
   }
 }
