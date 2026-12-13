@@ -1,0 +1,744 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-13",
+  "timezone": "Asia/Bangkok",
+  "publishedStartingPoint": "a04f52cb8c4b5b794d6b55bb30275e4de1b04614",
+  "originalReviewBase": "2f965ddfff3bbb8a0a9e0d33b83c0b791983cec5",
+  "branch": "feat/phase-5-t020-t026",
+  "publication": "VERIFIED_PUBLISHED",
+  "scope": "PR292 ten inline findings, two test nits, related reason normalization and recovery lifetimes",
+  "environment": {
+    "node": "24.14.0",
+    "pnpm": "10.33.2",
+    "postgresql": "17.11",
+    "browsers": [
+      {
+        "project": "chrome",
+        "status": "expected",
+        "annotations": [
+          {
+            "type": "browser-version",
+            "description": "158.0.8127.108"
+          }
+        ],
+        "results": [
+          {
+            "status": "passed",
+            "durationMs": 32445,
+            "retry": 0
+          }
+        ]
+      },
+      {
+        "project": "edge",
+        "status": "expected",
+        "annotations": [
+          {
+            "type": "browser-version",
+            "description": "158.0.4370.61"
+          }
+        ],
+        "results": [
+          {
+            "status": "passed",
+            "durationMs": 41224,
+            "retry": 0
+          }
+        ]
+      }
+    ]
+  },
+  "checks": {
+    "frontend": {
+      "seconds": 73.45,
+      "files": 7,
+      "log": "frontend-final.log",
+      "finalTypeFixtureRecheck": {
+        "seconds": 21.86,
+        "files": 1,
+        "log": "chooser-final.log",
+        "passed": 4
+      },
+      "passed": 39
+    },
+    "postgresql": {
+      "seconds": 124.42,
+      "log": "postgres-final.log",
+      "suites": 2,
+      "passed": 16
+    },
+    "quality": [
+      {
+        "command": "pnpm lint",
+        "startedAt": "2026-12-13T03:58:17.7525665+07:00",
+        "finishedAt": "2026-12-13T03:59:45.3133377+07:00",
+        "exitCode": 0,
+        "log": "lint.log"
+      },
+      {
+        "command": "pnpm typecheck",
+        "startedAt": "2026-12-13T04:02:32.533332+07:00",
+        "finishedAt": "2026-12-13T04:03:35.1041407+07:00",
+        "exitCode": 0,
+        "log": "typecheck.log"
+      },
+      {
+        "command": "pnpm format:check",
+        "startedAt": "2026-12-13T04:05:20.0968906+07:00",
+        "finishedAt": "2026-12-13T04:05:40.7461232+07:00",
+        "exitCode": 0,
+        "log": "format.log"
+      },
+      {
+        "command": "pnpm build",
+        "startedAt": "2026-12-13T04:05:40.7731454+07:00",
+        "finishedAt": "2026-12-13T04:06:48.9090195+07:00",
+        "exitCode": 0,
+        "log": "build.log"
+      },
+      {
+        "command": "pnpm --filter @whistle-epl/backend test:unit",
+        "startedAt": "2026-12-13T04:06:48.9141376+07:00",
+        "finishedAt": "2026-12-13T04:07:41.0434047+07:00",
+        "exitCode": 0,
+        "log": "backend-unit.log"
+      }
+    ],
+    "browser": {
+      "startTime": "2026-12-12T21:11:45.118Z",
+      "duration": 80857.091,
+      "expected": 2,
+      "skipped": 0,
+      "unexpected": 0,
+      "flaky": 0
+    },
+    "assertionsAndDeadlines": "Retained; test queries use appropriate public framework interfaces",
+    "initialFailures": "Expected behavioral RED loops, missing transition proof, corrected audit complete-after requirement, fixture requestId, test query type and formatting failures are retained in raw logs"
+  },
+  "finalCosmeticDelta": {
+    "scope": "Results-only enabled primary/selected hover specificity",
+    "formatCheck": "PASS",
+    "frontendBuild": "PASS",
+    "logs": [
+      "css-format-check.log",
+      "frontend-build-final.log"
+    ],
+    "review": "Both axes rechecked final CSS delta, zero residual",
+    "typeFixtureLint": "PASS test-lint.log"
+  },
+  "review": {
+    "specResidual": 0,
+    "standardsResidual": 0,
+    "reviewedDiffBase": "a04f52cb8c4b5b794d6b55bb30275e4de1b04614"
+  },
+  "tracker": {
+    "editingWindow": "User explicitly confirmed exclusive body editing for #230-236 in this session",
+    "observedClosures": [
+      {
+        "issue": 230,
+        "task": "T020",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "criteria": 1,
+        "labels": "completed",
+        "comment": "https://github.com/quocthai912/Whistle-EPL/issues/230#issuecomment-7660091058",
+        "implementation": "cb73400608aff5c912a91ac8b95b59fd651c0b78",
+        "titleAndBodyPreserved": true
+      },
+      {
+        "issue": 231,
+        "task": "T021",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "criteria": 1,
+        "labels": "completed",
+        "comment": "https://github.com/quocthai912/Whistle-EPL/issues/231#issuecomment-7659468941",
+        "implementation": "a04f52cb8c4b5b794d6b55bb30275e4de1b04614",
+        "titleAndBodyPreserved": true
+      },
+      {
+        "issue": 232,
+        "task": "T022",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "criteria": 1,
+        "labels": "completed",
+        "comment": "https://github.com/quocthai912/Whistle-EPL/issues/232#issuecomment-7659472436",
+        "implementation": "a04f52cb8c4b5b794d6b55bb30275e4de1b04614",
+        "titleAndBodyPreserved": true
+      },
+      {
+        "issue": 233,
+        "task": "T023",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "criteria": 5,
+        "labels": "completed",
+        "comment": "https://github.com/quocthai912/Whistle-EPL/issues/233#issuecomment-7659475695",
+        "implementation": "a04f52cb8c4b5b794d6b55bb30275e4de1b04614",
+        "titleAndBodyPreserved": true
+      },
+      {
+        "issue": 234,
+        "task": "T024",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "criteria": 3,
+        "labels": "completed",
+        "comment": "https://github.com/quocthai912/Whistle-EPL/issues/234#issuecomment-7659479048",
+        "implementation": "a04f52cb8c4b5b794d6b55bb30275e4de1b04614",
+        "titleAndBodyPreserved": true
+      },
+      {
+        "issue": 235,
+        "task": "T025",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "criteria": 1,
+        "labels": "completed",
+        "comment": "https://github.com/quocthai912/Whistle-EPL/issues/235#issuecomment-7660096759",
+        "implementation": "cb73400608aff5c912a91ac8b95b59fd651c0b78",
+        "titleAndBodyPreserved": true
+      },
+      {
+        "issue": 236,
+        "task": "T026",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "criteria": 1,
+        "labels": "completed",
+        "comment": "https://github.com/quocthai912/Whistle-EPL/issues/236#issuecomment-7660103146",
+        "implementation": "cb73400608aff5c912a91ac8b95b59fd651c0b78",
+        "titleAndBodyPreserved": true
+      }
+    ],
+    "pending": [],
+    "counts": {
+      "tasks": 69,
+      "closed": 26,
+      "open": 43
+    }
+  },
+  "preservation": {
+    "specAndPlan": "Unchanged",
+    "phase": "IN_PROGRESS",
+    "mergeDeployment": false,
+    "migrationCount": 32,
+    "acceptanceCheckboxes": "Unchanged",
+    "taskDefinitionsAndCheckboxes": "All69 unchanged from published starting point"
+  },
+  "sources": [
+    {
+      "path": "backend/src/audit/results-audit.policy.ts",
+      "sha256": "50e588565f261cb6eef6a0b57694cd53df8871431efe7dff3be58d58643f82bf",
+      "gitBlob": "ee7a791d71deaff1fdf5cdc352caf0d6b6d4337b"
+    },
+    {
+      "path": "backend/src/match-results/match-reports.controller.ts",
+      "sha256": "08134d467e86e757ee84bf8191ff3337a22a1a7871afa825cf68c69d5f4fdbdc",
+      "gitBlob": "ba8a948a848e4161e90ca7696254e66ac0d502d8"
+    },
+    {
+      "path": "backend/src/match-results/match-reports.dto.ts",
+      "sha256": "2924e55e25e4f5ef9c3c229075525f8a2d72654b3e0abe6a3d13afc18cb422f8",
+      "gitBlob": "7600d58155a7e687d0b877304a44f6f3df155bd0"
+    },
+    {
+      "path": "backend/src/match-results/match-reports.service.ts",
+      "sha256": "d92c7c44fbfb6669b26a997ea0e4edb4a348de11f693300001a9f54aac6fb28a",
+      "gitBlob": "9b066564aa0ddea78faf546790be87258c7e8423"
+    },
+    {
+      "path": "backend/src/match-results/report-projection.ts",
+      "sha256": "6de72d8115171c2b01eabdf9f39158a73a92d3f9e3c3d7e06b9c86b7044c0e9f",
+      "gitBlob": "ec56fe0fbd2a83edd1f7e1a2b930841cb57162e0"
+    },
+    {
+      "path": "backend/src/match-results/result-decisions.service.ts",
+      "sha256": "97f8dd3c8611abe196bf1080805d8130c3dd9268e939bbca0614d583a2e20383",
+      "gitBlob": "208b50fb932b0057959a8bcb7b4c05b7a17428ad"
+    },
+    {
+      "path": "backend/src/match-results/results-dependency-facts.ts",
+      "sha256": "90eb021756684afc225d1f91438d226529c0e6c77942c0fcedd6b11db272b485",
+      "gitBlob": "afe9fed83270990fa4ad16f7334c3995450b3baf"
+    },
+    {
+      "path": "backend/src/season-regulations/regulation-activation.service.ts",
+      "sha256": "c263a671538df0c1b10607fae1bc418d6df8f3c010ac0af233eefd97e9647c31",
+      "gitBlob": "514eb7d3bda4d072f1d4c7d3773dfa67fb16e3de"
+    },
+    {
+      "path": "backend/src/statistics-reporting/achievement-calculation.ts",
+      "sha256": "fd73133b36da62e8fffd05becc9b259175b7ca558ca91b81450c821d848fe25a",
+      "gitBlob": "e343b427faaf09b7e59c947ebaf59153dfae2848"
+    },
+    {
+      "path": "backend/src/statistics-reporting/season-statistics.service.ts",
+      "sha256": "e61c16ef9c03ca9a12e7d83b20242358f6a52f4373933a352edd8de87d4f43cf",
+      "gitBlob": "15b86c65fefdc19ee9fc6544b98a7890ea5bda0e"
+    },
+    {
+      "path": "backend/src/statistics-reporting/standings-calculation.ts",
+      "sha256": "289e467ebafdde358ea4f54de48ccebcf0def1a63580f37e75c0d335a695190d",
+      "gitBlob": "fbc6b560c0e85f806f69c5ef04d17c467370fcdf"
+    },
+    {
+      "path": "backend/tests/fixtures/phase-5-workflow.ts",
+      "sha256": "e0d069c5d5f83f9aded218dfad6f133d1db45a9e0138362f2e406f741ac4686d",
+      "gitBlob": "fe0c264dc61a1a4486b423afe7e1f86f5824a364"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-confirmation.spec.ts",
+      "sha256": "a61e28612cb62eb31c4b8ae9f1ffc26ee09832931bc938c7d125935b414fcdcd",
+      "gitBlob": "f4583403280a5b6c9cce0d317f00dc73f2d8a5bf"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-report-commands.spec.ts",
+      "sha256": "777a85d729f59841403b39fa0ba8b1f47727a47bd1371def54c20de1f1953c47",
+      "gitBlob": "4039baeaf78b5571936f906117800d9ff5179f81"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-reports.spec.ts",
+      "sha256": "1adf3b8dec837edfb7e269ef58027e5862f480d3bdb4661241bc869240235803",
+      "gitBlob": "e2aac5bc2f86b36d9dbc6bfc83a86894d97757f7"
+    },
+    {
+      "path": "frontend/src/app/router.tsx",
+      "sha256": "16f4dcaaace1ba654fbb15f6851088725663aa6b114e141be6949e874f4f11ed",
+      "gitBlob": "b624f1edee8805b58473c420fb25653267ecc7b6"
+    },
+    {
+      "path": "frontend/src/features/accounts/AdministrationLayout.tsx",
+      "sha256": "c40c9f7fdfbac737e9d1efa39d9608ec31cdb674790051fcd137260aa68d175f",
+      "gitBlob": "aa5a454c9516c7d3fe3e74c3c2a907a34ee7c226"
+    },
+    {
+      "path": "frontend/src/features/auth/auth-routes.tsx",
+      "sha256": "dcef98e5ccd2b6202e7a5c32d28731a772c5af9466c8ec3d21517ea8744ccbf4",
+      "gitBlob": "32fbb72b18618bcaacc2d2ea56be8d1fdad47495"
+    },
+    {
+      "path": "frontend/src/features/results/ActualProgressionDialog.tsx",
+      "sha256": "20651b7faece68b44cde91a8f6a24c2ac11b3a59343d10d945ed42d0fe0fc704",
+      "gitBlob": "1dc8cefe7a7fde9c365bce8379f5cedaad1dc4a5"
+    },
+    {
+      "path": "frontend/src/features/results/MatchReportEditor.tsx",
+      "sha256": "534efa29af47e627b0e774156fc718dc7f0fec89d82f2b2de04fb935fdf6e03b",
+      "gitBlob": "1397094a2cd908d1fe1064da771b686d51d67ab5"
+    },
+    {
+      "path": "frontend/src/features/results/MatchReportReview.tsx",
+      "sha256": "d084fd85925177453b986569f499f6a0193e18e2f3f68e6fc28f939fd411e81a",
+      "gitBlob": "d2b2b53dec44d0096426afd582293ec4cef36322"
+    },
+    {
+      "path": "frontend/src/features/results/ReportParticipants.tsx",
+      "sha256": "2e6b39e6e09620e3b7eac0fe804c4178671b94aea070cd51a5fa3acad4d98cf3",
+      "gitBlob": "1e7212a57d398b6d3fd299e9b6b60b2e93dacf20"
+    },
+    {
+      "path": "frontend/src/features/results/ReportSubmission.tsx",
+      "sha256": "703c400f0a079a852d2a6d8e8ce3e551d2d023067c6b948b858a0a61133ee91b",
+      "gitBlob": "97af63942749deb5ae7941205c77e23c10acd492"
+    },
+    {
+      "path": "frontend/src/features/results/ResultDecisionRecovery.tsx",
+      "sha256": "e9859eba7e8546e7d5babe98859658b9422fb3c239b511129774c2e7ef829bb3",
+      "gitBlob": "e4ab8dee01d761e80a97968da20793575154f165"
+    },
+    {
+      "path": "frontend/src/features/results/results-model.ts",
+      "sha256": "e4d32df91c0659c32d58ade5b1be0121e81d148fbab4e0f76bd02e4b594abdd4",
+      "gitBlob": "afbbf93841812b0ca8ab22d83f38da9e4887f5dd"
+    },
+    {
+      "path": "frontend/src/features/results/Results.module.css",
+      "sha256": "ceecc6f7c36d95349787829af3e440a8c8e10802f3dd407c086d09ad2c3513ea",
+      "gitBlob": "45383f06df5ee062f9e117d6fa6d54fef2908235"
+    },
+    {
+      "path": "frontend/src/features/results/ResultsWorkspace.tsx",
+      "sha256": "a6915d7d74a9c772fd5b713ac5fb6e7e01a29ab2cd655a31abd445291411e841",
+      "gitBlob": "c24e648f59d15c5fc9f22e38a25b900c089a18b0"
+    },
+    {
+      "path": "frontend/tests/phase-5-decision-recovery.test.tsx",
+      "sha256": "18c7623ef093f7ef062938775a1e0a9a77cfb80a8c9657babbe603ddfd2737ce",
+      "gitBlob": "c5e3036be53dd32bc11564f5019805c2537fef5b"
+    },
+    {
+      "path": "frontend/tests/phase-5-progression-dialog.test.tsx",
+      "sha256": "c11d10f8a1e50a55e582701572eae03772311e6ac08bd7bb9033f9a190e51984",
+      "gitBlob": "214b9adb6f4bd578f2973799367d55f7519f55f6"
+    },
+    {
+      "path": "frontend/tests/phase-5-rendered-editor.test.tsx",
+      "sha256": "d95067cb598e577b083733e6fb122312d854532c7fc58a6889aa19cfb82fa573",
+      "gitBlob": "1170113a4bc6d5ad6056e7c4c4a6d196a31655f7"
+    },
+    {
+      "path": "frontend/tests/phase-5-report-editor.test.tsx",
+      "sha256": "5fc79b56251d35ba4468b60c371aaadae0d05807d73c1c85f81a8ba56d7e5a0e",
+      "gitBlob": "382fc070da4237a29bffbb9c62f467b0c311ed2d"
+    },
+    {
+      "path": "frontend/tests/phase-5-report-review.test.tsx",
+      "sha256": "f53db36c8bd4db2a3ab933407865f8daf911be68d25f90ea04ab85bcc2ece02a",
+      "gitBlob": "d9c65b20fe7d66651b6417e7770e6239e8fe7274"
+    },
+    {
+      "path": "frontend/tests/phase-5-submission-recovery.test.tsx",
+      "sha256": "559b57b0269e596310c7194162ffa8d88bc89d02a37abd329fdba4c26f7357ba",
+      "gitBlob": "3ee4aad192b9a7cf0ebd99f4568feeeb28daeedf"
+    },
+    {
+      "path": "frontend/tests/phase-5-ui.fixture.tsx",
+      "sha256": "edcd3a2351ca310cb35db95486a16ac4f4488c9c9ebd4d20e0cee22f1986bcbd",
+      "gitBlob": "caefdf1c32755825c1196a4aa7e03e5af7814b8e"
+    },
+    {
+      "path": "frontend/tests/phase-5-workspace.test.tsx",
+      "sha256": "ed877e1c2baf6c9f7b9ed69b04a737475bba6995f848cfe621793baee1ab9d5c",
+      "gitBlob": "444283b6886746692d81247d903a01c73f7e7ecb"
+    },
+    {
+      "path": "tests/e2e/phase-5-results.spec.ts",
+      "sha256": "ce109be1bb380d5d02ba386d3b728050f9aa266557d5c6648810ef83c9fda35d",
+      "gitBlob": "291e2130c6a1452305c134dd3ebf638dd5f46209"
+    }
+  ],
+  "migrationIdentities": [
+    {
+      "path": "backend/prisma/migrations/202610280001_identity_security/migration.sql",
+      "sha256": "378beb4460e493d87b06f97e0285186010dc9bf3e5c1f01555f06032fce3c152"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280002_authority/migration.sql",
+      "sha256": "e962c6228838b6a1e3ca1276e0172f9c28c9c1eacee0b9185dade5e90fb95778"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280003_delegation/migration.sql",
+      "sha256": "cb2f3b1874a189c0ab576245d25dce12dc74f626f997f4d5161ccd696283164e"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280004_audit_operations/migration.sql",
+      "sha256": "dacf1b10571dd114821f131c2a3fea1466ce74e481d4e171ad92e5ca5425eb28"
+    },
+    {
+      "path": "backend/prisma/migrations/202610290001_delegation_history/migration.sql",
+      "sha256": "c999561d47d43988b3521bb15b4695edcff4dd22118027d528f8f7f7f088d65c"
+    },
+    {
+      "path": "backend/prisma/migrations/202610290002_login_failure_sequence/migration.sql",
+      "sha256": "303b589c692f8dd8d10f041ca4c24e64bb757a06795fe8c747aeb08c07ef4ab1"
+    },
+    {
+      "path": "backend/prisma/migrations/202611050001_delegation_version_recipient/migration.sql",
+      "sha256": "773324686cd9d3bb0173a08f591194122105bedb0ea57b94eca5aab3db764e8e"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150001_season_foundation_expansion/migration.sql",
+      "sha256": "7a42f5d79c9371b167b7dd5d90d3af815092bcd781fecd174e25c342e17b6ae8"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150002_phase2_relational_schema/migration.sql",
+      "sha256": "742a96e89c560be23768c2b96dd764652c77f8d7bcd049bb9abe830069b68cf1"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150003_club_stadium_media_asset/migration.sql",
+      "sha256": "1c8f2eea9ae3debce0900be506d368c566fc91690eb16534c12d37120feea70a"
+    },
+    {
+      "path": "backend/prisma/migrations/202611170001_regulation_ranking_and_logo_lifecycle/migration.sql",
+      "sha256": "372e13e70850bd4d6071b7ba65444df76b0c52f4c0e8c399eaa00c85f54225f7"
+    },
+    {
+      "path": "backend/prisma/migrations/202611170002_lifecycle_readiness_basis/migration.sql",
+      "sha256": "5e6c304294611469d8d4d8df2e3639748e24bde2a2cc2f02f429265b36deb31b"
+    },
+    {
+      "path": "backend/prisma/migrations/202611200001_phase3_registry_registration/migration.sql",
+      "sha256": "494d63b46c10aa5cafdf100e029ee3e855bea094508f4e7e65f32f6c50fa44cd"
+    },
+    {
+      "path": "backend/prisma/migrations/202611220001_phase3_registration_decision_findings/migration.sql",
+      "sha256": "314e6e038be3c58420208861f9feb11270a0e74b2a997761990159878b07bc36"
+    },
+    {
+      "path": "backend/prisma/migrations/202611220002_phase3_registration_affiliation_basis/migration.sql",
+      "sha256": "5f4624f8ddc0416343e8d4d3cef3a78f0d4841086c51bf66b18266da31ec46bb"
+    },
+    {
+      "path": "backend/prisma/migrations/202611240001_phase3_correction_segment_nullable_regulation/migration.sql",
+      "sha256": "d6aeaa12b0e42b2a5ff0abaa5438362d8bfaa0e018919aa71cb0431acb61f4f9"
+    },
+    {
+      "path": "backend/prisma/migrations/202611300001_phase4_initial_schedule/migration.sql",
+      "sha256": "c11927843ae41dfdffe689915dc9b0f4f77b4d0cb0c263d638b1b6f7a4ca5f1f"
+    },
+    {
+      "path": "backend/prisma/migrations/202611300002_phase4_match_changes/migration.sql",
+      "sha256": "b29d32f4a5a596e028dc643b22f491206720413587cd284136dfdd95f36d79f8"
+    },
+    {
+      "path": "backend/prisma/migrations/202612010001_phase4_foundation_integrity/migration.sql",
+      "sha256": "4f26fd2963b08b396957bf4bf34000c0b6d365c62b6f4265a469edb0d4adce39"
+    },
+    {
+      "path": "backend/prisma/migrations/202612070001_phase4_restore_search_path/migration.sql",
+      "sha256": "27e853fa68c1f93a4d814b95753251ff96c81e382ffbe237a6783ad4e590c8f0"
+    },
+    {
+      "path": "backend/prisma/migrations/202612100001_phase5_results_foundation/migration.sql",
+      "sha256": "d2fd0c00d86a2fdbcea77287edb9ff8b4920d7273833b0aa8ddb49974eaa0b9c"
+    },
+    {
+      "path": "backend/prisma/migrations/202612100001a_progression_preflight/migration.sql",
+      "sha256": "f6ae724dc12c634bfbe9bb50171be3a2876193b9071bf45202eb62920e116551"
+    },
+    {
+      "path": "backend/prisma/migrations/202612100002_phase5_results_integrity/migration.sql",
+      "sha256": "448500f5d56fb9a7c5f8ef86818a5bb3c4a9ea34afe4fd516f67900c0653ceac"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110001_review_source_freshness/migration.sql",
+      "sha256": "9d0062ea0e323e38649d7fa5b1c4ba328161a894d9468c015bedab54739df31e"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110002_eligibility_basis_digest/migration.sql",
+      "sha256": "4ec0e3d0231c5a666fcb9515904200126cbbdb9ea6a859ee99539454615251a6"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110003_legacy_review_readiness/migration.sql",
+      "sha256": "68dd6cf6c45efd961726a8f35f66ab0f0ffe5f519696baf854f204f1461aa2e4"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110004_results_review_remediation/migration.sql",
+      "sha256": "755d8299a2cdb68b05d6f8aa0f99d936dea963b117d8ebbb0d39c1eebdd906a2"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110005_results_integrity_remediation/migration.sql",
+      "sha256": "33ddd79345cb5572c3739351bbf755a567fd903d9b58659ead3b1b06b19cb75d"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120000_results_ancestry_preflight/migration.sql",
+      "sha256": "0eba823247e1a699f99553103e25e4dd3e9647482c3dd0ab92f6c378084348a0"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120001_results_review_followup/migration.sql",
+      "sha256": "31df50482fdf0b902ff19339429181e9121b13345003c7ffd11512fffd696b04"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120002_player_eligibility_revision/migration.sql",
+      "sha256": "3d250a2c05197cd3ee5ef35fc26aab5a046b0e2c82db38f7b478d43c2bcf369e"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120003_results_completion_guards/migration.sql",
+      "sha256": "2123a0f39534e86586822fbf424641e39533a107888b4646f05b4a30d0bd808b"
+    }
+  ],
+  "captures": [
+    {
+      "path": ".verification/pr292/captures/report-chrome-1366.png",
+      "sha256": "07d8459f0e345584b32e68ccfe0ea3a65b5eb7aa3b3eaef5137ad0438339a328"
+    },
+    {
+      "path": ".verification/pr292/captures/report-chrome-360.png",
+      "sha256": "e7b155f93ea5efc540739bcd0072df3a3b7dac45e40e741fc0ebb5d6e65c04e6"
+    },
+    {
+      "path": ".verification/pr292/captures/report-chrome-768.png",
+      "sha256": "a1365db8fad6e63cc2954d5f4ab41a8ae9cb5af0058ae268cd54d07c2d091261"
+    },
+    {
+      "path": ".verification/pr292/captures/report-edge-1366.png",
+      "sha256": "782f7eb4fa220c8aef7cf5e2db0f91a74bdd7289810764871212296755219a91"
+    },
+    {
+      "path": ".verification/pr292/captures/report-edge-360.png",
+      "sha256": "bfb8d39891deb5e7d0419784a8ccf01ccf58daa8f6e07b7bf28f84554573e704"
+    },
+    {
+      "path": ".verification/pr292/captures/report-edge-768.png",
+      "sha256": "bb5bb04b8e389c20ce5f4d85fd377033a44e4a71f25143ebf6061d1b0fe28275"
+    },
+    {
+      "path": ".verification/pr292/captures/review-chrome-1366.png",
+      "sha256": "7334d5b26d3279d93d5b31a53bf7656a7161cf19e2b19f34a0e377fab3d6d19f"
+    },
+    {
+      "path": ".verification/pr292/captures/review-chrome-360.png",
+      "sha256": "7b79b4aecfb9fe36726bf53b8c3e3c10c6625685f0fb38e64da3808b3f5c3edb"
+    },
+    {
+      "path": ".verification/pr292/captures/review-chrome-768.png",
+      "sha256": "cf4da1a18e6f1fcec05416eaa2a074b02f08be2fab5d37faaf421692b5edf72d"
+    },
+    {
+      "path": ".verification/pr292/captures/review-edge-1366.png",
+      "sha256": "df5f5f44ffc5f06df21ba8ad1b98fcf4ece4b46bcc1f58d0b2ea9f26ef462c57"
+    },
+    {
+      "path": ".verification/pr292/captures/review-edge-360.png",
+      "sha256": "e1752e42eb44a2027e413d2c22a15711f7e598277dbba58e8b62871e91d31265"
+    },
+    {
+      "path": ".verification/pr292/captures/review-edge-768.png",
+      "sha256": "5e00bf631b85c3661784c4dd0e8d4149763d391d0a06224a44a8e5ee6c2da2bb"
+    }
+  ],
+  "logs": [
+    {
+      "path": ".verification/pr292/backend-unit.log",
+      "sha256": "d4200e46ad9b6f1bd8997438bf83a4fc4c1c7fcc76bcc932d9ac057c9b658d88"
+    },
+    {
+      "path": ".verification/pr292/blocker-red.log",
+      "sha256": "8e7ad9bb6f7edc130a002faa33617ea9b5ed9bc0e8e8152980f08f77eeda5b9e"
+    },
+    {
+      "path": ".verification/pr292/browser-final.log",
+      "sha256": "d5e32f290039251e37cf81bf043391b153d0b60814a03faa80fcb58d31dc43d2"
+    },
+    {
+      "path": ".verification/pr292/browser-hover-red.log",
+      "sha256": "a575525b9b1ed53f59a8a132db4fe172b4f7c9c26e13e65ed6b1dd431e35919f"
+    },
+    {
+      "path": ".verification/pr292/browser-red.log",
+      "sha256": "dae29472ce058e0f100ded47ae486d51cbb06265bef2efe35c1e550c7589914a"
+    },
+    {
+      "path": ".verification/pr292/build.log",
+      "sha256": "997aa25f92b719fbc27a09e4e5bd80086c828de7026a00b102f3c2cb28bb680d"
+    },
+    {
+      "path": ".verification/pr292/chooser-final.log",
+      "sha256": "8b526a671fa437a785e0a0495ede802df03ebb9c99a7a7853648b3b9f6021590"
+    },
+    {
+      "path": ".verification/pr292/chooser-green.log",
+      "sha256": "abf63adeb65a5ba0e66d4089ec67680838e7346b4a11070b648d79ca8ef355fe"
+    },
+    {
+      "path": ".verification/pr292/chooser-red.log",
+      "sha256": "52389057fd9030681eda6b16c538bb375fcf8be46f9f80bd196239c5175eb221"
+    },
+    {
+      "path": ".verification/pr292/css-format-check.log",
+      "sha256": "f20510a9da4717c51c4cffee6d0dd88d6c9a723d0a83711d01216f5b48961283"
+    },
+    {
+      "path": ".verification/pr292/css-format.log",
+      "sha256": "ab7d4ed563b41763615660e035495f52d2c3c9ee883e80ec2e55ccdd298d30a6"
+    },
+    {
+      "path": ".verification/pr292/decision-red.log",
+      "sha256": "cc98b053d5fef01f73b4623a61a84a17787fcd1e2a8db6d2487214a0b71eb507"
+    },
+    {
+      "path": ".verification/pr292/editor-green.log",
+      "sha256": "c4dcbc1443fb5c5d04f977d6ea248543c7a2ead20c4f6e5fd5faca15463a78f0"
+    },
+    {
+      "path": ".verification/pr292/end-green.log",
+      "sha256": "32a1e1b412b0d84f59197d52def1f79782706b94bef52c8692eb561c9c40914d"
+    },
+    {
+      "path": ".verification/pr292/end-red.log",
+      "sha256": "d60478b7e4cb1beaa63a90f99536b4073789fda96578ff1bb74f65bd7f78f6f6"
+    },
+    {
+      "path": ".verification/pr292/format-final-write.log",
+      "sha256": "1ecc43684047c1f53ade4f5d6b971e84f4496b0681afa462e33108b3b1c1ca7e"
+    },
+    {
+      "path": ".verification/pr292/format-initial.log",
+      "sha256": "c037f2f4f34cbaada441ff492c44980fd4788c8b8bf82afe1c3da52e4c833b86"
+    },
+    {
+      "path": ".verification/pr292/format-write.log",
+      "sha256": "98fdb6f94fd86cf0dcedb7d89a47e671039059edf4904cb3f4e34fa6a3674dd3"
+    },
+    {
+      "path": ".verification/pr292/format.log",
+      "sha256": "82beca0823ba8b94188abab54312bd731c739f3d1494784da6aa9b8e5031fd1d"
+    },
+    {
+      "path": ".verification/pr292/frontend-build-final.log",
+      "sha256": "89f3809bdfd7591e1e4aa60b37390bab1eee3f9af4dca62299db96a0740d3373"
+    },
+    {
+      "path": ".verification/pr292/frontend-final.log",
+      "sha256": "2b30ae2ed00f559b4533ffb2988f200534742385532cef406af6d34c81cd9f2e"
+    },
+    {
+      "path": ".verification/pr292/lint.log",
+      "sha256": "6dbd4dc07d69c56775d1c1d92f4730a5662aa8b535227c22b0754a9e845d82d8"
+    },
+    {
+      "path": ".verification/pr292/postgres-final.log",
+      "sha256": "401f312e322aaefe399b7fc5cb36d91178eeee96b2ace03c1894aef0aecff64b"
+    },
+    {
+      "path": ".verification/pr292/postgres-green.log",
+      "sha256": "8949e6b4b1a74c8d1df2a0f7a4126e0b8aa1b40646b75b3839c2c5e01e13ddd7"
+    },
+    {
+      "path": ".verification/pr292/progression-green.log",
+      "sha256": "c35a8befa0ad93d43b3ec7cbad5700bdd11bc0ce321d08f149a983756ebdfa7a"
+    },
+    {
+      "path": ".verification/pr292/read-red.log",
+      "sha256": "5a512cc399e67c49663a35ae077144e000dc9b0901a368068918dffa971e15ae"
+    },
+    {
+      "path": ".verification/pr292/review-decision-green.log",
+      "sha256": "6c9d4ce3ecf972c96b4afdced8d78d1f66cbc8af6facf3aab7dfb3b3694a61a8"
+    },
+    {
+      "path": ".verification/pr292/submission-recovery-green.log",
+      "sha256": "903fd8cc33182ec75c885c4e5a2f5912eae6150d1294c4088951105cfa3603b7"
+    },
+    {
+      "path": ".verification/pr292/submission-recovery-red.log",
+      "sha256": "cbc69dffb0e62bac038b27c3500a78851badd739ad245bcf7675a68c86f68b9a"
+    },
+    {
+      "path": ".verification/pr292/submission-red.log",
+      "sha256": "d9daf7fd595b575d8ddb031913142a1abfde8d446fea6386ea772d92510c8fa9"
+    },
+    {
+      "path": ".verification/pr292/submit-history-red.log",
+      "sha256": "9fe69ae74f0468b62e0bfe8d282d655adb5f30402cb0a06a9882af337666d677"
+    },
+    {
+      "path": ".verification/pr292/test-format-write.log",
+      "sha256": "9cb734cff159c3393e7f4987658cc3563e0fb6bdd30b295437eb5290ea85e12b"
+    },
+    {
+      "path": ".verification/pr292/test-lint.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": ".verification/pr292/typecheck-initial.log",
+      "sha256": "2e5d70b4c500075a15806d04523f953489157e2a0dea0417584b0228fe600f0d"
+    },
+    {
+      "path": ".verification/pr292/typecheck.log",
+      "sha256": "74098ee8ec1647a5f07064d565607d9b993fd609c9dd1990d94039e1a9c4aff9"
+    }
+  ],
+  "publishedImplementation": "cb73400608aff5c912a91ac8b95b59fd651c0b78",
+  "publicationVerification": {
+    "commit": "cb73400608aff5c912a91ac8b95b59fd651c0b78",
+    "liveRef": "refs/heads/feat/phase-5-t020-t026",
+    "liveSha": "cb73400608aff5c912a91ac8b95b59fd651c0b78",
+    "sourceIdentities": 36,
+    "migrations": 32,
+    "changedBlobs": 31,
+    "verified": true
+  }
+}

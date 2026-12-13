@@ -130,6 +130,24 @@ describe('US1 report preparation through protected HTTP', () => {
       .expect(200);
     const before = (await f.apiRequest(officer, 'get', `/match-report-versions/${id}`).expect(200))
       .body.data;
+    expect(before.choices.players).toEqual(
+      expect.arrayContaining(
+        season.clubs.map((club) =>
+          expect.objectContaining({
+            playerId: club.playerId,
+            clubId: club.clubId,
+            registrationVersionId: club.registrationVersionId,
+            shirtNumber: 1,
+          }),
+        ),
+      ),
+    );
+    expect(before.choices.positions).toEqual(
+      expect.arrayContaining([expect.objectContaining({ code: 'GK', name: expect.any(String) })]),
+    );
+    expect(before.choices.goalTypes).toEqual(
+      expect.arrayContaining([expect.objectContaining({ code: 'C', enabled: true })]),
+    );
     const body = {
       reportVersionId: id,
       expectedReportRevision: before.revision,
@@ -784,6 +802,29 @@ describe('US1 report preparation through protected HTTP', () => {
       })
       .expect(409);
     await f.apiRequest(officer, 'post', `${path}/submit`, review).expect(200);
+    const submittedHistory = (
+      await f
+        .apiRequest(
+          officer,
+          'get',
+          `/matches/${match.matchId}/result-history?action=MATCH_REPORT_SUBMITTED`,
+        )
+        .expect(200)
+    ).body.data;
+    expect(submittedHistory).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          actorId: officer.accountId,
+          before: expect.objectContaining({
+            reportVersionId: made.id,
+            revision: review.expectedRevision,
+            reviewedContentDigest: checked.contentDigest,
+            reviewedBasisDigest: checked.basisDigest,
+          }),
+          after: expect.objectContaining({ reportVersionId: made.id, state: 'PENDING' }),
+        }),
+      ]),
+    );
     const summaryPath = `/matches/${match.matchId}/report`;
     await f
       .apiRequest(officer, 'get', summaryPath)
@@ -793,6 +834,13 @@ describe('US1 report preparation through protected HTTP', () => {
       });
     const pending = (await f.apiRequest(officer, 'get', path).expect(200)).body.data;
     expect(pending).toMatchObject({ state: 'PENDING', officialVersionId: null });
+    const chooser = (
+      await f.apiRequest(officer, 'get', `/seasons/${season.seasonId}/result-matches`).expect(200)
+    ).body.data;
+    expect(chooser.find((row: { id: string }) => row.id === match.matchId)).toMatchObject({
+      pendingVersionId: made.id,
+      officialVersionId: null,
+    });
     await f
       .apiRequest(
         officer,

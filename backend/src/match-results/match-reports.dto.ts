@@ -108,6 +108,9 @@ export class ProcessReportDto extends RevisionDto {
   @IsUUID('4') submittedVersionId!: string;
   @IsString() reason!: string;
 }
+export class ConfirmReportDto extends SubmitReportDto {
+  @IsUUID('4') submittedVersionId!: string;
+}
 class ProgressionDto {
   @IsString() @Matches(revision) expectedMatchRevision!: string;
   @IsUUID('4') reportVersionId!: string;

@@ -94,7 +94,12 @@ export class ReportProjection {
             officialReportVersion: {
               select: { id: true, enteredHomeScore: true, enteredAwayScore: true },
             },
-            matchReportCases: { select: { id: true } },
+            matchReportCases: {
+              select: {
+                id: true,
+                matchReportVersions: { where: { state: 'PENDING' }, select: { id: true }, take: 1 },
+              },
+            },
           },
         });
         const rows = ids.map((r) => fetched.find((m) => m.id === r.id)!);
@@ -108,6 +113,7 @@ export class ReportProjection {
             actualEnd: row.actualEnd?.toISOString() ?? null,
             ...projectReportSchedule(row.currentScheduleRevision),
             officialVersionId: row.officialReportVersionId,
+            pendingVersionId: row.matchReportCases[0]?.matchReportVersions[0]?.id ?? null,
             officialScore: row.officialReportVersion
               ? {
                   home: row.officialReportVersion.enteredHomeScore,
@@ -303,7 +309,11 @@ export class ReportProjection {
         report.state === 'PENDING'
       ) {
         if (officer && report.preparedBy === accountId) actions.push('WITHDRAW');
-        if (independent) actions.push('RETURN', 'REJECT');
+        if (independent) {
+          actions.push('RETURN', 'REJECT');
+          if (!pendingReversal && !match.officialReportVersionId && !assessed.findings.length)
+            actions.push('CONFIRM');
+        }
       }
       return {
         id: report.id,
@@ -327,9 +337,17 @@ export class ReportProjection {
         signatureCrossChecked: !!report.signatureCheckedBy,
         signatureCheckedBy: report.signatureCheckedBy,
         signatureCheckedAt: report.signatureCheckedAt?.toISOString() ?? null,
+        signatureChecker: report.signatureCheckedBy
+          ? await context.db.account.findUnique({
+              where: { id: report.signatureCheckedBy },
+              select: { fullName: true, personnelCode: true },
+            })
+          : null,
         submittedAt: report.submittedAt?.toISOString() ?? null,
         decidedAt: report.decidedAt?.toISOString() ?? null,
         decisionReason: report.decisionReason,
+        decidedBy: report.decidedBy,
+        choices: await reportChoices(context, report),
         preparedBy: report.preparedBy,
         contributors: editors.map((e) => e.account),
         match: await projectReportMatch(context, match),
@@ -492,6 +510,106 @@ export class ReportProjection {
       };
     });
   }
+}
+
+/** Readable candidates only; saved-content validation remains the eligibility authority. */
+async function reportChoices(
+  context: TransactionContext,
+  report: {
+    seasonId: string;
+    matchId: string;
+    regulationVersionId: string | null;
+    actualKickoff: Date | null;
+  },
+) {
+  const match = await context.db.match.findUniqueOrThrow({ where: { id: report.matchId } });
+  const registrations = report.actualKickoff
+    ? await context.db.playerRegistration.findMany({
+        where: {
+          seasonId: report.seasonId,
+          clubId: { in: [match.homeClubId, match.awayClubId] },
+          currentValidatedVersion: {
+            state: 'VALID',
+            playingStart: { lte: report.actualKickoff },
+            OR: [{ playingEnd: null }, { playingEnd: { gt: report.actualKickoff } }],
+            AND: [
+              {
+                OR: [
+                  { playingDisposition: null },
+                  {
+                    playingDisposition: {
+                      notIn: ['CANCELLED_BEFORE_EFFECTIVITY', 'RECORDED_ERRONEOUS'],
+                    },
+                  },
+                ],
+              },
+            ],
+          },
+        },
+        include: {
+          player: { select: { id: true, code: true, fullName: true } },
+          currentValidatedVersion: { select: { id: true, shirtNumber: true } },
+        },
+        orderBy: [{ clubId: 'asc' }, { playerId: 'asc' }],
+      })
+    : [];
+  const goalTypes = report.regulationVersionId
+    ? await context.db.goalType.findMany({
+        where: { regulationVersionId: report.regulationVersionId },
+        orderBy: { code: 'asc' },
+        select: { id: true, code: true, name: true, enabled: true },
+      })
+    : [];
+  const cardTypes = report.regulationVersionId
+    ? await context.db.cardType.findMany({
+        where: { regulationVersionId: report.regulationVersionId },
+        orderBy: { code: 'asc' },
+        select: { id: true, code: true, name: true, enabled: true },
+      })
+    : [];
+  const positions = await context.db.position.findMany({
+    orderBy: { code: 'asc' },
+    select: { code: true, vietnameseLabel: true },
+  });
+  const schedules = await context.db.matchScheduleRevision.findMany({
+    where: { matchId: report.matchId },
+    orderBy: { number: 'asc' },
+    select: {
+      id: true,
+      number: true,
+      scheduledAt: true,
+      allocationState: true,
+      createdAt: true,
+      officialSnapshot: true,
+    },
+  });
+  return {
+    players: registrations.flatMap((r) =>
+      r.currentValidatedVersion?.shirtNumber
+        ? [
+            {
+              playerId: r.player.id,
+              clubId: r.clubId,
+              registrationVersionId: r.currentValidatedVersion.id,
+              name: r.player.fullName,
+              code: r.player.code,
+              shirtNumber: r.currentValidatedVersion.shirtNumber,
+            },
+          ]
+        : [],
+    ),
+    goalTypes,
+    cardTypes,
+    positions: positions.map((p) => ({ code: p.code, name: p.vietnameseLabel })),
+    schedules: schedules.map((s) => ({
+      id: s.id,
+      number: s.number,
+      scheduledAt: s.scheduledAt?.toISOString() ?? null,
+      createdAt: s.createdAt.toISOString(),
+      allocationState: s.allocationState,
+      stadiumName: readOfficialSnapshotDescriptors(s.officialSnapshot).stadium?.name ?? null,
+    })),
+  };
 }
 
 async function projectReportMatch(context: TransactionContext, match: Match) {

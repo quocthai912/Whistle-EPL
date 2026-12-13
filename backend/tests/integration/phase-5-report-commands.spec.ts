@@ -17,7 +17,11 @@ import { ProgressionCorrectionsService } from '../../src/match-results/progressi
 import { ScheduleReconciliationService } from '../../src/scheduling/schedule-reconciliation.service';
 import { SummaryEligibilityService } from '../../src/statistics-reporting/summary-eligibility.service';
 import { ResultImpactService } from '../../src/match-results/result-impact.service';
-import { resultMasterImpactIds } from '../../src/match-results/results-dependency-facts';
+import {
+  resultMasterImpactIds,
+  officialResultFreezeProvider,
+  referencedCatalogUsageProvider,
+} from '../../src/match-results/results-dependency-facts';
 import { assertIsolatedTarget } from '../fixtures/isolated-target.guard';
 import { createPhase1Fixtures, resetPhase1Fixtures } from '../fixtures/phase-1-fixtures';
 import { createPhase5SchemaSeason, phase5ReportFixtures } from '../fixtures/phase-5-schema';
@@ -1747,6 +1751,37 @@ CREATE TRIGGER test_reject_results_audit BEFORE INSERT ON audit_record FOR EACH 
     expect(
       await database.client.matchReportVersion.findUnique({ where: { id: originalId } }),
     ).toMatchObject({ state: 'CONFIRMED', enteredHomeScore: 1 });
+    const historicalFacts = await database.write(
+      [{ kind: 'season', key: season.seasonId, mode: 'shared' }],
+      async () => {},
+      async (context) => ({
+        freeze: await officialResultFreezeProvider.read(context, {
+          seasonId: season.seasonId,
+          candidateVersionId: season.regulationId,
+        }),
+        usage: await referencedCatalogUsageProvider.read(context, {
+          seasonId: season.seasonId,
+          candidateVersionId: season.regulationId,
+          catalogCodes: ['A', 'Y'],
+        }),
+      }),
+    );
+    expect(historicalFacts.freeze.facts).toMatchObject({
+      firstOfficialReportVersionId: originalId,
+      basisRegulationVersionId: season.regulationId,
+      confirmedReportVersionIds: expect.arrayContaining([originalId, correctedId]),
+    });
+    expect(historicalFacts.freeze.basis.references).toContain(originalId);
+    expect(historicalFacts.usage.facts.references).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          reportVersionId: originalId,
+          sourceVersionId: season.regulationId,
+          catalogCode: 'A',
+          catalogTypeId: season.goalType,
+        }),
+      ]),
+    );
     expect(
       await database.client.playerSeasonStats.findMany({ where: { seasonId: season.seasonId } }),
     ).toMatchObject([

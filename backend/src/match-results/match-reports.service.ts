@@ -1146,12 +1146,16 @@ export class MatchReportsService {
             reportVersionId: report.id,
             revision: report.revision.toString(),
             state: report.state,
+            reviewedContentDigest: assessment.contentDigest,
+            reviewedBasisDigest: assessment.basisDigest,
           },
           after: {
             matchId: match.id,
             reportVersionId: report.id,
             revision: updated.revision.toString(),
             state: updated.state,
+            reviewedContentDigest: assessment.contentDigest,
+            reviewedBasisDigest: assessment.basisDigest,
           },
         });
         await context.recheckAuthority();

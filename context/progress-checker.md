@@ -1,5 +1,19 @@
 # Progress Checker - Phase development and acceptance
 
+**T020–T026 publication and closure verified, 2026-12-13 (Asia/Bangkok):**
+PR #292 corrective implementation is published at cb73400608aff5c912a91ac8b95b59fd651c0b78
+on refs/heads/feat/phase-5-t020-t026. The verified live tree preserves all 36 tested
+source identities and all 32 migration identities. [Publication reconciliation](../docs/verification/phase-5/t020-t026-publication.md)
+records #230–#236 CLOSED/COMPLETED, all 13/13 criteria checked, completed present,
+ready-for-agent absent and one pinned evidence comment each. T001–T026 are complete
+and published (26/69); PHASE 5 Task Issues: 26 CLOSED / 43 OPEN. Remediation checks:
+39 frontend, 16 PostgreSQL, 182 backend unit cases and Chrome/Edge 2/2 PASS;
+root quality gates PASS; Standards/Spec zero residual findings. Hosted CI/review
+remain separate. PHASE 5 remains IN_PROGRESS; T027–T069, PHASE 1–4 acceptance and
+all five PHASE 5 acceptance checkboxes are unchanged. Dated milestones below retain
+their historical execution/publication status.
+
+
 **Latest local T004–T012 remediation, 2026-12-12 (Asia/Bangkok):** The
 [PR #286/#288 reconciliation](../docs/verification/phase-5/pr286-288-remediation.md)
 records all 40 findings and the combined implementation, recovery and verification
@@ -399,6 +413,16 @@ complete the Specification/implementation/acceptance gates or alter statuses/che
 **Verification Evidence:** A 20-club dataset and whole-schedule checks; shared-stadium/overlap, incomplete/invalid schedule, approval/rejection, concurrent-edit, and history cases; evidence that publication exposes only permitted schedules.
 
 ## PHASE 5 - Official results and statistics
+
+**Local T020–T026 verification milestone, 2026-12-13 (Asia/Bangkok):**
+Report preparation, explicit actual progression and independent initial confirmation
+are implemented locally. [Verification and retained limits](../docs/verification/phase-5/t020-t026.md)
+record protected PostgreSQL checks, real Chrome/Edge flows and independent review.
+T001–T026 are complete locally (26/69); the previously verified published milestone
+remains T001–T019 (19/69). T027–T069 remain unchecked. No commit, push, hosted CI,
+Issue closure or Phase acceptance is inferred. PHASE 5 remains `IN_PROGRESS`;
+PHASE 1–4 acceptance and all five PHASE 5 software/acceptance checkboxes are unchanged.
+The dated milestones below retain their historical execution/publication status.
 
 **T013–T019 publication verified, 2026-12-12 (Asia/Bangkok):**
 Implementation and tested evidence are published at [`7f63ecc5`](https://github.com/quocthai912/Whistle-EPL/commit/7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed) on
