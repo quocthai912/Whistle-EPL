@@ -1,7 +1,7 @@
 {
   "reviewBase": "b345ca3676d985a76ae623fd7498d3d73b528a4f",
   "capturedAtUtc": "2026-12-13T13:49:38.2877386Z",
-  "publication": "LOCAL_UNCOMMITTED",
+  "publication": "VERIFIED_REMOTE",
   "sources": [
     {
       "path": "backend/src/app.module.ts",
@@ -213,5 +213,18 @@
       "path": "backend/prisma/migrations/202612120003_results_completion_guards/migration.sql",
       "sha256": "2123a0f39534e86586822fbf424641e39533a107888b4646f05b4a30d0bd808b"
     }
-  ]
+  ],
+  "testedPublicationState": "LOCAL_UNCOMMITTED",
+  "publicationCommit": "3f06db37c76535a6d532ec2cfd27fd23b91a4fd5",
+  "remoteRef": "refs/heads/feat/phase5-t034-t040",
+  "publicationVerifiedAtUtc": "2026-12-13T14:04:27.7745587Z",
+  "publicationEvidence": "t034-t040-publication.md",
+  "verifiedLiveSha": "3f06db37c76535a6d532ec2cfd27fd23b91a4fd5",
+  "trackerReadback": {
+    "verifiedAtUtc": "2026-12-13T14:11:00.870506+00:00",
+    "issuesCompleted": 7,
+    "criteriaChecked": 9,
+    "criteriaTotal": 9,
+    "evidence": "t034-t040-publication.json"
+  }
 }

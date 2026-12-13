@@ -1,7 +1,11 @@
 # T035–T040 — Coherent internal statistics
 
 Date: 2026-12-13 (Asia/Bangkok). Review baseline:
-`b345ca3676d985a76ae623fd7498d3d73b528a4f`; local uncommitted changes.
+`b345ca3676d985a76ae623fd7498d3d73b528a4f`. The tested implementation/evidence is
+published at `3f06db37c76535a6d532ec2cfd27fd23b91a4fd5` on live
+`refs/heads/feat/phase5-t034-t040`; [publication reconciliation](t034-t040-publication.md)
+owns remote identity and tracker observations. These new synchronization edits
+remain local until separately committed/pushed.
 
 Scope: approved T035–T040 / Issues #245–#250. The Statistics query owns one typed
 interpretation under the existing admitted transaction and shared Season lock.
@@ -117,7 +121,9 @@ source identities and this neutral result record remain reviewable in Git.
 
 ## Retained limits
 
-Local verification does not establish hosted CI, publication, Issue closure,
-benchmark/recovery campaigns, human usability or explicit PHASE 5 acceptance.
+Publication and all seven Issue closures (9/9 criteria) are verified in the linked
+reconciliation; these synchronization edits remain local until separately published.
+Local verification does not establish hosted CI, benchmark/recovery campaigns,
+human usability or explicit PHASE 5 acceptance.
 T041–T069 and the Phase acceptance checkboxes remain unchanged. No new migration
 or published migration modification is required for this increment.

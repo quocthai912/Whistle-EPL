@@ -1,7 +1,10 @@
 # T034 — Browser verification of official correction
 
 Date: 2026-12-13 (Asia/Bangkok). Review baseline:
-`b345ca3676d985a76ae623fd7498d3d73b528a4f`. Work is local and uncommitted.
+`b345ca3676d985a76ae623fd7498d3d73b528a4f`. Tested implementation/evidence is
+published at `3f06db37c76535a6d532ec2cfd27fd23b91a4fd5` on live
+`refs/heads/feat/phase5-t034-t040`; see [publication reconciliation](t034-t040-publication.md).
+These new synchronization edits remain local until separately committed/pushed.
 
 Source: approved T034 / Issue #244, spec FR-028–035, SC-001/007/008,
 and the approved T002 layout. The existing US2 browser scenario now continues
@@ -27,5 +30,5 @@ row by its displayed meaning; both the functional run and the final visual run p
 No sporting validation or business assertion was weakened.
 
 See [statistics verification](statistics.md) for shared source, history and
-projection checks. No commit/push, Issue closure, hosted CI or Phase acceptance
-is established by this local report.
+projection checks. The linked reconciliation verifies publication and all seven
+Issue closures (9/9 criteria). No hosted CI or Phase acceptance is inferred.

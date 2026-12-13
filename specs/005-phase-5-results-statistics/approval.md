@@ -1,5 +1,21 @@
 # PHASE 5 Approval and Task Issue Register
 
+<!-- phase5-t034-t040-publication-status -->
+**T034–T040 publication and closure verified, 2026-12-13 (Asia/Bangkok):**
+Implementation/evidence is published at `3f06db37c76535a6d532ec2cfd27fd23b91a4fd5` on live
+`refs/heads/feat/phase5-t034-t040`; original review base `b345ca3` is retained.
+[Publication and criterion reconciliation](../../docs/verification/phase-5/t034-t040-publication.md) verifies all 27 changed blobs,
+20 tested source identities and 32 migration identities. #244–#250 were freshly
+read back **CLOSED/COMPLETED**, all **9/9 criteria** checked, `completed` present,
+`ready-for-agent` absent and one commit-pinned evidence comment each.
+**T001–T040 are complete and published (40/69)**; PHASE 5 Task Issues:
+**40 CLOSED / 29 OPEN**. Local quality/build, 182 backend units, qualified
+PostgreSQL retry and final Chrome/Edge 2/2 results remain explicit; hosted CI is
+separate. PHASE 5 stays `IN_PROGRESS`; T041–T069 and all Phase acceptance
+checkboxes are unchanged. These new synchronization edits are local until
+separately committed/pushed; earlier dated milestones retain their historical scope.
+<!-- /phase5-t034-t040-publication-status -->
+
 **T020–T026 publication and closure verified, 2026-12-13 (Asia/Bangkok):**
 PR #292 corrective implementation is published at cb73400608aff5c912a91ac8b95b59fd651c0b78
 on refs/heads/feat/phase-5-t020-t026. The verified live tree preserves all 36 tested

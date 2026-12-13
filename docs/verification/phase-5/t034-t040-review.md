@@ -4,11 +4,16 @@
 `b345ca3676d985a76ae623fd7498d3d73b528a4f`.
 
 Two independent read-only reviewers assessed Standards and Spec in parallel under
-the invoked code-review skill. The implementation remains uncommitted: the
-three-dot comparison to HEAD is empty, so the actual WIP review used
+the invoked code-review skill. At review time the implementation was uncommitted:
+the three-dot comparison to HEAD was empty, so the WIP review used
 `git diff b345ca3 --` plus all untracked source/test modules. The commit list since
-the baseline is empty. Reviewers ran no tests; execution evidence belongs to
+the baseline was then empty. Reviewers ran no tests; execution evidence belongs to
 [statistics](statistics.md) and [corrections](corrections.md).
+
+Publication is now verified at `3f06db37c76535a6d532ec2cfd27fd23b91a4fd5` on
+`refs/heads/feat/phase5-t034-t040`; [publication reconciliation](t034-t040-publication.md)
+preserves the original tested/reviewed provenance and current remote checks.
+The synchronization edits made by that workflow are still local.
 
 ## Standards
 
@@ -60,4 +65,5 @@ This is scoped completion, not whole-feature convergence: T041–T069 retain the
 existing definitions/dependencies and remain unchecked. Later performance,
 operational recovery and human acceptance obligations are not replaced by this
 increment. No further implementation pass is needed for these seven Tasks;
-publication/review of a commit or draft PR is a separate authorized next action.
+publication is now verified separately; PR/merge and human Phase acceptance remain
+distinct from this selected-scope implementation/review milestone.
