@@ -4,6 +4,71 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react';
 import { ResultsWorkspace } from '../src/features/results/ResultsWorkspace';
 import { reportFixture, resultResponse, resultUi } from './phase-5-ui.fixture';
 
+test.each(['Thống kê chính thức', 'Lịch sử'])(
+  'clears cached report when %s loses seasonal access',
+  async (label) => {
+    const detail = reportFixture();
+    const router = createMemoryRouter(
+      [{ path: '/workspace/seasons/:seasonId/results', element: <ResultsWorkspace /> }],
+      {
+        initialEntries: [
+          `/workspace/seasons/${detail.seasonId}/results?match=${detail.matchId}&version=${detail.id}&view=report`,
+        ],
+      },
+    );
+    resultUi(
+      async (url) => {
+        const path = String(url);
+        if (path.includes('official-statistics') || path.includes('result-history'))
+          return new Response(
+            JSON.stringify({
+              requestId: 'denied-read',
+              error: { code: 'NOT_FOUND', message: 'Không tìm thấy' },
+            }),
+            { status: 404, headers: { 'Content-Type': 'application/json' } },
+          );
+        if (path.includes('results-seasons'))
+          return resultResponse([
+            {
+              id: detail.seasonId,
+              name: 'EPL 2026–2027',
+              code: 'EPL26',
+              state: 'OPEN',
+              capabilities: { canRead: true, canPrepare: true, canDecide: false },
+            },
+          ]);
+        if (path.includes('result-matches'))
+          return resultResponse([
+            {
+              ...detail.match,
+              resultState: 'UNOFFICIAL',
+              officialVersionId: null,
+              officialScore: null,
+            },
+          ]);
+        if (path.includes('/report-versions')) return resultResponse([detail]);
+        if (path.includes('/report'))
+          return resultResponse({
+            match: detail.match,
+            reportCase: { id: detail.caseId, revision: '1' },
+            officialVersionId: null,
+            pendingVersionId: null,
+            allowedActions: [],
+            blockedReasons: [],
+          });
+        return resultResponse(detail);
+      },
+      <RouterProvider router={router} />,
+    );
+    await screen.findByRole('heading', { name: 'Bản nháp · Phiên bản 1' });
+    fireEvent.click(screen.getByRole('button', { name: label }));
+    await screen.findByText('Bạn không còn quyền xem dữ liệu kết quả này.');
+    expect(screen.queryByRole('textbox', { name: 'Họ tên trọng tài' })).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Biên bản' })).toBeNull();
+  },
+  20000,
+);
+
 test.each([false, true])(
   'loads the exact deep-linked version and preserves its editing rules (historical=%s)',
   async (historical) => {

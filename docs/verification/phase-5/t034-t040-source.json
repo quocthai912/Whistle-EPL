@@ -1,0 +1,230 @@
+{
+  "reviewBase": "b345ca3676d985a76ae623fd7498d3d73b528a4f",
+  "capturedAtUtc": "2026-12-13T13:49:38.2877386Z",
+  "publication": "VERIFIED_REMOTE",
+  "sources": [
+    {
+      "path": "backend/src/app.module.ts",
+      "sha256": "d1ba77a38272fbe2336ed9a4dec9f26acefc07e4031f32833bcda7dba5910221"
+    },
+    {
+      "path": "backend/src/match-results/match-reports.controller.ts",
+      "sha256": "3842303fd03453f0b6c07de8fdc0c4de1a7f26edd3a0822d9f340dc4882915b1"
+    },
+    {
+      "path": "backend/src/match-results/report-projection.ts",
+      "sha256": "9f6bb538e3b545cc557f04011550d3fdaffddbd1129cef2ef56b86f2420570bb"
+    },
+    {
+      "path": "backend/src/statistics-reporting/projection-integrity.service.ts",
+      "sha256": "5c3413a0a27c227b65ab8e3a9b23fc1f8aabbbc0ef9a1c8cf6b383d09202c841"
+    },
+    {
+      "path": "backend/src/statistics-reporting/season-statistics.service.ts",
+      "sha256": "d3a5b969db5b6b234b4bc0bca911b01ec0838aa4204b0fa558df834ee5de3ee4"
+    },
+    {
+      "path": "backend/src/statistics-reporting/standings-calculation.ts",
+      "sha256": "42c35ed6c8dc8d1c3ee2e4d2703611e969ddac767bd37c091cd7054ffb05494e"
+    },
+    {
+      "path": "backend/src/statistics-reporting/statistics-query.service.ts",
+      "sha256": "fc343ab036c788aabd531c71ea72b49eb65001e62e4ffb0c5db3dfc886e75de6"
+    },
+    {
+      "path": "backend/tests/fixtures/phase-5-schema.ts",
+      "sha256": "0a5eb7f797797f25ec14bed0947c4f4f8eb134827372fa84449de314b59dac23"
+    },
+    {
+      "path": "backend/tests/fixtures/phase-5-statistics-read.ts",
+      "sha256": "bd73fe8a9c354c58910a6cfb3fd2fd47805220927ca1b7859f4f3dea20b9d3cd"
+    },
+    {
+      "path": "backend/tests/fixtures/phase-5-workflow.ts",
+      "sha256": "e912a39f05f7dd26b2754297da8c7a1fd13c44ac8e463d77ec87209cc09b4b66"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-corrections.spec.ts",
+      "sha256": "eda76cfab7308ee40d8ce029534eec6e11faf5bf54a28f6c07b7d508f6770203"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-statistics.spec.ts",
+      "sha256": "6561c63306038440d256f3ad5405c7da7b3fe232ba759eedd6fc3b0bfb055830"
+    },
+    {
+      "path": "frontend/src/features/results/OfficialStatisticsPanel.tsx",
+      "sha256": "e300ba06340987da147d85af3e14f99ef3a17e4f1d4807327c21be8697c9dbde"
+    },
+    {
+      "path": "frontend/src/features/results/results-model.ts",
+      "sha256": "9623dec3f62500d131cb1f6589a31b5f11d1271dc92613d1496dae601665c129"
+    },
+    {
+      "path": "frontend/src/features/results/Results.module.css",
+      "sha256": "07e45e88e112c83a57f2b23bf19fbb36c63d31e99bd9851c80f707aaaeb7a6b1"
+    },
+    {
+      "path": "frontend/src/features/results/ResultsHistory.tsx",
+      "sha256": "ae1a6822421a8404c6ec829d9775030bedb80117c4c60396f2f0db08d4f838e7"
+    },
+    {
+      "path": "frontend/src/features/results/ResultsWorkspace.tsx",
+      "sha256": "816d408dfe299a0d6a189606bad4ec10ff49e121a527ca42574aa12006fd5d99"
+    },
+    {
+      "path": "frontend/tests/phase-5-statistics-ui.test.tsx",
+      "sha256": "27aa28ae9954c77d1344ff44c65554475efda76a8e423efa939d5bdc5aa6723a"
+    },
+    {
+      "path": "frontend/tests/phase-5-workspace.test.tsx",
+      "sha256": "62ee9c5f4ec35ff52cbd82e5fbe04a76fcad420b416e3037fb82c88b5871b584"
+    },
+    {
+      "path": "tests/e2e/phase-5-results.spec.ts",
+      "sha256": "ad506099100f736e61387a61fd2125bf4dcb63ad3f5df9a3506491a6f0743708"
+    }
+  ],
+  "migrations": [
+    {
+      "path": "backend/prisma/migrations/202610280001_identity_security/migration.sql",
+      "sha256": "378beb4460e493d87b06f97e0285186010dc9bf3e5c1f01555f06032fce3c152"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280002_authority/migration.sql",
+      "sha256": "e962c6228838b6a1e3ca1276e0172f9c28c9c1eacee0b9185dade5e90fb95778"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280003_delegation/migration.sql",
+      "sha256": "cb2f3b1874a189c0ab576245d25dce12dc74f626f997f4d5161ccd696283164e"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280004_audit_operations/migration.sql",
+      "sha256": "dacf1b10571dd114821f131c2a3fea1466ce74e481d4e171ad92e5ca5425eb28"
+    },
+    {
+      "path": "backend/prisma/migrations/202610290001_delegation_history/migration.sql",
+      "sha256": "c999561d47d43988b3521bb15b4695edcff4dd22118027d528f8f7f7f088d65c"
+    },
+    {
+      "path": "backend/prisma/migrations/202610290002_login_failure_sequence/migration.sql",
+      "sha256": "303b589c692f8dd8d10f041ca4c24e64bb757a06795fe8c747aeb08c07ef4ab1"
+    },
+    {
+      "path": "backend/prisma/migrations/202611050001_delegation_version_recipient/migration.sql",
+      "sha256": "773324686cd9d3bb0173a08f591194122105bedb0ea57b94eca5aab3db764e8e"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150001_season_foundation_expansion/migration.sql",
+      "sha256": "7a42f5d79c9371b167b7dd5d90d3af815092bcd781fecd174e25c342e17b6ae8"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150002_phase2_relational_schema/migration.sql",
+      "sha256": "742a96e89c560be23768c2b96dd764652c77f8d7bcd049bb9abe830069b68cf1"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150003_club_stadium_media_asset/migration.sql",
+      "sha256": "1c8f2eea9ae3debce0900be506d368c566fc91690eb16534c12d37120feea70a"
+    },
+    {
+      "path": "backend/prisma/migrations/202611170001_regulation_ranking_and_logo_lifecycle/migration.sql",
+      "sha256": "372e13e70850bd4d6071b7ba65444df76b0c52f4c0e8c399eaa00c85f54225f7"
+    },
+    {
+      "path": "backend/prisma/migrations/202611170002_lifecycle_readiness_basis/migration.sql",
+      "sha256": "5e6c304294611469d8d4d8df2e3639748e24bde2a2cc2f02f429265b36deb31b"
+    },
+    {
+      "path": "backend/prisma/migrations/202611200001_phase3_registry_registration/migration.sql",
+      "sha256": "494d63b46c10aa5cafdf100e029ee3e855bea094508f4e7e65f32f6c50fa44cd"
+    },
+    {
+      "path": "backend/prisma/migrations/202611220001_phase3_registration_decision_findings/migration.sql",
+      "sha256": "314e6e038be3c58420208861f9feb11270a0e74b2a997761990159878b07bc36"
+    },
+    {
+      "path": "backend/prisma/migrations/202611220002_phase3_registration_affiliation_basis/migration.sql",
+      "sha256": "5f4624f8ddc0416343e8d4d3cef3a78f0d4841086c51bf66b18266da31ec46bb"
+    },
+    {
+      "path": "backend/prisma/migrations/202611240001_phase3_correction_segment_nullable_regulation/migration.sql",
+      "sha256": "d6aeaa12b0e42b2a5ff0abaa5438362d8bfaa0e018919aa71cb0431acb61f4f9"
+    },
+    {
+      "path": "backend/prisma/migrations/202611300001_phase4_initial_schedule/migration.sql",
+      "sha256": "c11927843ae41dfdffe689915dc9b0f4f77b4d0cb0c263d638b1b6f7a4ca5f1f"
+    },
+    {
+      "path": "backend/prisma/migrations/202611300002_phase4_match_changes/migration.sql",
+      "sha256": "b29d32f4a5a596e028dc643b22f491206720413587cd284136dfdd95f36d79f8"
+    },
+    {
+      "path": "backend/prisma/migrations/202612010001_phase4_foundation_integrity/migration.sql",
+      "sha256": "4f26fd2963b08b396957bf4bf34000c0b6d365c62b6f4265a469edb0d4adce39"
+    },
+    {
+      "path": "backend/prisma/migrations/202612070001_phase4_restore_search_path/migration.sql",
+      "sha256": "27e853fa68c1f93a4d814b95753251ff96c81e382ffbe237a6783ad4e590c8f0"
+    },
+    {
+      "path": "backend/prisma/migrations/202612100001_phase5_results_foundation/migration.sql",
+      "sha256": "d2fd0c00d86a2fdbcea77287edb9ff8b4920d7273833b0aa8ddb49974eaa0b9c"
+    },
+    {
+      "path": "backend/prisma/migrations/202612100001a_progression_preflight/migration.sql",
+      "sha256": "f6ae724dc12c634bfbe9bb50171be3a2876193b9071bf45202eb62920e116551"
+    },
+    {
+      "path": "backend/prisma/migrations/202612100002_phase5_results_integrity/migration.sql",
+      "sha256": "448500f5d56fb9a7c5f8ef86818a5bb3c4a9ea34afe4fd516f67900c0653ceac"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110001_review_source_freshness/migration.sql",
+      "sha256": "9d0062ea0e323e38649d7fa5b1c4ba328161a894d9468c015bedab54739df31e"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110002_eligibility_basis_digest/migration.sql",
+      "sha256": "4ec0e3d0231c5a666fcb9515904200126cbbdb9ea6a859ee99539454615251a6"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110003_legacy_review_readiness/migration.sql",
+      "sha256": "68dd6cf6c45efd961726a8f35f66ab0f0ffe5f519696baf854f204f1461aa2e4"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110004_results_review_remediation/migration.sql",
+      "sha256": "755d8299a2cdb68b05d6f8aa0f99d936dea963b117d8ebbb0d39c1eebdd906a2"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110005_results_integrity_remediation/migration.sql",
+      "sha256": "33ddd79345cb5572c3739351bbf755a567fd903d9b58659ead3b1b06b19cb75d"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120000_results_ancestry_preflight/migration.sql",
+      "sha256": "0eba823247e1a699f99553103e25e4dd3e9647482c3dd0ab92f6c378084348a0"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120001_results_review_followup/migration.sql",
+      "sha256": "31df50482fdf0b902ff19339429181e9121b13345003c7ffd11512fffd696b04"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120002_player_eligibility_revision/migration.sql",
+      "sha256": "3d250a2c05197cd3ee5ef35fc26aab5a046b0e2c82db38f7b478d43c2bcf369e"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120003_results_completion_guards/migration.sql",
+      "sha256": "2123a0f39534e86586822fbf424641e39533a107888b4646f05b4a30d0bd808b"
+    }
+  ],
+  "testedPublicationState": "LOCAL_UNCOMMITTED",
+  "publicationCommit": "3f06db37c76535a6d532ec2cfd27fd23b91a4fd5",
+  "remoteRef": "refs/heads/feat/phase5-t034-t040",
+  "publicationVerifiedAtUtc": "2026-12-13T14:04:27.7745587Z",
+  "publicationEvidence": "t034-t040-publication.md",
+  "verifiedLiveSha": "3f06db37c76535a6d532ec2cfd27fd23b91a4fd5",
+  "trackerReadback": {
+    "verifiedAtUtc": "2026-12-13T14:11:00.870506+00:00",
+    "issuesCompleted": 7,
+    "criteriaChecked": 9,
+    "criteriaTotal": 9,
+    "evidence": "t034-t040-publication.json"
+  }
+}

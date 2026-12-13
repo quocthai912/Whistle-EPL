@@ -1,0 +1,102 @@
+import { useEffect, useState } from 'react';
+import { useAdminList } from '../accounts/use-admin-list';
+import { ListFeedback, Pagination } from '../accounts/AdminLists';
+import { actions } from '../audit/audit-filters';
+import {
+  formatResultInstant,
+  reportStateLabels,
+  type ResultHistory,
+  type ReportState,
+} from './results-model';
+import css from './Results.module.css';
+
+export function ResultsHistory({
+  matchId,
+  versions,
+  onAccessLost,
+}: {
+  matchId: string;
+  versions: readonly { id: string; versionNumber: number }[];
+  onAccessLost?: () => void;
+}) {
+  const [page, setPage] = useState(1);
+  const list = useAdminList<ResultHistory[], { page: number; pageSize: number; total: number }>(
+    `/matches/${matchId}/result-history?page=${page}&pageSize=20`,
+  );
+  useEffect(() => {
+    if (list.status && [401, 403, 404].includes(list.status)) onAccessLost?.();
+  }, [list.status, onAccessLost]);
+  const side = (value: Record<string, unknown> | null) => {
+    if (!value) return '—';
+    const id = value.reportVersionId ?? value.versionId;
+    const version = value.versionNumber ?? versions.find((v) => v.id === id)?.versionNumber;
+    const score =
+      typeof value.homeScore === 'number' && typeof value.awayScore === 'number'
+        ? `${value.homeScore} – ${value.awayScore}`
+        : null;
+    const rawState = value.sourceState ?? value.state;
+    const state = typeof rawState === 'string' ? reportStateLabels[rawState as ReportState] : null;
+    const kickoff =
+      typeof value.actualKickoff === 'string'
+        ? `Bắt đầu ${formatResultInstant(value.actualKickoff)}`
+        : null;
+    const end =
+      typeof value.actualEnd === 'string'
+        ? `Kết thúc ${formatResultInstant(value.actualEnd)}`
+        : null;
+    return (
+      [version ? `Phiên bản ${version}` : null, score, state, kickoff, end]
+        .filter(Boolean)
+        .join(' · ') || 'Không có thay đổi nội dung hiển thị'
+    );
+  };
+  const rows = !list.loading && !list.error ? list.data : undefined;
+  return (
+    <section className={css.panel} aria-label="Lịch sử kết quả">
+      <div className={css.heading}>
+        <h2>Lịch sử kết quả</h2>
+        <button onClick={list.reload}>Tải lại lịch sử</button>
+      </div>
+      <ListFeedback
+        loading={list.loading}
+        error={list.error}
+        empty={rows?.length === 0}
+        onRetry={list.reload}
+      />
+      {rows && rows.length > 0 && (
+        <>
+          <div className={css.tableScroll}>
+            <table className={css.table} aria-label="Lịch sử thao tác kết quả">
+              <thead>
+                <tr>
+                  <th>Thời gian · Người thực hiện</th>
+                  <th>Thao tác · Lý do</th>
+                  <th>Trước</th>
+                  <th>Sau</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rows.map((row) => (
+                  <tr key={row.id}>
+                    <td>
+                      {formatResultInstant(row.occurredAt)}
+                      <br />
+                      <span>{row.actorName ?? 'Hệ thống'}</span>
+                    </td>
+                    <td>
+                      {actions[row.actionCode] ?? 'Thao tác kết quả'}
+                      {row.reason && <p>{row.reason}</p>}
+                    </td>
+                    <td>{side(row.before)}</td>
+                    <td>{side(row.after)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {list.meta && <Pagination data={{ items: rows, ...list.meta }} change={setPage} />}
+        </>
+      )}
+    </section>
+  );
+}

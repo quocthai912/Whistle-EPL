@@ -23,6 +23,59 @@ export async function preparePhase5BrowserWorkflow(
   }
 }
 
+/** D090 upstream delegation setup; browser tests still exercise real UC19 commands. */
+export async function grantPhase5BrowserCorrection(
+  url: string,
+  seasonId: string,
+  officer: string,
+  manager: string,
+  decider: string,
+) {
+  const target = assertIsolatedTarget(url);
+  if (!new URL(target).pathname.startsWith('/whistle_test_browser_'))
+    throw new Error('Dedicated browser target required.');
+  const db = new DatabaseService(target);
+  try {
+    const now = await db.now(),
+      startsAt = new Date(now.getTime() - 60000),
+      endsAt = new Date(now.getTime() + 3600000);
+    const proposal = await db.client.delegationCase.create({
+      data: { seasonId, proposerId: manager, recipientId: officer },
+    });
+    const version = await db.client.delegationVersion.create({
+      data: {
+        caseId: proposal.id,
+        versionNumber: 1,
+        state: 'GRANTED',
+        recipientId: officer,
+        actionCode: 'PREPARE_OFFICIAL_RESULT_CORRECTION',
+        reason: 'D090 browser correction preparation',
+        startMode: 'SCHEDULED',
+        startsAt,
+        endsAt,
+        preparedBy: manager,
+        submittedAt: startsAt,
+        decidedBy: decider,
+        decidedAt: startsAt,
+      },
+    });
+    await db.client.delegationGrant.create({
+      data: {
+        approvedVersionId: version.id,
+        seasonId,
+        recipientId: officer,
+        actionCode: 'PREPARE_OFFICIAL_RESULT_CORRECTION',
+        startsAt,
+        endsAt,
+        grantedBy: decider,
+        grantedAt: startsAt,
+      },
+    });
+  } finally {
+    await db.close();
+  }
+}
+
 /** Independent PostgreSQL reader for verifying browser-committed official and statistical state. */
 export async function readPhase5BrowserOfficialState(
   url: string,

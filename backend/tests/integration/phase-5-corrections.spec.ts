@@ -457,6 +457,13 @@ describe('US3 official result corrections through protected HTTP and independent
     const history = (
       await f.apiRequest(managerB, 'get', `/matches/${match.matchId}/result-history`).expect(200)
     ).body.data;
+    const correctedHistory = history.find(
+      (row: { actionCode: string }) => row.actionCode === 'OFFICIAL_RESULT_CORRECTED',
+    );
+    expect(correctedHistory).toMatchObject({
+      before: { versionNumber: 1, homeScore: 2, awayScore: 0 },
+      after: { versionNumber: 2, homeScore: 1, awayScore: 1 },
+    });
     expect(history).toEqual(
       expect.arrayContaining([
         expect.objectContaining({

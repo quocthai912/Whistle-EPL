@@ -75,6 +75,10 @@ export async function createPhase5SchemaSeason(
     includeOwnGoal?: boolean;
     winPoints?: number;
     lossPoints?: number;
+    clubCount?: number;
+    qualificationCount?: number;
+    relegationCount?: number;
+    fixtures?: readonly { home: number; away: number; round: number }[];
     registrationWindow?: { opensAt: string; closesAt: string };
     clubWindow?: { opensAt: string; closesAt: string };
   } = {},
@@ -142,11 +146,19 @@ export async function createPhase5SchemaSeason(
      submitted_at='2026-07-19T00:00:00Z',approved_at='2026-07-20T00:00:00Z',
      decided_at='2026-07-20T00:00:00Z',decided_by=$2,active_from='2026-08-01T00:00:00Z',
      squad_limit=25,non_homegrown_limit=17,homegrown_seasons=3,homegrown_months=36,
-     homegrown_age_start=15,homegrown_age_end=21,u21_cutoff='2005-01-01',club_count=4,
+     homegrown_age_start=15,homegrown_age_end=21,u21_cutoff='2005-01-01',club_count=$5,
      format_code='DOUBLE_ROUND_ROBIN',legs=2,planned_minutes=120,preparation_minutes=30,
      release_minutes=30,win_points=$3,draw_points=1,loss_points=$4,
-     qualification_count=0,relegation_count=1 WHERE id=$1`,
-    [regulationId, decider, scoring.winPoints ?? 3, scoring.lossPoints ?? 0],
+     qualification_count=$6,relegation_count=$7 WHERE id=$1`,
+    [
+      regulationId,
+      decider,
+      scoring.winPoints ?? 3,
+      scoring.lossPoints ?? 0,
+      Math.max(4, scoring.clubCount ?? 4),
+      scoring.qualificationCount ?? 0,
+      scoring.relegationCount ?? 1,
+    ],
   );
   // A second approved historical catalog in the SAME season distinguishes
   // exact regulation context from a weaker season-only event check.
@@ -189,7 +201,7 @@ export async function createPhase5SchemaSeason(
     [scheduleId, seasonId, scheduleCaseId, actor, regulationId],
   );
   const clubs = [];
-  for (let index = 0; index < 2; index++) {
+  for (let index = 0; index < (scoring.clubCount ?? 2); index++) {
     const clubId = randomUUID();
     const applicationId = randomUUID();
     const applicationVersionId = randomUUID();
@@ -247,13 +259,19 @@ export async function createPhase5SchemaSeason(
     });
   }
   const matches = [];
-  for (let number = 1; number <= 2; number++) {
-    const roundId = randomUUID();
+  const rounds = new Map<number, string>();
+  for (const fixture of scoring.fixtures ?? [
+    { home: 0, away: 1, round: 1 },
+    { home: 1, away: 0, round: 2 },
+  ]) {
+    const number = fixture.round;
+    const roundId = rounds.get(number) ?? randomUUID();
+    rounds.set(number, roundId);
     const matchId = randomUUID();
     const itemId = randomUUID();
     const revisionId = randomUUID();
-    const home = clubs[number === 1 ? 0 : 1];
-    const away = clubs[number === 1 ? 1 : 0];
+    const home = clubs[fixture.home];
+    const away = clubs[fixture.away];
     await db.query(
       `INSERT INTO schedule_draft_item(id,season_id,schedule_version_id,round_number,
        home_club_id,away_club_id,scheduled_at,stadium_id)
@@ -286,11 +304,10 @@ export async function createPhase5SchemaSeason(
     ],
   );
   for (const match of matches) {
-    await db.query('INSERT INTO round(id,season_id,number) VALUES($1,$2,$3)', [
-      match.roundId,
-      seasonId,
-      match.number,
-    ]);
+    await db.query(
+      'INSERT INTO round(id,season_id,number) VALUES($1,$2,$3) ON CONFLICT DO NOTHING',
+      [match.roundId, seasonId, match.number],
+    );
     await db.query(
       `INSERT INTO match(id,season_id,round_id,home_club_id,away_club_id,approved_draft_item_id,initial_version_id)
        VALUES($1,$2,$3,$4,$5,$6,$7)`,

@@ -24,6 +24,8 @@ import {
   OfficialCorrectionEditor,
 } from './OfficialCorrectionEditor';
 import { OfficialCorrectionReview } from './OfficialCorrectionReview';
+import { OfficialStatisticsPanel } from './OfficialStatisticsPanel';
+import { ResultsHistory } from './ResultsHistory';
 import css from './Results.module.css';
 import shared from '../accounts/Administration.module.css';
 
@@ -59,6 +61,7 @@ function Workspace({ seasonId }: { seasonId?: string }) {
   const [query] = useSearchParams();
   const matchId = query.get('match') ?? undefined;
   const requestedVersion = query.get('version') ?? undefined;
+  const view = query.get('view') ?? 'report';
   const navigate = useNavigate();
   const [seasons, setSeasons] = useState<ResultSeason[]>();
   const [summary, setSummary] = useState<ReportSummary>();
@@ -477,176 +480,221 @@ function Workspace({ seasonId }: { seasonId?: string }) {
                   </p>
                 </section>
               )}
-              {versions && versions.length > 0 && (
-                <nav className={css.versionStrip} aria-label="Phiên bản biên bản">
-                  {versions.map((v) => (
-                    <button
-                      key={v.id}
-                      disabled={guard.locked}
-                      aria-pressed={detail?.id === v.id}
-                      onClick={() => selectVersion(v.id)}
-                    >
-                      Phiên bản {v.versionNumber} · {reportStateLabels[v.state]}
-                    </button>
-                  ))}
-                </nav>
-              )}
-              {summary?.allowedActions.includes('CREATE_REPORT') &&
-                !detail?.allowedActions.includes('SAVE') && (
+              <nav className={css.versionStrip} aria-label="Thông tin kết quả">
+                {(
+                  [
+                    ['report', 'Biên bản'],
+                    ['statistics', 'Thống kê chính thức'],
+                    ['history', 'Lịch sử'],
+                  ] as const
+                ).map(([key, label]) => (
                   <button
-                    disabled={createState === 'busy' || createState === 'conflict' || guard.locked}
-                    onClick={() => void create()}
+                    key={key}
+                    aria-pressed={view === key}
+                    disabled={guard.locked}
+                    onClick={() =>
+                      move(() => {
+                        const next = new URLSearchParams(query);
+                        next.set('view', key);
+                        void navigate(`${pathForSeason(seasonId)}?${next}`);
+                      })
+                    }
                   >
-                    Tạo bản nháp{versions?.length ? ' kế tiếp' : ''}
+                    {label}
                   </button>
-                )}
-              {summary?.allowedActions.includes('CREATE_CORRECTION') &&
-                !detail?.allowedActions.includes('SAVE') && (
-                  <button
-                    disabled={guard.dirty || guard.locked || !!correctionDialog}
-                    onClick={() => setCorrectionDialog('create')}
-                  >
-                    Tạo đề nghị điều chỉnh
-                  </button>
-                )}
-              {detail?.allowedActions.includes('CREATE_CORRECTION_SUCCESSOR') &&
-                !detail.allowedActions.includes('SAVE') && (
-                  <button
-                    disabled={guard.dirty || guard.locked || !!correctionDialog}
-                    onClick={() => setCorrectionDialog('successor')}
-                  >
-                    Tạo bản điều chỉnh kế tiếp
-                  </button>
-                )}
-              {createState === 'unknown' && (
-                <button onClick={() => void create()}>Xác minh tạo bản nháp</button>
+                ))}
+              </nav>
+              {view === 'statistics' && (
+                <OfficialStatisticsPanel
+                  key={`${matchId}:${detail?.revision}`}
+                  seasonId={selected.id}
+                  onAccessLost={lost}
+                />
               )}
-              {createState === 'committed' && (
-                <button
-                  onClick={() => {
-                    const id = createAcknowledgement.current;
-                    if (id)
-                      void api
-                        .detail(id)
-                        .then((r) => {
-                          if (!currentAcknowledgement(id)) return;
-                          setCreateState('idle');
-                          createAcknowledgement.current = null;
-                          if (requestedVersion === id) {
-                            changed(r.data);
-                          } else {
-                            bypass.current = true;
-                            void navigate(
-                              `${pathForSeason(seasonId)}?match=${matchId}&version=${id}&view=report`,
-                            );
-                            queueMicrotask(() => {
-                              bypass.current = false;
-                            });
-                          }
-                        })
-                        .catch((e) => {
-                          if (currentAcknowledgement(id)) failure(e);
-                        });
-                  }}
-                >
-                  Tải bản nháp đã tạo
-                </button>
+              {view === 'history' && (
+                <ResultsHistory
+                  key={`${matchId}:${detail?.revision}`}
+                  matchId={matchId}
+                  versions={versions ?? []}
+                  onAccessLost={lost}
+                />
               )}
-              {detail && (
+              {view === 'report' && (
                 <>
-                  <div className={css.actions}>
-                    {(
-                      [
-                        ['START', 'start', 'Ghi nhận bắt đầu'],
-                        ['END', 'end', 'Ghi nhận kết thúc'],
-                        ['RECORD_COMPLETED', 'record-completed', 'Ghi nhận trận đã kết thúc'],
-                        ['CORRECT_TIMES', 'correct-times', 'Sửa thời gian đã ghi nhận'],
-                      ] as const
-                    )
-                      .filter(([action]) => detail.allowedActions.includes(action))
-                      .map(([key, action, label]) => (
+                  {versions && versions.length > 0 && (
+                    <nav className={css.versionStrip} aria-label="Phiên bản biên bản">
+                      {versions.map((v) => (
                         <button
-                          key={key}
-                          disabled={guard.dirty || guard.locked}
-                          onClick={() => {
-                            setProgression(action);
-                            setGuard({ dirty: true, locked: false });
-                          }}
+                          key={v.id}
+                          disabled={guard.locked}
+                          aria-pressed={detail?.id === v.id}
+                          onClick={() => selectVersion(v.id)}
                         >
-                          {label}
+                          Phiên bản {v.versionNumber} · {reportStateLabels[v.state]}
                         </button>
                       ))}
-                  </div>
-                  <OfficialCorrectionEditor
-                    detail={detail}
-                    summary={summary}
-                    onUpdated={changed}
-                    onGuardChange={setGuard}
-                    onAccessLost={lost}
-                  />
-                  <MatchReportEditor
-                    key={detail.id}
-                    detail={detail}
-                    onUpdated={changed}
-                    onGuardChange={setGuard}
-                    onAccessLost={lost}
-                  />
-                  {detail.baseOfficialReportVersionId ? (
-                    <OfficialCorrectionReview
-                      detail={detail}
-                      onUpdated={changed}
-                      onGuardChange={setReviewGuard}
-                      onAccessLost={lost}
-                    />
-                  ) : (
-                    <MatchReportReview
-                      detail={detail}
-                      onUpdated={changed}
-                      onGuardChange={setReviewGuard}
-                      onAccessLost={lost}
-                    />
+                    </nav>
                   )}
-                  {correctionDialog && summary && (
-                    <CreateOfficialCorrectionDialog
-                      open={!!correctionDialog}
-                      mode={correctionDialog}
-                      summary={summary}
-                      predecessor={correctionDialog === 'successor' ? detail : undefined}
-                      onCreated={(fresh) => {
-                        setCorrectionDialog(undefined);
-                        if (requestedVersion === fresh.id) {
-                          changed(fresh);
-                        } else {
-                          bypass.current = true;
-                          void navigate(
-                            `${pathForSeason(seasonId)}?match=${matchId}&version=${fresh.id}&view=report`,
-                          );
-                          queueMicrotask(() => {
-                            bypass.current = false;
-                          });
+                  {summary?.allowedActions.includes('CREATE_REPORT') &&
+                    !detail?.allowedActions.includes('SAVE') && (
+                      <button
+                        disabled={
+                          createState === 'busy' || createState === 'conflict' || guard.locked
                         }
-                      }}
-                      onReload={() => {
-                        setCorrectionDialog(undefined);
-                        setAttempt((n) => n + 1);
-                      }}
-                      onClose={() => setCorrectionDialog(undefined)}
-                      onGuardChange={setGuard}
-                      onAccessLost={lost}
-                    />
+                        onClick={() => void create()}
+                      >
+                        Tạo bản nháp{versions?.length ? ' kế tiếp' : ''}
+                      </button>
+                    )}
+                  {summary?.allowedActions.includes('CREATE_CORRECTION') &&
+                    !detail?.allowedActions.includes('SAVE') && (
+                      <button
+                        disabled={guard.dirty || guard.locked || !!correctionDialog}
+                        onClick={() => setCorrectionDialog('create')}
+                      >
+                        Tạo đề nghị điều chỉnh
+                      </button>
+                    )}
+                  {detail?.allowedActions.includes('CREATE_CORRECTION_SUCCESSOR') &&
+                    !detail.allowedActions.includes('SAVE') && (
+                      <button
+                        disabled={guard.dirty || guard.locked || !!correctionDialog}
+                        onClick={() => setCorrectionDialog('successor')}
+                      >
+                        Tạo bản điều chỉnh kế tiếp
+                      </button>
+                    )}
+                  {createState === 'unknown' && (
+                    <button onClick={() => void create()}>Xác minh tạo bản nháp</button>
                   )}
-                  {progression && (
-                    <ActualProgressionDialog
-                      detail={detail}
-                      action={progression}
-                      onClose={() => {
-                        setProgression(undefined);
-                        setGuard({ dirty: false, locked: false });
+                  {createState === 'committed' && (
+                    <button
+                      onClick={() => {
+                        const id = createAcknowledgement.current;
+                        if (id)
+                          void api
+                            .detail(id)
+                            .then((r) => {
+                              if (!currentAcknowledgement(id)) return;
+                              setCreateState('idle');
+                              createAcknowledgement.current = null;
+                              if (requestedVersion === id) {
+                                changed(r.data);
+                              } else {
+                                bypass.current = true;
+                                void navigate(
+                                  `${pathForSeason(seasonId)}?match=${matchId}&version=${id}&view=report`,
+                                );
+                                queueMicrotask(() => {
+                                  bypass.current = false;
+                                });
+                              }
+                            })
+                            .catch((e) => {
+                              if (currentAcknowledgement(id)) failure(e);
+                            });
                       }}
-                      onUpdated={changed}
-                      onGuardChange={setGuard}
-                      onAccessLost={lost}
-                    />
+                    >
+                      Tải bản nháp đã tạo
+                    </button>
+                  )}
+                  {detail && (
+                    <>
+                      <div className={css.actions}>
+                        {(
+                          [
+                            ['START', 'start', 'Ghi nhận bắt đầu'],
+                            ['END', 'end', 'Ghi nhận kết thúc'],
+                            ['RECORD_COMPLETED', 'record-completed', 'Ghi nhận trận đã kết thúc'],
+                            ['CORRECT_TIMES', 'correct-times', 'Sửa thời gian đã ghi nhận'],
+                          ] as const
+                        )
+                          .filter(([action]) => detail.allowedActions.includes(action))
+                          .map(([key, action, label]) => (
+                            <button
+                              key={key}
+                              disabled={guard.dirty || guard.locked}
+                              onClick={() => {
+                                setProgression(action);
+                                setGuard({ dirty: true, locked: false });
+                              }}
+                            >
+                              {label}
+                            </button>
+                          ))}
+                      </div>
+                      <OfficialCorrectionEditor
+                        detail={detail}
+                        summary={summary}
+                        onUpdated={changed}
+                        onGuardChange={setGuard}
+                        onAccessLost={lost}
+                      />
+                      <MatchReportEditor
+                        key={detail.id}
+                        detail={detail}
+                        onUpdated={changed}
+                        onGuardChange={setGuard}
+                        onAccessLost={lost}
+                      />
+                      {detail.baseOfficialReportVersionId ? (
+                        <OfficialCorrectionReview
+                          detail={detail}
+                          onUpdated={changed}
+                          onGuardChange={setReviewGuard}
+                          onAccessLost={lost}
+                        />
+                      ) : (
+                        <MatchReportReview
+                          detail={detail}
+                          onUpdated={changed}
+                          onGuardChange={setReviewGuard}
+                          onAccessLost={lost}
+                        />
+                      )}
+                      {correctionDialog && summary && (
+                        <CreateOfficialCorrectionDialog
+                          open={!!correctionDialog}
+                          mode={correctionDialog}
+                          summary={summary}
+                          predecessor={correctionDialog === 'successor' ? detail : undefined}
+                          onCreated={(fresh) => {
+                            setCorrectionDialog(undefined);
+                            if (requestedVersion === fresh.id) {
+                              changed(fresh);
+                            } else {
+                              bypass.current = true;
+                              void navigate(
+                                `${pathForSeason(seasonId)}?match=${matchId}&version=${fresh.id}&view=report`,
+                              );
+                              queueMicrotask(() => {
+                                bypass.current = false;
+                              });
+                            }
+                          }}
+                          onReload={() => {
+                            setCorrectionDialog(undefined);
+                            setAttempt((n) => n + 1);
+                          }}
+                          onClose={() => setCorrectionDialog(undefined)}
+                          onGuardChange={setGuard}
+                          onAccessLost={lost}
+                        />
+                      )}
+                      {progression && (
+                        <ActualProgressionDialog
+                          detail={detail}
+                          action={progression}
+                          onClose={() => {
+                            setProgression(undefined);
+                            setGuard({ dirty: false, locked: false });
+                          }}
+                          onUpdated={changed}
+                          onGuardChange={setGuard}
+                          onAccessLost={lost}
+                        />
+                      )}
+                    </>
                   )}
                 </>
               )}

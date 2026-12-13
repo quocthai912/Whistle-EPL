@@ -10,6 +10,308 @@ import {
   confirmPhase5Report,
 } from '../fixtures/phase-5-schema';
 import { officialResultFreezeProvider } from '../../src/match-results/results-dependency-facts';
+import { setupPhase3HttpFixture } from './phase-3-fixtures';
+import { preparePhase5Workflow } from '../fixtures/phase-5-workflow';
+import { ProjectionIntegrityService } from '../../src/statistics-reporting/projection-integrity.service';
+import { prepareStatisticsRead } from '../fixtures/phase-5-statistics-read';
+import {
+  N4_TIE_ORACLE,
+  N6_TIE_ORACLE,
+  TWENTY_CLUB_ORACLE,
+} from '../fixtures/phase-5-expected-results';
+
+describe('US4 authorized coherent statistics HTTP reads (T035)', () => {
+  const f = setupPhase3HttpFixture('2026-08-21T12:00:00Z');
+  const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+  afterAll(() => pool.end());
+  it('retains both historical club contributions after transfers instead of assigning the seasonal total to the current club', async () => {
+    const sql = await pool.connect();
+    try {
+      const season = await prepareStatisticsRead(
+        sql,
+        f.database,
+        {
+          officer: f.staff.registrationOfficerA,
+          manager: f.staff.seasonManagerA,
+          admin: f.staff.admin,
+        },
+        {
+          clubs: ['A', 'B'],
+          matches: [
+            { home: 'A', away: 'B', homeScore: 1, awayScore: 0 },
+            { home: 'B', away: 'A', homeScore: 2, awayScore: 0 },
+          ],
+          swapPlayersAfterFirstMatch: true,
+        },
+      );
+      const officer = await f.authenticate(f.staff.registrationOfficerA);
+      const view = (
+        await f
+          .apiRequest(officer, 'get', `/seasons/${season.seasonId}/official-statistics`)
+          .expect(200)
+      ).body.data;
+      const player = view.playerRows.find(
+        (r: { playerId: string }) => r.playerId === season.clubs[0].playerId,
+      );
+      expect(player).toMatchObject({ goals: 3, cleanSheets: 2 });
+      expect(player.clubContributions).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ clubId: season.clubs[0].clubId, goals: 1, cleanSheets: 1 }),
+          expect.objectContaining({ clubId: season.clubs[1].clubId, goals: 2, cleanSheets: 1 }),
+        ]),
+      );
+      expect(player.clubContributions).toHaveLength(2);
+      expect(player).not.toHaveProperty('currentClubId');
+    } finally {
+      sql.release();
+    }
+  });
+  it.each([N4_TIE_ORACLE, N6_TIE_ORACLE])(
+    'reads fixed-original-group season-end rankings from complete $clubs.length-club sources',
+    async (oracle) => {
+      const sql = await pool.connect();
+      try {
+        const matches = oracle.scores.flatMap((row, h) =>
+          row.flatMap((score, a) =>
+            score
+              ? [
+                  {
+                    home: oracle.clubs[h],
+                    away: oracle.clubs[a],
+                    homeScore: score[0],
+                    awayScore: score[1],
+                  },
+                ]
+              : [],
+          ),
+        );
+        const season = await prepareStatisticsRead(
+          sql,
+          f.database,
+          {
+            officer: f.staff.registrationOfficerA,
+            manager: f.staff.seasonManagerA,
+            admin: f.staff.admin,
+          },
+          { clubs: oracle.clubs, matches },
+        );
+        const officer = await f.authenticate(f.staff.registrationOfficerA);
+        const view = (
+          await f
+            .apiRequest(officer, 'get', `/seasons/${season.seasonId}/official-statistics`)
+            .expect(200)
+        ).body.data;
+        expect(view.completeRegularSeason).toBe(true);
+        for (const expected of oracle.expectedClubs) {
+          const club = season.clubs[oracle.clubs.indexOf(expected.club as never)];
+          const { club: _symbol, ...totals } = expected;
+          void _symbol;
+          expect(
+            view.clubRows.find((r: { clubId: string }) => r.clubId === club.clubId),
+          ).toMatchObject({ ...totals, points: String(expected.points) });
+        }
+      } finally {
+        sql.release();
+      }
+    },
+  );
+  it('matches the independent 20-club 38-round 380-Match 600-profile oracle and isolates a second season', async () => {
+    const sql = await pool.connect();
+    try {
+      const actors = {
+        officer: f.staff.registrationOfficerA,
+        manager: f.staff.seasonManagerA,
+        admin: f.staff.admin,
+      };
+      const season = await prepareStatisticsRead(sql, f.database, actors, {
+        ...TWENTY_CLUB_ORACLE,
+        qualificationCount: 4,
+        relegationCount: 3,
+        profilesPerClub: 30,
+      });
+      const officer = await f.authenticate(actors.officer);
+      expect(season.profileCount).toBe(600);
+      expect(new Set(season.matches.map((m) => m.number)).size).toBe(38);
+      const path = `/seasons/${season.seasonId}/official-statistics`;
+      const view = (await f.apiRequest(officer, 'get', path).expect(200)).body.data;
+      expect(view.currentOfficialReportVersionIds).toHaveLength(380);
+      expect(view.clubRows).toHaveLength(20);
+      for (const row of view.clubRows)
+        expect(row).toMatchObject({ ...TWENTY_CLUB_ORACLE.expectedEveryClub, points: '38' });
+      expect(view.playerRows).toHaveLength(20);
+      for (const row of view.playerRows)
+        expect(row).toMatchObject(TWENTY_CLUB_ORACLE.expectedEveryAppearingGoalkeeper);
+      expect(view.positiveScoringLeaders).toEqual([]);
+      expect(view.positiveCleanSheetLeaders).toHaveLength(20);
+      expect(view.consequentialTieGroups).toHaveLength(1);
+      expect(view.consequentialTieGroups[0]).toHaveLength(20);
+      const other = await prepareStatisticsRead(sql, f.database, actors, {
+        clubs: ['X', 'Y'],
+        matches: [{ home: 'X', away: 'Y', homeScore: 1, awayScore: 0 }],
+      });
+      const otherView = (
+        await f
+          .apiRequest(officer, 'get', `/seasons/${other.seasonId}/official-statistics`)
+          .expect(200)
+      ).body.data;
+      expect(otherView.clubRows).toHaveLength(2);
+      expect(otherView.positiveScoringLeaders).toEqual([other.clubs[0].playerId]);
+      expect((await f.apiRequest(officer, 'get', path).expect(200)).body.data).toEqual(view);
+    } finally {
+      sql.release();
+    }
+  }, 180000);
+  it('reads only current official totals, historical club contributions and positive shared leaders; fails closed on missing projections', async () => {
+    const sql = await pool.connect();
+    try {
+      const season = await preparePhase5Workflow(
+        sql,
+        f.database,
+        {
+          officer: f.staff.registrationOfficerA,
+          manager: f.staff.seasonManagerA,
+          admin: f.staff.admin,
+        },
+        randomUUID().slice(0, 7).toUpperCase(),
+      );
+      const report = await phase5ReportFixtures(
+        sql,
+        f.staff.registrationOfficerA,
+        season,
+      ).pending();
+      await confirmPhase5Report(sql, report.versionId, f.staff.seasonManagerA);
+      await sql.query('UPDATE match SET official_report_version_id=$1 WHERE id=$2', [
+        report.versionId,
+        report.matchId,
+      ]);
+      await sql.query(
+        'INSERT INTO season_result_freeze(season_id,first_official_report_version_id,first_confirmed_at,ranking_regulation_version_id) SELECT season_id,id,decided_at,$1 FROM match_report_version WHERE id=$2',
+        [season.regulationId, report.versionId],
+      );
+      await f.database.write(
+        [{ kind: 'season', key: season.seasonId, mode: 'exclusive' }],
+        async () => {},
+        (c) => new SeasonStatistics().rebuildSeason(c, season.seasonId, 1n),
+      );
+      const officer = await f.authenticate(f.staff.registrationOfficerA);
+      const path = `/seasons/${season.seasonId}/official-statistics`;
+      const view = (await f.apiRequest(officer, 'get', path).expect(200)).body.data;
+      expect(view).toMatchObject({
+        freshness: 'CURRENT',
+        statisticsRevision: '1',
+        currentOfficialReportVersionIds: [report.versionId],
+        completeRegularSeason: false,
+        positiveScoringLeaders: [season.clubs[0].playerId],
+        positiveCleanSheetLeaders: [season.clubs[0].playerId],
+      });
+      expect(view.clubRows[0]).toMatchObject({
+        clubId: season.clubs[0].clubId,
+        rank: 1,
+        points: '3',
+        goalsFor: 1,
+        played: 1,
+      });
+      expect(view.clubRows[1]).toMatchObject({ rank: 2, points: '0', goalsAgainst: 1 });
+      expect(view.playerRows).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            playerId: season.clubs[0].playerId,
+            goals: 1,
+            cleanSheets: 1,
+            clubContributions: [
+              expect.objectContaining({ clubId: season.clubs[0].clubId, goals: 1, cleanSheets: 1 }),
+            ],
+          }),
+        ]),
+      );
+      expect(JSON.stringify(view)).not.toMatch(
+        /referee|signature|currentClubId|originalReportReference/,
+      );
+      await sql.query('DELETE FROM player_season_stats WHERE season_id=$1', [season.seasonId]);
+      expect((await f.apiRequest(officer, 'get', path).expect(503)).body.error.code).toBe(
+        'DEPENDENCY_UNAVAILABLE',
+      );
+      expect(
+        (
+          await sql.query('SELECT count(*)::int AS n FROM player_season_stats WHERE season_id=$1', [
+            season.seasonId,
+          ])
+        ).rows[0].n,
+      ).toBe(0);
+      const integrity = new ProjectionIntegrityService(new SeasonStatistics());
+      await expect(
+        f.database.write(
+          [{ kind: 'season', key: season.seasonId, mode: 'exclusive' }],
+          async () => {},
+          (c) => integrity.rebuild(c, season.seasonId, '0'),
+        ),
+      ).rejects.toMatchObject({ code: 'BASIS_CHANGED' });
+      await expect(
+        f.database.write(
+          [{ kind: 'season', key: season.seasonId, mode: 'exclusive' }],
+          async () => {},
+          async (c) => {
+            await integrity.rebuild(c, season.seasonId, '1');
+            throw new Error('Recovery rollback');
+          },
+        ),
+      ).rejects.toThrow('Recovery rollback');
+      await f.apiRequest(officer, 'get', path).expect(503);
+      await f.database.write(
+        [{ kind: 'season', key: season.seasonId, mode: 'exclusive' }],
+        async () => {},
+        (c) => integrity.rebuild(c, season.seasonId, '1'),
+      );
+      expect((await f.apiRequest(officer, 'get', path).expect(200)).body.data).toEqual(view);
+    } finally {
+      sql.release();
+    }
+  });
+  it('shows genuine unplayed shared ranks and no recipients only to seasonal readers; exposes no manual editor', async () => {
+    const sql = await pool.connect();
+    let season;
+    try {
+      season = await preparePhase5Workflow(
+        sql,
+        f.database,
+        {
+          officer: f.staff.registrationOfficerA,
+          manager: f.staff.seasonManagerA,
+          admin: f.staff.admin,
+        },
+        randomUUID().slice(0, 7).toUpperCase(),
+      );
+    } finally {
+      sql.release();
+    }
+    const path = `/seasons/${season.seasonId}/official-statistics`;
+    const officer = await f.authenticate(f.staff.registrationOfficerA);
+    const manager = await f.authenticate(f.staff.seasonManagerA);
+    const admin = await f.authenticate(f.staff.admin);
+    const view = (await f.apiRequest(officer, 'get', path).expect(200)).body.data;
+    expect(view).toMatchObject({
+      freshness: 'CURRENT',
+      statisticsRevision: '0',
+      currentOfficialReportVersionIds: [],
+      completeRegularSeason: false,
+      playerRows: [],
+      positiveScoringLeaders: [],
+      positiveCleanSheetLeaders: [],
+    });
+    expect(view.clubRows).toHaveLength(season.clubs.length);
+    expect(view.clubRows).toEqual(
+      expect.arrayContaining(
+        season.clubs.map((c) =>
+          expect.objectContaining({ clubId: c.clubId, points: '0', rank: 1 }),
+        ),
+      ),
+    );
+    await f.apiRequest(manager, 'get', path).expect(200);
+    await f.apiRequest(admin, 'get', path).expect(404);
+    await f.apiRequest(officer, 'get', `${path}?unknown=1`).expect(400);
+    await f.apiRequest(officer, 'patch', path, { points: 999 }).expect(404);
+  });
+});
 
 describe('Transactional full-season projection rebuild', () => {
   const database = new DatabaseService(assertIsolatedTarget(process.env.TEST_DATABASE_URL ?? ''));

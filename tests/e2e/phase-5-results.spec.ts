@@ -10,6 +10,7 @@ import { assertIsolatedTarget } from '../../backend/tests/fixtures/isolated-targ
 import {
   preparePhase5BrowserWorkflow,
   readPhase5BrowserOfficialState,
+  grantPhase5BrowserCorrection,
 } from '../../backend/tests/fixtures/phase-5-workflow';
 import { login } from './login';
 import { selectOption } from './select-option';
@@ -280,10 +281,10 @@ function seasonLabel(season: Awaited<ReturnType<typeof preparePhase5BrowserWorkf
   return season.clubs[0].name.slice(5, -1);
 }
 
-test('US2 returns pending report, confirms successor with lost-response recovery and verifies 2-0 manual statistics (T028)', async ({
+test('US2/US3/US4 confirms, corrects with delegated preparation and reads coherent statistics/history (T028 T034 T040)', async ({
   browser,
 }, testInfo) => {
-  test.setTimeout(240000);
+  test.setTimeout(360000);
   testInfo.annotations.push({ type: 'browser-version', description: browser.version() });
   const url = assertIsolatedTarget(process.env.E2E_TEST_DATABASE_URL ?? '');
   const upstream = await browserAdministration();
@@ -579,6 +580,162 @@ test('US2 returns pending report, confirms successor with lost-response recovery
       goals: 0,
       clean_sheets: 0,
       source_revision: '1',
+    });
+    // US3: real delegated preparation; old 2-0 remains effective until independent approval.
+    await grantPhase5BrowserCorrection(
+      url,
+      season.seasonId,
+      officer.id,
+      manager.id,
+      upstream.accounts[0].id,
+    );
+    await officerPage.goto(pendingV2Url);
+    await officerPage.getByRole('button', { name: 'Tạo đề nghị điều chỉnh', exact: true }).click();
+    const createCorrection = officerPage.getByRole('dialog', {
+      name: 'Tạo đề nghị điều chỉnh kết quả chính thức',
+      exact: true,
+    });
+    await createCorrection
+      .getByRole('textbox', { name: 'Lý do điều chỉnh', exact: true })
+      .fill('Đối chiếu BM3: bàn phút 60 của đội khách hợp lệ');
+    await createCorrection
+      .getByRole('button', { name: 'Tạo đề nghị điều chỉnh', exact: true })
+      .click();
+    await expect(
+      officerPage.getByRole('heading', { name: 'Bản nháp · Phiên bản 3', exact: true }),
+    ).toBeVisible();
+    await expect(
+      officerPage.getByText(/Bạn đang chuẩn bị điều chỉnh theo ủy quyền hợp lệ/),
+    ).toBeVisible();
+    const ownGoalType = officerPage
+      .getByRole('table', { name: 'Bàn thắng', exact: true })
+      .getByRole('row')
+      .filter({ hasText: 'C · Own goal' })
+      .getByRole('combobox', { name: /^Loại bàn thắng \d+$/ });
+    const ownGoalLabel = await ownGoalType.getAttribute('aria-label');
+    expect(ownGoalLabel).toMatch(/^Loại bàn thắng \d+$/);
+    await selectOption(officerPage, ownGoalLabel!, 'A · Ordinary goal');
+    await officerPage.getByRole('spinbutton', { name: 'Tỷ số chủ nhà', exact: true }).fill('1');
+    await officerPage.getByRole('spinbutton', { name: 'Tỷ số đội khách', exact: true }).fill('1');
+    await officerPage.getByRole('button', { name: 'Lưu bản nháp', exact: true }).click();
+    await expect(officerPage.getByText('Đã lưu bản nháp.', { exact: true })).toBeVisible();
+    await officerPage.getByRole('button', { name: 'Kiểm tra bản đã lưu', exact: true }).click();
+    await expect(
+      officerPage.getByText('Biên bản đã lưu không còn phát hiện chặn.', { exact: true }),
+    ).toBeVisible();
+    await officerPage.getByRole('button', { name: 'Nộp biên bản', exact: true }).click();
+    await officerPage.getByRole('button', { name: 'Xác nhận nộp biên bản', exact: true }).click();
+    await expect(
+      officerPage.getByRole('heading', { name: 'Chờ xác nhận · Phiên bản 3', exact: true }),
+    ).toBeVisible();
+    const correctionUrl = officerPage.url();
+    const correctionId = new URL(correctionUrl).searchParams.get('version')!;
+    await expect(
+      officerPage.getByRole('button', { name: 'Xem xét phê duyệt điều chỉnh', exact: true }),
+    ).toHaveCount(0);
+    const deniedApproval = await officerPage.evaluate(async (id) => {
+      const csrf = (await (await fetch('/api/v1/auth/csrf')).json()).data.csrfToken;
+      const detail = (await (await fetch(`/api/v1/result-corrections/${id}`)).json()).data;
+      const response = await fetch(`/api/v1/result-corrections/${id}/approve`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': csrf,
+          'Idempotency-Key': crypto.randomUUID(),
+        },
+        body: JSON.stringify({
+          expectedRevision: detail.revision,
+          expectedCaseRevision: detail.expectedCaseRevision,
+          expectedMatchRevision: detail.expectedMatchRevision,
+          submittedVersionId: id,
+          baseOfficialReportVersionId: detail.baseOfficialReportVersionId,
+          reviewedContentDigest: detail.contentDigest,
+          reviewedBasisDigest: detail.currentBasisDigest,
+        }),
+      });
+      return response.status;
+    }, correctionId);
+    expect(deniedApproval).toBe(403);
+    await officerPage.getByRole('button', { name: 'Thống kê chính thức', exact: true }).click();
+    const pendingStats = officerPage.getByRole('table', { name: 'Bảng xếp hạng chính thức' });
+    await expect(
+      pendingStats.getByRole('row', { name: new RegExp(match.home.name) }),
+    ).toContainText('3');
+    expect(
+      (await readPhase5BrowserOfficialState(url, season.seasonId, match.matchId)).summary.official,
+    ).toBe(submittedV2Id);
+    await managerPage.goto(correctionUrl);
+    await managerPage
+      .getByRole('button', { name: 'Xem xét phê duyệt điều chỉnh', exact: true })
+      .click();
+    const correctionReview = managerPage.getByRole('dialog', {
+      name: 'Xem xét điều chỉnh · Phiên bản 3',
+      exact: true,
+    });
+    await expect(
+      correctionReview.getByText('Đã kiểm tra đầy đủ đề nghị điều chỉnh.', { exact: true }),
+    ).toBeVisible();
+    await correctionReview
+      .getByRole('button', { name: 'Phê duyệt điều chỉnh kết quả chính thức', exact: true })
+      .click();
+    await expect(
+      managerPage.getByRole('heading', { name: 'Đã xác nhận · Phiên bản 3', exact: true }),
+    ).toBeVisible();
+    await managerPage.getByRole('button', { name: 'Thống kê chính thức', exact: true }).click();
+    await expect(
+      managerPage.getByRole('table', { name: 'Bảng xếp hạng chính thức' }),
+    ).toBeVisible();
+    const statsAfter = await managerPage.evaluate(
+      async (id) => (await (await fetch(`/api/v1/seasons/${id}/official-statistics`)).json()).data,
+      season.seasonId,
+    );
+    expect(statsAfter.statisticsRevision).toBe('2');
+    expect(statsAfter.currentOfficialReportVersionIds).toEqual([correctionId]);
+    expect(
+      statsAfter.clubRows.map((r: { rank: number; points: string }) => [r.rank, r.points]),
+    ).toEqual([
+      [1, '1'],
+      [1, '1'],
+    ]);
+    expect(statsAfter.positiveScoringLeaders).toHaveLength(2);
+    expect(statsAfter.positiveCleanSheetLeaders).toEqual([]);
+    for (const [width, height] of [
+      [1366, 768],
+      [1600, 1000],
+    ]) {
+      await managerPage.setViewportSize({ width, height });
+      await managerPage.evaluate(() => window.scrollTo(0, 0));
+      await expect
+        .poll(() => managerPage.evaluate(() => document.documentElement.scrollWidth))
+        .toBeLessThanOrEqual(width);
+      if (captureDir)
+        await managerPage.screenshot({
+          path: join(captureDir, `us4-statistics-${testInfo.project.name}-${width}.png`),
+          fullPage: true,
+        });
+    }
+    await managerPage.getByRole('button', { name: 'Lịch sử', exact: true }).click();
+    await expect(
+      managerPage.getByRole('table', { name: 'Lịch sử thao tác kết quả' }),
+    ).toBeVisible();
+    await expect(
+      managerPage.getByRole('cell', { name: /Phiên bản 2 · 2 – 0/ }).first(),
+    ).toBeVisible();
+    await expect(
+      managerPage.getByRole('cell', { name: /Phiên bản 3 · 1 – 1/ }).first(),
+    ).toBeVisible();
+    if (captureDir) await managerPage.evaluate(() => window.scrollTo(0, 0));
+    if (captureDir)
+      await managerPage.screenshot({
+        path: join(captureDir, `us4-history-${testInfo.project.name}.png`),
+        fullPage: true,
+      });
+    const corrected = await readPhase5BrowserOfficialState(url, season.seasonId, match.matchId);
+    expect(corrected.summary).toMatchObject({
+      official: correctionId,
+      firstOfficial: submittedV2Id,
+      rev: '2',
+      freezes: 1,
     });
   } finally {
     await officerContext.close();

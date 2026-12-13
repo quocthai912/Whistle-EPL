@@ -195,6 +195,16 @@
 .table td:first-child {
   min-width: 180px;
 }
+.statisticsTable td:first-child {
+  min-width: 44px;
+  width: 44px;
+}
+.statisticsTable td:nth-child(2) {
+  min-width: 180px;
+}
+.statisticsTable td:nth-child(n + 3) {
+  min-width: 52px;
+}
 .check {
   display: flex !important;
   align-items: center;

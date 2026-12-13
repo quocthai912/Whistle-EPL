@@ -1,5 +1,34 @@
 # Tasks: PHASE 5 — Official Results and Statistics
 
+<!-- phase5-t034-t040-publication-status -->
+**T034–T040 publication and closure verified, 2026-12-13 (Asia/Bangkok):**
+Implementation/evidence is published at `3f06db37c76535a6d532ec2cfd27fd23b91a4fd5` on live
+`refs/heads/feat/phase5-t034-t040`; original review base `b345ca3` is retained.
+[Publication and criterion reconciliation](../../docs/verification/phase-5/t034-t040-publication.md) verifies all 27 changed blobs,
+20 tested source identities and 32 migration identities. #244–#250 were freshly
+read back **CLOSED/COMPLETED**, all **9/9 criteria** checked, `completed` present,
+`ready-for-agent` absent and one commit-pinned evidence comment each.
+**T001–T040 are complete and published (40/69)**; PHASE 5 Task Issues:
+**40 CLOSED / 29 OPEN**. Local quality/build, 182 backend units, qualified
+PostgreSQL retry and final Chrome/Edge 2/2 results remain explicit; hosted CI is
+separate. PHASE 5 stays `IN_PROGRESS`; T041–T069 and all Phase acceptance
+checkboxes are unchanged. These new synchronization edits are local until
+separately committed/pushed; earlier dated milestones retain their historical scope.
+<!-- /phase5-t034-t040-publication-status -->
+
+**Historical local T034–T040 completion, 2026-12-13 (Asia/Bangkok):** T001–T040 are complete
+locally (40/69). [Statistics verification](../../docs/verification/phase-5/statistics.md)
+and [correction browser evidence](../../docs/verification/phase-5/corrections.md)
+record independent N4/N6/380-Match/two-season/transfer comparisons, controlled
+projection recovery, final Chrome/Edge 2/2 PASS and reviewed renderings. Root quality
+gates, 182 backend units and final 11 focused frontend tests PASS; all 21 relevant
+PostgreSQL cases have passing evidence, including a disclosed 60-second-runner
+retry of three default-20-second correction timeouts. Standards and Spec have zero
+open findings. Work remains local/uncommitted against `b345ca3`; no new publication,
+Issue mutation, hosted CI or Phase acceptance is claimed. T041–T069 and all Phase
+acceptance checkboxes remain unchanged. Historical publication milestones below
+retain their original scope and dates.
+
 **T020–T026 publication and closure verified, 2026-12-13 (Asia/Bangkok):**
 PR #292 corrective implementation is published at cb73400608aff5c912a91ac8b95b59fd651c0b78
 on refs/heads/feat/phase-5-t020-t026. The verified live tree preserves all 36 tested
@@ -127,7 +156,7 @@ Quoted C01–C42 clauses are reproduced verbatim from data-model.md because fiel
 - [X] T031 [US3] Implement required ranking/summary source-change contribution and before/after safe history in `backend/src/statistics-reporting/statistics-dependency-facts.ts` and `backend/src/match-results/report-projection.ts`, acting only on introduced capabilities and preserving historical snapshots. (Depends: T030; Covers: FR-014, FR-030, FR-032, FR-044, FR-055, FR-058, FR-061, SC-009, SC-010, SC-011.) — Issue: [#241](https://github.com/quocthai912/Whistle-EPL/issues/241)
 - [X] T032 [P] [US3] Implement current-baseline proposal/comparison/independent review in `frontend/src/features/results/OfficialCorrectionEditor.tsx` and `frontend/src/features/results/OfficialCorrectionReview.tsx`; retain old official display pending decisions and existing delegated preparation boundaries. (Depends: T029, T025, T002; Covers: FR-028, FR-029, FR-030, FR-031, FR-032, FR-033, FR-034, FR-035, FR-060, SC-001, SC-007, SC-008.) — Issue: [#242](https://github.com/quocthai912/Whistle-EPL/issues/242)
 - [X] T033 [US3] Prove two corrections of one baseline, replay, save failure and kickoff/transfer/source-change races in `backend/tests/integration/phase-5-corrections.spec.ts`; compare both projections and all history after success/failure. (Depends: T030, T031; Covers: FR-028, FR-029, FR-030, FR-031, FR-032, FR-033, FR-034, FR-035, FR-036, FR-037, FR-038, FR-039, SC-002, SC-004, SC-005, SC-006, SC-009.) — Issue: [#243](https://github.com/quocthai912/Whistle-EPL/issues/243)
-- [ ] T034 [US3] Add real US3 correction scenarios to `tests/e2e/phase-5-results.spec.ts` and `docs/verification/phase-5/corrections.md`; include allowed delegated preparation and denied approval. (Depends: T029, T030, T031, T032, T033; Covers: FR-028, FR-029, FR-030, FR-031, FR-032, FR-033, FR-034, FR-035, SC-001, SC-007, SC-008.) — Issue: [#244](https://github.com/quocthai912/Whistle-EPL/issues/244)
+- [X] T034 [US3] Add real US3 correction scenarios to `tests/e2e/phase-5-results.spec.ts` and `docs/verification/phase-5/corrections.md`; include allowed delegated preparation and denied approval. (Depends: T029, T030, T031, T032, T033; Covers: FR-028, FR-029, FR-030, FR-031, FR-032, FR-033, FR-034, FR-035, SC-001, SC-007, SC-008.) — Issue: [#244](https://github.com/quocthai912/Whistle-EPL/issues/244)
 
 ## Phase 6: US4 — Coherent statistics and achievement reads (P1)
 
@@ -135,12 +164,12 @@ Quoted C01–C42 clauses are reproduced verbatim from data-model.md because fiel
 
 **Independent test/checkpoint**: Compare all manual fixtures and freshness/isolation cases; no manual update or full public lookup route.
 
-- [ ] T035 [US4] Write internal statistics/read-contract/manual-oracle tests in `backend/tests/integration/phase-5-statistics.spec.ts`, including N4/N6 fixed-group head-to-head, unresolved consequential ties, zero/shared leaders, transfers and absence of a manual points endpoint. (Depends: T028; Covers: FR-036, FR-037, FR-038, FR-039, FR-040, FR-041, FR-042, FR-043, FR-044, SC-002, SC-007, SC-009.) — Issue: [#245](https://github.com/quocthai912/Whistle-EPL/issues/245)
-- [ ] T036 [US4] Implement authorized coherent read queries in `backend/src/statistics-reporting/statistics-query.service.ts` and `backend/src/match-results/match-reports.controller.ts`; report source freshness, shared ranks/leader truncation and unresolved stakes; apply only actual approved resolution sources without building UC22. (Depends: T035; Covers: FR-036, FR-037, FR-038, FR-039, FR-040, FR-041, FR-042, FR-043, FR-044, SC-002, SC-010.) — Issue: [#246](https://github.com/quocthai912/Whistle-EPL/issues/246)
-- [ ] T037 [US4] Implement historical club contribution joins and source integrity checks in `backend/src/statistics-reporting/statistics-query.service.ts`; do not coalesce missing post-official projections to zero or attach currentClubId to PlayerSeasonStats. Constraints: C29: "Club projection keys are season/club, cover approved participants and carry one sourceRevision; counts/goals are nonnegative, played equals wins+draws+losses, goalDifference equals goalsFor−goalsAgainst, and points/difference remain signed." C30: "Player projection keys are season/player with nonnegative goals/cleanSheets and sourceRevision, include official appearances, exclude own goals from personal scoring and credit the report goalkeeper once per clean-sheet Match without currentClubId." (Depends: T036; Covers: FR-038, FR-039, FR-043, FR-044, FR-062, SC-002, SC-009, SC-012.) — Issue: [#247](https://github.com/quocthai912/Whistle-EPL/issues/247)
-- [ ] T038 [P] [US4] Implement workflow-local read-only statistics/achievement/history feedback in `frontend/src/features/results/OfficialStatisticsPanel.tsx` and `frontend/src/features/results/ResultsHistory.tsx`; preserve ties/current-source distinction and safe internal visibility without a PHASE 6 dashboard. (Depends: T035, T019, T002; Covers: FR-004, FR-026, FR-039, FR-040, FR-041, FR-042, FR-043, FR-044, FR-060, FR-061, SC-002, SC-007, SC-008.) — Issue: [#248](https://github.com/quocthai912/Whistle-EPL/issues/248)
-- [ ] T039 [US4] Implement controlled projection verification/rebuild integration in `backend/src/statistics-reporting/projection-integrity.service.ts` and `backend/tests/integration/phase-5-statistics.spec.ts`; GET never repairs business state, and isolated recovery can verify regeneration from current sources. (Depends: T036, T037; Covers: FR-025, FR-036, FR-044, FR-062, FR-065, SC-004, SC-009, SC-012.) — Issue: [#249](https://github.com/quocthai912/Whistle-EPL/issues/249)
-- [ ] T040 [US4] Add US4 read/history/tie feedback to `tests/e2e/phase-5-results.spec.ts` and `docs/verification/phase-5/statistics.md`; record full-season and two-season comparisons independently of production formulas. (Depends: T035, T036, T037, T038, T039; Covers: FR-036, FR-037, FR-038, FR-039, FR-040, FR-041, FR-042, FR-043, FR-044, SC-002, SC-008, SC-009.) — Issue: [#250](https://github.com/quocthai912/Whistle-EPL/issues/250)
+- [X] T035 [US4] Write internal statistics/read-contract/manual-oracle tests in `backend/tests/integration/phase-5-statistics.spec.ts`, including N4/N6 fixed-group head-to-head, unresolved consequential ties, zero/shared leaders, transfers and absence of a manual points endpoint. (Depends: T028; Covers: FR-036, FR-037, FR-038, FR-039, FR-040, FR-041, FR-042, FR-043, FR-044, SC-002, SC-007, SC-009.) — Issue: [#245](https://github.com/quocthai912/Whistle-EPL/issues/245)
+- [X] T036 [US4] Implement authorized coherent read queries in `backend/src/statistics-reporting/statistics-query.service.ts` and `backend/src/match-results/match-reports.controller.ts`; report source freshness, shared ranks/leader truncation and unresolved stakes; apply only actual approved resolution sources without building UC22. (Depends: T035; Covers: FR-036, FR-037, FR-038, FR-039, FR-040, FR-041, FR-042, FR-043, FR-044, SC-002, SC-010.) — Issue: [#246](https://github.com/quocthai912/Whistle-EPL/issues/246)
+- [X] T037 [US4] Implement historical club contribution joins and source integrity checks in `backend/src/statistics-reporting/statistics-query.service.ts`; do not coalesce missing post-official projections to zero or attach currentClubId to PlayerSeasonStats. Constraints: C29: "Club projection keys are season/club, cover approved participants and carry one sourceRevision; counts/goals are nonnegative, played equals wins+draws+losses, goalDifference equals goalsFor−goalsAgainst, and points/difference remain signed." C30: "Player projection keys are season/player with nonnegative goals/cleanSheets and sourceRevision, include official appearances, exclude own goals from personal scoring and credit the report goalkeeper once per clean-sheet Match without currentClubId." (Depends: T036; Covers: FR-038, FR-039, FR-043, FR-044, FR-062, SC-002, SC-009, SC-012.) — Issue: [#247](https://github.com/quocthai912/Whistle-EPL/issues/247)
+- [X] T038 [P] [US4] Implement workflow-local read-only statistics/achievement/history feedback in `frontend/src/features/results/OfficialStatisticsPanel.tsx` and `frontend/src/features/results/ResultsHistory.tsx`; preserve ties/current-source distinction and safe internal visibility without a PHASE 6 dashboard. (Depends: T035, T019, T002; Covers: FR-004, FR-026, FR-039, FR-040, FR-041, FR-042, FR-043, FR-044, FR-060, FR-061, SC-002, SC-007, SC-008.) — Issue: [#248](https://github.com/quocthai912/Whistle-EPL/issues/248)
+- [X] T039 [US4] Implement controlled projection verification/rebuild integration in `backend/src/statistics-reporting/projection-integrity.service.ts` and `backend/tests/integration/phase-5-statistics.spec.ts`; GET never repairs business state, and isolated recovery can verify regeneration from current sources. (Depends: T036, T037; Covers: FR-025, FR-036, FR-044, FR-062, FR-065, SC-004, SC-009, SC-012.) — Issue: [#249](https://github.com/quocthai912/Whistle-EPL/issues/249)
+- [X] T040 [US4] Add US4 read/history/tie feedback to `tests/e2e/phase-5-results.spec.ts` and `docs/verification/phase-5/statistics.md`; record full-season and two-season comparisons independently of production formulas. (Depends: T035, T036, T037, T038, T039; Covers: FR-036, FR-037, FR-038, FR-039, FR-040, FR-041, FR-042, FR-043, FR-044, SC-002, SC-008, SC-009.) — Issue: [#250](https://github.com/quocthai912/Whistle-EPL/issues/250)
 
 ## Phase 7: US5 — Mistaken progression correction (P2)
 
