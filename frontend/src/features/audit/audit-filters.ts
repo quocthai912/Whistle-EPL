@@ -130,6 +130,24 @@ export const actions: Record<string, string> = {
   REGISTRATION_CORRECTION_WITHDRAWN: 'Rút đề xuất đính chính đăng ký cầu thủ',
   REGISTRATION_CORRECTION_REJECTED: 'Từ chối đính chính đăng ký cầu thủ',
   REGISTRATION_CORRECTION_APPROVED: 'Phê duyệt đính chính đăng ký cầu thủ',
+  MATCH_REPORT_DRAFT_CREATED: 'Tạo bản nháp biên bản trận đấu',
+  MATCH_REPORT_DRAFT_SAVED: 'Lưu bản nháp biên bản trận đấu',
+  MATCH_REPORT_SUBMITTED: 'Nộp biên bản trận đấu',
+  MATCH_REPORT_RETURNED: 'Trả lại biên bản trận đấu để bổ sung',
+  MATCH_REPORT_RETURNED_BY_PROGRESSION: 'Trả lại biên bản do đảo tiến trình trận đấu',
+  MATCH_REPORT_REJECTED: 'Từ chối biên bản trận đấu',
+  MATCH_REPORT_WITHDRAWN: 'Rút biên bản trận đấu đã nộp',
+  MATCH_ACTUAL_STARTED: 'Ghi nhận bắt đầu thực tế trận đấu',
+  MATCH_ACTUAL_ENDED: 'Ghi nhận kết thúc thực tế trận đấu',
+  MATCH_ACTUAL_COMPLETED: 'Ghi nhận trận đấu đã kết thúc',
+  MATCH_ACTUAL_TIMES_CORRECTED: 'Hiệu đính thời gian thực tế trận đấu',
+  MATCH_ACTUAL_CORRECTED_BY_RESULT: 'Cập nhật thời gian thực tế theo điều chỉnh kết quả',
+  OFFICIAL_RESULT_CONFIRMED: 'Xác nhận kết quả chính thức',
+  OFFICIAL_RESULT_CORRECTION_CREATED: 'Tạo đề nghị điều chỉnh kết quả chính thức',
+  OFFICIAL_RESULT_CORRECTION_BASELINE_REVIEWED: 'Xem xét lại căn cứ kết quả chính thức',
+  OFFICIAL_RESULT_CORRECTION_SUCCESSOR_CREATED: 'Tạo bản kế tiếp đề nghị điều chỉnh kết quả',
+  OFFICIAL_RESULT_CORRECTED: 'Phê duyệt điều chỉnh kết quả chính thức',
+  SUMMARY_OFFICIAL_SOURCE_CHANGED: 'Đánh dấu thay đổi nguồn tổng kết mùa giải',
 };
 
 export const filterableObjectKinds = {
@@ -153,6 +171,8 @@ export const objectKinds: Record<string, string> = {
   ClubApplication: 'Hồ sơ tham dự câu lạc bộ',
   ReceiptExceptionCase: 'Ngoại lệ tiếp nhận',
   PlayerRegistration: 'Đăng ký cầu thủ theo mùa',
+  Match: 'Trận đấu',
+  MatchReportCase: 'Hồ sơ biên bản trận đấu',
 };
 
 export const initialFilters = {

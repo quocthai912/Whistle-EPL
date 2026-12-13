@@ -19,6 +19,11 @@ import { isResultsReadLoss } from './results-access';
 import { MatchReportEditor, type ResultsGuard } from './MatchReportEditor';
 import { ActualProgressionDialog } from './ActualProgressionDialog';
 import { MatchReportReview } from './MatchReportReview';
+import {
+  CreateOfficialCorrectionDialog,
+  OfficialCorrectionEditor,
+} from './OfficialCorrectionEditor';
+import { OfficialCorrectionReview } from './OfficialCorrectionReview';
 import css from './Results.module.css';
 import shared from '../accounts/Administration.module.css';
 
@@ -77,6 +82,7 @@ function Workspace({ seasonId }: { seasonId?: string }) {
   const [progression, setProgression] = useState<
     'start' | 'end' | 'record-completed' | 'correct-times'
   >();
+  const [correctionDialog, setCorrectionDialog] = useState<'create' | 'successor'>();
   const [createState, setCreateState] = useState<
     'idle' | 'busy' | 'unknown' | 'committed' | 'conflict'
   >('idle');
@@ -114,6 +120,7 @@ function Workspace({ seasonId }: { seasonId?: string }) {
     setSeasons(undefined);
     setGuard({ dirty: false, locked: false });
     setProgression(undefined);
+    setCorrectionDialog(undefined);
     setReviewGuard({ dirty: false, locked: false });
     createIntent.current = null;
   }, []);
@@ -427,7 +434,11 @@ function Workspace({ seasonId }: { seasonId?: string }) {
                   </dl>
                   <p>
                     {summary?.officialVersionId || detail?.officialVersionId
-                      ? 'Đã có kết quả chính thức'
+                      ? summary?.officialScore &&
+                        summary.officialScore.home !== null &&
+                        summary.officialScore.away !== null
+                        ? `Đã có kết quả chính thức · ${summary.officialScore.home} – ${summary.officialScore.away}`
+                        : 'Đã có kết quả chính thức'
                       : 'Chưa có kết quả chính thức'}
                   </p>
                 </section>
@@ -453,6 +464,24 @@ function Workspace({ seasonId }: { seasonId?: string }) {
                     onClick={() => void create()}
                   >
                     Tạo bản nháp{versions?.length ? ' kế tiếp' : ''}
+                  </button>
+                )}
+              {summary?.allowedActions.includes('CREATE_CORRECTION') &&
+                !detail?.allowedActions.includes('SAVE') && (
+                  <button
+                    disabled={guard.dirty || guard.locked || !!correctionDialog}
+                    onClick={() => setCorrectionDialog('create')}
+                  >
+                    Tạo đề nghị điều chỉnh
+                  </button>
+                )}
+              {detail?.allowedActions.includes('CREATE_CORRECTION_SUCCESSOR') &&
+                !detail.allowedActions.includes('SAVE') && (
+                  <button
+                    disabled={guard.dirty || guard.locked || !!correctionDialog}
+                    onClick={() => setCorrectionDialog('successor')}
+                  >
+                    Tạo bản điều chỉnh kế tiếp
                   </button>
                 )}
               {createState === 'unknown' && (
@@ -511,6 +540,7 @@ function Workspace({ seasonId }: { seasonId?: string }) {
                         </button>
                       ))}
                   </div>
+                  <OfficialCorrectionEditor detail={detail} summary={summary} />
                   <MatchReportEditor
                     key={detail.id}
                     detail={detail}
@@ -518,12 +548,47 @@ function Workspace({ seasonId }: { seasonId?: string }) {
                     onGuardChange={setGuard}
                     onAccessLost={lost}
                   />
-                  <MatchReportReview
-                    detail={detail}
-                    onUpdated={changed}
-                    onGuardChange={setReviewGuard}
-                    onAccessLost={lost}
-                  />
+                  {detail.baseOfficialReportVersionId ? (
+                    <OfficialCorrectionReview
+                      detail={detail}
+                      onUpdated={changed}
+                      onGuardChange={setReviewGuard}
+                      onAccessLost={lost}
+                    />
+                  ) : (
+                    <MatchReportReview
+                      detail={detail}
+                      onUpdated={changed}
+                      onGuardChange={setReviewGuard}
+                      onAccessLost={lost}
+                    />
+                  )}
+                  {correctionDialog && summary && (
+                    <CreateOfficialCorrectionDialog
+                      open={!!correctionDialog}
+                      mode={correctionDialog}
+                      summary={summary}
+                      predecessor={correctionDialog === 'successor' ? detail : undefined}
+                      onCreated={(fresh) => {
+                        setCorrectionDialog(undefined);
+                        changed(fresh);
+                        bypass.current = true;
+                        void navigate(
+                          `${pathForSeason(seasonId)}?match=${matchId}&version=${fresh.id}&view=report`,
+                        );
+                        queueMicrotask(() => {
+                          bypass.current = false;
+                        });
+                      }}
+                      onReload={() => {
+                        setCorrectionDialog(undefined);
+                        setAttempt((n) => n + 1);
+                      }}
+                      onClose={() => setCorrectionDialog(undefined)}
+                      onGuardChange={setGuard}
+                      onAccessLost={lost}
+                    />
+                  )}
                   {progression && (
                     <ActualProgressionDialog
                       detail={detail}

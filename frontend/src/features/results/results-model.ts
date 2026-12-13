@@ -18,6 +18,8 @@ export function resultBlockerMessage(code: string): string {
       {
         SEASON_CLOSED: 'Mùa giải đã đóng; chỉ được xem dữ liệu.',
         PENDING_PROGRESSION_CORRECTION: 'Đang có đề nghị đảo tiến trình chờ xử lý.',
+        BASIS_CHANGED:
+          'Kết quả chính thức làm căn cứ đã thay đổi. Tải lại để xem xét bản hiện tại.',
       } as Record<string, string>
     )[code] ?? 'Căn cứ hiện tại chưa cho phép thao tác này. Tải lại để xem xét.'
   );
@@ -76,9 +78,12 @@ export type SavedReport = ReportContent & {
 };
 export type ResultAction =
   | 'CREATE_REPORT'
+  | 'CREATE_CORRECTION'
+  | 'CREATE_CORRECTION_SUCCESSOR'
   | 'SAVE'
   | 'VALIDATE'
   | 'CONFIRM'
+  | 'APPROVE'
   | 'SUBMIT'
   | 'WITHDRAW'
   | 'RETURN'
@@ -125,6 +130,21 @@ export type ReportChoices = {
     stadiumName: string | null;
   }[];
 };
+export type ReportBaseline = {
+  id: string;
+  versionNumber: number;
+  state: ReportState;
+  actualKickoff: string | null;
+  actualEnd: string | null;
+  enteredHomeScore: number | null;
+  enteredAwayScore: number | null;
+  refereeName: string | null;
+  originalReportReference: string | null;
+  appearancesCount: number;
+  goalsCount: number;
+  cardsCount: number;
+  discrepancyReason: string | null;
+};
 export type ReportDetail = SavedReport & {
   caseId: string;
   matchId: string;
@@ -134,6 +154,8 @@ export type ReportDetail = SavedReport & {
   predecessorVersionId: string | null;
   baseOfficialReportVersionId: string | null;
   correctionReason: string | null;
+  baseline?: ReportBaseline | null;
+  historicalSnapshot?: Record<string, unknown> | null;
   match: ResultMatch;
   officialVersionId: string | null;
   pendingVersionId: string | null;
@@ -163,6 +185,7 @@ export type ReportSummary = {
   reportCase: { id: string; revision: string; currentDraftVersionId: string | null } | null;
   pendingVersionId: string | null;
   officialVersionId: string | null;
+  officialScore?: { home: number | null; away: number | null } | null;
   allowedActions: ResultAction[];
   blockedReasons: string[];
 };
@@ -357,6 +380,90 @@ export class ResultsClient {
       { method: 'POST', body },
     );
   }
+  createCorrection(
+    matchId: string,
+    body: {
+      expectedMatchRevision: string;
+      expectedCaseRevision: string;
+      baseOfficialReportVersionId: string;
+      correctionReason: string;
+    },
+    key: string,
+  ) {
+    return this.http.request<ResultAcknowledgement>(
+      `/matches/${resultId(matchId)}/result-corrections`,
+      { method: 'POST', body, requestKey: key },
+    );
+  }
+  correctionDetail(requestId: string) {
+    return this.http.request<ReportDetail>(`/result-corrections/${resultId(requestId)}`);
+  }
+  saveCorrection(requestId: string, body: ReportSave, key: string) {
+    return this.http.request<ResultAcknowledgement>(`/result-corrections/${resultId(requestId)}`, {
+      method: 'PATCH',
+      body,
+      requestKey: key,
+    });
+  }
+  createCorrectionSuccessor(
+    requestId: string,
+    body: {
+      expectedCaseRevision: string;
+      predecessorVersionId: string;
+      baseOfficialReportVersionId: string;
+      correctionReason: string;
+    },
+    key: string,
+  ) {
+    return this.http.request<ResultAcknowledgement>(
+      `/result-corrections/${resultId(requestId)}/versions`,
+      { method: 'POST', body, requestKey: key },
+    );
+  }
+  validateCorrection(
+    requestId: string,
+    body: ResultPage & {
+      expectedRevision: string;
+      category?: string;
+      severity?: 'BLOCKING';
+      reviewedContentDigest?: string;
+      reviewedBasisDigest?: string;
+    },
+  ) {
+    return this.http.request<ReportValidation>(
+      `/result-corrections/${resultId(requestId)}/validate`,
+      { method: 'POST', body },
+    );
+  }
+  submitCorrection(
+    requestId: string,
+    body: ReportReview & { baseOfficialReportVersionId: string },
+  ) {
+    return this.http.request<ResultAcknowledgement>(
+      `/result-corrections/${resultId(requestId)}/submit`,
+      { method: 'POST', body },
+    );
+  }
+  approveCorrection(
+    requestId: string,
+    body: ReportReview & { submittedVersionId: string; baseOfficialReportVersionId: string },
+    key: string,
+  ) {
+    return this.http.request<ResultAcknowledgement>(
+      `/result-corrections/${resultId(requestId)}/approve`,
+      { method: 'POST', body, requestKey: key },
+    );
+  }
+  processCorrection(
+    requestId: string,
+    action: 'return' | 'reject' | 'withdraw',
+    body: ReportProcessing,
+  ) {
+    return this.http.request<ResultAcknowledgement>(
+      `/result-corrections/${resultId(requestId)}/${action}`,
+      { method: 'POST', body },
+    );
+  }
   progression(
     matchId: string,
     action: 'start' | 'end' | 'record-completed' | 'correct-times',
@@ -388,15 +495,18 @@ export async function validateSavedReport(
   let result: ReportValidation | undefined;
   const findings: ReportFinding[] = [];
   for (let page = 1; ; page++) {
+    const payload = {
+      expectedRevision: detail.revision,
+      page,
+      pageSize: 100,
+      ...(result
+        ? { reviewedContentDigest: result.contentDigest, reviewedBasisDigest: result.basisDigest }
+        : {}),
+    };
     const response = (
-      await api.validate(detail.id, {
-        expectedRevision: detail.revision,
-        page,
-        pageSize: 100,
-        ...(result
-          ? { reviewedContentDigest: result.contentDigest, reviewedBasisDigest: result.basisDigest }
-          : {}),
-      })
+      await (detail.baseOfficialReportVersionId
+        ? api.validateCorrection(detail.id, payload)
+        : api.validate(detail.id, payload))
     ).data;
     if (
       response.versionId !== detail.id ||

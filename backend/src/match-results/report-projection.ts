@@ -211,6 +211,14 @@ export class ReportProjection {
   }
 
   detail(request: Request, versionId: string) {
+    return this.readReportDetail(request, versionId, false);
+  }
+
+  correctionDetail(request: Request, requestId: string) {
+    return this.readReportDetail(request, requestId, true);
+  }
+
+  private readReportDetail(request: Request, versionId: string, correctionOnly: boolean) {
     const operation: HttpBusinessOperation = {
       locks: [],
       discover: async (db) => {
@@ -223,18 +231,28 @@ export class ReportProjection {
               ...(await discoverReportScheduleResources(db, versionId, 'shared')),
               { kind: 'matchReportCase', key: report.caseId, mode: 'shared' },
               { kind: 'matchReportVersion', key: report.id, mode: 'shared' },
+              ...(report.baseOfficialReportVersionId
+                ? [
+                    {
+                      kind: 'matchReportVersion' as const,
+                      key: report.baseOfficialReportVersionId,
+                      mode: 'shared' as const,
+                    },
+                  ]
+                : []),
             ]
           : [];
       },
       authorize: async (context, accountId) => {
         const report = await context.db.matchReportVersion.findUnique({ where: { id: versionId } });
-        if (!report) throw missing();
+        if (!report || (correctionOnly && !report.baseOfficialReportVersionId)) throw missing();
         await requireReportReader(context, accountId, report.seasonId);
       },
     };
     return this.execution.read(request, operation, async (context, accountId) => {
       const assessed = await assessReport(context, versionId);
       const { report, match } = assessed;
+      if (correctionOnly && !report.baseOfficialReportVersionId) throw missing();
       const reportCase = await context.db.matchReportCase.findUniqueOrThrow({
         where: { id: report.caseId },
       });
@@ -259,23 +277,21 @@ export class ReportProjection {
       const pendingReversal = !!(await context.db.matchProgressionCorrectionVersion.count({
         where: { matchId: match.id, state: 'PENDING' },
       }));
+      const pendingVersionId =
+        (
+          await context.db.matchReportVersion.findFirst({
+            where: { matchId: match.id, state: 'PENDING' },
+            select: { id: true },
+          })
+        )?.id ?? null;
       const now = await context.now();
       const delegated =
         officer &&
-        !!(await context.db.delegationGrant.count({
-          where: {
-            recipientId: accountId,
-            seasonId: report.seasonId,
-            actionCode: 'PREPARE_OFFICIAL_RESULT_CORRECTION',
-            revokedAt: null,
-            terminatedAt: null,
-            startsAt: { lte: now },
-            endsAt: { gt: now },
-          },
-        }));
+        (await hasCorrectionPreparationDelegation(context.db, accountId, report.seasonId, now));
+      const canPrepareCorrection = manager || delegated;
       const editable =
         season.state === 'OPEN' &&
-        (report.baseOfficialReportVersionId ? manager || delegated : officer) &&
+        (report.baseOfficialReportVersionId ? canPrepareCorrection : officer) &&
         report.state === 'DRAFT' &&
         report.baseOfficialReportVersionId === match.officialReportVersionId &&
         reportCase.currentDraftVersionId === versionId;
@@ -286,35 +302,55 @@ export class ReportProjection {
       const actions = ['VALIDATE'];
       if (editable) {
         actions.push('SAVE');
-        if (
-          !report.baseOfficialReportVersionId &&
-          !pendingReversal &&
-          match.state === 'NOT_STARTED'
-        )
-          actions.push('START', 'RECORD_COMPLETED');
-        if (
-          !report.baseOfficialReportVersionId &&
-          !pendingReversal &&
-          match.state === 'IN_PROGRESS'
-        )
-          actions.push('END', 'CORRECT_TIMES');
-        if (!report.baseOfficialReportVersionId && !pendingReversal && match.state === 'ENDED')
-          actions.push('CORRECT_TIMES');
-        if (!report.baseOfficialReportVersionId && !pendingReversal && !assessed.findings.length)
+        if (!report.baseOfficialReportVersionId) {
+          if (!pendingReversal && match.state === 'NOT_STARTED')
+            actions.push('START', 'RECORD_COMPLETED');
+          if (!pendingReversal && match.state === 'IN_PROGRESS')
+            actions.push('END', 'CORRECT_TIMES');
+          if (!pendingReversal && match.state === 'ENDED') actions.push('CORRECT_TIMES');
+          if (!pendingReversal && !pendingVersionId && !assessed.findings.length)
+            actions.push('SUBMIT');
+        } else if (!pendingVersionId && !assessed.findings.length) {
           actions.push('SUBMIT');
-      }
-      if (
-        !report.baseOfficialReportVersionId &&
-        season.state === 'OPEN' &&
-        report.state === 'PENDING'
-      ) {
-        if (officer && report.preparedBy === accountId) actions.push('WITHDRAW');
-        if (independent) {
-          actions.push('RETURN', 'REJECT');
-          if (!pendingReversal && !match.officialReportVersionId && !assessed.findings.length)
-            actions.push('CONFIRM');
         }
       }
+      if (season.state === 'OPEN' && report.state === 'PENDING') {
+        if (!report.baseOfficialReportVersionId) {
+          if (officer && report.preparedBy === accountId) actions.push('WITHDRAW');
+          if (independent) {
+            actions.push('RETURN', 'REJECT');
+            if (!pendingReversal && !match.officialReportVersionId && !assessed.findings.length)
+              actions.push('CONFIRM');
+          }
+        } else {
+          if (canPrepareCorrection && report.preparedBy === accountId) actions.push('WITHDRAW');
+          if (independent) {
+            actions.push('RETURN', 'REJECT');
+            if (
+              report.baseOfficialReportVersionId === match.officialReportVersionId &&
+              !assessed.findings.length
+            )
+              actions.push('APPROVE');
+          }
+        }
+      }
+      if (
+        report.baseOfficialReportVersionId &&
+        season.state === 'OPEN' &&
+        canPrepareCorrection &&
+        canCopyReportSuccessor(report.state) &&
+        !reportCase.currentDraftVersionId &&
+        !pendingVersionId &&
+        match.officialReportVersionId
+      )
+        actions.push('CREATE_CORRECTION_SUCCESSOR');
+      const baseline = report.baseOfficialReportVersionId
+        ? await projectBaseline(context, report.baseOfficialReportVersionId)
+        : null;
+      const staleBaseline =
+        !!report.baseOfficialReportVersionId &&
+        ['DRAFT', 'PENDING'].includes(report.state) &&
+        report.baseOfficialReportVersionId !== match.officialReportVersionId;
       return {
         id: report.id,
         caseId: report.caseId,
@@ -328,6 +364,9 @@ export class ReportProjection {
         predecessorVersionId: report.predecessorVersionId,
         baseOfficialReportVersionId: report.baseOfficialReportVersionId,
         correctionReason: report.correctionReason,
+        baseline,
+        historicalSnapshot:
+          report.state === 'CONFIRMED' ? safeHistoricalSnapshot(report.officialSnapshot) : null,
         actualKickoff: report.actualKickoff?.toISOString() ?? null,
         actualEnd: report.actualEnd?.toISOString() ?? null,
         enteredHomeScore: report.enteredHomeScore,
@@ -352,13 +391,7 @@ export class ReportProjection {
         contributors: editors.map((e) => e.account),
         match: await projectReportMatch(context, match),
         officialVersionId: match.officialReportVersionId,
-        pendingVersionId:
-          (
-            await context.db.matchReportVersion.findFirst({
-              where: { matchId: match.id, state: 'PENDING' },
-              select: { id: true },
-            })
-          )?.id ?? null,
+        pendingVersionId,
         contentDigest: assessed.contentDigest,
         currentBasisDigest: assessed.basisDigest,
         derivedHomeScore: assessed.derivedHomeScore,
@@ -400,6 +433,7 @@ export class ReportProjection {
         blockedReasons: [
           ...(season.state === 'CLOSED' ? ['SEASON_CLOSED'] : []),
           ...(pendingReversal ? ['PENDING_PROGRESSION_CORRECTION'] : []),
+          ...(staleBaseline ? ['BASIS_CHANGED'] : []),
         ],
       };
     });
@@ -482,9 +516,48 @@ export class ReportProjection {
             })
           : null;
       const season = await context.db.season.findUniqueOrThrow({ where: { id: match.seasonId } });
-      const canPrepare =
-        season.state === 'OPEN' &&
-        (await hasSeasonRole(context.db, accountId, ['RESULTS_OFFICER'], match.seasonId));
+      const officer = await hasSeasonRole(
+        context.db,
+        accountId,
+        ['RESULTS_OFFICER'],
+        match.seasonId,
+      );
+      const manager = await hasSeasonRole(
+        context.db,
+        accountId,
+        ['SEASON_MANAGER'],
+        match.seasonId,
+      );
+      const now = await context.now();
+      const delegated =
+        officer &&
+        (await hasCorrectionPreparationDelegation(context.db, accountId, match.seasonId, now));
+      const canPrepare = season.state === 'OPEN' && officer;
+      const canPrepareCorrection = season.state === 'OPEN' && (manager || delegated);
+      const officialReport = match.officialReportVersionId
+        ? await context.db.matchReportVersion.findUnique({
+            where: { id: match.officialReportVersionId },
+            select: { enteredHomeScore: true, enteredAwayScore: true },
+          })
+        : null;
+      const allowedActions: string[] = [];
+      if (
+        canPrepare &&
+        !reportCase?.currentDraftVersionId &&
+        !pending &&
+        !match.officialReportVersionId &&
+        match.state !== 'POSTPONED' &&
+        (!reportCase ||
+          (latest && !latest.baseOfficialReportVersionId && canCopyReportSuccessor(latest.state)))
+      )
+        allowedActions.push('CREATE_REPORT');
+      if (
+        canPrepareCorrection &&
+        match.officialReportVersionId &&
+        !reportCase?.currentDraftVersionId &&
+        !pending
+      )
+        allowedActions.push('CREATE_CORRECTION');
       return {
         match: await projectReportMatch(context, match),
         reportCase: reportCase
@@ -496,20 +569,33 @@ export class ReportProjection {
           : null,
         pendingVersionId: pending?.id ?? null,
         officialVersionId: match.officialReportVersionId,
-        allowedActions:
-          canPrepare &&
-          !reportCase?.currentDraftVersionId &&
-          !pending &&
-          !match.officialReportVersionId &&
-          match.state !== 'POSTPONED' &&
-          (!reportCase ||
-            (latest && !latest.baseOfficialReportVersionId && canCopyReportSuccessor(latest.state)))
-            ? ['CREATE_REPORT']
-            : [],
+        officialScore: officialReport
+          ? { home: officialReport.enteredHomeScore, away: officialReport.enteredAwayScore }
+          : null,
+        allowedActions,
         blockedReasons: season.state === 'OPEN' ? [] : ['SEASON_CLOSED'],
       };
     });
   }
+}
+
+async function hasCorrectionPreparationDelegation(
+  db: TransactionContext['db'],
+  recipientId: string,
+  seasonId: string,
+  now: Date,
+) {
+  return !!(await db.delegationGrant.count({
+    where: {
+      recipientId,
+      seasonId,
+      actionCode: 'PREPARE_OFFICIAL_RESULT_CORRECTION',
+      revokedAt: null,
+      terminatedAt: null,
+      startsAt: { lte: now },
+      endsAt: { gt: now },
+    },
+  }));
 }
 
 /** Readable candidates only; saved-content validation remains the eligibility authority. */
@@ -706,4 +792,61 @@ export async function requireReportReader(
     !(await hasSeasonRole(context.db, accountId, ['RESULTS_OFFICER', 'SEASON_MANAGER'], seasonId))
   )
     throw missing();
+}
+
+async function projectBaseline(context: TransactionContext, baselineId: string) {
+  const version = await context.db.matchReportVersion.findUnique({
+    where: { id: baselineId },
+    select: {
+      id: true,
+      versionNumber: true,
+      state: true,
+      actualKickoff: true,
+      actualEnd: true,
+      enteredHomeScore: true,
+      enteredAwayScore: true,
+      refereeName: true,
+      originalReportReference: true,
+    },
+  });
+  if (!version) return null;
+  const [appearancesCount, goalsCount, cardsCount, scheduleBasis] = await Promise.all([
+    context.db.appearance.count({ where: { reportVersionId: baselineId } }),
+    context.db.goalEvent.count({ where: { reportVersionId: baselineId } }),
+    context.db.cardEvent.count({ where: { reportVersionId: baselineId } }),
+    context.db.matchReportScheduleBasis.findUnique({
+      where: { reportVersionId: baselineId },
+      select: { discrepancyReason: true },
+    }),
+  ]);
+  return {
+    id: version.id,
+    versionNumber: version.versionNumber,
+    state: version.state,
+    actualKickoff: version.actualKickoff?.toISOString() ?? null,
+    actualEnd: version.actualEnd?.toISOString() ?? null,
+    enteredHomeScore: version.enteredHomeScore,
+    enteredAwayScore: version.enteredAwayScore,
+    refereeName: version.refereeName,
+    originalReportReference: version.originalReportReference,
+    appearancesCount,
+    goalsCount,
+    cardsCount,
+    discrepancyReason: scheduleBasis?.discrepancyReason ?? null,
+  };
+}
+
+function safeHistoricalSnapshot(value: Prisma.JsonValue | null) {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const record = value as Prisma.JsonObject;
+  if (record.schemaVersion !== 1) return null;
+  return {
+    schemaVersion: 1,
+    teams: record.teams ?? null,
+    referee: record.referee ?? null,
+    appearances: record.appearances ?? [],
+    goals: record.goals ?? [],
+    cards: record.cards ?? [],
+    schedule: record.schedule ?? null,
+  };
 }

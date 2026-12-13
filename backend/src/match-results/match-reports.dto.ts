@@ -111,6 +111,24 @@ export class ProcessReportDto extends RevisionDto {
 export class ConfirmReportDto extends SubmitReportDto {
   @IsUUID('4') submittedVersionId!: string;
 }
+export class CreateCorrectionDto {
+  @IsString() @Matches(revision) expectedMatchRevision!: string;
+  @IsString() @Matches(revision) expectedCaseRevision!: string;
+  @IsUUID('4') baseOfficialReportVersionId!: string;
+  @IsString() correctionReason!: string;
+}
+export class CreateCorrectionSuccessorDto {
+  @IsString() @Matches(revision) expectedCaseRevision!: string;
+  @IsUUID('4') predecessorVersionId!: string;
+  @IsUUID('4') baseOfficialReportVersionId!: string;
+  @IsString() correctionReason!: string;
+}
+export class SubmitCorrectionDto extends SubmitReportDto {
+  @IsUUID('4') baseOfficialReportVersionId!: string;
+}
+export class ApproveCorrectionDto extends ConfirmReportDto {
+  @IsUUID('4') baseOfficialReportVersionId!: string;
+}
 class ProgressionDto {
   @IsString() @Matches(revision) expectedMatchRevision!: string;
   @IsUUID('4') reportVersionId!: string;

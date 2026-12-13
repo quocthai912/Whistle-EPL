@@ -32,6 +32,7 @@ export type ReportReview = {
   expectedMatchRevision: string;
   reviewedContentDigest: string;
   reviewedBasisDigest: string;
+  baseOfficialReportVersionId?: string;
 };
 export type CorrectionCreation = {
   expectedMatchRevision: string;
@@ -46,9 +47,9 @@ export type ReportProcessing = {
   reason: string;
 };
 export type ReportSuccessor = {
-  expectedRevision: string;
+  expectedRevision?: string;
   expectedCaseRevision: string;
-  expectedMatchRevision: string;
+  expectedMatchRevision?: string;
   baseOfficialReportVersionId?: string;
   correctionReason?: string;
 };
@@ -332,8 +333,10 @@ export class MatchReportsService {
     versionId: string,
     action: 'return' | 'reject' | 'withdraw',
     input: ReportProcessing,
-    initialOnly = false,
+    mode: 'ANY' | 'INITIAL_ONLY' | 'CORRECTION_ONLY' = 'ANY',
   ) {
+    const initialOnly = mode === 'INITIAL_ONLY';
+    const correctionOnly = mode === 'CORRECTION_ONLY';
     const intent = Object.freeze({ ...input, reason: businessText(input.reason, 'reason') });
     const transitions = {
       return: { state: 'RETURNED', audit: 'MATCH_REPORT_RETURNED' },
@@ -348,6 +351,7 @@ export class MatchReportsService {
           where: { id: versionId },
         });
         if (initialOnly && report.baseOfficialReportVersionId) throw invalid();
+        if (correctionOnly && !report.baseOfficialReportVersionId) throw invalid();
         const reportCase = await context.db.matchReportCase.findUniqueOrThrow({
           where: { id: report.caseId },
         });
@@ -417,6 +421,7 @@ export class MatchReportsService {
     versionId: string,
     input: ReportSuccessor,
     key: string,
+    correctionOnly = false,
   ) {
     const intent = Object.freeze({
       ...input,
@@ -430,6 +435,7 @@ export class MatchReportsService {
         const report = await context.db.matchReportVersion.findUniqueOrThrow({
           where: { id: versionId },
         });
+        if (correctionOnly && !report.baseOfficialReportVersionId) throw invalid();
         return {
           action: report.baseOfficialReportVersionId
             ? 'OFFICIAL_RESULT_CORRECTION_SUCCESSOR_CREATED'
@@ -438,14 +444,18 @@ export class MatchReportsService {
           targetId: report.matchId,
           payload: {
             seasonId: report.seasonId,
-            expectedMatchRevision: intent.expectedMatchRevision,
+            ...(intent.expectedMatchRevision
+              ? { expectedMatchRevision: intent.expectedMatchRevision }
+              : {}),
             expectedCaseRevision: intent.expectedCaseRevision,
             predecessorVersionId: versionId,
             contentDigest: resultsDigest(intent),
             ...(report.baseOfficialReportVersionId
               ? {
                   baseOfficialReportVersionId: intent.baseOfficialReportVersionId ?? '',
-                  expectedRevision: intent.expectedRevision,
+                  ...(intent.expectedRevision !== undefined
+                    ? { expectedRevision: intent.expectedRevision }
+                    : {}),
                   reason: intent.correctionReason ?? '',
                 }
               : {}),
@@ -456,6 +466,7 @@ export class MatchReportsService {
         const source = await context.db.matchReportVersion.findUniqueOrThrow({
           where: { id: versionId },
         });
+        if (correctionOnly && !source.baseOfficialReportVersionId) throw invalid();
         const reportCase = await context.db.matchReportCase.findUniqueOrThrow({
           where: { id: source.caseId },
         });
@@ -472,9 +483,11 @@ export class MatchReportsService {
             : match.officialReportVersionId !== null
         )
           throw conflict('BASIS_CHANGED');
-        assertRevision(source.revision, intent.expectedRevision);
+        if (intent.expectedRevision !== undefined)
+          assertRevision(source.revision, intent.expectedRevision);
         assertRevision(reportCase.revision, intent.expectedCaseRevision);
-        assertRevision(match.revision, intent.expectedMatchRevision);
+        if (intent.expectedMatchRevision !== undefined)
+          assertRevision(match.revision, intent.expectedMatchRevision);
         if (!canCopyReportSuccessor(source.state) || reportCase.currentDraftVersionId)
           throw conflict();
         if (context.executionActor?.kind !== 'ACCOUNT') throw denied();
@@ -536,7 +549,13 @@ export class MatchReportsService {
     );
   }
 
-  async save(scope: BusinessExecutionScope, versionId: string, input: ReportSave, key: string) {
+  async save(
+    scope: BusinessExecutionScope,
+    versionId: string,
+    input: ReportSave,
+    key: string,
+    correctionOnly = false,
+  ) {
     const intent: ReportSave = structuredClone(input);
     const editsScheduleEvidence =
       intent.content.discrepancyReason !== undefined ||
@@ -670,6 +689,7 @@ export class MatchReportsService {
         const report = await context.db.matchReportVersion.findUniqueOrThrow({
           where: { id: versionId },
         });
+        if (correctionOnly && !report.baseOfficialReportVersionId) throw invalid();
         return {
           action: 'MATCH_REPORT_DRAFT_SAVED',
           key,
@@ -690,6 +710,7 @@ export class MatchReportsService {
         const report = await context.db.matchReportVersion.findUniqueOrThrow({
           where: { id: versionId },
         });
+        if (correctionOnly && !report.baseOfficialReportVersionId) throw invalid();
         const reportCase = await context.db.matchReportCase.findUniqueOrThrow({
           where: { id: report.caseId },
         });
@@ -1081,8 +1102,10 @@ export class MatchReportsService {
     scope: BusinessExecutionScope,
     versionId: string,
     input: ReportReview,
-    initialOnly = false,
+    mode: 'ANY' | 'INITIAL_ONLY' | 'CORRECTION_ONLY' = 'ANY',
   ) {
+    const initialOnly = mode === 'INITIAL_ONLY';
+    const correctionOnly = mode === 'CORRECTION_ONLY';
     const reviewed = Object.freeze({ ...input });
     return this.execution.execute(
       reportScope(scope, versionId, 'PREPARE', this.activation),
@@ -1090,13 +1113,19 @@ export class MatchReportsService {
         let assessment = await assessReport(context, versionId);
         const { report, match } = assessment;
         if (initialOnly && report.baseOfficialReportVersionId) throw invalid();
+        if (correctionOnly && (!report.baseOfficialReportVersionId || !report.correctionReason))
+          throw invalid();
         const { resolvedAt } = await resolveEffectiveRegulationWithInstant(
           context,
           report.seasonId,
           this.activation,
         );
         assessment = await assessReport(context, versionId);
-        if (report.baseOfficialReportVersionId !== match.officialReportVersionId)
+        if (
+          report.baseOfficialReportVersionId !== match.officialReportVersionId ||
+          (reviewed.baseOfficialReportVersionId !== undefined &&
+            report.baseOfficialReportVersionId !== reviewed.baseOfficialReportVersionId)
+        )
           throw conflict('BASIS_CHANGED');
         assertRevision(report.revision, reviewed.expectedRevision);
         const reportCase = await context.db.matchReportCase.findUniqueOrThrow({
@@ -1164,7 +1193,12 @@ export class MatchReportsService {
     );
   }
 
-  validate(scope: BusinessExecutionScope, versionId: string, query: ReportValidationQuery) {
+  validate(
+    scope: BusinessExecutionScope,
+    versionId: string,
+    query: ReportValidationQuery,
+    correctionOnly = false,
+  ) {
     const { page = 1, pageSize = 20 } = query;
     if (
       (query.category !== undefined &&
@@ -1194,6 +1228,7 @@ export class MatchReportsService {
       throw invalid();
     return this.execution.execute(reportScope(scope, versionId, 'READ'), async (context) => {
       const assessment = await assessReport(context, versionId);
+      if (correctionOnly && !assessment.report.baseOfficialReportVersionId) throw invalid();
       assertRevision(assessment.report.revision, query.expectedRevision);
       if (
         (query.reviewedContentDigest && query.reviewedContentDigest !== assessment.contentDigest) ||

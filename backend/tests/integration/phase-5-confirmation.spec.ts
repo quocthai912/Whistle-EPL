@@ -329,4 +329,181 @@ describe('US2 exact official confirmation through protected HTTP and independent
       .expect(409);
     expect(await observed()).toMatchObject({ official: null, revision: '0', freezes: 0 });
   });
+
+  it('denies receipt replay after deciding Manager role is revoked without disclosing outcome', async () => {
+    const report = await pending();
+    const key = randomUUID();
+    await f.apiRequest(manager, 'post', `${report.path}/confirm`, report.input, key).expect(200);
+    await f.database.client.seasonRoleAssignment.updateMany({
+      where: { accountId: manager.accountId, seasonId: season.seasonId, revokedAt: null },
+      data: { revokedAt: await f.database.now() },
+    });
+    const replay = await f
+      .apiRequest(manager, 'post', `${report.path}/confirm`, report.input, key)
+      .expect(404);
+    expect(replay.body.data).toBeUndefined();
+    expect(JSON.stringify(replay.body)).not.toContain(report.id);
+    expect(await observed()).toMatchObject({ official: report.id, revision: '1', freezes: 1 });
+  });
+
+  async function completeSnapshot(matchId: string, versionId: string, key: string) {
+    const row = await pool.query(
+      `SELECT m.official_report_version_id::text AS official, m.revision::text AS match_rev,
+        v.state AS report_state, v.revision::text AS report_rev,
+        s.statistics_revision::text AS stats_rev,
+        (SELECT count(*)::int FROM season_result_freeze WHERE season_id=s.id) AS freezes,
+        (SELECT count(*)::int FROM club_season_stats WHERE season_id=s.id) AS clubs,
+        (SELECT count(*)::int FROM player_season_stats WHERE season_id=s.id) AS players,
+        (SELECT count(*)::int FROM audit_record WHERE season_id=s.id AND action_code='OFFICIAL_RESULT_CONFIRMED') AS audits,
+        (SELECT count(*)::int FROM command_receipt WHERE request_key=$3) AS receipts,
+        (SELECT sc.needs_reconfirmation FROM season_summary_case sc WHERE sc.season_id=s.id) AS summary_reconfirm,
+        (SELECT sc.revision::text FROM season_summary_case sc WHERE sc.season_id=s.id) AS summary_rev
+       FROM match m JOIN season s ON s.id=m.season_id JOIN match_report_version v ON v.id=$2
+       WHERE m.id=$1`,
+      [matchId, versionId, key],
+    );
+    return row.rows[0];
+  }
+
+  for (const probe of [
+    {
+      name: 'freeze insert',
+      table: 'season_result_freeze',
+      trigger: 't027_freeze_fault',
+      event: 'BEFORE INSERT',
+      condition: 'TRUE',
+    },
+    {
+      name: 'official match pointer update',
+      table: 'match',
+      trigger: 't027_match_pointer_fault',
+      event: 'BEFORE UPDATE',
+      condition: 'NEW.official_report_version_id IS NOT NULL',
+    },
+    {
+      name: 'club projection insert',
+      table: 'club_season_stats',
+      trigger: 't027_club_stats_fault',
+      event: 'BEFORE INSERT',
+      condition: 'TRUE',
+    },
+    {
+      name: 'player projection insert',
+      table: 'player_season_stats',
+      trigger: 't027_player_stats_fault',
+      event: 'BEFORE INSERT',
+      condition: 'TRUE',
+    },
+    {
+      name: 'command receipt write',
+      table: 'command_receipt',
+      trigger: 't027_receipt_fault',
+      event: 'BEFORE INSERT',
+      condition: "NEW.action_code = 'OFFICIAL_RESULT_CONFIRMED'",
+    },
+  ] as const) {
+    it(`rolls back all official effects on ${probe.name} failure and succeeds cleanly on same-key retry`, async () => {
+      const report = await pending();
+      const key = randomUUID();
+      const before = await completeSnapshot(season.matches[0].matchId, report.id, key);
+      await pool.query(
+        `CREATE FUNCTION ${probe.trigger}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF ${probe.condition} THEN RAISE EXCEPTION 'PRIVATE_T027_${probe.trigger}'; END IF; RETURN NEW; END; $$;
+         CREATE TRIGGER ${probe.trigger} ${probe.event} ON ${probe.table} FOR EACH ROW EXECUTE FUNCTION ${probe.trigger}()`,
+      );
+      try {
+        const failure = await f
+          .apiRequest(manager, 'post', `${report.path}/confirm`, report.input, key)
+          .expect(500);
+        expect(JSON.stringify(failure.body)).not.toMatch(
+          /PRIVATE_T027_|Prisma|INSERT|UPDATE|stack/,
+        );
+        expect(await completeSnapshot(season.matches[0].matchId, report.id, key)).toEqual(before);
+      } finally {
+        await pool.query(
+          `DROP TRIGGER IF EXISTS ${probe.trigger} ON ${probe.table}; DROP FUNCTION IF EXISTS ${probe.trigger}()`,
+        );
+      }
+      await f.apiRequest(manager, 'post', `${report.path}/confirm`, report.input, key).expect(200);
+      expect(await completeSnapshot(season.matches[0].matchId, report.id, key)).toMatchObject({
+        official: report.id,
+        report_state: 'CONFIRMED',
+        stats_rev: '1',
+        freezes: 1,
+        clubs: 2,
+        players: 2,
+        audits: 1,
+        receipts: 1,
+      });
+    });
+  }
+
+  it('rolls back all official effects when summary source-change update fails and succeeds on same-key retry', async () => {
+    const report = await pending();
+    const key = randomUUID();
+    const summaryCaseId = randomUUID();
+    const summaryVersionId = randomUUID();
+    const now = await f.database.now();
+    await f.database.client.seasonSummaryCase.create({
+      data: { id: summaryCaseId, seasonId: season.seasonId, needsReconfirmation: false },
+    });
+    await f.database.client.seasonSummaryVersion.create({
+      data: {
+        id: summaryVersionId,
+        caseId: summaryCaseId,
+        seasonId: season.seasonId,
+        versionNumber: 1,
+        state: 'DRAFT',
+        preparedBy: officer.accountId,
+        basisStatisticsRevision: 0n,
+        sourceSnapshot: {
+          basis: {
+            regulationVersionId: season.regulationId,
+            officialReportVersionIds: [],
+            rankingResolutionVersionIds: [],
+          },
+          content: { kind: 't027-fault-probe' },
+        },
+      },
+    });
+    await f.database.client.seasonSummaryVersion.update({
+      where: { id: summaryVersionId },
+      data: { state: 'SUBMITTED', submittedAt: now },
+    });
+    await f.database.client.seasonSummaryVersion.update({
+      where: { id: summaryVersionId },
+      data: { state: 'CONFIRMED', decidedBy: manager.accountId, decidedAt: now },
+    });
+    await f.database.client.seasonSummaryCase.update({
+      where: { id: summaryCaseId },
+      data: { currentConfirmedVersionId: summaryVersionId },
+    });
+    const before = await completeSnapshot(season.matches[0].matchId, report.id, key);
+    await pool.query(
+      `CREATE FUNCTION t027_summary_fault() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF NEW.needs_reconfirmation IS TRUE THEN RAISE EXCEPTION 'PRIVATE_T027_SUMMARY'; END IF; RETURN NEW; END; $$;
+       CREATE TRIGGER t027_summary_fault BEFORE UPDATE ON season_summary_case FOR EACH ROW EXECUTE FUNCTION t027_summary_fault()`,
+    );
+    try {
+      const failure = await f
+        .apiRequest(manager, 'post', `${report.path}/confirm`, report.input, key)
+        .expect(500);
+      expect(JSON.stringify(failure.body)).not.toMatch(/PRIVATE_T027_SUMMARY|Prisma|UPDATE|stack/);
+      expect(await completeSnapshot(season.matches[0].matchId, report.id, key)).toEqual(before);
+    } finally {
+      await pool.query(
+        'DROP TRIGGER IF EXISTS t027_summary_fault ON season_summary_case; DROP FUNCTION IF EXISTS t027_summary_fault()',
+      );
+    }
+    await f.apiRequest(manager, 'post', `${report.path}/confirm`, report.input, key).expect(200);
+    expect(await completeSnapshot(season.matches[0].matchId, report.id, key)).toMatchObject({
+      official: report.id,
+      report_state: 'CONFIRMED',
+      stats_rev: '1',
+      freezes: 1,
+      clubs: 2,
+      players: 2,
+      audits: 1,
+      receipts: 1,
+      summary_reconfirm: true,
+    });
+  });
 });

@@ -1,0 +1,624 @@
+import { randomUUID } from 'node:crypto';
+import { Pool } from 'pg';
+import { setupPhase3HttpFixture, type Phase3AuthTokens } from './phase-3-fixtures';
+import { preparePhase5Workflow } from '../fixtures/phase-5-workflow';
+import { waitForBlockedBy } from '../fixtures/test-clock';
+import type { OfficialDecision } from '../../src/match-results/result-decisions.service';
+
+async function waitForBlockedCount(observer: Pool, blockerPid: number, expected: number) {
+  const deadline = Date.now() + 10000;
+  while (Date.now() < deadline) {
+    const result = await observer.query(
+      `SELECT count(*)::int AS blocked FROM pg_stat_activity
+       WHERE datname = current_database() AND wait_event_type = 'Lock' AND pid <> $1`,
+      [blockerPid],
+    );
+    if (result.rows[0].blocked >= expected) return;
+    await new Promise((resolve) => setTimeout(resolve, 10));
+  }
+  throw new Error(`Expected ${expected} blocked PostgreSQL sessions.`);
+}
+
+describe('US2 concurrency, activation, closure, security-wait and scheduling races on PostgreSQL (T027)', () => {
+  const f = setupPhase3HttpFixture('2026-08-21T12:00:00.000Z');
+  const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+  let season: Awaited<ReturnType<typeof preparePhase5Workflow>>;
+  let officer: Phase3AuthTokens;
+  let managerA: Phase3AuthTokens;
+  let managerB: Phase3AuthTokens;
+
+  beforeEach(async () => {
+    f.clock.set(new Date('2026-08-21T12:00:00.000Z'));
+    const sql = await pool.connect();
+    try {
+      season = await preparePhase5Workflow(
+        sql,
+        f.database,
+        {
+          officer: f.staff.registrationOfficerA,
+          manager: f.staff.seasonManagerA,
+          admin: f.staff.admin,
+        },
+        randomUUID().slice(0, 7).toUpperCase(),
+      );
+    } finally {
+      sql.release();
+    }
+    await f.database.client.seasonRoleAssignment.create({
+      data: {
+        accountId: f.staff.seasonManagerB,
+        seasonId: season.seasonId,
+        roleCode: 'SEASON_MANAGER',
+        grantedBy: f.staff.admin,
+        grantedAt: await f.database.now(),
+      },
+    });
+    officer = await f.authenticate(f.staff.registrationOfficerA);
+    managerA = await f.authenticate(f.staff.seasonManagerA);
+    managerB = await f.authenticate(f.staff.seasonManagerB);
+  });
+
+  afterAll(async () => {
+    await pool.end();
+  });
+
+  async function submitPendingMatch(
+    matchIndex: number,
+    options: { homeGoals?: number; awayGoals?: number; kickoff?: string; end?: string } = {},
+  ) {
+    const match = season.matches[matchIndex];
+    const kickoff = options.kickoff ?? '2026-08-20T10:00:00Z';
+    const end = options.end ?? '2026-08-20T12:00:00Z';
+    const homeGoals = options.homeGoals ?? 0;
+    const awayGoals = options.awayGoals ?? 0;
+    const made = (
+      await f
+        .apiRequest(
+          officer,
+          'post',
+          `/matches/${match.matchId}/report-versions`,
+          { expectedMatchRevision: '1' },
+          randomUUID(),
+        )
+        .expect(201)
+    ).body.data;
+    const path = `/match-report-versions/${made.id}`;
+    await f
+      .apiRequest(
+        officer,
+        'post',
+        `/matches/${match.matchId}/progression/record-completed`,
+        {
+          reportVersionId: made.id,
+          expectedReportRevision: '1',
+          expectedMatchRevision: '1',
+          reviewedScheduleRevisionId: match.revisionId,
+          actualKickoff: kickoff,
+          actualEnd: end,
+        },
+        randomUUID(),
+      )
+      .expect(200);
+    const homePlayer = season.clubs.find((c) => c.clubId === match.home.clubId)!;
+    const awayPlayer = season.clubs.find((c) => c.clubId === match.away.clubId)!;
+    const goals = [
+      ...Array.from({ length: homeGoals }, (_, index) => ({
+        appearancePlayerId: homePlayer.playerId,
+        goalTypeId: season.goalType,
+        mainMinute: 10 + index * 5,
+        addedMinute: 0,
+      })),
+      ...Array.from({ length: awayGoals }, (_, index) => ({
+        appearancePlayerId: awayPlayer.playerId,
+        goalTypeId: season.goalType,
+        mainMinute: 50 + index * 5,
+        addedMinute: 0,
+      })),
+    ];
+    await f
+      .apiRequest(
+        officer,
+        'patch',
+        path,
+        {
+          expectedRevision: '2',
+          expectedCaseRevision: '2',
+          content: {
+            enteredHomeScore: homeGoals,
+            enteredAwayScore: awayGoals,
+            refereeName: `Trọng tài trận ${matchIndex + 1}`,
+            originalReportReference: `BM3-RACE-${matchIndex + 1}`,
+            signatureCrossChecked: true,
+            appearances: [
+              {
+                playerId: homePlayer.playerId,
+                clubId: homePlayer.clubId,
+                registrationVersionId: homePlayer.registrationVersionId,
+                matchPositionCode: 'GK',
+              },
+              {
+                playerId: awayPlayer.playerId,
+                clubId: awayPlayer.clubId,
+                registrationVersionId: awayPlayer.registrationVersionId,
+                matchPositionCode: 'GK',
+              },
+            ],
+            goals,
+          },
+        },
+        randomUUID(),
+      )
+      .expect(200);
+    const draft = (await f.apiRequest(officer, 'get', path).expect(200)).body.data;
+    const validation = (
+      await f
+        .apiRequest(officer, 'post', `${path}/validate`, { expectedRevision: draft.revision })
+        .expect(200)
+    ).body.data;
+    expect(validation.blockingCount).toBe(0);
+    await f
+      .apiRequest(officer, 'post', `${path}/submit`, {
+        expectedRevision: draft.revision,
+        expectedCaseRevision: draft.expectedCaseRevision,
+        expectedMatchRevision: draft.expectedMatchRevision,
+        reviewedContentDigest: validation.contentDigest,
+        reviewedBasisDigest: validation.basisDigest,
+      })
+      .expect(200);
+    const reviewed = (await f.apiRequest(managerA, 'get', path).expect(200)).body.data;
+    const input: OfficialDecision = {
+      expectedRevision: reviewed.revision,
+      expectedCaseRevision: reviewed.expectedCaseRevision,
+      expectedMatchRevision: reviewed.expectedMatchRevision,
+      submittedVersionId: reviewed.id,
+      reviewedContentDigest: reviewed.contentDigest,
+      reviewedBasisDigest: reviewed.currentBasisDigest,
+    };
+    return { id: String(made.id), matchId: match.matchId, path, reviewed, input };
+  }
+
+  async function seasonReaderState() {
+    const seasonRow = await pool.query(
+      `SELECT statistics_revision::text AS revision, current_regulation_version_id::text AS regulation, state
+       FROM season WHERE id=$1`,
+      [season.seasonId],
+    );
+    const matches = await pool.query(
+      `SELECT id::text, official_report_version_id::text AS official, revision::text
+       FROM match WHERE season_id=$1 ORDER BY id`,
+      [season.seasonId],
+    );
+    const freezes = await pool.query(
+      `SELECT first_official_report_version_id::text AS report, ranking_regulation_version_id::text AS regulation
+       FROM season_result_freeze WHERE season_id=$1`,
+      [season.seasonId],
+    );
+    const clubs = await pool.query(
+      `SELECT club_id::text AS club, played, wins, draws, losses, goals_for, goals_against, goal_difference, points::text, source_revision::text
+       FROM club_season_stats WHERE season_id=$1 ORDER BY club_id`,
+      [season.seasonId],
+    );
+    const players = await pool.query(
+      `SELECT player_id::text AS player, goals, clean_sheets, source_revision::text
+       FROM player_season_stats WHERE season_id=$1 ORDER BY player_id`,
+      [season.seasonId],
+    );
+    const audits = await pool.query(
+      `SELECT count(*)::int AS confirmed_count FROM audit_record WHERE season_id=$1 AND action_code='OFFICIAL_RESULT_CONFIRMED'`,
+      [season.seasonId],
+    );
+    return {
+      season: seasonRow.rows[0],
+      matches: matches.rows,
+      freezes: freezes.rows,
+      clubs: clubs.rows,
+      players: players.rows,
+      confirmedAudits: audits.rows[0].confirmed_count as number,
+    };
+  }
+
+  it('serializes two competing Managers confirming the same Match: one 200 and one 409 with single contribution', async () => {
+    const report = await submitPendingMatch(0, { homeGoals: 1, awayGoals: 0 });
+    const blocker = await pool.connect();
+    await blocker.query('BEGIN');
+    const blockerPid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+    await blocker.query('SELECT id FROM season WHERE id=$1 FOR UPDATE', [season.seasonId]);
+    const p1 = f
+      .apiRequest(managerA, 'post', `${report.path}/confirm`, report.input, randomUUID())
+      .then((res) => res);
+    const p2 = f
+      .apiRequest(managerB, 'post', `${report.path}/confirm`, report.input, randomUUID())
+      .then((res) => res);
+    try {
+      await waitForBlockedCount(pool, blockerPid, 2);
+    } finally {
+      await blocker.query('ROLLBACK');
+      blocker.release();
+    }
+    const [r1, r2] = await Promise.all([p1, p2]);
+    const statuses = [r1.status, r2.status].sort((a, b) => a - b);
+    expect(statuses).toEqual([200, 409]);
+    const state = await seasonReaderState();
+    expect(state.season.revision).toBe('1');
+    expect(state.freezes).toHaveLength(1);
+    expect(state.freezes[0].report).toBe(report.id);
+    expect(state.confirmedAudits).toBe(1);
+    const homeStats = state.clubs.find((c) => c.club === season.matches[0].home.clubId)!;
+    const awayStats = state.clubs.find((c) => c.club === season.matches[0].away.clubId)!;
+    expect(homeStats).toMatchObject({
+      played: 1,
+      wins: 1,
+      goals_for: 1,
+      points: '3',
+      source_revision: '1',
+    });
+    expect(awayStats).toMatchObject({
+      played: 1,
+      losses: 1,
+      goals_against: 1,
+      points: '0',
+      source_revision: '1',
+    });
+  });
+
+  it('settles same-account same-intent concurrent confirmation once with identical bounded acknowledgements', async () => {
+    const report = await submitPendingMatch(0, { homeGoals: 0, awayGoals: 0 });
+    const key = randomUUID();
+    const blocker = await pool.connect();
+    await blocker.query('BEGIN');
+    const blockerPid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+    await blocker.query('SELECT id FROM season WHERE id=$1 FOR UPDATE', [season.seasonId]);
+    const p1 = f
+      .apiRequest(managerA, 'post', `${report.path}/confirm`, report.input, key)
+      .then((res) => res);
+    const p2 = f
+      .apiRequest(managerA, 'post', `${report.path}/confirm`, report.input, key)
+      .then((res) => res);
+    try {
+      await waitForBlockedCount(pool, blockerPid, 2);
+    } finally {
+      await blocker.query('ROLLBACK');
+      blocker.release();
+    }
+    const [r1, r2] = await Promise.all([p1, p2]);
+    expect([r1.status, r2.status]).toEqual([200, 200]);
+    expect(r1.body.data).toEqual(r2.body.data);
+    const state = await seasonReaderState();
+    expect(state.season.revision).toBe('1');
+    expect(state.freezes).toHaveLength(1);
+    expect(state.confirmedAudits).toBe(1);
+  });
+
+  it('serializes concurrent confirmations of two distinct Matches in one season without lost updates', async () => {
+    // Match 0: Club 0 (home) beats Club 1 (away) 1-0. Match 1: Club 1 (home) draws Club 0 (away) 0-0.
+    const report0 = await submitPendingMatch(0, { homeGoals: 1, awayGoals: 0 });
+    const report1 = await submitPendingMatch(1, {
+      homeGoals: 0,
+      awayGoals: 0,
+      kickoff: '2026-08-20T14:00:00Z',
+      end: '2026-08-20T16:00:00Z',
+    });
+    const blocker = await pool.connect();
+    await blocker.query('BEGIN');
+    const blockerPid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+    await blocker.query('SELECT id FROM season WHERE id=$1 FOR UPDATE', [season.seasonId]);
+    const p0 = f
+      .apiRequest(managerA, 'post', `${report0.path}/confirm`, report0.input, randomUUID())
+      .then((res) => res);
+    const p1 = f
+      .apiRequest(managerB, 'post', `${report1.path}/confirm`, report1.input, randomUUID())
+      .then((res) => res);
+    try {
+      await waitForBlockedCount(pool, blockerPid, 2);
+    } finally {
+      await blocker.query('ROLLBACK');
+      blocker.release();
+    }
+    const [r0, r1] = await Promise.all([p0, p1]);
+    expect([r0.status, r1.status]).toEqual([200, 200]);
+    const state = await seasonReaderState();
+    expect(state.season.revision).toBe('2');
+    expect(state.freezes).toHaveLength(1);
+    expect([report0.id, report1.id]).toContain(state.freezes[0].report);
+    expect(state.confirmedAudits).toBe(2);
+    expect(state.matches.find((m) => m.id === report0.matchId)?.official).toBe(report0.id);
+    expect(state.matches.find((m) => m.id === report1.matchId)?.official).toBe(report1.id);
+    const club0 = state.clubs.find((c) => c.club === season.matches[0].home.clubId)!;
+    const club1 = state.clubs.find((c) => c.club === season.matches[0].away.clubId)!;
+    // Club 0: 1 win (3pts, GF1/GA0) + 1 draw (1pt, GF0/GA0) = MP2 W1 D1 L0 GF1 GA0 GD1 4pts
+    // Club 1: 1 loss (0pts, GF0/GA1) + 1 draw (1pt, GF0/GA0) = MP2 W0 D1 L1 GF0 GA1 GD-1 1pt
+    expect(club0).toMatchObject({
+      played: 2,
+      wins: 1,
+      draws: 1,
+      losses: 0,
+      goals_for: 1,
+      goals_against: 0,
+      goal_difference: 1,
+      points: '4',
+      source_revision: '2',
+    });
+    expect(club1).toMatchObject({
+      played: 2,
+      wins: 0,
+      draws: 1,
+      losses: 1,
+      goals_for: 0,
+      goals_against: 1,
+      goal_difference: -1,
+      points: '1',
+      source_revision: '2',
+    });
+    const player0 = state.players.find((p) => p.player === season.clubs[0].playerId)!;
+    const player1 = state.players.find((p) => p.player === season.clubs[1].playerId)!;
+    expect(player0).toMatchObject({ goals: 1, clean_sheets: 2, source_revision: '2' });
+    expect(player1).toMatchObject({ goals: 0, clean_sheets: 1, source_revision: '2' });
+  });
+
+  it('races confirmation against a regulation becoming due and approved while waiting on the Season lock', async () => {
+    const report = await submitPendingMatch(0, { homeGoals: 1, awayGoals: 0 });
+    const currentReg = await f.database.client.regulationVersion.findUniqueOrThrow({
+      where: { id: season.regulationId },
+    });
+    const waitingId = randomUUID();
+    const dueAt = new Date('2026-08-21T11:30:00.000Z');
+    await f.database.client.regulationVersion.create({
+      data: {
+        id: waitingId,
+        seasonId: season.seasonId,
+        caseId: currentReg.caseId,
+        versionNumber: 3,
+        preparedBy: officer.accountId,
+        state: 'DRAFT',
+        effectiveMode: 'SCHEDULED',
+        proposedEffectiveAt: dueAt,
+        squadLimit: currentReg.squadLimit,
+        nonHomegrownLimit: currentReg.nonHomegrownLimit,
+        homegrownSeasons: currentReg.homegrownSeasons,
+        homegrownMonths: currentReg.homegrownMonths,
+        homegrownAgeStart: currentReg.homegrownAgeStart,
+        homegrownAgeEnd: currentReg.homegrownAgeEnd,
+        u21Cutoff: currentReg.u21Cutoff,
+        clubCount: currentReg.clubCount,
+        formatCode: currentReg.formatCode,
+        legs: currentReg.legs,
+        plannedMinutes: currentReg.plannedMinutes,
+        preparationMinutes: currentReg.preparationMinutes,
+        releaseMinutes: currentReg.releaseMinutes,
+        winPoints: 4,
+        drawPoints: 2,
+        lossPoints: 0,
+        qualificationCount: currentReg.qualificationCount,
+        relegationCount: currentReg.relegationCount,
+      },
+    });
+    await f.database.client.rankingPriority.createMany({
+      data: [
+        { versionId: waitingId, position: 1, criterionCode: 'POINTS' },
+        { versionId: waitingId, position: 2, criterionCode: 'GOAL_DIFFERENCE' },
+        { versionId: waitingId, position: 3, criterionCode: 'GOALS_FOR' },
+      ],
+    });
+    await f.database.client.goalType.createMany({
+      data: [
+        {
+          regulationVersionId: waitingId,
+          code: 'A',
+          name: 'Ordinary goal',
+          isOwnGoal: false,
+          enabled: true,
+        },
+        {
+          regulationVersionId: waitingId,
+          code: 'C',
+          name: 'Own goal',
+          isOwnGoal: true,
+          enabled: true,
+        },
+      ],
+    });
+    await f.database.client.cardType.create({
+      data: {
+        regulationVersionId: waitingId,
+        code: 'Y',
+        name: 'Yellow card',
+        meaning: 'YELLOW',
+        enabled: true,
+      },
+    });
+    await f.database.client.registrationWindow.createMany({
+      data: [
+        {
+          regulationVersionId: waitingId,
+          intakeKind: 'CLUB_APPLICATION',
+          opensAt: new Date('2026-06-01T00:00:00Z'),
+          closesAt: new Date('2026-07-31T00:00:00Z'),
+        },
+        {
+          regulationVersionId: waitingId,
+          intakeKind: 'PLAYER_CHANGE',
+          opensAt: new Date('2026-06-01T00:00:00Z'),
+          closesAt: new Date('2026-07-31T00:00:00Z'),
+        },
+      ],
+    });
+    // Hold the Season lock while confirmation queues, then commit APPROVED_WAITING inside the blocker
+    // so confirmation must observe the newly committed due regulation after lock wait without stale reads.
+    const blocker = await pool.connect();
+    await blocker.query('BEGIN');
+    const blockerPid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+    await blocker.query('SELECT id FROM season WHERE id=$1 FOR UPDATE', [season.seasonId]);
+    const confirmPromise = f
+      .apiRequest(managerA, 'post', `${report.path}/confirm`, report.input, randomUUID())
+      .then((res) => res);
+    try {
+      await waitForBlockedBy(pool, blockerPid);
+      await blocker.query(
+        `UPDATE regulation_version
+            SET state = 'APPROVED_WAITING',
+                submitted_at = '2026-08-21T10:00:00.000Z',
+                approved_at = '2026-08-21T10:30:00.000Z',
+                decided_at = '2026-08-21T10:30:00.000Z',
+                decided_by = $2,
+                decision_reason = 'Quy định mới có hiệu lực trước xác nhận đầu tiên.'
+          WHERE id = $1`,
+        [waitingId, managerA.accountId],
+      );
+      await blocker.query('COMMIT');
+    } catch (error) {
+      await blocker.query('ROLLBACK').catch(() => undefined);
+      throw error;
+    } finally {
+      blocker.release();
+    }
+    const res = await confirmPromise;
+    expect(res.status).toBe(200);
+    expect(res.body.data.id).toBe(report.id);
+    const state = await seasonReaderState();
+    expect(state.season.regulation).toBe(waitingId);
+    expect(state.freezes).toEqual([{ report: report.id, regulation: waitingId }]);
+    const homeStats = state.clubs.find((c) => c.club === season.matches[0].home.clubId)!;
+    // Frozen waiting regulation has winPoints = 4, while kickoff catalog stays on regulation 1.
+    expect(homeStats).toMatchObject({ played: 1, wins: 1, points: '4', source_revision: '1' });
+  });
+
+  it('rejects confirmation when the season closes while waiting on the Season lock', async () => {
+    const report = await submitPendingMatch(0);
+    const blocker = await pool.connect();
+    await blocker.query('BEGIN');
+    const blockerPid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+    await blocker.query('SELECT id FROM season WHERE id=$1 FOR UPDATE', [season.seasonId]);
+    const response = f
+      .apiRequest(managerA, 'post', `${report.path}/confirm`, report.input, randomUUID())
+      .then((res) => res);
+    try {
+      await waitForBlockedBy(pool, blockerPid);
+      await blocker.query("UPDATE season SET state='CLOSED', revision=revision+1 WHERE id=$1", [
+        season.seasonId,
+      ]);
+      await blocker.query('COMMIT');
+    } catch (error) {
+      await blocker.query('ROLLBACK');
+      throw error;
+    } finally {
+      blocker.release();
+    }
+    expect((await response).status).toBe(409);
+    const state = await seasonReaderState();
+    expect(state.season.state).toBe('CLOSED');
+    expect(state.season.revision).toBe('0');
+    expect(state.freezes).toEqual([]);
+    expect(state.confirmedAudits).toBe(0);
+  });
+
+  it('rejects confirmation when the deciding account is locked and session invalidated during security-lock wait', async () => {
+    const report = await submitPendingMatch(0);
+    const blocker = await pool.connect();
+    await blocker.query('BEGIN');
+    const blockerPid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+    await blocker.query('SELECT id FROM account WHERE id=$1 FOR UPDATE', [managerA.accountId]);
+    const response = f
+      .apiRequest(managerA, 'post', `${report.path}/confirm`, report.input, randomUUID())
+      .then((res) => res);
+    try {
+      await waitForBlockedBy(pool, blockerPid);
+      await blocker.query("UPDATE account SET state='LOCKED', revision=revision+1 WHERE id=$1", [
+        managerA.accountId,
+      ]);
+      await blocker.query(
+        'UPDATE "session" SET revoked_at=clock_timestamp() WHERE account_id=$1 AND revoked_at IS NULL',
+        [managerA.accountId],
+      );
+      await blocker.query('COMMIT');
+    } catch (error) {
+      await blocker.query('ROLLBACK');
+      throw error;
+    } finally {
+      blocker.release();
+    }
+    expect([401, 403]).toContain((await response).status);
+    const state = await seasonReaderState();
+    expect(state.season.revision).toBe('0');
+    expect(state.freezes).toEqual([]);
+    expect(state.confirmedAudits).toBe(0);
+  });
+
+  it('allows valid UC14 adjustment on unstarted Match B after Match A is official and blocks Match A (FR-059)', async () => {
+    const reportA = await submitPendingMatch(0);
+    await f
+      .apiRequest(managerA, 'post', `${reportA.path}/confirm`, reportA.input, randomUUID())
+      .expect(200);
+    await f.database.client.seasonRoleAssignment.create({
+      data: {
+        accountId: officer.accountId,
+        seasonId: season.seasonId,
+        roleCode: 'SCHEDULING_OFFICER',
+        grantedBy: f.staff.admin,
+        grantedAt: await f.database.now(),
+      },
+    });
+    const initial = await f.database.client.scheduleVersion.findUniqueOrThrow({
+      where: { id: season.scheduleId },
+    });
+    await f.database.client.scheduleCase.update({
+      where: { id: initial.caseId },
+      data: { currentApprovedVersionId: initial.id },
+    });
+    const revB = await f.database.client.matchScheduleRevision.findUniqueOrThrow({
+      where: { id: season.matches[1].revisionId },
+    });
+    const created = (
+      await f
+        .apiRequest(
+          officer,
+          'post',
+          `/seasons/${season.seasonId}/schedule-adjustment-requests`,
+          {
+            action: 'ALLOCATE',
+            reason: 'Điều chỉnh lịch trận B chưa bắt đầu sau khi trận A chính thức',
+            items: [
+              {
+                matchId: season.matches[1].matchId,
+                expectedMatchRevision: '1',
+                expectedScheduleRevisionId: season.matches[1].revisionId,
+                proposedAt: '2026-12-22T10:00:00Z',
+                proposedStadiumId: revB.stadiumId,
+              },
+            ],
+          },
+          randomUUID(),
+        )
+        .expect(201)
+    ).body.data;
+    const validationB = (
+      await f
+        .apiRequest(officer, 'post', `/schedule-adjustment-requests/${created.id}/validate`, {
+          versionId: created.relatedId,
+          expectedRevision: created.revision,
+        })
+        .expect(200)
+    ).body.data;
+    expect(validationB.isValid).toBe(true);
+    // Attempting UC14 targeting already-official Match A must reject or report STATE_CONFLICT.
+    const createdA = await f.apiRequest(
+      officer,
+      'post',
+      `/seasons/${season.seasonId}/schedule-adjustment-requests`,
+      {
+        action: 'ALLOCATE',
+        reason: 'Thử điều chỉnh trận A đã có kết quả chính thức',
+        items: [
+          {
+            matchId: season.matches[0].matchId,
+            expectedMatchRevision: '3',
+            expectedScheduleRevisionId: season.matches[0].revisionId,
+            proposedAt: '2026-12-25T10:00:00Z',
+            proposedStadiumId: revB.stadiumId,
+          },
+        ],
+      },
+      randomUUID(),
+    );
+    expect([400, 409]).toContain(createdA.status);
+  });
+});

@@ -16,17 +16,22 @@ import {
 import type { ResultsGuard } from './MatchReportEditor';
 import css from './Results.module.css';
 
-type DecisionAction = 'confirm' | 'return' | 'reject';
+type DecisionAction = 'confirm' | 'approve' | 'return' | 'reject';
 type FrozenDecision = {
   action: DecisionAction;
   reviewed: ReportDetail;
-  body: ReportReview & { submittedVersionId: string; reason?: string };
+  body: ReportReview & {
+    submittedVersionId: string;
+    baseOfficialReportVersionId?: string;
+    reason?: string;
+  };
   key: string;
   epoch: number;
   accountId: string;
 };
 const labels: Record<DecisionAction, string> = {
   confirm: 'Xác nhận kết quả chính thức',
+  approve: 'Phê duyệt điều chỉnh kết quả chính thức',
   return: 'Trả lại bổ sung',
   reject: 'Từ chối biên bản',
 };
@@ -86,8 +91,15 @@ export function ResultDecisionRecovery({
     validation.basisDigest === reviewed.currentBasisDigest &&
     validation.blockingCount === 0 &&
     validation.findings.length === validation.totalFindings;
+  const isRecognition = action === 'confirm' || action === 'approve';
   const permitted = reviewed.allowedActions.includes(
-    action === 'confirm' ? 'CONFIRM' : action === 'return' ? 'RETURN' : 'REJECT',
+    action === 'confirm'
+      ? 'CONFIRM'
+      : action === 'approve'
+        ? 'APPROVE'
+        : action === 'return'
+          ? 'RETURN'
+          : 'REJECT',
   );
   function accessFailure(e: unknown) {
     if (isResultsReadLoss(e)) {
@@ -101,7 +113,11 @@ export function ResultDecisionRecovery({
     reading.current = true;
     setRefreshing(true);
     try {
-      const fresh = (await api.detail(command.reviewed.id)).data;
+      const fresh = (
+        await (command.reviewed.baseOfficialReportVersionId
+          ? api.correctionDetail(command.reviewed.id)
+          : api.detail(command.reviewed.id))
+      ).data;
       if (!live()) return;
       if (
         fresh.id !== command.reviewed.id ||
@@ -126,7 +142,8 @@ export function ResultDecisionRecovery({
       (!reconcile &&
         (status !== 'idle' ||
           !permitted ||
-          (action === 'confirm' ? !completeProof : !reason.trim())))
+          (isRecognition ? !completeProof : !reason.trim()) ||
+          (action === 'approve' && !reviewed.baseOfficialReportVersionId)))
     )
       return;
     const command = intent ?? {
@@ -142,7 +159,10 @@ export function ResultDecisionRecovery({
         submittedVersionId: reviewed.id,
         reviewedContentDigest: reviewed.contentDigest,
         reviewedBasisDigest: reviewed.currentBasisDigest,
-        ...(action !== 'confirm' ? { reason: normalizeResultReason(reason) } : {}),
+        ...(action === 'approve'
+          ? { baseOfficialReportVersionId: reviewed.baseOfficialReportVersionId! }
+          : {}),
+        ...(!isRecognition ? { reason: normalizeResultReason(reason) } : {}),
       },
     };
     if (
@@ -156,21 +176,45 @@ export function ResultDecisionRecovery({
     setError('');
     onGuardChange({ dirty: true, locked: true });
     try {
+      const isCorrection = !!command.reviewed.baseOfficialReportVersionId;
       const result =
         command.action === 'confirm'
           ? await api.confirm(command.reviewed.id, command.body, command.key)
-          : await api.process(command.reviewed.id, command.action, {
-              expectedRevision: command.body.expectedRevision,
-              expectedCaseRevision: command.body.expectedCaseRevision,
-              submittedVersionId: command.body.submittedVersionId,
-              reason: command.body.reason!,
-            });
+          : command.action === 'approve'
+            ? await api.approveCorrection(
+                command.reviewed.id,
+                {
+                  expectedRevision: command.body.expectedRevision,
+                  expectedCaseRevision: command.body.expectedCaseRevision,
+                  expectedMatchRevision: command.body.expectedMatchRevision,
+                  submittedVersionId: command.body.submittedVersionId,
+                  baseOfficialReportVersionId: command.body.baseOfficialReportVersionId!,
+                  reviewedContentDigest: command.body.reviewedContentDigest,
+                  reviewedBasisDigest: command.body.reviewedBasisDigest,
+                },
+                command.key,
+              )
+            : isCorrection
+              ? await api.processCorrection(command.reviewed.id, command.action, {
+                  expectedRevision: command.body.expectedRevision,
+                  expectedCaseRevision: command.body.expectedCaseRevision,
+                  submittedVersionId: command.body.submittedVersionId,
+                  reason: command.body.reason!,
+                })
+              : await api.process(command.reviewed.id, command.action, {
+                  expectedRevision: command.body.expectedRevision,
+                  expectedCaseRevision: command.body.expectedCaseRevision,
+                  submittedVersionId: command.body.submittedVersionId,
+                  reason: command.body.reason!,
+                });
       if (!live()) return;
       assertResultAcknowledgement(
         result.data,
         command.reviewed.id,
         command.body.expectedRevision,
-        command.action === 'confirm' ? command.reviewed.matchId : undefined,
+        command.action === 'confirm' || command.action === 'approve'
+          ? command.reviewed.matchId
+          : undefined,
       );
       setAcknowledgedRevision(result.data.revision);
       setStatus('committed');
@@ -212,9 +256,13 @@ export function ResultDecisionRecovery({
     if (flight.current || !intent || !live()) return;
     flight.current = true;
     try {
-      const fresh = (await api.detail(intent.reviewed.id)).data;
+      const fresh = (
+        await (intent.reviewed.baseOfficialReportVersionId
+          ? api.correctionDetail(intent.reviewed.id)
+          : api.detail(intent.reviewed.id))
+      ).data;
       if (!live()) return;
-      if (status === 'unknown' && intent.action !== 'confirm') {
+      if (status === 'unknown' && intent.action !== 'confirm' && intent.action !== 'approve') {
         const state = intent.action === 'return' ? 'RETURNED' : 'REJECTED';
         if (
           fresh.state === state &&
@@ -251,7 +299,7 @@ export function ResultDecisionRecovery({
         {target.match.awayClub.name} · {target.enteredHomeScore ?? '—'} –{' '}
         {target.enteredAwayScore ?? '—'}
       </p>
-      {currentAction !== 'confirm' && (
+      {currentAction !== 'confirm' && currentAction !== 'approve' && (
         <label>
           Lý do quyết định
           <textarea
@@ -266,6 +314,13 @@ export function ResultDecisionRecovery({
         <p>
           Xác nhận sẽ ghi nhận kết quả chính thức và cập nhật đồng bộ thống kê mùa giải. Lần đầu xác
           nhận giữ cố định căn cứ tính điểm, xếp hạng và chỉ tiêu mùa giải.
+        </p>
+      )}
+      {currentAction === 'approve' && (
+        <p>
+          Phê duyệt sẽ thay thế kết quả chính thức hiện tại bằng phiên bản điều chỉnh này và tính
+          lại đồng bộ thống kê mùa giải. Căn cứ đóng băng điểm/xếp hạng ban đầu và lịch sử phiên bản
+          cũ được giữ nguyên.
         </p>
       )}
       {error && (
@@ -347,7 +402,7 @@ export function ResultDecisionRecovery({
             </button>
             <button
               data-primary
-              disabled={!permitted || (action === 'confirm' ? !completeProof : !reason.trim())}
+              disabled={!permitted || (isRecognition ? !completeProof : !reason.trim())}
               onClick={() => void execute()}
             >
               {labels[currentAction]}
@@ -358,11 +413,15 @@ export function ResultDecisionRecovery({
         {status === 'unknown' && (
           <>
             <button
-              onClick={() => (currentAction === 'confirm' ? void execute(true) : void inspect())}
+              onClick={() =>
+                currentAction === 'confirm' || currentAction === 'approve'
+                  ? void execute(true)
+                  : void inspect()
+              }
             >
               Xác minh cùng quyết định
             </button>
-            {currentAction !== 'confirm' && (
+            {currentAction !== 'confirm' && currentAction !== 'approve' && (
               <button onClick={() => void execute(true)}>Thử lại đúng quyết định</button>
             )}
           </>
