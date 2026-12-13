@@ -1,5 +1,27 @@
 # Whistle-EPL Context Package
 
+**T027–T033 publication and closure verified, 2026-12-13 (Asia/Bangkok):**
+PR [#294](https://github.com/quocthai912/Whistle-EPL/pull/294) is merged into live
+`refs/heads/development` at
+[`7c3110a50255d79040dcc0cfa8b50e506541ff33`](https://github.com/quocthai912/Whistle-EPL/commit/7c3110a50255d79040dcc0cfa8b50e506541ff33)
+(implementation commits `e347047`, `1a6ac39`, `ef45622`; review base `24da52c0`).
+The live tree preserves all 25 changed/added blobs and all published migrations
+unchanged. [Publication reconciliation](../docs/verification/phase-5/t027-t033-publication.md)
+and [US2 browser confirmation evidence](../docs/verification/phase-5/confirmation.md)
+record `#237`–`#243` freshly read back **CLOSED/COMPLETED**, all **11/11 criteria**
+checked, `completed` present, `ready-for-agent` absent, and one pinned evidence
+comment each. **T001–T033 are complete and published (33/69)**; PHASE 5 Task
+Issues: **33 CLOSED / 36 OPEN**. Local checks on the published tree: `format:check`,
+`lint`, `typecheck`, `build`, `verify:client`, `182/182` backend units, `14/14`
+confirmation, `7/7` races, `9/9` corrections (plus `dependencies`/`reports`),
+`12/12` touched frontend Vitest (`51/51` full Phase 5 suite), and real Chrome/Edge
+E2E `4/4` PASS; Standards/Spec review and scoped convergence report zero gaps.
+Hosted CI remains distinct from local evidence. PHASE 5 remains `IN_PROGRESS`;
+T034–T069, UC22 (`seasonClosingReadiness`), PHASE 1–4 acceptance, and all five
+PHASE 5 acceptance checkboxes are unchanged. These synchronization edits are local
+on `feat/close-issues-t027-t033` until separately committed/pushed. Dated milestones
+below retain their historical execution/publication status.
+
 **T020–T026 publication and closure verified, 2026-12-13 (Asia/Bangkok):**
 PR #292 corrective implementation is published at cb73400608aff5c912a91ac8b95b59fd651c0b78
 on refs/heads/feat/phase-5-t020-t026. The verified live tree preserves all 36 tested
