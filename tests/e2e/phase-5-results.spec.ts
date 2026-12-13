@@ -396,6 +396,7 @@ test('US2 returns pending report, confirms successor with lost-response recovery
     const beforeConfirm = await readPhase5BrowserOfficialState(url, season.seasonId, match.matchId);
     expect(beforeConfirm.summary).toEqual({
       official: null,
+      firstOfficial: null,
       rev: '0',
       freezes: 0,
       clubs: 0,

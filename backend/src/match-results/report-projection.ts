@@ -338,6 +338,16 @@ export class ReportProjection {
         report.baseOfficialReportVersionId &&
         season.state === 'OPEN' &&
         canPrepareCorrection &&
+        report.state === 'DRAFT' &&
+        reportCase.currentDraftVersionId === versionId &&
+        match.officialReportVersionId &&
+        report.baseOfficialReportVersionId !== match.officialReportVersionId
+      )
+        actions.push('REVIEW_BASELINE');
+      if (
+        report.baseOfficialReportVersionId &&
+        season.state === 'OPEN' &&
+        canPrepareCorrection &&
         canCopyReportSuccessor(report.state) &&
         !reportCase.currentDraftVersionId &&
         !pendingVersionId &&
@@ -810,15 +820,47 @@ async function projectBaseline(context: TransactionContext, baselineId: string) 
     },
   });
   if (!version) return null;
-  const [appearancesCount, goalsCount, cardsCount, scheduleBasis] = await Promise.all([
-    context.db.appearance.count({ where: { reportVersionId: baselineId } }),
-    context.db.goalEvent.count({ where: { reportVersionId: baselineId } }),
-    context.db.cardEvent.count({ where: { reportVersionId: baselineId } }),
+  const [appearances, goals, cards, scheduleBasis] = await Promise.all([
+    context.db.appearance.findMany({
+      where: { reportVersionId: baselineId },
+      select: {
+        id: true,
+        playerId: true,
+        clubId: true,
+        shirtNumber: true,
+        matchPositionCode: true,
+        recordedName: true,
+      },
+      orderBy: [{ clubId: 'asc' }, { shirtNumber: 'asc' }, { id: 'asc' }],
+    }),
+    context.db.goalEvent.findMany({
+      where: { reportVersionId: baselineId },
+      select: {
+        id: true,
+        appearanceId: true,
+        mainMinute: true,
+        addedMinute: true,
+        goalType: { select: { name: true, isOwnGoal: true } },
+      },
+      orderBy: [{ mainMinute: 'asc' }, { addedMinute: 'asc' }, { id: 'asc' }],
+    }),
+    context.db.cardEvent.findMany({
+      where: { reportVersionId: baselineId },
+      select: {
+        id: true,
+        appearanceId: true,
+        mainMinute: true,
+        addedMinute: true,
+        cardType: { select: { name: true } },
+      },
+      orderBy: [{ mainMinute: 'asc' }, { addedMinute: 'asc' }, { id: 'asc' }],
+    }),
     context.db.matchReportScheduleBasis.findUnique({
       where: { reportVersionId: baselineId },
       select: { discrepancyReason: true },
     }),
   ]);
+  const byAppearance = new Map(appearances.map((a) => [a.id, a]));
   return {
     id: version.id,
     versionNumber: version.versionNumber,
@@ -829,9 +871,31 @@ async function projectBaseline(context: TransactionContext, baselineId: string) 
     enteredAwayScore: version.enteredAwayScore,
     refereeName: version.refereeName,
     originalReportReference: version.originalReportReference,
-    appearancesCount,
-    goalsCount,
-    cardsCount,
+    appearancesCount: appearances.length,
+    goalsCount: goals.length,
+    cardsCount: cards.length,
+    appearances: appearances.map((a) => ({
+      playerId: a.playerId,
+      clubId: a.clubId,
+      shirtNumber: a.shirtNumber,
+      matchPositionCode: a.matchPositionCode,
+      recordedName: a.recordedName,
+    })),
+    goals: goals.map((g) => ({
+      playerId: byAppearance.get(g.appearanceId)?.playerId ?? null,
+      playerName: byAppearance.get(g.appearanceId)?.recordedName ?? '—',
+      goalTypeName: g.goalType.name,
+      isOwnGoal: g.goalType.isOwnGoal,
+      mainMinute: g.mainMinute,
+      addedMinute: g.addedMinute,
+    })),
+    cards: cards.map((c) => ({
+      playerId: byAppearance.get(c.appearanceId)?.playerId ?? null,
+      playerName: byAppearance.get(c.appearanceId)?.recordedName ?? '—',
+      cardTypeName: c.cardType.name,
+      mainMinute: c.mainMinute,
+      addedMinute: c.addedMinute,
+    })),
     discrepancyReason: scheduleBasis?.discrepancyReason ?? null,
   };
 }

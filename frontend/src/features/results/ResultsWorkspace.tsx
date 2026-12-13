@@ -65,6 +65,10 @@ function Workspace({ seasonId }: { seasonId?: string }) {
   const [versions, setVersions] =
     useState<Awaited<ReturnType<ResultsClient['versions']>>['data']>();
   const [detail, setDetail] = useState<ReportDetail>();
+  const detailRef = useRef<ReportDetail | undefined>(undefined);
+  useLayoutEffect(() => {
+    detailRef.current = detail;
+  }, [detail]);
   const [error, setError] = useState<string>();
   const [summaryError, setSummaryError] = useState<string>();
   const [accessLost, setAccessLost] = useState(false);
@@ -223,10 +227,18 @@ function Workspace({ seasonId }: { seasonId?: string }) {
         if (active) {
           setSummary(s);
           setVersions(list);
-          setDetail(loaded);
+          const current = detailRef.current;
+          const sameDetail =
+            !!current &&
+            !!loaded &&
+            current.id === loaded.id &&
+            current.revision === loaded.revision &&
+            current.expectedCaseRevision === loaded.expectedCaseRevision &&
+            current.expectedMatchRevision === loaded.expectedMatchRevision;
+          if (!sameDetail) setDetail(loaded);
           setCreateState('idle');
           createIntent.current = null;
-          setGuard({ dirty: false, locked: false });
+          if (!sameDetail) setGuard({ dirty: false, locked: false });
         }
       })().catch((e) => {
         if (active) {
@@ -305,15 +317,20 @@ function Workspace({ seasonId }: { seasonId?: string }) {
       setCreateState('committed');
       const fresh = (await api.detail(acknowledgementId)).data;
       if (!currentAcknowledgement(acknowledgementId)) return;
-      changed(fresh);
       createIntent.current = null;
       createAcknowledgement.current = null;
       setCreateState('idle');
-      bypass.current = true;
-      void navigate(`${pathForSeason(seasonId)}?match=${matchId}&version=${fresh.id}&view=report`);
-      queueMicrotask(() => {
-        bypass.current = false;
-      });
+      if (requestedVersion === fresh.id) {
+        changed(fresh);
+      } else {
+        bypass.current = true;
+        void navigate(
+          `${pathForSeason(seasonId)}?match=${matchId}&version=${fresh.id}&view=report`,
+        );
+        queueMicrotask(() => {
+          bypass.current = false;
+        });
+      }
     } catch (e) {
       if (
         store.getSnapshot().epoch !== epoch ||
@@ -444,10 +461,18 @@ function Workspace({ seasonId }: { seasonId?: string }) {
                   <p>
                     {summary?.officialVersionId || detail?.officialVersionId
                       ? summary?.officialScore &&
+                        (!detail || summary.officialVersionId === detail.officialVersionId) &&
                         summary.officialScore.home !== null &&
                         summary.officialScore.away !== null
                         ? `Đã có kết quả chính thức · ${summary.officialScore.home} – ${summary.officialScore.away}`
-                        : 'Đã có kết quả chính thức'
+                        : detail &&
+                            detail.officialVersionId === detail.id &&
+                            detail.enteredHomeScore !== null &&
+                            detail.enteredHomeScore !== undefined &&
+                            detail.enteredAwayScore !== null &&
+                            detail.enteredAwayScore !== undefined
+                          ? `Đã có kết quả chính thức · ${detail.enteredHomeScore} – ${detail.enteredAwayScore}`
+                          : 'Đã có kết quả chính thức'
                       : 'Chưa có kết quả chính thức'}
                   </p>
                 </section>
@@ -505,16 +530,19 @@ function Workspace({ seasonId }: { seasonId?: string }) {
                         .detail(id)
                         .then((r) => {
                           if (!currentAcknowledgement(id)) return;
-                          changed(r.data);
                           setCreateState('idle');
                           createAcknowledgement.current = null;
-                          bypass.current = true;
-                          void navigate(
-                            `${pathForSeason(seasonId)}?match=${matchId}&version=${id}&view=report`,
-                          );
-                          queueMicrotask(() => {
-                            bypass.current = false;
-                          });
+                          if (requestedVersion === id) {
+                            changed(r.data);
+                          } else {
+                            bypass.current = true;
+                            void navigate(
+                              `${pathForSeason(seasonId)}?match=${matchId}&version=${id}&view=report`,
+                            );
+                            queueMicrotask(() => {
+                              bypass.current = false;
+                            });
+                          }
                         })
                         .catch((e) => {
                           if (currentAcknowledgement(id)) failure(e);
@@ -549,7 +577,13 @@ function Workspace({ seasonId }: { seasonId?: string }) {
                         </button>
                       ))}
                   </div>
-                  <OfficialCorrectionEditor detail={detail} summary={summary} />
+                  <OfficialCorrectionEditor
+                    detail={detail}
+                    summary={summary}
+                    onUpdated={changed}
+                    onGuardChange={setGuard}
+                    onAccessLost={lost}
+                  />
                   <MatchReportEditor
                     key={detail.id}
                     detail={detail}
@@ -580,14 +614,17 @@ function Workspace({ seasonId }: { seasonId?: string }) {
                       predecessor={correctionDialog === 'successor' ? detail : undefined}
                       onCreated={(fresh) => {
                         setCorrectionDialog(undefined);
-                        changed(fresh);
-                        bypass.current = true;
-                        void navigate(
-                          `${pathForSeason(seasonId)}?match=${matchId}&version=${fresh.id}&view=report`,
-                        );
-                        queueMicrotask(() => {
-                          bypass.current = false;
-                        });
+                        if (requestedVersion === fresh.id) {
+                          changed(fresh);
+                        } else {
+                          bypass.current = true;
+                          void navigate(
+                            `${pathForSeason(seasonId)}?match=${matchId}&version=${fresh.id}&view=report`,
+                          );
+                          queueMicrotask(() => {
+                            bypass.current = false;
+                          });
+                        }
                       }}
                       onReload={() => {
                         setCorrectionDialog(undefined);

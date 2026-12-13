@@ -52,6 +52,8 @@ export type ReportContent = {
     clubId: string;
     registrationVersionId: string;
     matchPositionCode: string;
+    shirtNumber?: number;
+    recordedName?: string;
   }[];
   goals?: {
     clientKey?: string;
@@ -80,6 +82,7 @@ export type ResultAction =
   | 'CREATE_REPORT'
   | 'CREATE_CORRECTION'
   | 'CREATE_CORRECTION_SUCCESSOR'
+  | 'REVIEW_BASELINE'
   | 'SAVE'
   | 'VALIDATE'
   | 'CONFIRM'
@@ -143,6 +146,28 @@ export type ReportBaseline = {
   appearancesCount: number;
   goalsCount: number;
   cardsCount: number;
+  appearances?: {
+    playerId: string;
+    clubId: string;
+    shirtNumber: number;
+    matchPositionCode: string;
+    recordedName: string;
+  }[];
+  goals?: {
+    playerId: string | null;
+    playerName: string;
+    goalTypeName: string;
+    isOwnGoal: boolean;
+    mainMinute: number;
+    addedMinute: number;
+  }[];
+  cards?: {
+    playerId: string | null;
+    playerName: string;
+    cardTypeName: string;
+    mainMinute: number;
+    addedMinute: number;
+  }[];
   discrepancyReason: string | null;
 };
 export type ReportDetail = SavedReport & {
@@ -441,6 +466,15 @@ export class ResultsClient {
   ) {
     return this.http.request<ResultAcknowledgement>(
       `/result-corrections/${resultId(requestId)}/submit`,
+      { method: 'POST', body },
+    );
+  }
+  reviewCorrectionBaseline(
+    requestId: string,
+    body: ReportReview & { baseOfficialReportVersionId: string; correctionReason: string },
+  ) {
+    return this.http.request<ResultAcknowledgement>(
+      `/result-corrections/${resultId(requestId)}/review-baseline`,
       { method: 'POST', body },
     );
   }

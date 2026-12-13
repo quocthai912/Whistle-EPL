@@ -301,3 +301,70 @@ test('reloads fresh workspace state when creating a correction hits 409 conflict
   fireEvent.click(reloadBtn);
   expect(reloaded).toBe(true);
 });
+
+test('recovers a stale correction draft via explicit review-baseline action and ignores mismatched summary score', async () => {
+  const detail = correctionFixture();
+  detail.state = 'DRAFT';
+  detail.officialVersionId = resultIds[7];
+  detail.allowedActions = ['VALIDATE', 'REVIEW_BASELINE'];
+  const staleSummary: ReportSummary = {
+    match: detail.match,
+    reportCase: { id: detail.caseId, revision: '5', currentDraftVersionId: detail.id },
+    pendingVersionId: null,
+    officialVersionId: resultIds[0], // stale summary not yet matching detail.officialVersionId
+    officialScore: { home: 2, away: 0 },
+    allowedActions: [],
+    blockedReasons: [],
+  };
+  const calls: Record<string, unknown>[] = [];
+  let updated: ReportDetail | undefined;
+  resultUi(
+    async (url, init) => {
+      if (String(url).endsWith(`/result-corrections/${detail.id}/review-baseline`)) {
+        calls.push(JSON.parse(String(init?.body)));
+        return resultResponse({ id: detail.id, revision: '2' });
+      }
+      return resultResponse(
+        calls.length > 0
+          ? {
+              ...detail,
+              revision: '2',
+              baseOfficialReportVersionId: resultIds[7],
+              allowedActions: ['VALIDATE', 'SAVE', 'SUBMIT'],
+            }
+          : detail,
+      );
+    },
+    <OfficialCorrectionEditor
+      detail={detail}
+      summary={staleSummary}
+      onUpdated={(next) => {
+        updated = next;
+      }}
+      onGuardChange={() => {}}
+      onAccessLost={() => {}}
+    />,
+  );
+  // Mismatched summary.officialVersionId must NOT display stale 2 - 0 as current official score.
+  expect(screen.getByText(/Đang chính thức: —/)).toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'Rà soát trên căn cứ chính thức mới' }));
+  const dialog = await screen.findByRole('dialog', {
+    name: 'Rà soát đề nghị trên căn cứ chính thức mới',
+  });
+  fireEvent.change(
+    within(dialog).getByRole('textbox', { name: 'Lý do điều chỉnh trên căn cứ mới' }),
+    { target: { value: 'Rà soát lại trên kết quả chính thức mới' } },
+  );
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Xác nhận rà soát căn cứ mới' }));
+  await waitFor(() => expect(updated?.baseOfficialReportVersionId).toBe(resultIds[7]));
+  expect(calls).toHaveLength(1);
+  expect(calls[0]).toEqual({
+    expectedRevision: detail.revision,
+    expectedCaseRevision: detail.expectedCaseRevision,
+    expectedMatchRevision: detail.expectedMatchRevision,
+    baseOfficialReportVersionId: resultIds[7],
+    reviewedContentDigest: detail.contentDigest,
+    reviewedBasisDigest: detail.currentBasisDigest,
+    correctionReason: 'Rà soát lại trên kết quả chính thức mới',
+  });
+});

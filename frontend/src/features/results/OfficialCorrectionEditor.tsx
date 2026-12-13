@@ -36,6 +36,15 @@ function scoreLabel(home: number | null | undefined, away: number | null | undef
     : '—';
 }
 
+function minuteLabel(main: number, added: number) {
+  return added > 0 ? `${main}+${added}'` : `${main}'`;
+}
+
+function summarizeEvents(count: number, items?: string[]) {
+  if (!items || !items.length) return String(count);
+  return `${count} (${items.join('; ')})`;
+}
+
 export function CorrectionComparisonTable({
   baseline,
   proposal,
@@ -45,6 +54,11 @@ export function CorrectionComparisonTable({
   proposal: ReportDetail;
   staleBaseline?: boolean;
 }) {
+  const playerNames = new Map(
+    (proposal.appearances ?? []).map((a) => [a.playerId, a.recordedName ?? a.playerId]),
+  );
+  const goalTypeNames = new Map(proposal.choices.goalTypes.map((g) => [g.id, g.name]));
+  const cardTypeNames = new Map(proposal.choices.cardTypes.map((c) => [c.id, c.name]));
   const rows = [
     {
       label: 'Tỷ số',
@@ -72,19 +86,60 @@ export function CorrectionComparisonTable({
       proposed: proposal.originalReportReference ?? '—',
     },
     {
-      label: 'Số cầu thủ tham dự',
-      official: baseline ? String(baseline.appearancesCount) : '—',
-      proposed: String(proposal.appearances?.length ?? 0),
+      label: 'Cầu thủ tham dự',
+      official: baseline
+        ? summarizeEvents(
+            baseline.appearancesCount,
+            baseline.appearances?.map(
+              (a) => `#${a.shirtNumber} ${a.recordedName} (${a.matchPositionCode})`,
+            ),
+          )
+        : '—',
+      proposed: summarizeEvents(
+        proposal.appearances?.length ?? 0,
+        proposal.appearances?.map(
+          (a) =>
+            `${a.shirtNumber ? `#${a.shirtNumber} ` : ''}${a.recordedName ?? a.playerId} (${a.matchPositionCode})`,
+        ),
+      ),
     },
     {
-      label: 'Số bàn thắng',
-      official: baseline ? String(baseline.goalsCount) : '—',
-      proposed: String(proposal.goals?.length ?? 0),
+      label: 'Bàn thắng',
+      official: baseline
+        ? summarizeEvents(
+            baseline.goalsCount,
+            baseline.goals?.map(
+              (g) =>
+                `${minuteLabel(g.mainMinute, g.addedMinute)} ${g.playerName} · ${g.goalTypeName}`,
+            ),
+          )
+        : '—',
+      proposed: summarizeEvents(
+        proposal.goals?.length ?? 0,
+        proposal.goals?.map(
+          (g) =>
+            `${minuteLabel(g.mainMinute, g.addedMinute)} ${playerNames.get(g.appearancePlayerId) ?? g.appearancePlayerId} · ${goalTypeNames.get(g.goalTypeId) ?? 'Bàn thắng'}`,
+        ),
+      ),
     },
     {
-      label: 'Số thẻ phạt',
-      official: baseline ? String(baseline.cardsCount) : '—',
-      proposed: String(proposal.cards?.length ?? 0),
+      label: 'Thẻ phạt',
+      official: baseline
+        ? summarizeEvents(
+            baseline.cardsCount,
+            baseline.cards?.map(
+              (c) =>
+                `${minuteLabel(c.mainMinute, c.addedMinute)} ${c.playerName} · ${c.cardTypeName}`,
+            ),
+          )
+        : '—',
+      proposed: summarizeEvents(
+        proposal.cards?.length ?? 0,
+        proposal.cards?.map(
+          (c) =>
+            `${minuteLabel(c.mainMinute, c.addedMinute)} ${playerNames.get(c.appearancePlayerId) ?? c.appearancePlayerId} · ${cardTypeNames.get(c.cardTypeId) ?? 'Thẻ phạt'}`,
+        ),
+      ),
     },
     {
       label: 'Lý do chênh lệch lịch',
@@ -120,11 +175,23 @@ export function CorrectionComparisonTable({
 export function OfficialCorrectionEditor({
   detail,
   summary,
+  onUpdated,
+  onGuardChange,
+  onAccessLost,
 }: {
   detail: ReportDetail;
   summary?: ReportSummary;
+  onUpdated?: (detail: ReportDetail) => void;
+  onGuardChange?: (guard: ResultsGuard) => void;
+  onAccessLost?: () => void;
 }) {
-  const { session } = useSession();
+  const { client, store, epoch, session } = useSession();
+  const api = useMemo(() => new ResultsClient(client), [client]);
+  const [reviewOpen, setReviewOpen] = useState(false);
+  const [reviewReason, setReviewReason] = useState(detail.correctionReason ?? '');
+  const [reviewBusy, setReviewBusy] = useState(false);
+  const [reviewError, setReviewError] = useState('');
+  const reviewFeedback = useDialogFeedback(reviewError);
   if (!detail.baseOfficialReportVersionId) return null;
   const access = resultsAccess(session, detail.seasonId);
   const delegatedOnly = access.canPrepareCorrection && !access.canDecide;
@@ -133,14 +200,67 @@ export function OfficialCorrectionEditor({
   const staleBaseline =
     ['DRAFT', 'PENDING'].includes(detail.state) &&
     detail.officialVersionId !== detail.baseOfficialReportVersionId;
+  const summaryMatchesOfficial =
+    !!summary && summary.officialVersionId === detail.officialVersionId && !!summary.officialScore;
   const effectiveScore =
     detail.officialVersionId === detail.id
       ? scoreLabel(detail.enteredHomeScore, detail.enteredAwayScore)
-      : summary?.officialScore
+      : summaryMatchesOfficial && summary.officialScore
         ? scoreLabel(summary.officialScore.home, summary.officialScore.away)
         : !supersededBaseline && detail.baseline
           ? scoreLabel(detail.baseline.enteredHomeScore, detail.baseline.enteredAwayScore)
           : '—';
+  const canReviewBaseline =
+    staleBaseline &&
+    detail.allowedActions.includes('REVIEW_BASELINE') &&
+    !!detail.officialVersionId &&
+    !!onUpdated;
+
+  async function submitBaselineReview() {
+    const normalized = normalizeResultReason(reviewReason);
+    if (reviewBusy || !normalized || !onUpdated) {
+      if (!normalized) setReviewError('Cần nhập lý do rà soát lại trên căn cứ chính thức mới.');
+      return;
+    }
+    setReviewBusy(true);
+    setReviewError('');
+    onGuardChange?.({ dirty: true, locked: true });
+    try {
+      const fresh = (await api.correctionDetail(detail.id)).data;
+      if (store.getSnapshot().epoch !== epoch) return;
+      if (!fresh.officialVersionId) throw new HttpFailure(409, 'BASIS_CHANGED');
+      await api.reviewCorrectionBaseline(fresh.id, {
+        expectedRevision: fresh.revision,
+        expectedCaseRevision: fresh.expectedCaseRevision,
+        expectedMatchRevision: fresh.expectedMatchRevision,
+        baseOfficialReportVersionId: fresh.officialVersionId,
+        reviewedContentDigest: fresh.contentDigest,
+        reviewedBasisDigest: fresh.currentBasisDigest,
+        correctionReason: normalized,
+      });
+      const updated = (await api.correctionDetail(fresh.id)).data;
+      if (store.getSnapshot().epoch !== epoch) return;
+      setReviewOpen(false);
+      onGuardChange?.({ dirty: false, locked: false });
+      onUpdated(updated);
+    } catch (e) {
+      if (store.getSnapshot().epoch !== epoch) return;
+      if (isResultsReadLoss(e)) {
+        onAccessLost?.();
+        return;
+      }
+      onGuardChange?.({ dirty: true, locked: false });
+      setReviewError(
+        e instanceof HttpFailure && e.status === 409
+          ? 'Căn cứ kết quả chính thức hoặc phiên bản lại thay đổi. Tải lại trước khi xác nhận.'
+          : e instanceof Error
+            ? e.message
+            : 'Chưa thể rà soát lại căn cứ điều chỉnh.',
+      );
+    } finally {
+      setReviewBusy(false);
+    }
+  }
   return (
     <section className={css.panel} aria-label="Đề nghị điều chỉnh kết quả chính thức">
       <div className={css.heading}>
@@ -161,9 +281,83 @@ export function OfficialCorrectionEditor({
         </p>
       )}
       {staleBaseline && (
-        <p role="alert" className={css.error}>
-          {resultBlockerMessage('BASIS_CHANGED')}
-        </p>
+        <div role="alert" className={css.error}>
+          <p>{resultBlockerMessage('BASIS_CHANGED')}</p>
+          {canReviewBaseline && (
+            <button
+              type="button"
+              onClick={() => {
+                setReviewReason(detail.correctionReason ?? '');
+                setReviewError('');
+                setReviewOpen(true);
+              }}
+            >
+              Rà soát trên căn cứ chính thức mới
+            </button>
+          )}
+        </div>
+      )}
+      {canReviewBaseline && (
+        <WorkspaceDialog
+          open={reviewOpen}
+          title="Rà soát đề nghị trên căn cứ chính thức mới"
+          footer={null}
+          closable={!reviewBusy}
+          mask={{ closable: !reviewBusy }}
+          onCancel={() => {
+            if (!reviewBusy) {
+              setReviewOpen(false);
+              onGuardChange?.({ dirty: false, locked: false });
+            }
+          }}
+        >
+          <form
+            ref={reviewFeedback}
+            className={css.page}
+            onSubmit={(e) => {
+              e.preventDefault();
+              void submitBaselineReview();
+            }}
+          >
+            <p>
+              Kết quả chính thức hiện tại ({effectiveScore}) đã thay thế bản gốc trước đó. Xác nhận
+              rà soát sẽ cập nhật căn cứ của bản nháp này sang kết quả chính thức mới nhất và ghi
+              nhận bạn là người tham gia chỉnh sửa.
+            </p>
+            <label>
+              Lý do điều chỉnh trên căn cứ mới
+              <textarea
+                value={reviewReason}
+                maxLength={2000}
+                disabled={reviewBusy}
+                onChange={(e) => {
+                  setReviewReason(e.target.value);
+                  onGuardChange?.({ dirty: true, locked: false });
+                }}
+              />
+            </label>
+            {reviewError && (
+              <p tabIndex={-1} role="alert" className={css.error}>
+                {reviewError}
+              </p>
+            )}
+            <div className={css.actions}>
+              <button
+                type="button"
+                disabled={reviewBusy}
+                onClick={() => {
+                  setReviewOpen(false);
+                  onGuardChange?.({ dirty: false, locked: false });
+                }}
+              >
+                Hủy
+              </button>
+              <button type="submit" data-primary disabled={reviewBusy || !reviewReason.trim()}>
+                {reviewBusy ? 'Đang cập nhật căn cứ…' : 'Xác nhận rà soát căn cứ mới'}
+              </button>
+            </div>
+          </form>
+        </WorkspaceDialog>
       )}
       {delegatedOnly && (
         <p>

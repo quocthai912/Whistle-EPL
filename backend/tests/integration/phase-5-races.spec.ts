@@ -605,7 +605,10 @@ describe('US2 concurrency, activation, closure, security-wait and scheduling rac
         .expect(200)
     ).body.data;
     expect(validationB.isValid).toBe(true);
-    // Attempting UC14 targeting already-official Match A must reject or report STATE_CONFLICT.
+    // Attempting UC14 targeting already-official Match A (with Match A's fresh revision) must fail.
+    const matchARow = await f.database.client.match.findUniqueOrThrow({
+      where: { id: season.matches[0].matchId },
+    });
     const createdA = await f.apiRequest(
       officer,
       'post',
@@ -616,8 +619,8 @@ describe('US2 concurrency, activation, closure, security-wait and scheduling rac
         items: [
           {
             matchId: season.matches[0].matchId,
-            expectedMatchRevision: '3',
-            expectedScheduleRevisionId: season.matches[0].revisionId,
+            expectedMatchRevision: matchARow.revision.toString(),
+            expectedScheduleRevisionId: matchARow.currentScheduleRevisionId!,
             proposedAt: '2026-12-25T10:00:00Z',
             proposedStadiumId: revB.stadiumId,
           },
@@ -625,6 +628,23 @@ describe('US2 concurrency, activation, closure, security-wait and scheduling rac
       },
       randomUUID(),
     );
-    expect([400, 409]).toContain(createdA.status);
+    if (createdA.status === 201) {
+      const validationA = (
+        await f
+          .apiRequest(
+            officer,
+            'post',
+            `/schedule-adjustment-requests/${createdA.body.data.id}/validate`,
+            {
+              versionId: createdA.body.data.relatedId,
+              expectedRevision: createdA.body.data.revision,
+            },
+          )
+          .expect(200)
+      ).body.data;
+      expect(validationA.isValid).toBe(false);
+    } else {
+      expect([400, 409]).toContain(createdA.status);
+    }
   });
 });

@@ -401,6 +401,14 @@ describe('US2 exact official confirmation through protected HTTP and independent
       event: 'BEFORE INSERT',
       condition: "NEW.action_code = 'OFFICIAL_RESULT_CONFIRMED'",
     },
+    {
+      name: 'command receipt completion update',
+      table: 'command_receipt',
+      trigger: 't027_receipt_complete_fault',
+      event: 'BEFORE UPDATE',
+      condition:
+        "NEW.action_code = 'OFFICIAL_RESULT_CONFIRMED' AND NEW.outcome_state = 'COMPLETED'",
+    },
   ] as const) {
     it(`rolls back all official effects on ${probe.name} failure and succeeds cleanly on same-key retry`, async () => {
       const report = await pending();

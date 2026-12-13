@@ -461,6 +461,7 @@ describe('US3 official result corrections through protected HTTP and independent
       expect.arrayContaining([
         expect.objectContaining({
           actionCode: 'OFFICIAL_RESULT_CORRECTION_CREATED',
+          reason: 'Đối chiếu biên bản gốc: bàn phút 60 là bàn thắng hợp lệ của đội khách',
           after: expect.objectContaining({
             reportVersionId: v2Id,
             baseOfficialReportVersionId: v1Id,
@@ -468,6 +469,7 @@ describe('US3 official result corrections through protected HTTP and independent
         }),
         expect.objectContaining({
           actionCode: 'OFFICIAL_RESULT_CORRECTED',
+          reason: 'Đối chiếu biên bản gốc: bàn phút 60 là bàn thắng hợp lệ của đội khách',
           before: expect.objectContaining({
             reportVersionId: v2Id,
             baseOfficialReportVersionId: v1Id,
@@ -534,21 +536,21 @@ describe('US3 official result corrections through protected HTTP and independent
         reason: 'Ủy quyền soạn điều chỉnh kết quả chính thức',
         startMode: 'SCHEDULED',
         startsAt: new Date('2026-08-21T00:00:00Z'),
-        endsAt: new Date('2026-08-22T00:00:00Z'),
+        endsAt: new Date('2026-08-21T12:00:30Z'),
         preparedBy: managerA.accountId,
         submittedAt: new Date('2026-08-21T00:00:00Z'),
         decidedBy: managerB.accountId,
         decidedAt: new Date('2026-08-21T00:00:00Z'),
       },
     });
-    const grant = await f.database.client.delegationGrant.create({
+    await f.database.client.delegationGrant.create({
       data: {
         approvedVersionId: delegationVersion.id,
         seasonId: season.seasonId,
         recipientId: officer.accountId,
         actionCode: 'PREPARE_OFFICIAL_RESULT_CORRECTION',
         startsAt: new Date('2026-08-21T00:00:00Z'),
-        endsAt: new Date('2026-08-22T00:00:00Z'),
+        endsAt: new Date('2026-08-21T12:00:30Z'),
         grantedBy: managerB.accountId,
         grantedAt: new Date('2026-08-21T00:00:00Z'),
       },
@@ -635,13 +637,64 @@ describe('US3 official result corrections through protected HTTP and independent
       )
       .expect(403);
 
-    // Revoking delegation blocks delegated officer from withdrawing.
+    // Expiring delegation at endsAt invalidates the pre-expiry session (401 PERMISSION_CHANGED)
+    // and denies a freshly authenticated valid session at exact endsAt (403) without revocation.
+    const expiryTime = new Date('2026-08-21T12:00:30.000Z');
+    f.clock.set(expiryTime);
+    await f
+      .apiRequest(officer, 'post', `/result-corrections/${v2Id}/withdraw`, {
+        expectedRevision: pending.revision,
+        expectedCaseRevision: pending.expectedCaseRevision,
+        submittedVersionId: v2Id,
+        reason: 'Phiên cũ vượt ranh giới hết hạn ủy quyền',
+      })
+      .expect(401);
+    const officerAtExpiry = await f.authenticate(f.staff.registrationOfficerA);
+    await f
+      .apiRequest(officerAtExpiry, 'post', `/result-corrections/${v2Id}/withdraw`, {
+        expectedRevision: pending.revision,
+        expectedCaseRevision: pending.expectedCaseRevision,
+        submittedVersionId: v2Id,
+        reason: 'Phiên hợp lệ thử rút đúng thời điểm hết hạn ủy quyền',
+      })
+      .expect(403);
+
+    // Explicit revocation of an active grant also denies preparation/withdrawal (403).
+    const delegationVersion2 = await f.database.client.delegationVersion.create({
+      data: {
+        caseId: delegationCase.id,
+        versionNumber: 2,
+        state: 'GRANTED',
+        recipientId: officer.accountId,
+        actionCode: 'PREPARE_OFFICIAL_RESULT_CORRECTION',
+        reason: 'Ủy quyền đợt 2 để kiểm chứng thu hồi',
+        startMode: 'SCHEDULED',
+        startsAt: new Date('2026-08-21T12:00:30Z'),
+        endsAt: new Date('2026-08-22T00:00:00Z'),
+        preparedBy: managerA.accountId,
+        submittedAt: new Date('2026-08-21T12:00:30Z'),
+        decidedBy: managerB.accountId,
+        decidedAt: new Date('2026-08-21T12:00:30Z'),
+      },
+    });
+    const grant2 = await f.database.client.delegationGrant.create({
+      data: {
+        approvedVersionId: delegationVersion2.id,
+        seasonId: season.seasonId,
+        recipientId: officer.accountId,
+        actionCode: 'PREPARE_OFFICIAL_RESULT_CORRECTION',
+        startsAt: new Date('2026-08-21T12:00:30Z'),
+        endsAt: new Date('2026-08-22T00:00:00Z'),
+        grantedBy: managerB.accountId,
+        grantedAt: new Date('2026-08-21T12:00:30Z'),
+      },
+    });
     await f.database.client.delegationGrant.update({
-      where: { id: grant.id },
+      where: { id: grant2.id },
       data: { revokedAt: await f.database.now() },
     });
     await f
-      .apiRequest(officer, 'post', `/result-corrections/${v2Id}/withdraw`, {
+      .apiRequest(officerAtExpiry, 'post', `/result-corrections/${v2Id}/withdraw`, {
         expectedRevision: pending.revision,
         expectedCaseRevision: pending.expectedCaseRevision,
         submittedVersionId: v2Id,
@@ -1091,6 +1144,16 @@ describe('US3 official result corrections through protected HTTP and independent
       data: { currentConfirmedVersionId: summaryVersionId },
     });
 
+    // Capture original recorded player name on V1 BEFORE master rename.
+    const v1BeforeRename = (
+      await f.apiRequest(managerB, 'get', `/match-report-versions/${v1Id}`).expect(200)
+    ).body.data;
+    const originalRecordedName = String(
+      v1BeforeRename.appearances.find((a: { playerId: string }) => a.playerId === home.playerId)
+        ?.recordedName ?? '',
+    );
+    expect(originalRecordedName.length).toBeGreaterThan(0);
+
     // Rename player master AFTER V1 confirmation to verify V1 preserves historical descriptors.
     await f.database.client.player.update({
       where: { id: home.playerId },
@@ -1210,6 +1273,7 @@ describe('US3 official result corrections through protected HTTP and independent
     const v1HomeAppearance = v1Read.appearances.find(
       (a: { playerId: string }) => a.playerId === home.playerId,
     );
+    expect(v1HomeAppearance.recordedName).toBe(originalRecordedName);
     expect(v1HomeAppearance.recordedName).not.toBe('Tên Cầu Thủ Mới Sau Xác Nhận');
     expect(v1Read.historicalSnapshot).toMatchObject({
       schemaVersion: 1,
@@ -1374,8 +1438,22 @@ describe('US3 official result corrections through protected HTTP and independent
       await f.apiRequest(managerB, 'get', `/result-corrections/${c2Id}`).expect(200)
     ).body.data;
     expect(c2StaleView.blockedReasons).toContain('BASIS_CHANGED');
+    expect(c2StaleView.allowedActions).toContain('REVIEW_BASELINE');
     expect(c2StaleView.baseOfficialReportVersionId).toBe(v1Id);
     expect(c2StaleView.officialVersionId).toBe(c1Id);
+
+    // Submitting C2 while still referencing stale baseline V1 also rejects with 409 BASIS_CHANGED.
+    const c2StaleSubmit = await f
+      .apiRequest(managerB, 'post', `/result-corrections/${c2Id}/submit`, {
+        expectedRevision: c2StaleView.revision,
+        expectedCaseRevision: c2StaleView.expectedCaseRevision,
+        expectedMatchRevision: c2StaleView.expectedMatchRevision,
+        baseOfficialReportVersionId: v1Id,
+        reviewedContentDigest: c2StaleView.contentDigest,
+        reviewedBasisDigest: c2StaleView.currentBasisDigest,
+      })
+      .expect(409);
+    expect(c2StaleSubmit.body.error.code).toBe('BASIS_CHANGED');
 
     const proj = await readProjection(match.matchId);
     expect(proj.match.official).toBe(c1Id);
@@ -1470,10 +1548,11 @@ describe('US3 official result corrections through protected HTTP and independent
       await blocker.query('COMMIT');
     } catch (error) {
       await blocker.query('ROLLBACK').catch(() => undefined);
-      throw error;
-    } finally {
       blocker.release();
+      await Promise.allSettled([r1, r2]);
+      throw error;
     }
+    blocker.release();
     const [res1, res2] = await Promise.all([r1, r2]);
     expect([res1.status, res2.status].sort((a, b) => a - b)).toEqual([201, 409]);
     const afterRaceProj = await readProjection(match.matchId);
@@ -2050,10 +2129,11 @@ describe('US3 official result corrections through protected HTTP and independent
     const v2Pending = (
       await f.apiRequest(managerB, 'get', `/result-corrections/${v2Id}`).expect(200)
     ).body.data;
-    // Concurrent PostgreSQL lock-wait source-change race: a registration source revision commits
-    // while approval waits on the Season lock (without touching match.revision) -> approval detects
-    // the changed registration basis and rejects with 409 BASIS_CHANGED while V1 remains official.
-    const nextAwayRegVerId = randomUUID();
+    // Concurrent PostgreSQL lock-wait transfer-eligibility race: while approval waits on the Season lock,
+    // away player's registration ends BEFORE the proposed kickoff (2026-08-20T14:00:00Z < 15:00:00Z)
+    // without changing match.revision -> approval rejects with 409 BASIS_CHANGED and V1 stays official,
+    // and re-validation reports a blocking eligibility finding.
+    const ineligibleAwayRegVerId = randomUUID();
     const sourceBlocker = await pool.connect();
     await sourceBlocker.query('BEGIN');
     const sourcePid = (await sourceBlocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
@@ -2086,28 +2166,62 @@ describe('US3 official result corrections through protected HTTP and independent
            evidence_reference, affiliated_association_basis, verified_by, verified_at, official_snapshot
          )
          SELECT $1, season_id, case_id, version_number + 1, id, prepared_by, 'VALID',
-                shirt_number, playing_start, '2027-05-01T00:00:00Z'::timestamptz, received_at,
+                shirt_number, playing_start, '2026-08-20T14:00:00Z'::timestamptz, received_at,
                 receipt_timing_status, receipt_regulation_version_id, decision_regulation_version_id,
                 u21_finding, homegrown_finding, evidence_branch, qualifying_value, evidence_summary,
                 evidence_reference, affiliated_association_basis, verified_by, verified_at, official_snapshot
          FROM registration_version WHERE id = $2`,
-        [nextAwayRegVerId, away.registrationVersionId],
+        [ineligibleAwayRegVerId, away.registrationVersionId],
       );
       await sourceBlocker.query(
         `UPDATE player_registration SET current_validated_version_id = $1 WHERE id = $2`,
-        [nextAwayRegVerId, away.registrationId],
+        [ineligibleAwayRegVerId, away.registrationId],
       );
       await sourceBlocker.query('COMMIT');
     } catch (error) {
       await sourceBlocker.query('ROLLBACK').catch(() => undefined);
-      throw error;
-    } finally {
       sourceBlocker.release();
+      await Promise.allSettled([racedApprove]);
+      throw error;
     }
+    sourceBlocker.release();
     const racedRes = await racedApprove;
     expect(racedRes.status).toBe(409);
     expect(racedRes.body.error.code).toBe('BASIS_CHANGED');
     expect((await readProjection(match.matchId)).match.official).toBe(v1Id);
+
+    // Re-validating now surfaces the eligibility blocker caused by the mid-wait transfer end.
+    const invalidatedVal = (
+      await f
+        .apiRequest(managerB, 'post', `/result-corrections/${v2Id}/validate`, {
+          expectedRevision: v2Pending.revision,
+        })
+        .expect(200)
+    ).body.data;
+    expect(invalidatedVal.blockingCount).toBeGreaterThan(0);
+
+    // Restore valid registration window for the positive approval control (still same match revision).
+    const restoredAwayRegVerId = randomUUID();
+    await pool.query(
+      `INSERT INTO registration_version (
+         id, season_id, case_id, version_number, predecessor_version_id, prepared_by, state,
+         shirt_number, playing_start, playing_end, received_at, receipt_timing_status,
+         receipt_regulation_version_id, decision_regulation_version_id, u21_finding,
+         homegrown_finding, evidence_branch, qualifying_value, evidence_summary,
+         evidence_reference, affiliated_association_basis, verified_by, verified_at, official_snapshot
+       )
+       SELECT $1, season_id, case_id, version_number + 1, id, prepared_by, 'VALID',
+              shirt_number, playing_start, '2027-05-01T00:00:00Z'::timestamptz, received_at,
+              receipt_timing_status, receipt_regulation_version_id, decision_regulation_version_id,
+              u21_finding, homegrown_finding, evidence_branch, qualifying_value, evidence_summary,
+              evidence_reference, affiliated_association_basis, verified_by, verified_at, official_snapshot
+       FROM registration_version WHERE id = $2`,
+      [restoredAwayRegVerId, ineligibleAwayRegVerId],
+    );
+    await pool.query(
+      `UPDATE player_registration SET current_validated_version_id = $1 WHERE id = $2`,
+      [restoredAwayRegVerId, away.registrationId],
+    );
 
     // Reload fresh basis digest (same match revision) and approve cleanly.
     const v2FreshPending = (
