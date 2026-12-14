@@ -4,6 +4,11 @@ import { setupPhase3HttpFixture, type Phase3AuthTokens } from './phase-3-fixture
 import { preparePhase5Workflow } from '../fixtures/phase-5-workflow';
 import { waitForBlockedBy } from '../fixtures/test-clock';
 import type { OfficialDecision } from '../../src/match-results/result-decisions.service';
+import { createOfficialEligibilitySeasonFixture } from '../fixtures/phase-5-eligibility-fixture';
+import {
+  submitEligibilityReviewHttp,
+  replaceOfficialReferenceHttp,
+} from '../fixtures/phase-5-eligibility-http';
 
 async function waitForBlockedCount(observer: Pool, blockerPid: number, expected: number) {
   const deadline = Date.now() + 10000;
@@ -1127,5 +1132,333 @@ describe('US2 concurrency, activation, closure, security-wait and scheduling rac
       ).body.data;
       expect(reloadedReq.version.state).toBe('PENDING');
     }
+  });
+});
+
+describe('T060 source and eligibility-review serialization on PostgreSQL', () => {
+  const f = setupPhase3HttpFixture('2026-08-21T12:00:00.000Z');
+  const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+  afterAll(async () => {
+    await pool.end();
+  });
+  async function pendingReview(now = '2026-08-21T12:00:00.000Z') {
+    f.clock.set(new Date(now));
+    const built = await createOfficialEligibilitySeasonFixture(f, pool, {
+      withSummary: true,
+      includeResultsRoles: true,
+      withRegistrationWindows: true,
+    });
+    const grantee = await f.authenticate(f.staff.playerMasterGrantee);
+    const playerId = built.season.clubs[0].playerId;
+    await f
+      .apiRequest(grantee, 'patch', `/players/${playerId}`, {
+        expectedRevision: '1',
+        fullName: 'Corrected source player name',
+        correctionReason: 'Certified source correction',
+        correctionBasis: 'Certified registry',
+      })
+      .expect(200);
+    const officer = await f.authenticate(f.staff.registrationOfficerA);
+    const list = (
+      await f
+        .apiRequest(officer, 'get', `/seasons/${built.season.seasonId}/result-eligibility-reviews`)
+        .expect(200)
+    ).body.data.items;
+    return { ...built, grantee, playerId, ...(await submitEligibilityReviewHttp(f, list[0].id)) };
+  }
+  it('T060 serializes a new genuine source cause against no-impact approval without losing either cause', async () => {
+    const p = await pendingReview();
+    const blocker = await pool.connect();
+    await blocker.query('BEGIN');
+    const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+    await blocker.query('SELECT id FROM season WHERE id=$1 FOR UPDATE', [p.season.seasonId]);
+    const decide = f
+      .apiRequest(p.manager, 'post', `${p.path}/decide`, p.intent, randomUUID())
+      .then((r) => r);
+    const source = f
+      .apiRequest(p.grantee, 'patch', `/players/${p.playerId}`, {
+        expectedRevision: '2',
+        birthDate: '1998-01-01',
+        correctionReason: 'Second independently retained cause',
+        correctionBasis: 'New certified registry',
+      })
+      .then((r) => r);
+    try {
+      await waitForBlockedCount(pool, pid, 2);
+      await blocker.query('COMMIT');
+    } catch (err) {
+      await blocker.query('ROLLBACK');
+      throw err;
+    } finally {
+      blocker.release();
+    }
+    const [decision, correction] = await Promise.all([decide, source]);
+    expect(correction.status).toBe(200);
+    expect([200, 409]).toContain(decision.status);
+    const list = (
+      await f
+        .apiRequest(p.officer, 'get', `/seasons/${p.season.seasonId}/result-eligibility-reviews`)
+        .expect(200)
+    ).body.data.items;
+    expect(list).toHaveLength(2);
+    expect(list.every((row: { holdState: string }) => row.holdState === 'OPEN')).toBe(true);
+  });
+  it('T060 refuses resolution if the season closes while the decision waits for its Season lock', async () => {
+    const p = await pendingReview();
+    const blocker = await pool.connect();
+    await blocker.query('BEGIN');
+    const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+    await blocker.query('SELECT id FROM season WHERE id=$1 FOR UPDATE', [p.season.seasonId]);
+    const response = f
+      .apiRequest(p.manager, 'post', `${p.path}/decide`, p.intent, randomUUID())
+      .then((r) => r);
+    try {
+      await waitForBlockedBy(pool, pid);
+      await blocker.query("UPDATE season SET state='CLOSED',revision=revision+1 WHERE id=$1", [
+        p.season.seasonId,
+      ]);
+      await blocker.query('COMMIT');
+    } catch (err) {
+      await blocker.query('ROLLBACK');
+      throw err;
+    } finally {
+      blocker.release();
+    }
+    expect((await response).status).toBe(409);
+    const detail = (await f.apiRequest(p.manager, 'get', p.path).expect(200)).body.data;
+    expect(detail).toMatchObject({ state: 'PENDING', holdState: 'OPEN', allowedActions: [] });
+  });
+  it('T060 serializes historical review against a real paired transfer without reattributing the appearance', async () => {
+    const p = await pendingReview('2026-08-21T12:00:00.000Z');
+    await f.database.client.seasonRoleAssignment.createMany({
+      data: [
+        {
+          accountId: f.staff.registrationOfficerA,
+          seasonId: p.season.seasonId,
+          roleCode: 'REGISTRATION_OFFICER',
+          grantedBy: f.staff.admin,
+          grantedAt: await f.database.now(),
+        },
+      ],
+      skipDuplicates: true,
+    });
+    const officer = await f.authenticate(f.staff.registrationOfficerA);
+    const blocker = await pool.connect();
+    await blocker.query('BEGIN');
+    const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+    await blocker.query('SELECT id FROM season WHERE id=$1 FOR UPDATE', [p.season.seasonId]);
+    const decide = f
+      .apiRequest(p.manager, 'post', `${p.path}/decide`, p.intent, randomUUID())
+      .then((r) => r);
+    const transfer = f
+      .apiRequest(
+        officer,
+        'post',
+        `/player-registrations/${p.season.clubs[0].registrationId}/transfer`,
+        {
+          oldVersionId: p.season.clubs[0].registrationVersionId,
+          expectedRevision: '1',
+          effectiveMode: 'IMMEDIATE',
+          destinationSeasonId: p.season.seasonId,
+          destinationClubId: p.season.clubs[1].clubId,
+          shirtNumber: 2,
+          nonHomegrownOptIn: true,
+          reason: 'Transfer after the retained historical kickoff',
+        },
+        randomUUID(),
+      )
+      .then((r) => r);
+    try {
+      await waitForBlockedCount(pool, pid, 2);
+      await blocker.query('COMMIT');
+    } catch (err) {
+      await blocker.query('ROLLBACK');
+      throw err;
+    } finally {
+      blocker.release();
+    }
+    const [decision, moved] = await Promise.all([decide, transfer]);
+    if (moved.status !== 200)
+      throw new Error(`Transfer fixture failed: ${JSON.stringify(moved.body.error)}`);
+    expect(moved.status).toBe(200);
+    expect([200, 409]).toContain(decision.status);
+    const list = (
+      await f
+        .apiRequest(officer, 'get', `/seasons/${p.season.seasonId}/result-eligibility-reviews`)
+        .expect(200)
+    ).body.data.items;
+    expect(list).toEqual([
+      expect.objectContaining({ affectedReportVersionId: p.report.versionId, holdState: 'OPEN' }),
+    ]);
+  });
+  it('T060 serializes UC19 replacement against a no-impact decision and keeps the original cause open', async () => {
+    const p = await pendingReview();
+    let prepared!: () => void, proceed!: () => void;
+    const ready = new Promise<void>((resolve) => {
+      prepared = resolve;
+    });
+    const gate = new Promise<void>((resolve) => {
+      proceed = resolve;
+    });
+    const replacement = replaceOfficialReferenceHttp(
+      f,
+      p.season.seasonId,
+      p.report.matchId,
+      p.report.versionId,
+      async () => {
+        prepared();
+        await gate;
+      },
+    );
+    await ready;
+    const blocker = await pool.connect();
+    await blocker.query('BEGIN');
+    const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+    await blocker.query('SELECT id FROM season WHERE id=$1 FOR UPDATE', [p.season.seasonId]);
+    const decision = f
+      .apiRequest(p.manager, 'post', `${p.path}/decide`, p.intent, randomUUID())
+      .then((r) => r);
+    proceed();
+    try {
+      await waitForBlockedCount(pool, pid, 2);
+      await blocker.query('COMMIT');
+    } catch (err) {
+      await blocker.query('ROLLBACK');
+      throw err;
+    } finally {
+      blocker.release();
+    }
+    const [result, successor] = await Promise.all([decision, replacement]);
+    expect([200, 409]).toContain(result.status);
+    const detail = (
+      await f
+        .apiRequest(p.officer, 'get', `/result-eligibility-reviews/${p.pending.caseId}`)
+        .expect(200)
+    ).body.data;
+    expect(detail).toMatchObject({
+      affectedReportVersionId: p.report.versionId,
+      assessedReportVersionId: successor,
+      holdState: 'OPEN',
+    });
+  });
+  it('T060 a concurrent summary reconfirmation requirement survives exact hold release', async () => {
+    const p = await pendingReview();
+    const blocker = await pool.connect();
+    await blocker.query('BEGIN');
+    const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+    await blocker.query('SELECT id FROM season WHERE id=$1 FOR UPDATE', [p.season.seasonId]);
+    const decision = f
+      .apiRequest(p.manager, 'post', `${p.path}/decide`, p.intent, randomUUID())
+      .then((r) => r);
+    try {
+      await waitForBlockedBy(pool, pid);
+      await blocker.query(
+        'UPDATE season_summary_case SET needs_reconfirmation=true,revision=revision+1 WHERE season_id=$1',
+        [p.season.seasonId],
+      );
+      await blocker.query('COMMIT');
+    } catch (err) {
+      await blocker.query('ROLLBACK');
+      throw err;
+    } finally {
+      blocker.release();
+    }
+    const result = await decision;
+    if (result.status !== 200)
+      throw new Error(`Summary/activation decision failed: ${JSON.stringify(result.body.error)}`);
+    expect(result.status).toBe(200);
+    const lifecycle = (
+      await f
+        .apiRequest(p.manager, 'get', `/seasons/${p.season.seasonId}/lifecycle-requests`)
+        .expect(200)
+    ).body.data;
+    expect(lifecycle.readiness).toBe('SUMMARY_REQUIRED');
+  });
+  it('T060 rechecks newly due regulation activation after lock waiting without restoring the old summary basis', async () => {
+    const p = await pendingReview();
+    const current = await f.database.client.regulationVersion.findUniqueOrThrow({
+      where: { id: p.season.regulationId },
+    });
+    const waitingId = randomUUID();
+    const nextNumber =
+      (
+        await f.database.client.regulationVersion.aggregate({
+          where: { caseId: current.caseId },
+          _max: { versionNumber: true },
+        })
+      )._max.versionNumber! + 1;
+    const due = new Date('2026-08-21T11:58:00Z');
+    await f.database.client.regulationVersion.create({
+      data: {
+        ...current,
+        id: waitingId,
+        versionNumber: nextNumber,
+        revision: 1n,
+        state: 'DRAFT',
+        submittedAt: null,
+        decidedAt: null,
+        decidedBy: null,
+        decisionReason: null,
+        approvedAt: null,
+        activeFrom: null,
+        activeUntil: null,
+        effectiveMode: 'SCHEDULED',
+        proposedEffectiveAt: due,
+      },
+    });
+    const priorities = await f.database.client.rankingPriority.findMany({
+      where: { versionId: current.id },
+    });
+    const goals = await f.database.client.goalType.findMany({
+      where: { regulationVersionId: current.id },
+    });
+    const cards = await f.database.client.cardType.findMany({
+      where: { regulationVersionId: current.id },
+    });
+    const windows = await f.database.client.registrationWindow.findMany({
+      where: { regulationVersionId: current.id },
+    });
+    await f.database.client.rankingPriority.createMany({
+      data: priorities.map((row) => ({ ...row, versionId: waitingId })),
+    });
+    await f.database.client.goalType.createMany({
+      data: goals.map((row) => ({ ...row, id: randomUUID(), regulationVersionId: waitingId })),
+    });
+    await f.database.client.cardType.createMany({
+      data: cards.map((row) => ({ ...row, id: randomUUID(), regulationVersionId: waitingId })),
+    });
+    await f.database.client.registrationWindow.createMany({
+      data: windows.map((row) => ({ ...row, id: randomUUID(), regulationVersionId: waitingId })),
+    });
+    const blocker = await pool.connect();
+    await blocker.query('BEGIN');
+    const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+    await blocker.query('SELECT id FROM season WHERE id=$1 FOR UPDATE', [p.season.seasonId]);
+    const decision = f
+      .apiRequest(p.manager, 'post', `${p.path}/decide`, p.intent, randomUUID())
+      .then((r) => r);
+    try {
+      await waitForBlockedBy(pool, pid);
+      await blocker.query(
+        "UPDATE regulation_version SET state='APPROVED_WAITING',submitted_at=$2,approved_at=$2,decided_at=$2,decided_by=$3,decision_reason='Fixture due approval' WHERE id=$1",
+        [waitingId, new Date('2026-08-21T11:57:00Z'), f.staff.seasonManagerA],
+      );
+      await blocker.query('COMMIT');
+    } catch (err) {
+      await blocker.query('ROLLBACK');
+      throw err;
+    } finally {
+      blocker.release();
+    }
+    const activationResult = await decision;
+    if (activationResult.status !== 200)
+      throw new Error(`Activation decision failed: ${JSON.stringify(activationResult.body.error)}`);
+    expect(activationResult.status).toBe(200);
+    const lifecycle = (
+      await f
+        .apiRequest(p.manager, 'get', `/seasons/${p.season.seasonId}/lifecycle-requests`)
+        .expect(200)
+    ).body.data;
+    expect(lifecycle.readiness).toBe('SUMMARY_REQUIRED');
   });
 });
