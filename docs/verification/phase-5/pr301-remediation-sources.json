@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "reviewedPr": "https://github.com/quocthai912/Whistle-EPL/pull/301",
+  "reviewedHead": "80bb39056c97f30c22f1afc79322b752c5b83de0",
+  "originalReviewBase": "e31b0d9ba35b679f26faf99cb51f0462af881c90",
+  "evidenceKind": "LOCAL_REMEDIATION_VERIFICATION",
+  "date": "2026-12-14",
+  "timezone": "Asia/Bangkok",
+  "sources": [
+    {
+      "path": "backend/src/match-results/eligibility-reviews.service.ts",
+      "sha256": "47fc0ef663bcacd31ad4e36ffea92c0226f8fc784b39eb46a52ffe8f523c25c5"
+    },
+    {
+      "path": "backend/src/match-results/match-reports.controller.ts",
+      "sha256": "862564bef7ff819de8e2ce519ec12d9444e775d866242fb5830a4bee2e0dbeb3"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-eligibility-reviews.spec.ts",
+      "sha256": "8a0204c43145c11573d6c27146d06bc43c22f840efd6b87d635cf003673c4546"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-races.spec.ts",
+      "sha256": "41df860f2984958dda554fd8c3776162491d857c4297a45f7f4497bd26864251"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-summary-readiness.spec.ts",
+      "sha256": "0a2b7ed7e8387e88822e638cc213073b6f48447d2a255787244632a1c5a0693a"
+    },
+    {
+      "path": "frontend/src/features/results/EligibilityReview.tsx",
+      "sha256": "9cae999e7f23f203981b6296acecbda1952bd4972b7d147fe19f99ac668519af"
+    },
+    {
+      "path": "frontend/src/features/results/ResultsWorkspace.tsx",
+      "sha256": "1147351d7ac3f70033de1db83459df97a80d31b1d0343ce8cb0ad9acdb9cfc2e"
+    },
+    {
+      "path": "frontend/tests/phase-5-eligibility-review.test.tsx",
+      "sha256": "7c524c73562c69db704e0d0f464277fb8f01b2b1b59755a5e3abd0128a8c7d83"
+    }
+  ]
+}

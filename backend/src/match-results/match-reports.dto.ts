@@ -185,3 +185,26 @@ export class SaveProgressionCorrectionDto extends RevisionDto {
 export class SubmitProgressionCorrectionDto extends SubmitReportDto {}
 export class ApproveProgressionCorrectionDto extends ConfirmReportDto {}
 export class ProcessProgressionCorrectionDto extends ProcessReportDto {}
+
+export class EligibilityProposalDto {
+  @IsString() @Matches(revision) expectedCaseRevision!: string;
+  @ValidateIf(optional) @IsUUID('4') predecessorVersionId?: string;
+  @IsUUID('4') assessedReportVersionId!: string;
+  @IsIn(['VERIFIED_NO_IMPACT', 'UC19_REQUIRED', 'UNRESOLVED_OUT_OF_SCOPE'])
+  proposedDisposition!: 'VERIFIED_NO_IMPACT' | 'UC19_REQUIRED' | 'UNRESOLVED_OUT_OF_SCOPE';
+  @IsString() evidence!: string;
+  @IsString() rationale!: string;
+}
+export class EligibilityReviewDto extends RevisionDto {
+  @IsString() @Matches(revision) expectedCaseRevision!: string;
+  @IsString() @Matches(digest) reviewedContentDigest!: string;
+  @IsString() @Matches(digest) reviewedBasisDigest!: string;
+}
+export class SaveEligibilityProposalDto extends EligibilityProposalDto {
+  @IsString() @Matches(revision) expectedRevision!: string;
+  @IsString() @Matches(digest) reviewedContentDigest!: string;
+  @IsString() @Matches(digest) reviewedBasisDigest!: string;
+}
+export class DecideEligibilityReviewDto extends EligibilityReviewDto {
+  @IsUUID('4') submittedVersionId!: string;
+}

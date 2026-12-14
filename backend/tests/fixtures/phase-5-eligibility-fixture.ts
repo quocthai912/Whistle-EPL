@@ -17,6 +17,7 @@ export async function createOfficialEligibilitySeasonFixture(
     existingPlayerId?: string;
     labelPrefix?: string;
     includeResultsRoles?: boolean;
+    withRegistrationWindows?: boolean;
   },
 ) {
   const db = await pool.connect();
@@ -27,6 +28,16 @@ export async function createOfficialEligibilitySeasonFixture(
       fixture.staff.registrationOfficerA,
       fixture.staff.seasonManagerA,
       label,
+      options?.withRegistrationWindows
+        ? {
+            includeOwnGoal: true,
+            clubWindow: { opensAt: '2026-06-01T00:00:00Z', closesAt: '2026-07-31T00:00:00Z' },
+            registrationWindow: {
+              opensAt: '2026-07-01T00:00:00Z',
+              closesAt: '2026-08-31T00:00:00Z',
+            },
+          }
+        : {},
     );
     if (options?.existingPlayerId) {
       await db.query('UPDATE player_registration SET player_id=$1 WHERE id=$2', [
@@ -53,6 +64,7 @@ export async function createOfficialEligibilitySeasonFixture(
           receiptRegulationVersionId: season.regulationId,
           decisionRegulationVersionId: season.regulationId,
           homegrownFinding: true,
+          u21Finding: false,
           evidenceBranch: 'SEASONS',
           qualifyingValue: 3,
           evidenceSummary: 'Verified three qualifying training seasons',

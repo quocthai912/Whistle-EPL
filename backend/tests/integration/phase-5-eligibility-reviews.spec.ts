@@ -13,7 +13,7 @@ import { createOfficialEligibilitySeasonFixture } from '../fixtures/phase-5-elig
  *   exercise real PATCH /players/:id and GET /players/:id/correction-impact.
  * - T055-T058 US7 HTTP review routes (/seasons/:seasonId/result-eligibility-reviews,
  *   /result-eligibility-reviews/:caseId, /result-eligibility-review-versions/:versionId/...)
- *   are authored test-first here and remain expected-RED until T056-T058 land.
+ *   were authored test-first in T053 and graduated into the standard suite with T055-T058.
  */
 describe('US7 eligibility impact causes, review authority, and hold contracts (T053)', () => {
   const fixture = setupPhase3HttpFixture('2026-12-11T23:59:00.000Z');
@@ -33,6 +33,138 @@ describe('US7 eligibility impact causes, review authority, and hold contracts (T
       ...options,
       includeResultsRoles: true,
     });
+
+  it('T056: conceals absent seasons and rejects unsupported review-list filters', async () => {
+    const officer = await fixture.authenticate(fixture.staff.registrationOfficerA);
+    await fixture
+      .apiRequest(officer, 'get', `/seasons/${randomUUID()}/result-eligibility-reviews`)
+      .expect(404);
+    await fixture
+      .apiRequest(
+        officer,
+        'get',
+        `/seasons/${randomUUID()}/result-eligibility-reviews?resolved=true`,
+      )
+      .expect(400);
+  });
+
+  it('T055: a real approved registration correction discovers its official appearance without caller-declared reports', async () => {
+    const { season, report } = await buildOfficialSeason({ withSummary: true });
+    await fixture.database.client.seasonRoleAssignment.createMany({
+      data: [
+        {
+          accountId: fixture.staff.registrationOfficerA,
+          seasonId: season.seasonId,
+          roleCode: 'REGISTRATION_OFFICER',
+          grantedBy: fixture.staff.admin,
+          grantedAt: await fixture.database.now(),
+        },
+      ],
+      skipDuplicates: true,
+    });
+    const officer = await fixture.authenticate(fixture.staff.registrationOfficerA);
+    const manager = await fixture.authenticate(fixture.staff.seasonManagerA);
+    const registration = season.clubs[0];
+    const path = `/player-registrations/${registration.registrationId}/corrections`;
+    const created = await fixture
+      .apiRequest(officer, 'post', path, {
+        targetVersionId: registration.registrationVersionId,
+        shirtNumber: 2,
+        disposition: 'RETAIN_VALID',
+        reason: 'Correct the retained registration shirt',
+        basis: 'Certified registration source',
+        affectedReferences: [],
+      })
+      .expect(201);
+    const id = created.body.data.correctionVersionId as string;
+    const submitted = await fixture
+      .apiRequest(officer, 'post', `${path}/${id}/submit`, {
+        expectedRevision: created.body.data.revision,
+      })
+      .expect(200);
+    await fixture
+      .apiRequest(
+        manager,
+        'post',
+        `${path}/${id}/approve`,
+        {
+          expectedRevision: submitted.body.data.revision,
+          targetVersionId: registration.registrationVersionId,
+          disposition: 'RETAIN_VALID',
+          reason: 'Independent source correction approval',
+        },
+        randomUUID(),
+      )
+      .expect(200);
+    const list = await fixture
+      .apiRequest(officer, 'get', `/seasons/${season.seasonId}/result-eligibility-reviews`)
+      .expect(200);
+    expect(list.body.meta).toEqual({ page: 1, pageSize: 20, total: 1 });
+    expect(list.body.data).not.toHaveProperty('total');
+    expect(list.body.data.items).toEqual([
+      expect.objectContaining({
+        affectedReportVersionId: report.versionId,
+        sourceKind: 'REGISTRATION_CORRECTION',
+        holdState: 'OPEN',
+      }),
+    ]);
+    const detail = await fixture
+      .apiRequest(officer, 'get', `/result-eligibility-reviews/${list.body.data.items[0].id}`)
+      .expect(200);
+    expect(detail.body.data).toMatchObject({
+      eligible: false,
+      remainingCauses: 1,
+      source: { kind: 'REGISTRATION_CORRECTION' },
+    });
+  });
+
+  it('T060: a failing hold write rolls back the real source correction and every discovered cause', async () => {
+    const { season } = await buildOfficialSeason({ withSummary: true });
+    const grantee = await fixture.authenticate(fixture.staff.playerMasterGrantee);
+    const officer = await fixture.authenticate(fixture.staff.registrationOfficerA);
+    const playerId = season.clubs[0].playerId;
+    const before = (await fixture.apiRequest(grantee, 'get', `/players/${playerId}`).expect(200))
+      .body.data;
+    const correction = {
+      expectedRevision: '1',
+      birthDate: '1999-01-01',
+      correctionReason: 'Certified source correction',
+      correctionBasis: 'Certified registry source',
+    };
+    await pool.query(`CREATE SEQUENCE test_t060_hold_attempt;
+CREATE FUNCTION test_t060_hold_failure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM nextval('test_t060_hold_attempt'); RAISE EXCEPTION 'Injected T060 hold failure'; END $$;
+CREATE TRIGGER test_t060_hold_failure BEFORE INSERT ON season_summary_eligibility_hold FOR EACH ROW EXECUTE FUNCTION test_t060_hold_failure()`);
+    try {
+      await fixture.apiRequest(grantee, 'patch', `/players/${playerId}`, correction).expect(500);
+      // Sequence advancement survives rollback, proving the injected write was reached.
+      expect(
+        (await pool.query('SELECT is_called FROM test_t060_hold_attempt')).rows[0].is_called,
+      ).toBe(true);
+      const after = (await fixture.apiRequest(grantee, 'get', `/players/${playerId}`).expect(200))
+        .body.data;
+      expect(after).toMatchObject({ revision: before.revision, birthDate: before.birthDate });
+      const causes = (
+        await fixture
+          .apiRequest(officer, 'get', `/seasons/${season.seasonId}/result-eligibility-reviews`)
+          .expect(200)
+      ).body.data;
+      expect(causes.items).toEqual([]);
+    } finally {
+      await pool.query(
+        'DROP TRIGGER test_t060_hold_failure ON season_summary_eligibility_hold; DROP FUNCTION test_t060_hold_failure(); DROP SEQUENCE test_t060_hold_attempt',
+      );
+    }
+    await fixture.apiRequest(grantee, 'patch', `/players/${playerId}`, correction).expect(200);
+    const recovered = await fixture
+      .apiRequest(officer, 'get', `/seasons/${season.seasonId}/result-eligibility-reviews`)
+      .expect(200);
+    expect(recovered.body.data.items).toEqual([expect.objectContaining({ holdState: 'OPEN' })]);
+    expect(
+      await fixture.database.client.seasonSummaryEligibilityHold.findMany({
+        where: { reviewCaseId: recovered.body.data.items[0].id },
+      }),
+    ).toEqual([expect.objectContaining({ releasedByReviewVersionId: null })]);
+  });
 
   it('T054: player correction spans OPEN+CLOSED seasons atomically, ignores discarded and unconfirmed drafts, and preserves statisticsRevision', async () => {
     const open = await buildOfficialSeason({ withSummary: true, labelPrefix: 'OP' });
@@ -144,7 +276,7 @@ describe('US7 eligibility impact causes, review authority, and hold contracts (T
     ).toMatchObject({ state: 'CLOSED', statisticsRevision: 1n, resultReviewRevision: 1n });
   });
 
-  it('T056/T058 (expected-RED until T056-T058): exposes US7 HTTP list/detail/draft/submit/decide endpoints with contributor exclusion, outsider 404 concealment, and D112 hold release', async () => {
+  it('T056/T058 : exposes US7 HTTP list/detail/draft/submit/decide endpoints with contributor exclusion, outsider 404 concealment, and D112 hold release', async () => {
     const { season, report, summaryCaseId } = await buildOfficialSeason({ withSummary: true });
     const playerId = season.clubs[0].playerId;
     const grantee = await fixture.authenticate(fixture.staff.playerMasterGrantee);
@@ -192,7 +324,7 @@ describe('US7 eligibility impact causes, review authority, and hold contracts (T
         `/result-eligibility-reviews/${caseId}/versions`,
         {
           expectedCaseRevision: detail.body.data.revision,
-          assessedReportVersionId: report.versionId,
+          assessedReportVersionId: report.versionId.toUpperCase(),
           proposedDisposition: 'VERIFIED_NO_IMPACT',
           evidence: 'Registry confirms training eligibility remains valid at kickoff',
           rationale: 'Corrected birth date does not invalidate appearance eligibility',
@@ -205,6 +337,17 @@ describe('US7 eligibility impact causes, review authority, and hold contracts (T
     const versionDetail = await fixture
       .apiRequest(officer, 'get', `/result-eligibility-review-versions/${versionId}`)
       .expect(200);
+    const validation = await fixture
+      .apiRequest(officer, 'post', `/result-eligibility-review-versions/${versionId}/validate`, {
+        expectedRevision: versionDetail.body.data.revision,
+      })
+      .expect(200);
+    expect(validation.body.meta).toMatchObject({
+      page: 1,
+      pageSize: 20,
+      total: expect.any(Number),
+    });
+    expect(validation.body.data).not.toHaveProperty('total');
 
     await fixture
       .apiRequest(officer, 'post', `/result-eligibility-review-versions/${versionId}/submit`, {
@@ -228,7 +371,7 @@ describe('US7 eligibility impact causes, review authority, and hold contracts (T
         {
           expectedRevision: pendingDetail.body.data.revision,
           expectedCaseRevision: pendingDetail.body.data.expectedCaseRevision,
-          submittedVersionId: versionId,
+          submittedVersionId: versionId.toUpperCase(),
           reviewedContentDigest: pendingDetail.body.data.contentDigest,
           reviewedBasisDigest: pendingDetail.body.data.currentBasisDigest,
         },
@@ -245,7 +388,7 @@ describe('US7 eligibility impact causes, review authority, and hold contracts (T
         {
           expectedRevision: pendingDetail.body.data.revision,
           expectedCaseRevision: pendingDetail.body.data.expectedCaseRevision,
-          submittedVersionId: versionId,
+          submittedVersionId: versionId.toUpperCase(),
           reviewedContentDigest: pendingDetail.body.data.contentDigest,
           reviewedBasisDigest: pendingDetail.body.data.currentBasisDigest,
         },
@@ -260,12 +403,29 @@ describe('US7 eligibility impact causes, review authority, and hold contracts (T
         },
       });
     expect(releasedHold.releasedByReviewVersionId).toBe(versionId);
+    const resolved = await fixture
+      .apiRequest(
+        officer,
+        'get',
+        `/seasons/${season.seasonId}/result-eligibility-reviews?holdState=RESOLVED`,
+      )
+      .expect(200);
+    expect(resolved.body.data.items).toEqual([
+      expect.objectContaining({ id: caseId, holdState: 'RESOLVED' }),
+    ]);
+    expect(
+      (
+        await fixture
+          .apiRequest(officer, 'get', `/result-eligibility-reviews/${caseId}`)
+          .expect(200)
+      ).body.data.holdState,
+    ).toBe('RESOLVED');
     expect(
       await fixture.database.client.season.findUniqueOrThrow({ where: { id: season.seasonId } }),
     ).toMatchObject({ statisticsRevision: 1n });
   });
 
-  it('T056/T057 (expected-RED until T056-T057): keeps UC19_REQUIRED and UNRESOLVED_OUT_OF_SCOPE held and forbids return/reject/withdraw from waiving causes', async () => {
+  it('T056/T057 : keeps UC19_REQUIRED and UNRESOLVED_OUT_OF_SCOPE held and forbids return/reject/withdraw from waiving causes', async () => {
     const { season, report, summaryCaseId } = await buildOfficialSeason({ withSummary: true });
     const playerId = season.clubs[0].playerId;
     const grantee = await fixture.authenticate(fixture.staff.playerMasterGrantee);
@@ -345,7 +505,7 @@ describe('US7 eligibility impact causes, review authority, and hold contracts (T
         .apiRequest(actor, 'post', `/result-eligibility-review-versions/${versionId}/${action}`, {
           expectedRevision: pending.revision,
           expectedCaseRevision: pending.expectedCaseRevision,
-          submittedVersionId: versionId,
+          submittedVersionId: versionId.toUpperCase(),
           reason: `Processing proposal via ${action} must keep hold open`,
         })
         .expect(200);
@@ -390,5 +550,5 @@ describe('US7 eligibility impact causes, review authority, and hold contracts (T
       )
       .expect(200);
     await assertHoldOpen();
-  });
+  }, 60000); // Five complete proposal lifecycles; not an individual-command latency allowance.
 });

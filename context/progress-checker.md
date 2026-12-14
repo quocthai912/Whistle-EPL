@@ -483,6 +483,23 @@ complete the Specification/implementation/acceptance gates or alter statuses/che
 
 ## PHASE 5 - Official results and statistics
 
+<!-- phase5-t055-t061-publication-status -->
+**T055–T061 publication and closure verified, 2026-12-14 (Asia/Bangkok):**
+Implementation/evidence is published at `2cd5475223f32e63c17740ba16012908788a83b1`
+on live `refs/heads/feat/phase-5-t055-t061`; original review base `e31b0d9` is retained.
+[Publication and criterion reconciliation](../docs/verification/phase-5/t055-t061-publication.md)
+verifies all 22 changed blobs, 17 tested source identities, 33 unchanged migration
+files and 11 supporting blobs. #265–#271 were freshly read back **CLOSED/COMPLETED**,
+all **20/20 criteria** checked, `completed` present, `ready-for-agent` absent,
+and exactly one commit-pinned evidence comment each; native dependencies and other
+Issue metadata are preserved. **T001–T061 are complete and published (61/69)**;
+PHASE 5 Task Issues: **61 CLOSED / 8 OPEN**. Qualified local verification
+remains in the evidence; no hosted check run/status was returned for the published SHA.
+PHASE 5 stays `IN_PROGRESS`; T062–T069, UC22, all five PHASE 5 acceptance
+checkboxes and PHASE 1–4 acceptance are unchanged. These synchronization edits are
+local until separately committed/pushed. Earlier dated milestones retain their historical scope.
+<!-- /phase5-t055-t061-publication-status -->
+
 **T048–T054 publication and closure verified, 2026-12-14 (Asia/Ho_Chi_Minh):**
 Implementation/evidence is published at
 [`5f0d26972d07c0cecca305e325599b2046e74d13`](https://github.com/quocthai912/Whistle-EPL/commit/5f0d26972d07c0cecca305e325599b2046e74d13)

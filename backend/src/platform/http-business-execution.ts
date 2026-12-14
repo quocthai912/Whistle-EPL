@@ -51,6 +51,29 @@ export class HttpBusinessExecutionAdapter {
     });
   }
 
+  /** Admit an owner-scoped GET without mutation Origin/CSRF requirements. */
+  async withReadScope<T>(request: Request, work: (scope: BusinessExecutionScope) => Promise<T>) {
+    if (request.method !== 'GET') throw new MethodNotAllowedException();
+    const { candidate, scope } = await this.resolve(
+      request,
+      {
+        locks: [],
+        authorize: async () => {},
+      },
+      false,
+    );
+    return work({
+      ...scope,
+      authority: async (context, now) => {
+        await scope.authority(context, now);
+        await this.auth.sessions.touch(
+          context,
+          await this.auth.sessions.require(context, candidate, now),
+        );
+      },
+    });
+  }
+
   async execute<T>(
     request: Request,
     operation: HttpBusinessOperation,

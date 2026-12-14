@@ -97,11 +97,12 @@ export class SeasonLifecycleService {
     db: Prisma.TransactionClient,
     seasonId: string,
   ): Promise<LockResource[]> {
+    const impacts = await this.dependencies.discover('resultImpactReviews', db, { seasonId });
     const summary = await db.seasonSummaryCase.findUnique({
       where: { seasonId },
       select: { id: true, currentConfirmedVersionId: true },
     });
-    if (!summary) return [];
+    if (!summary) return [...impacts.locks];
     const source = await this.dependencies.discover('seasonClosingReadiness', db, { seasonId });
     return [
       { kind: 'seasonSummaryCase', key: summary.id, mode: 'shared' },
@@ -115,6 +116,7 @@ export class SeasonLifecycleService {
           ]
         : []),
       ...source.locks,
+      ...impacts.locks,
     ];
   }
 
@@ -122,8 +124,16 @@ export class SeasonLifecycleService {
     const { db } = context;
     const season = await db.season.findUniqueOrThrow({
       where: { id: seasonId },
-      select: { statisticsRevision: true },
+      select: { statisticsRevision: true, resultReviewRevision: true },
     });
+    const impacts = await this.dependencies.read('resultImpactReviews', context, { seasonId });
+    if (impacts.status === 'UNAVAILABLE') return { state: 'READINESS_UNAVAILABLE' } as const;
+    if (
+      impacts.status === 'KNOWN' &&
+      (impacts.facts.causes.some((cause) => cause.unresolved) ||
+        impacts.facts.holds.some((hold) => !hold.released))
+    )
+      return { state: 'READINESS_BLOCKED', blockers: ['RESULT_ELIGIBILITY_REVIEW'] } as const;
     const current = await db.seasonSummaryCase.findUnique({
       where: { seasonId },
       include: { currentConfirmedVersion: true },
@@ -135,6 +145,7 @@ export class SeasonLifecycleService {
       summary.seasonId !== seasonId ||
       summary.state !== 'CONFIRMED' ||
       current.needsReconfirmation ||
+      current.needsEligibilityReview ||
       summary.basisStatisticsRevision !== season.statisticsRevision ||
       summary.sourceSnapshot === null
     )
@@ -193,6 +204,8 @@ export class SeasonLifecycleService {
           summary: summary.id,
           summaryRevision: summary.revision.toString(),
           statisticsRevision: season.statisticsRevision.toString(),
+          resultReviewRevision: season.resultReviewRevision.toString(),
+          impactBasis: impacts.basis,
           snapshot: summary.sourceSnapshot,
           sourceRevision: basis.sourceRevision,
           references: basis.references

@@ -146,7 +146,8 @@ const rules = {
   },
   RESULT_ELIGIBILITY_REVIEW_CREATED: {
     target: 'uuid',
-    required: ['seasonId', 'expectedRevision', 'contentDigest', 'reviewedBasisDigest'],
+    required: ['seasonId', 'expectedRevision', 'contentDigest'],
+    optional: ['reviewedBasisDigest'],
   },
   RESULT_ELIGIBILITY_REVIEW_DECIDED: {
     target: 'uuid',

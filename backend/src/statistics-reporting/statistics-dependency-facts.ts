@@ -61,7 +61,11 @@ export const seasonSummaryProvider: DependencyProvider<'seasonSummary'> = {
     const [season, summaryCase, officialMatches] = await Promise.all([
       context.db.season.findUnique({
         where: { id: request.seasonId },
-        select: { statisticsRevision: true, currentRegulationVersionId: true },
+        select: {
+          statisticsRevision: true,
+          resultReviewRevision: true,
+          currentRegulationVersionId: true,
+        },
       }),
       context.db.seasonSummaryCase.findUnique({
         where: { seasonId: request.seasonId },
@@ -150,7 +154,7 @@ export const seasonSummaryProvider: DependencyProvider<'seasonSummary'> = {
       },
       basis: {
         owner: 'statistics-reporting',
-        sourceRevision: `${season.statisticsRevision}:${summaryCase?.revision ?? 0n}:${currentVersion?.revision ?? 0n}`,
+        sourceRevision: `${season.statisticsRevision}:${season.resultReviewRevision}:${summaryCase?.revision ?? 0n}:${currentVersion?.revision ?? 0n}`,
         references,
       },
     };
