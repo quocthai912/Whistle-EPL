@@ -483,19 +483,22 @@ complete the Specification/implementation/acceptance gates or alter statuses/che
 
 ## PHASE 5 - Official results and statistics
 
-**Local T055–T061 completion, 2026-12-14 (Asia/Bangkok):**
-Source-impact review HTTP/UI and genuine review/hold/lifecycle freshness are
-implemented and verified locally against `e31b0d9`.
-[Evidence and qualifications](../docs/verification/phase-5/t055-t061.md) records
-137 distinct PostgreSQL cases with passing evidence (broad run 135 PASS / two
-20-second timeouts, then both unchanged-budget cases PASS), 182 backend units,
-71 PHASE 5 frontend tests, final six T059 tests, quality/build/client checks,
-six Chrome/Edge fixture visual checks, and Standards/Spec zero residual findings.
-T001–T061 are complete locally (61/69); the published milestone remains T054.
-T062–T069, all five PHASE 5 acceptance checkboxes, PHASE 1–4 acceptance and
-`IN_PROGRESS` status remain unchanged. No commit/push, Issue mutation, hosted CI
-or PHASE acceptance is inferred. Source hashes and unchanged migrations are retained
-with the evidence.
+<!-- phase5-t055-t061-publication-status -->
+**T055–T061 publication and closure verified, 2026-12-14 (Asia/Bangkok):**
+Implementation/evidence is published at `2cd5475223f32e63c17740ba16012908788a83b1`
+on live `refs/heads/feat/phase-5-t055-t061`; original review base `e31b0d9` is retained.
+[Publication and criterion reconciliation](../docs/verification/phase-5/t055-t061-publication.md)
+verifies all 22 changed blobs, 17 tested source identities, 33 unchanged migration
+files and 11 supporting blobs. #265–#271 were freshly read back **CLOSED/COMPLETED**,
+all **20/20 criteria** checked, `completed` present, `ready-for-agent` absent,
+and exactly one commit-pinned evidence comment each; native dependencies and other
+Issue metadata are preserved. **T001–T061 are complete and published (61/69)**;
+PHASE 5 Task Issues: **61 CLOSED / 8 OPEN**. Qualified local verification
+remains in the evidence; no hosted check run/status was returned for the published SHA.
+PHASE 5 stays `IN_PROGRESS`; T062–T069, UC22, all five PHASE 5 acceptance
+checkboxes and PHASE 1–4 acceptance are unchanged. These synchronization edits are
+local until separately committed/pushed. Earlier dated milestones retain their historical scope.
+<!-- /phase5-t055-t061-publication-status -->
 
 **T048–T054 publication and closure verified, 2026-12-14 (Asia/Ho_Chi_Minh):**
 Implementation/evidence is published at

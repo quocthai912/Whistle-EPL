@@ -11,7 +11,7 @@
     "T061"
   ],
   "reviewBase": "e31b0d9ba35b679f26faf99cb51f0462af881c90",
-  "publication": "LOCAL_UNCOMMITTED",
+  "publication": "PUBLISHED_FEATURE_BRANCH",
   "sourceFiles": [
     {
       "path": "backend/jest.integration.config.cjs",
@@ -248,5 +248,35 @@
     "scopedConvergenceGaps": 0,
     "realSourceBrowserE2E": "DEFERRED_T062",
     "phaseAcceptance": "UNCHANGED_IN_PROGRESS"
+  },
+  "publicationVerification": {
+    "executionTimePublicationState": "LOCAL_UNCOMMITTED",
+    "publicationCommit": "2cd5475223f32e63c17740ba16012908788a83b1",
+    "remoteRef": "refs/heads/feat/phase-5-t055-t061",
+    "liveVerifiedCommit": "2cd5475223f32e63c17740ba16012908788a83b1",
+    "date": "2026-12-14",
+    "changedBlobs": 22,
+    "testedSourceIdentities": 17,
+    "unchangedMigrationFiles": 33,
+    "supportingBlobs": 11,
+    "trackerStatus": "VERIFIED_CLOSED_COMPLETED",
+    "reconciliation": "docs/verification/phase-5/t055-t061-publication.json",
+    "synchronizationEdits": "LOCAL_UNCOMMITTED",
+    "finalReadBackAt": "2026-12-14T09:53:37.422Z",
+    "checkedCriteria": 20,
+    "closedIssueNumbers": [
+      265,
+      266,
+      267,
+      268,
+      269,
+      270,
+      271
+    ],
+    "phaseTaskIssues": {
+      "total": 69,
+      "closed": 61,
+      "open": 8
+    }
   }
 }
