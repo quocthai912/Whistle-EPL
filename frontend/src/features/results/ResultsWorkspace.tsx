@@ -26,6 +26,7 @@ import {
 import { OfficialCorrectionReview } from './OfficialCorrectionReview';
 import { OfficialStatisticsPanel } from './OfficialStatisticsPanel';
 import { ProgressionCorrectionReview } from './ProgressionCorrectionReview';
+import { EligibilityReview } from './EligibilityReview';
 import { ResultsHistory } from './ResultsHistory';
 import css from './Results.module.css';
 import shared from '../accounts/Administration.module.css';
@@ -497,6 +498,7 @@ function Workspace({ seasonId }: { seasonId?: string }) {
                   [
                     ['report', 'Biên bản'],
                     ['progression', 'Sửa diễn biến'],
+                    ['eligibility', 'Ảnh hưởng tư cách'],
                     ['statistics', 'Thống kê chính thức'],
                     ['history', 'Lịch sử'],
                   ] as const
@@ -530,6 +532,34 @@ function Workspace({ seasonId }: { seasonId?: string }) {
                   }}
                   onGuardChange={setReviewGuard}
                   onAccessLost={lost}
+                />
+              )}
+              {view === 'eligibility' && (
+                <EligibilityReview
+                  key={`${selected.id}:${matchId}`}
+                  seasonId={selected.id}
+                  matchId={matchId}
+                  onGuardChange={setReviewGuard}
+                  onAccessLost={lost}
+                  selection={
+                    query.get('eligibilityVersion')
+                      ? { id: query.get('eligibilityVersion')!, version: true }
+                      : query.get('eligibilityCase')
+                        ? { id: query.get('eligibilityCase')!, version: false }
+                        : undefined
+                  }
+                  onSelectionChange={(id, version) => {
+                    const next = new URLSearchParams(query);
+                    next.delete('eligibilityCase');
+                    next.delete('eligibilityVersion');
+                    if (id) next.set(version ? 'eligibilityVersion' : 'eligibilityCase', id);
+                    bypass.current = true;
+                    void Promise.resolve(
+                      navigate(`${pathForSeason(selected.id)}?${next}`, { replace: true }),
+                    ).finally(() => {
+                      bypass.current = false;
+                    });
+                  }}
                 />
               )}
               {view === 'statistics' && (
