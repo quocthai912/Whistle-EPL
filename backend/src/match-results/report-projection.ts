@@ -8,6 +8,7 @@ import { hasSeasonRole } from '../identity-access/authority.policy';
 import { missing, invalid, businessText } from '../identity-access/accounts.dto';
 import { withPaginationMeta } from '../platform/response-envelope.interceptor';
 import { assessReport } from './report-validation';
+import { assessProgressionCorrection } from './progression-corrections.service';
 import { canCopyReportSuccessor } from './report-content';
 import { Prisma, type Match, type MatchScheduleRevision } from '../generated/prisma/client';
 import { uuid } from '../identity-access/accounts.dto';
@@ -392,6 +393,13 @@ export class ReportProjection {
         match.officialReportVersionId
       )
         actions.push('CREATE_CORRECTION_SUCCESSOR');
+      const progressionReturn =
+        report.state === 'RETURNED'
+          ? await context.db.matchReportProgressionReturn.findUnique({
+              where: { reportVersionId: versionId },
+              select: { correctionVersionId: true, createdAt: true },
+            })
+          : null;
       const baseline = report.baseOfficialReportVersionId
         ? await projectBaseline(context, report.baseOfficialReportVersionId)
         : null;
@@ -413,6 +421,12 @@ export class ReportProjection {
         baseOfficialReportVersionId: report.baseOfficialReportVersionId,
         correctionReason: report.correctionReason,
         baseline,
+        progressionReturn: progressionReturn
+          ? {
+              correctionVersionId: progressionReturn.correctionVersionId,
+              returnedAt: progressionReturn.createdAt.toISOString(),
+            }
+          : null,
         historicalSnapshot:
           report.state === 'CONFIRMED' ? safeHistoricalSnapshot(report.officialSnapshot) : null,
         actualKickoff: report.actualKickoff?.toISOString() ?? null,
@@ -588,6 +602,22 @@ export class ReportProjection {
             select: { enteredHomeScore: true, enteredAwayScore: true },
           })
         : null;
+      const progressionCase = await context.db.matchProgressionCorrectionCase.findUnique({
+        where: { matchId },
+      });
+      const pendingProgression = progressionCase
+        ? await context.db.matchProgressionCorrectionVersion.findFirst({
+            where: { caseId: progressionCase.id, state: 'PENDING' },
+            select: { id: true },
+          })
+        : null;
+      const latestProgression = progressionCase
+        ? await context.db.matchProgressionCorrectionVersion.findFirst({
+            where: { caseId: progressionCase.id },
+            orderBy: { versionNumber: 'desc' },
+            select: { id: true, state: true },
+          })
+        : null;
       const allowedActions: string[] = [];
       if (
         canPrepare &&
@@ -606,6 +636,13 @@ export class ReportProjection {
         !pending
       )
         allowedActions.push('CREATE_CORRECTION');
+      if (
+        canPrepare &&
+        !match.officialReportVersionId &&
+        ['IN_PROGRESS', 'ENDED'].includes(match.state) &&
+        !progressionCase
+      )
+        allowedActions.push('CREATE_PROGRESSION_CORRECTION');
       return {
         match: await projectReportMatch(context, match),
         reportCase: reportCase
@@ -615,13 +652,259 @@ export class ReportProjection {
               currentDraftVersionId: reportCase.currentDraftVersionId,
             }
           : null,
+        progressionCorrection: progressionCase
+          ? {
+              caseId: progressionCase.id,
+              revision: progressionCase.revision.toString(),
+              currentDraftVersionId: progressionCase.currentDraftVersionId,
+              pendingVersionId: pendingProgression?.id ?? null,
+              latestVersionId: latestProgression?.id ?? null,
+              latestState: latestProgression?.state ?? null,
+            }
+          : null,
         pendingVersionId: pending?.id ?? null,
         officialVersionId: match.officialReportVersionId,
         officialScore: officialReport
           ? { home: officialReport.enteredHomeScore, away: officialReport.enteredAwayScore }
           : null,
         allowedActions,
-        blockedReasons: season.state === 'OPEN' ? [] : ['SEASON_CLOSED'],
+        blockedReasons: [
+          ...(season.state === 'OPEN' ? [] : ['SEASON_CLOSED']),
+          ...(pendingProgression ? ['PENDING_PROGRESSION_CORRECTION'] : []),
+        ],
+      };
+    });
+  }
+
+  progressionCorrections(request: Request, matchId: string, query: Record<string, unknown>) {
+    const { page, pageSize } = reportPage(query, ['state']);
+    const state = enumFilter(query.state, [
+      'DRAFT',
+      'PENDING',
+      'APPROVED',
+      'RETURNED',
+      'REJECTED',
+      'WITHDRAWN',
+    ]);
+    return this.execution.read(request, matchReadOperation(matchId), async (context) => {
+      const where = { matchId, ...(state ? { state } : {}) };
+      const rows = await context.db.matchProgressionCorrectionVersion.findMany({
+        where,
+        orderBy: [{ versionNumber: 'desc' }, { id: 'asc' }],
+        skip: (page - 1) * pageSize,
+        take: pageSize,
+        select: {
+          id: true,
+          caseId: true,
+          matchId: true,
+          versionNumber: true,
+          revision: true,
+          state: true,
+          predecessorVersionId: true,
+          beforeState: true,
+          beforeKickoff: true,
+          beforeEnd: true,
+          proposedState: true,
+          proposedKickoff: true,
+          proposedEnd: true,
+          correctionReason: true,
+          supportingBasis: true,
+          reviewedScheduleRevisionId: true,
+          reviewedReportVersionId: true,
+          preparedBy: true,
+          submittedAt: true,
+          decidedAt: true,
+          decidedBy: true,
+          decisionReason: true,
+        },
+      });
+      return withPaginationMeta(
+        rows.map((row) => ({
+          ...row,
+          revision: row.revision.toString(),
+          beforeKickoff: row.beforeKickoff?.toISOString() ?? null,
+          beforeEnd: row.beforeEnd?.toISOString() ?? null,
+          proposedKickoff: row.proposedKickoff?.toISOString() ?? null,
+          proposedEnd: row.proposedEnd?.toISOString() ?? null,
+          submittedAt: row.submittedAt?.toISOString() ?? null,
+          decidedAt: row.decidedAt?.toISOString() ?? null,
+        })),
+        {
+          page,
+          pageSize,
+          total: await context.db.matchProgressionCorrectionVersion.count({ where }),
+        },
+      );
+    });
+  }
+
+  progressionCorrectionDetail(request: Request, versionId: string) {
+    const operation: HttpBusinessOperation = {
+      locks: [],
+      discover: async (db) => {
+        const version = await db.matchProgressionCorrectionVersion.findUnique({
+          where: { id: versionId },
+        });
+        if (!version) return [];
+        return [
+          ...(await matchReadOperation(version.matchId).discover!(db)),
+          { kind: 'matchProgressionCorrectionCase', key: version.caseId, mode: 'shared' },
+          { kind: 'matchProgressionCorrectionVersion', key: version.id, mode: 'shared' },
+          ...(version.reviewedReportVersionId
+            ? [
+                {
+                  kind: 'matchReportVersion' as const,
+                  key: version.reviewedReportVersionId,
+                  mode: 'shared' as const,
+                },
+              ]
+            : []),
+        ];
+      },
+      authorize: async (context, accountId) => {
+        const version = await context.db.matchProgressionCorrectionVersion.findUnique({
+          where: { id: versionId },
+        });
+        if (!version) throw missing();
+        await requireReportReader(context, accountId, version.seasonId);
+      },
+    };
+    return this.execution.read(request, operation, async (context, accountId) => {
+      const assessed = await assessProgressionCorrection(context, versionId);
+      const { version, match, report } = assessed;
+      const proposalCase = await context.db.matchProgressionCorrectionCase.findUniqueOrThrow({
+        where: { id: version.caseId },
+      });
+      const season = await context.db.season.findUniqueOrThrow({ where: { id: version.seasonId } });
+      const officer = await hasSeasonRole(
+        context.db,
+        accountId,
+        ['RESULTS_OFFICER'],
+        version.seasonId,
+      );
+      const manager = await hasSeasonRole(
+        context.db,
+        accountId,
+        ['SEASON_MANAGER'],
+        version.seasonId,
+      );
+      const editors = await context.db.matchProgressionCorrectionVersionEditor.findMany({
+        where: { versionId },
+        select: { account: { select: { id: true, fullName: true, personnelCode: true } } },
+        orderBy: { accountId: 'asc' },
+      });
+      const pendingReport = await context.db.matchReportVersion.findFirst({
+        where: { matchId: match.id, state: 'PENDING', baseOfficialReportVersionId: null },
+        select: {
+          id: true,
+          versionNumber: true,
+          state: true,
+          enteredHomeScore: true,
+          enteredAwayScore: true,
+        },
+      });
+      const pendingReversal = await context.db.matchProgressionCorrectionVersion.findFirst({
+        where: { matchId: match.id, state: 'PENDING' },
+        select: { id: true },
+      });
+      const latest = await context.db.matchProgressionCorrectionVersion.findFirst({
+        where: { caseId: version.caseId },
+        orderBy: { versionNumber: 'desc' },
+        select: { id: true },
+      });
+      const hasConfirmed =
+        !!match.officialReportVersionId ||
+        !!(await context.db.matchReportVersion.count({
+          where: { matchId: match.id, state: 'CONFIRMED' },
+        }));
+      const basisStale =
+        ['DRAFT', 'PENDING'].includes(version.state) &&
+        (match.revision !== version.expectedMatchRevision ||
+          match.currentScheduleRevisionId !== version.reviewedScheduleRevisionId ||
+          match.state !== version.beforeState ||
+          match.actualKickoff?.getTime() !== version.beforeKickoff?.getTime() ||
+          match.actualEnd?.getTime() !== version.beforeEnd?.getTime() ||
+          (pendingReport?.id ?? null) !== version.reviewedReportVersionId);
+      const independent =
+        manager &&
+        version.preparedBy !== accountId &&
+        !editors.some((editor) => editor.account.id === accountId);
+      const allowedActions: string[] = [];
+      if (
+        season.state === 'OPEN' &&
+        officer &&
+        !hasConfirmed &&
+        version.state === 'DRAFT' &&
+        proposalCase.currentDraftVersionId === versionId
+      ) {
+        allowedActions.push('SAVE');
+        if (!basisStale && !pendingReversal) allowedActions.push('SUBMIT');
+      }
+      if (season.state === 'OPEN' && version.state === 'PENDING') {
+        if (officer && version.preparedBy === accountId) allowedActions.push('WITHDRAW');
+        if (independent) {
+          allowedActions.push('RETURN', 'REJECT');
+          if (!hasConfirmed && !basisStale) allowedActions.push('APPROVE');
+        }
+      }
+      if (
+        season.state === 'OPEN' &&
+        officer &&
+        !hasConfirmed &&
+        ['IN_PROGRESS', 'ENDED'].includes(match.state) &&
+        !proposalCase.currentDraftVersionId &&
+        !pendingReversal &&
+        latest?.id === versionId &&
+        ['APPROVED', 'RETURNED', 'REJECTED', 'WITHDRAWN'].includes(version.state)
+      )
+        allowedActions.push('CREATE_SUCCESSOR');
+      return {
+        id: version.id,
+        caseId: version.caseId,
+        matchId: version.matchId,
+        seasonId: version.seasonId,
+        revision: version.revision.toString(),
+        expectedCaseRevision: proposalCase.revision.toString(),
+        expectedMatchRevision: match.revision.toString(),
+        proposalExpectedMatchRevision: version.expectedMatchRevision.toString(),
+        versionNumber: version.versionNumber,
+        predecessorVersionId: version.predecessorVersionId,
+        state: version.state,
+        beforeState: version.beforeState,
+        beforeKickoff: version.beforeKickoff?.toISOString() ?? null,
+        beforeEnd: version.beforeEnd?.toISOString() ?? null,
+        proposedState: version.proposedState,
+        proposedKickoff: version.proposedKickoff?.toISOString() ?? null,
+        proposedEnd: version.proposedEnd?.toISOString() ?? null,
+        correctionReason: version.correctionReason,
+        supportingBasis: version.supportingBasis,
+        reviewedScheduleRevisionId: version.reviewedScheduleRevisionId,
+        reviewedReportVersionId: version.reviewedReportVersionId,
+        reviewedReport: report
+          ? {
+              id: report.id,
+              versionNumber: report.versionNumber,
+              state: report.state,
+              enteredHomeScore: report.enteredHomeScore,
+              enteredAwayScore: report.enteredAwayScore,
+            }
+          : null,
+        currentPendingReport: pendingReport,
+        preparedBy: version.preparedBy,
+        contributors: editors.map((editor) => editor.account),
+        submittedAt: version.submittedAt?.toISOString() ?? null,
+        decidedAt: version.decidedAt?.toISOString() ?? null,
+        decidedBy: version.decidedBy,
+        decisionReason: version.decisionReason,
+        match: await projectReportMatch(context, match),
+        contentDigest: assessed.contentDigest,
+        currentBasisDigest: assessed.basisDigest,
+        allowedActions,
+        blockedReasons: [
+          ...(season.state === 'CLOSED' ? ['SEASON_CLOSED'] : []),
+          ...(hasConfirmed ? ['OFFICIAL_RESULT_EXISTS'] : []),
+          ...(basisStale ? ['BASIS_CHANGED'] : []),
+        ],
       };
     });
   }

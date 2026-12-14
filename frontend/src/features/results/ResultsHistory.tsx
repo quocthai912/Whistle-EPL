@@ -4,9 +4,10 @@ import { ListFeedback, Pagination } from '../accounts/AdminLists';
 import { actions } from '../audit/audit-filters';
 import {
   formatResultInstant,
+  matchStateLabels,
+  progressionProposalStateLabels,
   reportStateLabels,
   type ResultHistory,
-  type ReportState,
 } from './results-model';
 import css from './Results.module.css';
 
@@ -26,7 +27,28 @@ export function ResultsHistory({
   useEffect(() => {
     if (list.status && [401, 403, 404].includes(list.status)) onAccessLost?.();
   }, [list.status, onAccessLost]);
-  const side = (value: Record<string, unknown> | null) => {
+  const formatState = (rawState: unknown, objectKind: string): string | null => {
+    if (typeof rawState !== 'string') return null;
+    if (
+      objectKind === 'MatchProgressionCorrectionCase' &&
+      Object.hasOwn(progressionProposalStateLabels, rawState)
+    )
+      return progressionProposalStateLabels[
+        rawState as keyof typeof progressionProposalStateLabels
+      ];
+    if (objectKind === 'Match' && Object.hasOwn(matchStateLabels, rawState))
+      return matchStateLabels[rawState as keyof typeof matchStateLabels];
+    if (Object.hasOwn(reportStateLabels, rawState))
+      return reportStateLabels[rawState as keyof typeof reportStateLabels];
+    if (Object.hasOwn(progressionProposalStateLabels, rawState))
+      return progressionProposalStateLabels[
+        rawState as keyof typeof progressionProposalStateLabels
+      ];
+    if (Object.hasOwn(matchStateLabels, rawState))
+      return matchStateLabels[rawState as keyof typeof matchStateLabels];
+    return null;
+  };
+  const side = (value: Record<string, unknown> | null, objectKind: string) => {
     if (!value) return '—';
     const id = value.reportVersionId ?? value.versionId;
     const version = value.versionNumber ?? versions.find((v) => v.id === id)?.versionNumber;
@@ -35,7 +57,7 @@ export function ResultsHistory({
         ? `${value.homeScore} – ${value.awayScore}`
         : null;
     const rawState = value.sourceState ?? value.state;
-    const state = typeof rawState === 'string' ? reportStateLabels[rawState as ReportState] : null;
+    const state = formatState(rawState, objectKind);
     const kickoff =
       typeof value.actualKickoff === 'string'
         ? `Bắt đầu ${formatResultInstant(value.actualKickoff)}`
@@ -87,8 +109,8 @@ export function ResultsHistory({
                       {actions[row.actionCode] ?? 'Thao tác kết quả'}
                       {row.reason && <p>{row.reason}</p>}
                     </td>
-                    <td>{side(row.before)}</td>
-                    <td>{side(row.after)}</td>
+                    <td>{side(row.before, row.objectKind)}</td>
+                    <td>{side(row.after, row.objectKind)}</td>
                   </tr>
                 ))}
               </tbody>

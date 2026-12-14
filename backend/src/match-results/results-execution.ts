@@ -22,13 +22,19 @@ export class ResultsExecution {
       outcome: ReceiptOutcome,
     ) => Promise<ReceiptOutcome> = async (_context, outcome) => outcome,
   ): Promise<ReceiptOutcome> {
-    if (
-      !/^(MATCH_REPORT_|MATCH_ACTUAL_|OFFICIAL_RESULT_|MATCH_PROGRESSION_CORRECTION_|RESULT_ELIGIBILITY_REVIEW_)/.test(
-        intent.action,
-      )
-    )
-      throw new Error('A Results command action is required.');
-    const frozen = Object.freeze({ ...intent, payload: Object.freeze({ ...intent.payload }) });
+    const frozen = freezeResultsIntent(intent);
+    return this.executeIntent(scope, async () => frozen, work, project);
+  }
+
+  executeIntent(
+    scope: BusinessExecutionScope,
+    buildIntent: (context: TransactionContext) => Promise<BusinessReceiptIntent>,
+    work: (context: TransactionContext, command: ReceiptCommand) => Promise<ReceiptOutcome>,
+    project: (
+      context: TransactionContext,
+      outcome: ReceiptOutcome,
+    ) => Promise<ReceiptOutcome> = async (_context, outcome) => outcome,
+  ): Promise<ReceiptOutcome> {
     const boundScope = {
       ...scope,
       principal: { ...scope.principal },
@@ -37,6 +43,7 @@ export class ResultsExecution {
     return this.execution.executeCritical(
       boundScope,
       async (context) => {
+        const frozen = freezeResultsIntent(await buildIntent(context));
         context.assertLockCoverage([
           { kind: 'season', key: frozen.payload.seasonId, mode: 'exclusive' },
         ]);
@@ -50,4 +57,14 @@ export class ResultsExecution {
       project,
     );
   }
+}
+
+function freezeResultsIntent(intent: BusinessReceiptIntent): BusinessReceiptIntent {
+  if (
+    !/^(MATCH_REPORT_|MATCH_ACTUAL_|OFFICIAL_RESULT_|MATCH_PROGRESSION_CORRECTION_|RESULT_ELIGIBILITY_REVIEW_)/.test(
+      intent.action,
+    )
+  )
+    throw new Error('A Results command action is required.');
+  return Object.freeze({ ...intent, payload: Object.freeze({ ...intent.payload }) });
 }

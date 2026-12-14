@@ -33,10 +33,17 @@ import {
   ReviewCorrectionBaselineDto,
   SubmitCorrectionDto,
   ApproveCorrectionDto,
+  CreateProgressionCorrectionDto,
+  CreateProgressionCorrectionSuccessorDto,
+  SaveProgressionCorrectionDto,
+  SubmitProgressionCorrectionDto,
+  ApproveProgressionCorrectionDto,
+  ProcessProgressionCorrectionDto,
 } from './match-reports.dto';
 import { ResultDecisionsService } from './result-decisions.service';
 import { StatisticsQueryService } from '../statistics-reporting/statistics-query.service';
 import { MatchProgressionService, type ActualRecording } from './match-progression.service';
+import { ProgressionCorrectionsService } from './progression-corrections.service';
 import { withPaginationMeta } from '../platform/response-envelope.interceptor';
 
 @Controller('api/v1')
@@ -46,6 +53,8 @@ export class MatchReportsController {
     @Inject(StatisticsQueryService) private readonly statistics: StatisticsQueryService,
     @Inject(MatchReportsService) private readonly reports: MatchReportsService,
     @Inject(MatchProgressionService) private readonly progression: MatchProgressionService,
+    @Inject(ProgressionCorrectionsService)
+    private readonly progressionCorrections: ProgressionCorrectionsService,
     @Inject(ResultDecisionsService) private readonly decisions: ResultDecisionsService,
     @Inject(HttpBusinessExecutionAdapter) private readonly execution: HttpBusinessExecutionAdapter,
   ) {}
@@ -494,6 +503,156 @@ export class MatchReportsController {
           submittedVersionId: uuid(input.submittedVersionId),
         },
         'CORRECTION_ONLY',
+      );
+      return { id, revision };
+    });
+  }
+  @Get('matches/:matchId/progression-corrections')
+  listProgressionCorrections(
+    @Req() request: Request,
+    @Param('matchId') matchId: string,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.projection.progressionCorrections(request, uuid(matchId), query);
+  }
+  @Post('matches/:matchId/progression-corrections')
+  createProgressionCorrection(
+    @Req() request: Request,
+    @Param('matchId') matchId: string,
+    @Body() input: CreateProgressionCorrectionDto,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    return this.execution.withScope(request, async (scope) => {
+      const result = await this.progressionCorrections.create(
+        scope,
+        uuid(matchId),
+        input,
+        request.get('Idempotency-Key') ?? '',
+      );
+      response.status(result.status);
+      return result.data;
+    });
+  }
+  @Get('progression-correction-versions/:versionId')
+  progressionCorrectionDetail(
+    @Req() request: Request,
+    @Param('versionId') versionId: string,
+    @Query() query: Record<string, unknown>,
+  ) {
+    if (Object.keys(query).length) throw invalid();
+    return this.projection.progressionCorrectionDetail(request, uuid(versionId));
+  }
+  @Patch('progression-correction-versions/:versionId')
+  saveProgressionCorrection(
+    @Req() request: Request,
+    @Param('versionId') versionId: string,
+    @Body() input: SaveProgressionCorrectionDto,
+  ) {
+    return this.execution.withScope(request, async (scope) => {
+      const { id, revision } = await this.progressionCorrections.reviseDraft(
+        scope,
+        uuid(versionId),
+        input,
+      );
+      return { id, revision };
+    });
+  }
+  @Post('progression-correction-versions/:versionId/versions')
+  createProgressionCorrectionSuccessor(
+    @Req() request: Request,
+    @Param('versionId') versionId: string,
+    @Body() input: CreateProgressionCorrectionSuccessorDto,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    return this.execution.withScope(request, async (scope) => {
+      const result = await this.progressionCorrections.createSuccessor(
+        scope,
+        uuid(versionId),
+        input,
+        request.get('Idempotency-Key') ?? '',
+      );
+      response.status(result.status);
+      return result.data;
+    });
+  }
+  @Post('progression-correction-versions/:versionId/submit')
+  @HttpCode(200)
+  submitProgressionCorrection(
+    @Req() request: Request,
+    @Param('versionId') versionId: string,
+    @Body() input: SubmitProgressionCorrectionDto,
+  ) {
+    return this.execution.withScope(request, async (scope) => {
+      const { id, revision } = await this.progressionCorrections.submit(
+        scope,
+        uuid(versionId),
+        input,
+      );
+      return { id, revision };
+    });
+  }
+  @Post('progression-correction-versions/:versionId/approve')
+  @HttpCode(200)
+  approveProgressionCorrection(
+    @Req() request: Request,
+    @Param('versionId') versionId: string,
+    @Body() input: ApproveProgressionCorrectionDto,
+  ) {
+    return this.execution.withScope(
+      request,
+      async (scope) =>
+        (
+          await this.progressionCorrections.approve(
+            scope,
+            uuid(versionId),
+            { ...input, submittedVersionId: uuid(input.submittedVersionId) },
+            request.get('Idempotency-Key') ?? '',
+          )
+        ).data,
+    );
+  }
+  @Post('progression-correction-versions/:versionId/return')
+  @HttpCode(200)
+  returnProgressionCorrection(
+    @Req() request: Request,
+    @Param('versionId') versionId: string,
+    @Body() input: ProcessProgressionCorrectionDto,
+  ) {
+    return this.processProgressionCorrection(request, versionId, 'return', input);
+  }
+  @Post('progression-correction-versions/:versionId/reject')
+  @HttpCode(200)
+  rejectProgressionCorrection(
+    @Req() request: Request,
+    @Param('versionId') versionId: string,
+    @Body() input: ProcessProgressionCorrectionDto,
+  ) {
+    return this.processProgressionCorrection(request, versionId, 'reject', input);
+  }
+  @Post('progression-correction-versions/:versionId/withdraw')
+  @HttpCode(200)
+  withdrawProgressionCorrection(
+    @Req() request: Request,
+    @Param('versionId') versionId: string,
+    @Body() input: ProcessProgressionCorrectionDto,
+  ) {
+    return this.processProgressionCorrection(request, versionId, 'withdraw', input);
+  }
+  private processProgressionCorrection(
+    request: Request,
+    versionId: string,
+    action: 'return' | 'reject' | 'withdraw',
+    input: ProcessProgressionCorrectionDto,
+  ) {
+    return this.execution.withScope(request, async (scope) => {
+      const { id, revision } = await this.progressionCorrections.process(
+        scope,
+        uuid(versionId),
+        action,
+        {
+          ...input,
+          submittedVersionId: uuid(input.submittedVersionId),
+        },
       );
       return { id, revision };
     });

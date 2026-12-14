@@ -142,6 +142,71 @@ export async function readPhase5BrowserOfficialState(
   }
 }
 
+/** Independent PostgreSQL reader for verifying browser-committed US5 reversal & return linkage. */
+export async function readPhase5BrowserProgressionState(
+  url: string,
+  seasonId: string,
+  matchId: string,
+) {
+  const target = assertIsolatedTarget(url);
+  const pool = new Pool({ connectionString: target });
+  try {
+    const match = (
+      await pool.query<{
+        state: string;
+        actual_kickoff: Date | null;
+        actual_end: Date | null;
+        official_report_version_id: string | null;
+      }>(
+        'SELECT state, actual_kickoff, actual_end, official_report_version_id::text FROM match WHERE id=$1',
+        [matchId],
+      )
+    ).rows[0];
+    const corrections = (
+      await pool.query<{
+        id: string;
+        version_number: number;
+        state: string;
+        before_state: string;
+        proposed_state: string;
+      }>(
+        `SELECT v.id::text, v.version_number, v.state, v.before_state, v.proposed_state
+         FROM match_progression_correction_version v
+         JOIN match_progression_correction_case c ON c.id=v.case_id
+         WHERE c.match_id=$1 ORDER BY v.version_number ASC`,
+        [matchId],
+      )
+    ).rows;
+    const returns = (
+      await pool.query<{
+        correction_version_id: string;
+        report_version_id: string;
+        report_state: string;
+        report_version_number: number;
+      }>(
+        `SELECT r.correction_version_id::text, r.report_version_id::text,
+                rv.state AS report_state, rv.version_number AS report_version_number
+         FROM match_report_progression_return r
+         JOIN match_report_version rv ON rv.id=r.report_version_id
+         JOIN match_report_case rc ON rc.id=rv.case_id
+         WHERE rc.match_id=$1`,
+        [matchId],
+      )
+    ).rows;
+    const audits = (
+      await pool.query<{ action_code: string }>(
+        `SELECT action_code FROM audit_record
+         WHERE season_id=$1
+         ORDER BY occurred_at ASC`,
+        [seasonId],
+      )
+    ).rows.map((r) => r.action_code);
+    return { match, corrections, returns, audits };
+  } finally {
+    await pool.end();
+  }
+}
+
 /** Explicit isolated upstream basis; Results commands remain real HTTP/browser operations. */
 export async function preparePhase5Workflow(
   sql: PoolClient,

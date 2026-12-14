@@ -12,6 +12,7 @@ import {
 } from '../identity-access/accounts.dto';
 import { assessReport, resultsDigest } from './report-validation';
 import { reportScope } from './results-access';
+import { ResultsExecution } from './results-execution';
 import { parseUtcInstant } from '../platform/utc-instant';
 
 export type ActualRecording = {
@@ -28,11 +29,15 @@ export type ActualRecording = {
 
 /** Explicit sporting facts and their editable candidates share the caller transaction. */
 export class MatchProgressionService {
+  private readonly resultsExecution: ResultsExecution;
+
   constructor(
     private readonly execution: BusinessExecutionService,
     private readonly activation: RegulationActivationService,
     private readonly audit: AuditWriterService,
-  ) {}
+  ) {
+    this.resultsExecution = new ResultsExecution(execution);
+  }
 
   async record(
     scope: BusinessExecutionScope,
@@ -70,7 +75,7 @@ export class MatchProgressionService {
       intent.kind === 'CORRECT_TIMES'
         ? businessText(intent.supportingBasis ?? '', 'reason')
         : undefined;
-    return this.execution.executeCritical(
+    return this.resultsExecution.executeIntent(
       reportScope(scope, versionId, 'PREPARE', this.activation),
       async (context) => {
         const report = await context.db.matchReportVersion.findUniqueOrThrow({
@@ -136,7 +141,7 @@ export class MatchProgressionService {
             where: { matchId: match.id, state: 'PENDING' },
           })
         )
-          throw conflict();
+          throw conflict('STATE_CONFLICT', 'Đang có đề nghị đảo tiến trình chờ xử lý.');
         const kickoff =
           intent.kind === 'END' ? match.actualKickoff! : new Date(intent.actualKickoff!);
         const end = intent.actualEnd ? new Date(intent.actualEnd) : null;
@@ -296,7 +301,6 @@ export class MatchProgressionService {
           )
         )
           throw invalid('Cần sửa nội dung biên bản theo thời điểm thực tế.');
-        await context.recheckAuthority();
         return {
           status: 200,
           data: { id: match.id, revision: previous.revision.toString(), relatedId: versionId },

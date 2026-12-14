@@ -647,4 +647,485 @@ describe('US2 concurrency, activation, closure, security-wait and scheduling rac
       expect([400, 409]).toContain(createdA.status);
     }
   });
+
+  it('serializes reversal submission against UC18 confirmation: exactly one commits and loser reloads (T045)', async () => {
+    const report = await submitPendingMatch(0, { homeGoals: 1, awayGoals: 0 });
+    const match = season.matches[0];
+    const reversal = (
+      await f
+        .apiRequest(
+          officer,
+          'post',
+          `/matches/${match.matchId}/progression-corrections`,
+          {
+            expectedMatchRevision: report.input.expectedMatchRevision,
+            reviewedScheduleRevisionId: match.revisionId,
+            reviewedReportVersionId: report.id,
+            proposedState: 'IN_PROGRESS',
+            correctionReason: 'Đua tranh giữa nộp đảo tiến trình và xác nhận UC18',
+            supportingBasis: 'Biên bản sân',
+          },
+          randomUUID(),
+        )
+        .expect(201)
+    ).body.data;
+    const draft = (
+      await f
+        .apiRequest(officer, 'get', `/progression-correction-versions/${reversal.id}`)
+        .expect(200)
+    ).body.data;
+    const blocker = await pool.connect();
+    await blocker.query('BEGIN');
+    const blockerPid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+    await blocker.query('SELECT id FROM season WHERE id=$1 FOR UPDATE', [season.seasonId]);
+    const pSubmit = f
+      .apiRequest(officer, 'post', `/progression-correction-versions/${reversal.id}/submit`, {
+        expectedRevision: draft.revision,
+        expectedCaseRevision: draft.expectedCaseRevision,
+        expectedMatchRevision: draft.expectedMatchRevision,
+        reviewedContentDigest: draft.contentDigest,
+        reviewedBasisDigest: draft.currentBasisDigest,
+      })
+      .then((res) => res);
+    const pConfirm = f
+      .apiRequest(managerA, 'post', `${report.path}/confirm`, report.input, randomUUID())
+      .then((res) => res);
+    try {
+      await waitForBlockedCount(pool, blockerPid, 2);
+    } finally {
+      await blocker.query('ROLLBACK');
+      blocker.release();
+    }
+    const [rSubmit, rConfirm] = await Promise.all([pSubmit, pConfirm]);
+    expect([rSubmit.status, rConfirm.status].sort((a, b) => a - b)).toEqual([200, 409]);
+    const state = await seasonReaderState();
+    const revRow = (
+      await pool.query('SELECT state FROM match_progression_correction_version WHERE id=$1', [
+        reversal.id,
+      ])
+    ).rows[0];
+    if (rConfirm.status === 200) {
+      expect(rSubmit.body.error?.code).toBeTruthy();
+      expect(state.matches.find((m) => m.id === match.matchId)?.official).toBe(report.id);
+      expect(revRow.state).toBe('DRAFT');
+      // Losing Officer reloads proposal and sees official blocker with SUBMIT disabled.
+      const reloadedProposal = (
+        await f
+          .apiRequest(officer, 'get', `/progression-correction-versions/${reversal.id}`)
+          .expect(200)
+      ).body.data;
+      expect(reloadedProposal.state).toBe('DRAFT');
+      expect(reloadedProposal.allowedActions).not.toContain('SUBMIT');
+      expect(reloadedProposal.blockedReasons).toContain('OFFICIAL_RESULT_EXISTS');
+    } else {
+      expect(rConfirm.body.error?.code).toBeTruthy();
+      expect(state.matches.find((m) => m.id === match.matchId)?.official).toBeNull();
+      expect(revRow.state).toBe('PENDING');
+      // Losing Manager reloads report and sees pending progression blocker with CONFIRM disabled.
+      const reloadedReport = (await f.apiRequest(managerA, 'get', report.path).expect(200)).body
+        .data;
+      expect(reloadedReport.state).toBe('PENDING');
+      expect(reloadedReport.allowedActions).not.toContain('CONFIRM');
+      expect(reloadedReport.blockedReasons).toContain('PENDING_PROGRESSION_CORRECTION');
+    }
+  });
+
+  it('serializes competing Managers approving the same progression reversal and settles same-account replay once (T045)', async () => {
+    const report = await submitPendingMatch(0, { homeGoals: 0, awayGoals: 0 });
+    const match = season.matches[0];
+    const reversal = (
+      await f
+        .apiRequest(
+          officer,
+          'post',
+          `/matches/${match.matchId}/progression-corrections`,
+          {
+            expectedMatchRevision: report.input.expectedMatchRevision,
+            reviewedScheduleRevisionId: match.revisionId,
+            reviewedReportVersionId: report.id,
+            proposedState: 'IN_PROGRESS',
+            correctionReason: 'Hai quản lý cùng phê duyệt đảo tiến trình',
+            supportingBasis: 'Biên bản sân',
+          },
+          randomUUID(),
+        )
+        .expect(201)
+    ).body.data;
+    const draft = (
+      await f
+        .apiRequest(officer, 'get', `/progression-correction-versions/${reversal.id}`)
+        .expect(200)
+    ).body.data;
+    await f
+      .apiRequest(officer, 'post', `/progression-correction-versions/${reversal.id}/submit`, {
+        expectedRevision: draft.revision,
+        expectedCaseRevision: draft.expectedCaseRevision,
+        expectedMatchRevision: draft.expectedMatchRevision,
+        reviewedContentDigest: draft.contentDigest,
+        reviewedBasisDigest: draft.currentBasisDigest,
+      })
+      .expect(200);
+    const pending = (
+      await f
+        .apiRequest(managerA, 'get', `/progression-correction-versions/${reversal.id}`)
+        .expect(200)
+    ).body.data;
+    const approveBody = {
+      expectedRevision: pending.revision,
+      expectedCaseRevision: pending.expectedCaseRevision,
+      expectedMatchRevision: pending.expectedMatchRevision,
+      submittedVersionId: reversal.id,
+      reviewedContentDigest: pending.contentDigest,
+      reviewedBasisDigest: pending.currentBasisDigest,
+    };
+    const blocker = await pool.connect();
+    await blocker.query('BEGIN');
+    const blockerPid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+    await blocker.query('SELECT id FROM season WHERE id=$1 FOR UPDATE', [season.seasonId]);
+    const keyA = randomUUID();
+    const p1 = f
+      .apiRequest(
+        managerA,
+        'post',
+        `/progression-correction-versions/${reversal.id}/approve`,
+        approveBody,
+        keyA,
+      )
+      .then((res) => res);
+    const p1Replay = f
+      .apiRequest(
+        managerA,
+        'post',
+        `/progression-correction-versions/${reversal.id}/approve`,
+        approveBody,
+        keyA,
+      )
+      .then((res) => res);
+    const p2 = f
+      .apiRequest(
+        managerB,
+        'post',
+        `/progression-correction-versions/${reversal.id}/approve`,
+        approveBody,
+        randomUUID(),
+      )
+      .then((res) => res);
+    try {
+      await waitForBlockedCount(pool, blockerPid, 3);
+    } finally {
+      await blocker.query('ROLLBACK');
+      blocker.release();
+    }
+    const [r1, r1Replay, r2] = await Promise.all([p1, p1Replay, p2]);
+    if (r1.status === 200) {
+      expect(r1Replay.status).toBe(200);
+      expect(r1Replay.body.data).toEqual(r1.body.data);
+      expect(r2.status).toBe(409);
+      expect(r2.body.error?.code).toBeTruthy();
+      // Losing Manager B reloads proposal and sees APPROVED state with no further decision actions.
+      const reloaded = (
+        await f
+          .apiRequest(managerB, 'get', `/progression-correction-versions/${reversal.id}`)
+          .expect(200)
+      ).body.data;
+      expect(reloaded.state).toBe('APPROVED');
+      expect(reloaded.allowedActions).not.toContain('APPROVE');
+    } else {
+      expect(r2.status).toBe(200);
+      expect([r1.status, r1Replay.status]).toEqual([409, 409]);
+      expect(r1.body.error?.code).toBeTruthy();
+      const reloaded = (
+        await f
+          .apiRequest(managerA, 'get', `/progression-correction-versions/${reversal.id}`)
+          .expect(200)
+      ).body.data;
+      expect(reloaded.state).toBe('APPROVED');
+      expect(reloaded.allowedActions).not.toContain('APPROVE');
+    }
+    const matchRow = (
+      await pool.query('SELECT state, actual_end FROM match WHERE id=$1', [match.matchId])
+    ).rows[0];
+    expect(matchRow).toMatchObject({ state: 'IN_PROGRESS', actual_end: null });
+    const returnCount = (
+      await pool.query(
+        'SELECT count(*)::int AS n FROM match_report_progression_return WHERE match_id=$1',
+        [match.matchId],
+      )
+    ).rows[0].n;
+    expect(returnCount).toBe(1);
+    const reverseAudits = (
+      await pool.query(
+        "SELECT count(*)::int AS n FROM audit_record WHERE season_id=$1 AND action_code='MATCH_ACTUAL_REVERSED'",
+        [season.seasonId],
+      )
+    ).rows[0].n;
+    expect(reverseAudits).toBe(1);
+  });
+
+  it('serializes reversal approval to NOT_STARTED against explicit progression start/end without stale mutation (T045)', async () => {
+    const match = season.matches[0];
+    const draftReport = (
+      await f
+        .apiRequest(
+          officer,
+          'post',
+          `/matches/${match.matchId}/report-versions`,
+          { expectedMatchRevision: '1' },
+          randomUUID(),
+        )
+        .expect(201)
+    ).body.data;
+    await f
+      .apiRequest(
+        officer,
+        'post',
+        `/matches/${match.matchId}/progression/start`,
+        {
+          reportVersionId: draftReport.id,
+          expectedReportRevision: '1',
+          expectedMatchRevision: '1',
+          reviewedScheduleRevisionId: match.revisionId,
+          actualKickoff: '2026-08-20T10:00:00Z',
+        },
+        randomUUID(),
+      )
+      .expect(200);
+    const reversal = (
+      await f
+        .apiRequest(
+          officer,
+          'post',
+          `/matches/${match.matchId}/progression-corrections`,
+          {
+            expectedMatchRevision: '2',
+            reviewedScheduleRevisionId: match.revisionId,
+            proposedState: 'NOT_STARTED',
+            correctionReason: 'Đua tranh đảo về chưa bắt đầu và ghi nhận kết thúc',
+            supportingBasis: 'Biên bản sân',
+          },
+          randomUUID(),
+        )
+        .expect(201)
+    ).body.data;
+    const rDraft = (
+      await f
+        .apiRequest(officer, 'get', `/progression-correction-versions/${reversal.id}`)
+        .expect(200)
+    ).body.data;
+    await f
+      .apiRequest(officer, 'post', `/progression-correction-versions/${reversal.id}/submit`, {
+        expectedRevision: rDraft.revision,
+        expectedCaseRevision: rDraft.expectedCaseRevision,
+        expectedMatchRevision: rDraft.expectedMatchRevision,
+        reviewedContentDigest: rDraft.contentDigest,
+        reviewedBasisDigest: rDraft.currentBasisDigest,
+      })
+      .expect(200);
+    const pending = (
+      await f
+        .apiRequest(managerA, 'get', `/progression-correction-versions/${reversal.id}`)
+        .expect(200)
+    ).body.data;
+    const reportDetail = (
+      await f.apiRequest(officer, 'get', `/match-report-versions/${draftReport.id}`).expect(200)
+    ).body.data;
+    const blocker = await pool.connect();
+    await blocker.query('BEGIN');
+    const blockerPid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+    await blocker.query('SELECT id FROM season WHERE id=$1 FOR UPDATE', [season.seasonId]);
+    const pApprove = f
+      .apiRequest(
+        managerA,
+        'post',
+        `/progression-correction-versions/${reversal.id}/approve`,
+        {
+          expectedRevision: pending.revision,
+          expectedCaseRevision: pending.expectedCaseRevision,
+          expectedMatchRevision: pending.expectedMatchRevision,
+          submittedVersionId: reversal.id,
+          reviewedContentDigest: pending.contentDigest,
+          reviewedBasisDigest: pending.currentBasisDigest,
+        },
+        randomUUID(),
+      )
+      .then((res) => res);
+    const pEnd = f
+      .apiRequest(
+        officer,
+        'post',
+        `/matches/${match.matchId}/progression/end`,
+        {
+          reportVersionId: draftReport.id,
+          expectedReportRevision: reportDetail.revision,
+          expectedMatchRevision: reportDetail.expectedMatchRevision,
+          reviewedScheduleRevisionId: match.revisionId,
+          actualEnd: '2026-08-20T12:00:00Z',
+        },
+        randomUUID(),
+      )
+      .then((res) => res);
+    try {
+      await waitForBlockedCount(pool, blockerPid, 2);
+    } finally {
+      await blocker.query('ROLLBACK');
+      blocker.release();
+    }
+    const [rApprove, rEnd] = await Promise.all([pApprove, pEnd]);
+    expect(rApprove.status).toBe(200);
+    expect(rEnd.status).toBe(409);
+    expect(rEnd.body.error?.code).toBeTruthy();
+    const matchRow = (
+      await pool.query('SELECT state, actual_kickoff, actual_end FROM match WHERE id=$1', [
+        match.matchId,
+      ])
+    ).rows[0];
+    expect(matchRow).toEqual({ state: 'NOT_STARTED', actual_kickoff: null, actual_end: null });
+    // Losing Officer reloads report and sees reverted NOT_STARTED state without END action.
+    const reloadedReport = (
+      await f.apiRequest(officer, 'get', `/match-report-versions/${draftReport.id}`).expect(200)
+    ).body.data;
+    expect(reloadedReport.match.state).toBe('NOT_STARTED');
+    expect(reloadedReport.allowedActions).not.toContain('END');
+  });
+
+  it('serializes concurrent UC14 Postpone approval against progression/start on the same Match (T045)', async () => {
+    const match = season.matches[0];
+    await f.database.client.seasonRoleAssignment.create({
+      data: {
+        accountId: officer.accountId,
+        seasonId: season.seasonId,
+        roleCode: 'SCHEDULING_OFFICER',
+        grantedBy: f.staff.admin,
+        grantedAt: await f.database.now(),
+      },
+    });
+    const initial = await f.database.client.scheduleVersion.findUniqueOrThrow({
+      where: { id: season.scheduleId },
+    });
+    await f.database.client.scheduleCase.update({
+      where: { id: initial.caseId },
+      data: { currentApprovedVersionId: initial.id },
+    });
+    // Create report draft (Match stays NOT_STARTED, revision 1).
+    const draftReport = (
+      await f
+        .apiRequest(
+          officer,
+          'post',
+          `/matches/${match.matchId}/report-versions`,
+          { expectedMatchRevision: '1' },
+          randomUUID(),
+        )
+        .expect(201)
+    ).body.data;
+    const reportDetail = (
+      await f.apiRequest(officer, 'get', `/match-report-versions/${draftReport.id}`).expect(200)
+    ).body.data;
+    // Prepare and submit UC14 POSTPONE request on the same NOT_STARTED Match.
+    const created = (
+      await f
+        .apiRequest(
+          officer,
+          'post',
+          `/seasons/${season.seasonId}/schedule-adjustment-requests`,
+          {
+            action: 'POSTPONE',
+            reason: 'Tranh chấp hoãn trận với ghi nhận bắt đầu thực tế',
+            items: [
+              {
+                matchId: match.matchId,
+                expectedMatchRevision: '1',
+                expectedScheduleRevisionId: match.revisionId,
+              },
+            ],
+          },
+          randomUUID(),
+        )
+        .expect(201)
+    ).body.data;
+    await f
+      .apiRequest(officer, 'post', `/schedule-adjustment-requests/${created.id}/submit`, {
+        versionId: created.relatedId,
+        expectedRevision: created.revision,
+      })
+      .expect(200);
+    const reqDetail = (
+      await f.apiRequest(managerA, 'get', `/schedule-adjustment-requests/${created.id}`).expect(200)
+    ).body.data;
+    const version = reqDetail.version;
+
+    const blocker = await pool.connect();
+    await blocker.query('BEGIN');
+    const blockerPid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+    await blocker.query('SELECT id FROM season WHERE id=$1 FOR UPDATE', [season.seasonId]);
+    const pPostpone = f
+      .apiRequest(
+        managerA,
+        'post',
+        `/schedule-adjustment-requests/${created.id}/approve`,
+        {
+          submittedVersionId: version.id,
+          expectedRevision: version.revision,
+          reviewedContentDigest: version.reviewedContentDigest,
+          reviewedBasisDigest: version.currentBasisDigest,
+          acknowledgedOutsideSeasonItemIds: [],
+          noPlayEvidence: [
+            {
+              matchId: match.matchId,
+              summary: 'Xác nhận thời tiết xấu trước giờ thi đấu',
+              reference: 'EV-RACE-POSTPONE',
+            },
+          ],
+        },
+        randomUUID(),
+      )
+      .then((res) => res);
+    const pStart = f
+      .apiRequest(
+        officer,
+        'post',
+        `/matches/${match.matchId}/progression/start`,
+        {
+          reportVersionId: draftReport.id,
+          expectedReportRevision: reportDetail.revision,
+          expectedMatchRevision: '1',
+          reviewedScheduleRevisionId: match.revisionId,
+          actualKickoff: '2026-08-20T10:00:00Z',
+        },
+        randomUUID(),
+      )
+      .then((res) => res);
+    try {
+      await waitForBlockedCount(pool, blockerPid, 2);
+    } finally {
+      await blocker.query('ROLLBACK');
+      blocker.release();
+    }
+    const [rPostpone, rStart] = await Promise.all([pPostpone, pStart]);
+    expect([rPostpone.status, rStart.status].sort((a, b) => a - b)).toEqual([200, 409]);
+    const matchRow = (
+      await pool.query('SELECT state, actual_kickoff FROM match WHERE id=$1', [match.matchId])
+    ).rows[0];
+    if (rPostpone.status === 200) {
+      expect(rStart.body.error?.code).toBeTruthy();
+      expect(matchRow).toEqual({ state: 'POSTPONED', actual_kickoff: null });
+      // Losing Officer reloads report summary and sees POSTPONED state blocking progression start.
+      const reloaded = (
+        await f.apiRequest(officer, 'get', `/match-report-versions/${draftReport.id}`).expect(200)
+      ).body.data;
+      expect(reloaded.match.state).toBe('POSTPONED');
+      expect(reloaded.allowedActions).not.toContain('START');
+    } else {
+      expect(rPostpone.body.error?.code).toBeTruthy();
+      expect(matchRow.state).toBe('IN_PROGRESS');
+      expect(matchRow.actual_kickoff).toBeTruthy();
+      // Losing Manager reloads schedule request and sees Match already IN_PROGRESS.
+      const reloadedReq = (
+        await f
+          .apiRequest(managerA, 'get', `/schedule-adjustment-requests/${created.id}`)
+          .expect(200)
+      ).body.data;
+      expect(reloadedReq.version.state).toBe('PENDING');
+    }
+  });
 });

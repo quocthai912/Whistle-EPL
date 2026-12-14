@@ -10,6 +10,7 @@ import { assertIsolatedTarget } from '../../backend/tests/fixtures/isolated-targ
 import {
   preparePhase5BrowserWorkflow,
   readPhase5BrowserOfficialState,
+  readPhase5BrowserProgressionState,
   grantPhase5BrowserCorrection,
 } from '../../backend/tests/fixtures/phase-5-workflow';
 import { login } from './login';
@@ -737,6 +738,316 @@ test('US2/US3/US4 confirms, corrects with delegated preparation and reads cohere
       rev: '2',
       freezes: 1,
     });
+  } finally {
+    await officerContext.close();
+    await managerContext.close();
+  }
+});
+
+test('US5 reverses false ended progression, atomically returns pending report and confirms validated successor across viewports (T046)', async ({
+  browser,
+}, testInfo) => {
+  test.setTimeout(300000);
+  testInfo.annotations.push({ type: 'browser-version', description: browser.version() });
+  const url = assertIsolatedTarget(process.env.E2E_TEST_DATABASE_URL ?? '');
+  const upstream = await browserAdministration();
+  const officer = await browserAccount();
+  const manager = await browserAccount();
+  const season = await preparePhase5BrowserWorkflow(
+    url,
+    { officer: officer.id, manager: manager.id, admin: upstream.accounts[0].id },
+    randomUUID().slice(0, 6).toUpperCase(),
+  );
+  const label = seasonLabel(season);
+  const match = season.matches[0];
+  const officerContext = await browser.newContext({
+    baseURL: process.env.E2E_BASE_URL,
+    timezoneId: 'America/New_York',
+    viewport: { width: 1366, height: 768 },
+  });
+  const managerContext = await browser.newContext({
+    baseURL: process.env.E2E_BASE_URL,
+    timezoneId: 'UTC',
+    viewport: { width: 1366, height: 768 },
+  });
+  const officerPage = await officerContext.newPage();
+  const managerPage = await managerContext.newPage();
+  officerPage.setDefaultTimeout(15000);
+  managerPage.setDefaultTimeout(15000);
+  const captureDir = process.env.E2E_RESULTS_CAPTURE_DIR;
+  if (captureDir) await mkdir(captureDir, { recursive: true });
+  try {
+    // 1. Officer prepares and submits V1 with 1 Home ordinary goal (1-0) and mistaken completion time.
+    await login(officerPage, officer);
+    await officerPage.getByRole('link', { name: 'Kết quả thi đấu', exact: true }).click();
+    await officerPage.getByRole('link', { name: `P5_${label} · P5_${label}`, exact: true }).click();
+    await officerPage
+      .getByRole('button', {
+        name: `Mở biên bản ${match.home.abbreviation} – ${match.away.abbreviation}`,
+      })
+      .click();
+    await officerPage.getByRole('button', { name: 'Tạo bản nháp', exact: true }).click();
+    await expect(
+      officerPage.getByRole('heading', { name: 'Bản nháp · Phiên bản 1' }),
+    ).toBeVisible();
+    await officerPage
+      .getByRole('button', { name: 'Ghi nhận trận đã kết thúc', exact: true })
+      .click();
+    const actual = officerPage.getByRole('dialog', {
+      name: 'Ghi nhận trận đã kết thúc',
+      exact: true,
+    });
+    await actual.getByRole('textbox', { name: 'Bắt đầu thực tế' }).fill('20/08/2026 17:00');
+    await actual.getByRole('textbox', { name: 'Kết thúc thực tế' }).fill('20/08/2026 19:00');
+    await actual.getByRole('textbox', { name: 'Kết thúc thực tế' }).press('Escape');
+    await actual.getByRole('button', { name: 'Ghi nhận trận đã kết thúc', exact: true }).click();
+    await expect(actual).toBeHidden();
+
+    for (const club of season.clubs) {
+      const idx = season.clubs.indexOf(club);
+      await selectOption(
+        officerPage,
+        `Thêm cầu thủ ${club.abbreviation}`,
+        `1 · P5_${label}${idx} (P5_${label}${idx})`,
+      );
+    }
+    const homeIdx = season.clubs.findIndex((c) => c.clubId === match.home.clubId);
+    await officerPage.getByRole('button', { name: 'Thêm bàn thắng', exact: true }).click();
+    await selectOption(officerPage, 'Cầu thủ bàn thắng 1', `P5_${label}${homeIdx}`);
+    await selectOption(officerPage, 'Loại bàn thắng 1', 'A · Ordinary goal');
+    await officerPage.getByRole('spinbutton', { name: 'Phút bàn thắng 1', exact: true }).fill('35');
+    await officerPage.getByRole('spinbutton', { name: 'Tỷ số chủ nhà', exact: true }).fill('1');
+    await officerPage.getByRole('spinbutton', { name: 'Tỷ số đội khách', exact: true }).fill('0');
+    await officerPage
+      .getByRole('textbox', { name: 'Họ tên trọng tài' })
+      .fill('Trọng tài kiểm thử US5');
+    await officerPage.getByRole('textbox', { name: 'Tham chiếu biên bản gốc' }).fill('BM3-US5-V1');
+    await officerPage
+      .getByRole('checkbox', { name: 'Đã đối chiếu chữ ký trên biên bản gốc' })
+      .check();
+    await officerPage.getByRole('button', { name: 'Lưu bản nháp', exact: true }).click();
+    await expect(officerPage.getByText('Đã lưu bản nháp.', { exact: true })).toBeVisible();
+    await officerPage.getByRole('button', { name: 'Kiểm tra bản đã lưu', exact: true }).click();
+    await expect(
+      officerPage.getByText('Biên bản đã lưu không còn phát hiện chặn.', { exact: true }),
+    ).toBeVisible();
+    await officerPage.getByRole('button', { name: 'Nộp biên bản', exact: true }).click();
+    await officerPage.getByRole('button', { name: 'Xác nhận nộp biên bản', exact: true }).click();
+    await expect(
+      officerPage.getByRole('heading', { name: 'Chờ xác nhận · Phiên bản 1' }),
+    ).toBeVisible();
+    const matchUrl = officerPage.url();
+
+    // 2. Officer proposes and submits a progression reversal ENDED -> IN_PROGRESS.
+    await officerPage.getByRole('button', { name: 'Sửa diễn biến', exact: true }).click();
+    await officerPage
+      .getByRole('button', { name: 'Tạo đề nghị đảo tiến trình', exact: true })
+      .click();
+    const createDialog = officerPage.getByRole('dialog', {
+      name: 'Tạo đề nghị đảo tiến trình trận đấu',
+      exact: true,
+    });
+    await createDialog
+      .getByRole('textbox', { name: 'Lý do đảo tiến trình' })
+      .fill('Ghi nhầm kết thúc khi trận đấu mới hết hiệp một');
+    await createDialog
+      .getByRole('textbox', { name: 'Căn cứ / bằng chứng đối chiếu' })
+      .fill('Biên bản xác nhận của giám sát trận đấu US5');
+    await createDialog.getByRole('button', { name: 'Tạo đề nghị nháp', exact: true }).click();
+    await expect(createDialog).toBeHidden();
+    await expect(officerPage.getByRole('heading', { name: 'Đề nghị #1 · Bản nháp' })).toBeVisible();
+    await officerPage
+      .getByRole('button', { name: 'Nộp đề nghị đảo tiến trình', exact: true })
+      .click();
+    const submitDialog = officerPage.getByRole('dialog', {
+      name: 'Xác nhận nộp đề nghị đảo tiến trình',
+      exact: true,
+    });
+    await submitDialog.getByRole('button', { name: 'Xác nhận nộp đề nghị', exact: true }).click();
+    await expect(submitDialog).toBeHidden();
+    await expect(
+      officerPage.getByText('Chờ phê duyệt độc lập · Đang chặn thao tác liên quan', {
+        exact: true,
+      }),
+    ).toBeVisible();
+    await expect(
+      officerPage.getByText(/tự động chuyển sang Trả lại bổ sung với nội dung đã nộp giữ nguyên/),
+    ).toBeVisible();
+    // Officer cannot approve own proposal.
+    await expect(
+      officerPage.getByRole('button', { name: 'Phê duyệt đảo tiến trình', exact: true }),
+    ).toHaveCount(0);
+
+    // 3. Independent Manager verifies report confirmation is blocked and reviews reversal across viewports.
+    await login(managerPage, manager);
+    await managerPage.goto(matchUrl);
+    await expect(
+      managerPage.getByText(/Đang có đề nghị đảo tiến trình chờ phê duyệt/),
+    ).toBeVisible();
+    await expect(
+      managerPage.getByRole('button', { name: 'Xem xét xác nhận', exact: true }),
+    ).toHaveCount(0);
+    await managerPage
+      .getByRole('button', { name: 'Xem đề nghị đảo tiến trình', exact: true })
+      .click();
+    await expect(
+      managerPage.getByRole('heading', { name: 'Đã ghi nhận nhầm (căn cứ xem xét)' }),
+    ).toBeVisible();
+    await expect(managerPage.getByRole('heading', { name: 'Đề xuất khôi phục' })).toBeVisible();
+
+    for (const [width, height] of [
+      [1366, 768],
+      [768, 1024],
+      [360, 800],
+    ]) {
+      await managerPage.setViewportSize({ width, height });
+      await managerPage.evaluate(() => window.scrollTo(0, 0));
+      await expect
+        .poll(() => managerPage.evaluate(() => document.documentElement.scrollWidth))
+        .toBeLessThanOrEqual(width);
+      if (captureDir)
+        await managerPage.screenshot({
+          path: join(captureDir, `us5-reversal-${testInfo.project.name}-${width}.png`),
+        });
+    }
+    await managerPage.setViewportSize({ width: 1366, height: 768 });
+
+    // 4. Independent Manager approves reversal with lost-response recovery and identical Idempotency-Key.
+    const approvalRequests: { body: string | null; key: string | undefined }[] = [];
+    let loseApproval = true;
+    await managerPage.route('**/progression-correction-versions/*/approve', async (route) => {
+      approvalRequests.push({
+        body: route.request().postData(),
+        key: route.request().headers()['idempotency-key'],
+      });
+      if (loseApproval) {
+        loseApproval = false;
+        const response = await route.fetch();
+        expect(response.status()).toBe(200);
+        await route.abort('failed');
+      } else {
+        await route.continue();
+      }
+    });
+    await managerPage
+      .getByRole('button', { name: 'Phê duyệt đảo tiến trình', exact: true })
+      .click();
+    const approveDialog = managerPage.getByRole('dialog', {
+      name: 'Phê duyệt đảo tiến trình · Đề nghị #1',
+      exact: true,
+    });
+    await approveDialog
+      .getByRole('button', { name: 'Phê duyệt đảo tiến trình', exact: true })
+      .click();
+    await expect(
+      approveDialog.getByText(
+        'Chưa xác định kết quả quyết định. Giữ nguyên yêu cầu và xác minh lại.',
+        { exact: true },
+      ),
+    ).toBeVisible();
+    await approveDialog
+      .getByRole('button', { name: 'Xác minh cùng quyết định', exact: true })
+      .click();
+    await expect(approveDialog).toBeHidden();
+    expect(approvalRequests).toHaveLength(2);
+    expect(approvalRequests[1]).toEqual(approvalRequests[0]);
+    await managerPage.unroute('**/progression-correction-versions/*/approve');
+    await expect(
+      managerPage.getByRole('heading', { name: 'Đề nghị #1 · Đã phê duyệt' }),
+    ).toBeVisible();
+
+    // Verify V1 is now atomically RETURNED with immutable submitted content and progressionReturn notice.
+    await managerPage.getByRole('button', { name: 'Biên bản', exact: true }).click();
+    await expect(
+      managerPage.getByRole('heading', { name: 'Trả lại bổ sung · Phiên bản 1' }),
+    ).toBeVisible();
+    await expect(
+      managerPage.getByText(/Biên bản này đã được trả lại cùng phê duyệt đảo tiến trình trận đấu/),
+    ).toBeVisible();
+    await expect(managerPage.getByRole('textbox', { name: 'Họ tên trọng tài' })).toHaveValue(
+      'Trọng tài kiểm thử US5',
+    );
+    await expect(managerPage.getByRole('textbox', { name: 'Họ tên trọng tài' })).toBeDisabled();
+    if (captureDir) {
+      await managerPage.evaluate(() => window.scrollTo(0, 0));
+      await managerPage.screenshot({
+        path: join(captureDir, `us5-returned-report-${testInfo.project.name}.png`),
+      });
+    }
+
+    // 5. Officer creates successor V2 (retaining V1 events/content), records true end, validates and submits V2.
+    await officerPage.goto(matchUrl);
+    await expect(
+      officerPage.getByRole('heading', { name: 'Trả lại bổ sung · Phiên bản 1' }),
+    ).toBeVisible();
+    await officerPage.getByRole('button', { name: 'Tạo bản nháp kế tiếp', exact: true }).click();
+    await expect(
+      officerPage.getByRole('heading', { name: 'Bản nháp · Phiên bản 2' }),
+    ).toBeVisible();
+    // Retained draft content & goal event from V1.
+    await expect(officerPage.getByRole('textbox', { name: 'Họ tên trọng tài' })).toHaveValue(
+      'Trọng tài kiểm thử US5',
+    );
+    await expect(officerPage.getByText('Tỷ số từ sự kiện đã lưu: 1 – 0')).toBeVisible();
+    await officerPage.getByRole('button', { name: 'Ghi nhận kết thúc', exact: true }).click();
+    const endDialog = officerPage.getByRole('dialog', {
+      name: 'Ghi nhận kết thúc',
+      exact: true,
+    });
+    await endDialog.getByRole('textbox', { name: 'Kết thúc thực tế' }).fill('20/08/2026 19:20');
+    await endDialog.getByRole('textbox', { name: 'Kết thúc thực tế' }).press('Escape');
+    await endDialog.getByRole('button', { name: 'Ghi nhận kết thúc', exact: true }).click();
+    await expect(endDialog).toBeHidden();
+    await officerPage.getByRole('button', { name: 'Kiểm tra bản đã lưu', exact: true }).click();
+    await expect(
+      officerPage.getByText('Biên bản đã lưu không còn phát hiện chặn.', { exact: true }),
+    ).toBeVisible();
+    await officerPage.getByRole('button', { name: 'Nộp biên bản', exact: true }).click();
+    await officerPage.getByRole('button', { name: 'Xác nhận nộp biên bản', exact: true }).click();
+    await expect(
+      officerPage.getByRole('heading', { name: 'Chờ xác nhận · Phiên bản 2' }),
+    ).toBeVisible();
+    const v2Url = officerPage.url();
+
+    // 6. Independent Manager confirms validated successor V2 as official result.
+    await managerPage.goto(v2Url);
+    await managerPage.getByRole('button', { name: 'Xem xét xác nhận', exact: true }).click();
+    const confirmDialog = managerPage.getByRole('dialog', {
+      name: 'Xem xét biên bản · Phiên bản 2',
+      exact: true,
+    });
+    await confirmDialog
+      .getByRole('button', { name: 'Xác nhận kết quả chính thức', exact: true })
+      .click();
+    await expect(
+      managerPage.getByRole('heading', { name: 'Đã xác nhận · Phiên bản 2', exact: true }),
+    ).toBeVisible();
+
+    // 7. Independent PostgreSQL verification of reversal, atomic return linkage and final official result.
+    const dbState = await readPhase5BrowserProgressionState(url, season.seasonId, match.matchId);
+    expect(dbState.match.state).toBe('ENDED');
+    expect(dbState.match.official_report_version_id).toBeTruthy();
+    expect(dbState.corrections).toHaveLength(1);
+    expect(dbState.corrections[0]).toMatchObject({
+      version_number: 1,
+      state: 'APPROVED',
+      before_state: 'ENDED',
+      proposed_state: 'IN_PROGRESS',
+    });
+    expect(dbState.returns).toEqual([
+      expect.objectContaining({
+        correction_version_id: dbState.corrections[0].id,
+        report_state: 'RETURNED',
+        report_version_number: 1,
+      }),
+    ]);
+    expect(dbState.audits).toEqual(
+      expect.arrayContaining([
+        'MATCH_PROGRESSION_CORRECTION_APPROVED',
+        'MATCH_ACTUAL_REVERSED',
+        'OFFICIAL_RESULT_CONFIRMED',
+      ]),
+    );
   } finally {
     await officerContext.close();
     await managerContext.close();

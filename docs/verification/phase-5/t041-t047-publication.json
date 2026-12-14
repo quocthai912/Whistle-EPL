@@ -1,0 +1,75 @@
+﻿{
+    "verifiedAt":  "2026-12-13T16:37:14.3071677Z",
+    "repository":  "quocthai912/Whistle-EPL",
+    "branch":  "refs/heads/feat/phase-5-t041-t047",
+    "publishedSha":  "680b2005d4374908fcdd162de86567a144fa9d1c",
+    "reviewBase":  "11f3c8f",
+    "changedBlobs":  20,
+    "phase5Closed":  47,
+    "phase5Open":  22,
+    "issues":  [
+                   {
+                       "number":  251,
+                       "state":  "CLOSED",
+                       "stateReason":  "COMPLETED",
+                       "checked":  1,
+                       "unchecked":  0,
+                       "labels":  "completed",
+                       "commentUrl":  "https://github.com/quocthai912/Whistle-EPL/issues/251#issuecomment-7676094828"
+                   },
+                   {
+                       "number":  252,
+                       "state":  "CLOSED",
+                       "stateReason":  "COMPLETED",
+                       "checked":  4,
+                       "unchecked":  0,
+                       "labels":  "completed",
+                       "commentUrl":  "https://github.com/quocthai912/Whistle-EPL/issues/252#issuecomment-7676098183"
+                   },
+                   {
+                       "number":  253,
+                       "state":  "CLOSED",
+                       "stateReason":  "COMPLETED",
+                       "checked":  1,
+                       "unchecked":  0,
+                       "labels":  "completed",
+                       "commentUrl":  "https://github.com/quocthai912/Whistle-EPL/issues/253#issuecomment-7676100980"
+                   },
+                   {
+                       "number":  254,
+                       "state":  "CLOSED",
+                       "stateReason":  "COMPLETED",
+                       "checked":  1,
+                       "unchecked":  0,
+                       "labels":  "completed",
+                       "commentUrl":  "https://github.com/quocthai912/Whistle-EPL/issues/254#issuecomment-7676103665"
+                   },
+                   {
+                       "number":  255,
+                       "state":  "CLOSED",
+                       "stateReason":  "COMPLETED",
+                       "checked":  1,
+                       "unchecked":  0,
+                       "labels":  "completed",
+                       "commentUrl":  "https://github.com/quocthai912/Whistle-EPL/issues/255#issuecomment-7676106077"
+                   },
+                   {
+                       "number":  256,
+                       "state":  "CLOSED",
+                       "stateReason":  "COMPLETED",
+                       "checked":  1,
+                       "unchecked":  0,
+                       "labels":  "completed",
+                       "commentUrl":  "https://github.com/quocthai912/Whistle-EPL/issues/256#issuecomment-7676109006"
+                   },
+                   {
+                       "number":  257,
+                       "state":  "CLOSED",
+                       "stateReason":  "COMPLETED",
+                       "checked":  1,
+                       "unchecked":  0,
+                       "labels":  "completed",
+                       "commentUrl":  "https://github.com/quocthai912/Whistle-EPL/issues/257#issuecomment-7676111421"
+                   }
+               ]
+}
