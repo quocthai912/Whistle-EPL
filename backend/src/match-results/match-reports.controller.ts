@@ -45,6 +45,13 @@ import { StatisticsQueryService } from '../statistics-reporting/statistics-query
 import { MatchProgressionService, type ActualRecording } from './match-progression.service';
 import { ProgressionCorrectionsService } from './progression-corrections.service';
 import { withPaginationMeta } from '../platform/response-envelope.interceptor';
+import { EligibilityReviewsService } from './eligibility-reviews.service';
+import {
+  EligibilityProposalDto,
+  EligibilityReviewDto,
+  SaveEligibilityProposalDto,
+  DecideEligibilityReviewDto,
+} from './match-reports.dto';
 
 @Controller('api/v1')
 export class MatchReportsController {
@@ -57,7 +64,152 @@ export class MatchReportsController {
     private readonly progressionCorrections: ProgressionCorrectionsService,
     @Inject(ResultDecisionsService) private readonly decisions: ResultDecisionsService,
     @Inject(HttpBusinessExecutionAdapter) private readonly execution: HttpBusinessExecutionAdapter,
+    @Inject(EligibilityReviewsService) private readonly eligibility: EligibilityReviewsService,
   ) {}
+  @Get('seasons/:seasonId/result-eligibility-reviews')
+  eligibilityList(
+    @Req() request: Request,
+    @Param('seasonId') seasonId: string,
+    @Query() query: Record<string, unknown>,
+  ) {
+    return this.execution.withReadScope(request, (scope) =>
+      this.eligibility.list(scope, uuid(seasonId), query),
+    );
+  }
+  @Get('result-eligibility-reviews/:caseId')
+  eligibilityCase(
+    @Req() request: Request,
+    @Param('caseId') caseId: string,
+    @Query() query: Record<string, unknown>,
+  ) {
+    if (Object.keys(query).length) throw invalid();
+    return this.execution.withReadScope(request, (scope) =>
+      this.eligibility.detail(scope, uuid(caseId)),
+    );
+  }
+  @Get('result-eligibility-review-versions/:versionId')
+  eligibilityVersion(
+    @Req() request: Request,
+    @Param('versionId') versionId: string,
+    @Query() query: Record<string, unknown>,
+  ) {
+    if (Object.keys(query).length) throw invalid();
+    return this.execution.withReadScope(request, (scope) =>
+      this.eligibility.detail(scope, uuid(versionId), true),
+    );
+  }
+  @Post('result-eligibility-reviews/:caseId/versions')
+  createEligibility(
+    @Req() request: Request,
+    @Param('caseId') caseId: string,
+    @Body() input: EligibilityProposalDto,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    const { proposedDisposition, ...body } = input;
+    return this.execution.withScope(request, async (scope) => {
+      const result = await this.eligibility.create(
+        scope,
+        uuid(caseId),
+        { ...body, disposition: proposedDisposition },
+        request.get('Idempotency-Key') ?? '',
+      );
+      response.status(result.status);
+      return result.data;
+    });
+  }
+  @Patch('result-eligibility-review-versions/:versionId')
+  saveEligibility(
+    @Req() request: Request,
+    @Param('versionId') versionId: string,
+    @Body() input: SaveEligibilityProposalDto,
+  ) {
+    const { proposedDisposition, ...body } = input;
+    return this.execution.withScope(request, (scope) =>
+      this.eligibility.reviseDraft(scope, uuid(versionId), {
+        ...body,
+        disposition: proposedDisposition,
+      }),
+    );
+  }
+  @Post('result-eligibility-review-versions/:versionId/validate')
+  @HttpCode(200)
+  validateEligibility(
+    @Req() request: Request,
+    @Param('versionId') versionId: string,
+    @Body() input: ValidateReportDto,
+  ) {
+    return this.execution.withScope(request, (scope) =>
+      this.eligibility.validate(scope, uuid(versionId), input),
+    );
+  }
+  @Post('result-eligibility-review-versions/:versionId/submit')
+  @HttpCode(200)
+  submitEligibility(
+    @Req() request: Request,
+    @Param('versionId') versionId: string,
+    @Body() input: EligibilityReviewDto,
+  ) {
+    return this.execution.withScope(request, (scope) =>
+      this.eligibility.submit(scope, uuid(versionId), input),
+    );
+  }
+  @Post('result-eligibility-review-versions/:versionId/decide')
+  @HttpCode(200)
+  decideEligibility(
+    @Req() request: Request,
+    @Param('versionId') versionId: string,
+    @Body() input: DecideEligibilityReviewDto,
+  ) {
+    return this.execution.withScope(
+      request,
+      async (scope) =>
+        (
+          await this.eligibility.decide(
+            scope,
+            uuid(versionId),
+            input,
+            request.get('Idempotency-Key') ?? '',
+          )
+        ).data,
+    );
+  }
+  @Post('result-eligibility-review-versions/:versionId/return')
+  @HttpCode(200)
+  returnEligibility(
+    @Req() request: Request,
+    @Param('versionId') versionId: string,
+    @Body() input: ProcessReportDto,
+  ) {
+    return this.processEligibility(request, versionId, 'return', input);
+  }
+  @Post('result-eligibility-review-versions/:versionId/reject')
+  @HttpCode(200)
+  rejectEligibility(
+    @Req() request: Request,
+    @Param('versionId') versionId: string,
+    @Body() input: ProcessReportDto,
+  ) {
+    return this.processEligibility(request, versionId, 'reject', input);
+  }
+  @Post('result-eligibility-review-versions/:versionId/withdraw')
+  @HttpCode(200)
+  withdrawEligibility(
+    @Req() request: Request,
+    @Param('versionId') versionId: string,
+    @Body() input: ProcessReportDto,
+  ) {
+    return this.processEligibility(request, versionId, 'withdraw', input);
+  }
+  private processEligibility(
+    request: Request,
+    versionId: string,
+    action: 'return' | 'reject' | 'withdraw',
+    input: ProcessReportDto,
+  ) {
+    return this.execution.withScope(request, (scope) =>
+      this.eligibility.process(scope, uuid(versionId), action, input),
+    );
+  }
   @Get('seasons/:seasonId/official-statistics')
   statisticsRead(
     @Req() request: Request,

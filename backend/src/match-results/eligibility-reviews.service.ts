@@ -24,7 +24,9 @@ import { resolveEffectiveRegulationWithInstant } from '../season-regulations/sea
 import { assessReport, resultsDigest } from './report-validation';
 import { SummaryEligibilityService } from '../statistics-reporting/summary-eligibility.service';
 import type { ReportProcessing } from './match-reports.service';
-import { discoverImpactReviewLocks } from './results-dependency-facts';
+import { discoverImpactReviewLocks, resultImpactReviewsProvider } from './results-dependency-facts';
+import { reportPage } from './report-projection';
+import { uuid } from '../identity-access/accounts.dto';
 
 export type EligibilityDisposition =
   'VERIFIED_NO_IMPACT' | 'UC19_REQUIRED' | 'UNRESOLVED_OUT_OF_SCOPE';
@@ -35,7 +37,7 @@ export type EligibilityProposal = {
   disposition: EligibilityDisposition;
   evidence: string;
   rationale: string;
-  reviewedBasisDigest: string;
+  reviewedBasisDigest?: string;
 };
 export type EligibilityReview = {
   expectedRevision: string;
@@ -52,6 +54,272 @@ export class EligibilityReviewsService {
     private readonly audit: AuditWriterService,
     private readonly summaries: SummaryEligibilityService,
   ) {}
+
+  list(scope: BusinessExecutionScope, seasonId: string, query: Record<string, unknown>) {
+    const { page, pageSize } = reportPage(query, ['matchId', 'sourceKind', 'holdState']);
+    const matchId = query.matchId === undefined ? undefined : uuid(String(query.matchId));
+    if (
+      query.sourceKind !== undefined &&
+      !['PLAYER_MASTER_CORRECTION', 'REGISTRATION_CORRECTION'].includes(String(query.sourceKind))
+    )
+      throw invalid();
+    if (query.holdState !== undefined && !['OPEN', 'RELEASED'].includes(String(query.holdState)))
+      throw invalid();
+    scope = snapshotBusinessScope(scope);
+    return this.execution.execute(
+      {
+        ...scope,
+        discover: async (db) => [
+          ...((await scope.discover?.(db)) ?? []),
+          ...((await db.season.count({ where: { id: seasonId } }))
+            ? await discoverImpactReviewLocks(db, seasonId)
+            : []),
+        ],
+        authority: async (context, now) => {
+          await scope.authority(context, now);
+          if (
+            scope.principal.kind !== 'session' ||
+            !(await hasSeasonRole(
+              context.db,
+              scope.principal.accountId,
+              ['RESULTS_OFFICER', 'SEASON_MANAGER'],
+              seasonId,
+            ))
+          )
+            throw missing();
+        },
+      },
+      async (context) => {
+        const readiness = await resultImpactReviewsProvider.read(context, { seasonId });
+        const causes = await context.db.resultEligibilityReviewCase.findMany({
+          where: { seasonId, matchId },
+          orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
+          include: {
+            resultEligibilityReviewVersions: { orderBy: { versionNumber: 'desc' }, take: 1 },
+          },
+        });
+        const matches = await context.db.match.findMany({
+          where: { id: { in: causes.map((c) => c.matchId) } },
+        });
+        const clubs = await context.db.club.findMany({
+          where: { id: { in: matches.flatMap((m) => [m.homeClubId, m.awayClubId]) } },
+        });
+        const rows = causes
+          .map((cause) => ({
+            id: cause.id,
+            matchId: cause.matchId,
+            revision: cause.revision.toString(),
+            affectedReportVersionId: cause.affectedReportVersionId,
+            matchLabel: (() => {
+              const match = matches.find((m) => m.id === cause.matchId)!;
+              return `${clubs.find((c) => c.id === match.homeClubId)!.name} – ${clubs.find((c) => c.id === match.awayClubId)!.name}`;
+            })(),
+            sourceKind: cause.playerMasterCorrectionBasisId
+              ? 'PLAYER_MASTER_CORRECTION'
+              : 'REGISTRATION_CORRECTION',
+            holdState:
+              readiness.facts.causes.find((c) => c.caseId === cause.id)?.unresolved === false
+                ? 'RELEASED'
+                : 'OPEN',
+            latestVersionId: cause.resultEligibilityReviewVersions[0]?.id ?? null,
+            state: cause.resultEligibilityReviewVersions[0]?.state ?? null,
+          }))
+          .filter(
+            (row) =>
+              (!query.sourceKind || row.sourceKind === query.sourceKind) &&
+              (!query.holdState || row.holdState === query.holdState),
+          );
+        return {
+          items: rows.slice((page - 1) * pageSize, page * pageSize),
+          page,
+          pageSize,
+          total: rows.length,
+        };
+      },
+    );
+  }
+
+  detail(scope: BusinessExecutionScope, id: string, versionTarget = false) {
+    return this.execution.execute(this.scope(scope, id, versionTarget, 'READ'), async (context) => {
+      const version = versionTarget
+        ? await context.db.resultEligibilityReviewVersion.findUniqueOrThrow({ where: { id } })
+        : null;
+      const assessed = await this.assess(context, version?.caseId ?? id);
+      const { cause, match } = assessed;
+      const season = await context.db.season.findUniqueOrThrow({ where: { id: cause.seasonId } });
+      const readiness = await resultImpactReviewsProvider.read(context, {
+        seasonId: cause.seasonId,
+      });
+      const versions = await context.db.resultEligibilityReviewVersion.findMany({
+        where: { caseId: cause.id },
+        orderBy: { versionNumber: 'desc' },
+      });
+      const player = await context.db.player.findUniqueOrThrow({
+        where: { id: assessed.playerId },
+      });
+      const clubs = await context.db.club.findMany({
+        where: { id: { in: [match.homeClubId, match.awayClubId] } },
+      });
+      const original = await context.db.matchReportVersion.findUniqueOrThrow({
+        where: { id: cause.affectedReportVersionId },
+      });
+      const currentReport = await context.db.matchReportVersion.findUniqueOrThrow({
+        where: { id: match.officialReportVersionId! },
+      });
+      const sourceBasis = cause.playerMasterCorrectionBasisId
+        ? await context.db.playerMasterCorrectionBasis
+            .findUniqueOrThrow({ where: { id: cause.playerMasterCorrectionBasisId } })
+            .then((b) => ({
+              kind: 'PLAYER_MASTER_CORRECTION',
+              reason: b.correctionReason,
+              facts: b.correctedFacts,
+            }))
+        : await context.db.registrationCorrectionVersion
+            .findUniqueOrThrow({
+              where: { id: cause.registrationCorrectionVersionId! },
+              include: { targetVersion: true, proposedVersion: true },
+            })
+            .then((c) => {
+              const facts = (v: typeof c.targetVersion) => ({
+                shirtNumber: v.shirtNumber,
+                playingStart: v.playingStart?.toISOString() ?? null,
+                playingEnd: v.playingEnd?.toISOString() ?? null,
+                homegrownFinding: v.homegrownFinding,
+                u21Finding: v.u21Finding,
+              });
+              return {
+                kind: 'REGISTRATION_CORRECTION',
+                reason: c.reason,
+                evidence: c.basis,
+                facts: { before: facts(c.targetVersion), after: facts(c.proposedVersion) },
+              };
+            });
+      const accountId = scope.principal.kind === 'session' ? scope.principal.accountId : '';
+      const command = version
+        ? await context.db.auditRecord.findFirst({
+            where: {
+              objectId: cause.id,
+              actorId: accountId,
+              outcome: 'SUCCESS',
+              afterData: { path: ['versionId'], equals: version.id },
+              actionCode: {
+                in: [
+                  'RESULT_ELIGIBILITY_REVIEW_DRAFT_REVISED',
+                  'RESULT_ELIGIBILITY_REVIEW_SUBMITTED',
+                  'RESULT_ELIGIBILITY_REVIEW_RETURNED',
+                  'RESULT_ELIGIBILITY_REVIEW_REJECTED',
+                  'RESULT_ELIGIBILITY_REVIEW_WITHDRAWN',
+                ],
+              },
+            },
+            orderBy: [{ occurredAt: 'desc' }, { id: 'desc' }],
+          })
+        : null;
+      const officer = await hasSeasonRole(
+        context.db,
+        accountId,
+        ['RESULTS_OFFICER'],
+        cause.seasonId,
+      );
+      const manager = await hasSeasonRole(
+        context.db,
+        accountId,
+        ['SEASON_MANAGER'],
+        cause.seasonId,
+      );
+      const editors = version
+        ? await context.db.resultEligibilityReviewVersionEditor.findMany({
+            where: { versionId: version.id },
+            select: { accountId: true },
+          })
+        : [];
+      const contributors = version
+        ? await context.db.account.findMany({
+            where: {
+              id: { in: [...new Set([version.preparedBy, ...editors.map((e) => e.accountId)])] },
+            },
+            select: { id: true, fullName: true, personnelCode: true },
+            orderBy: { personnelCode: 'asc' },
+          })
+        : [];
+      const independent =
+        version &&
+        manager &&
+        version.preparedBy !== accountId &&
+        !editors.some((e) => e.accountId === accountId);
+      const stale = version
+        ? version.assessedReportVersionId !== match.officialReportVersionId ||
+          version.eligibilityBasisDigest !== assessed.eligibility.eligibilityBasisDigest ||
+          (version.reviewedSourceBasis as Prisma.JsonObject | null)?.sourceRevision !==
+            assessed.sourceRevision
+        : false;
+      const allowedActions: string[] = [];
+      if (season.state === 'OPEN') {
+        if (!version && officer && !versions.some((v) => ['DRAFT', 'PENDING'].includes(v.state)))
+          allowedActions.push('CREATE');
+        if (version?.state === 'DRAFT' && officer) {
+          allowedActions.push('SAVE');
+          if (!stale) allowedActions.push('SUBMIT');
+        }
+        if (version?.state === 'PENDING') {
+          if (officer && version.preparedBy === accountId) allowedActions.push('WITHDRAW');
+          if (independent) {
+            allowedActions.push('RETURN', 'REJECT');
+            if (!stale) allowedActions.push('DECIDE');
+          }
+        }
+      }
+      return {
+        id,
+        caseId: cause.id,
+        seasonId: cause.seasonId,
+        matchId: match.id,
+        revision: (version?.revision ?? cause.revision).toString(),
+        expectedCaseRevision: cause.revision.toString(),
+        affectedReportVersionId: cause.affectedReportVersionId,
+        originalReportVersionNumber: original.versionNumber,
+        assessedReportVersionId: match.officialReportVersionId,
+        savedAssessedReportVersionId: version?.assessedReportVersionId ?? null,
+        assessedReportVersionNumber: currentReport.versionNumber,
+        sourceCauseId: assessed.sourceCauseId,
+        sourceRevision: assessed.sourceRevision,
+        matchLabel: `${clubs.find((c) => c.id === match.homeClubId)!.name} – ${clubs.find((c) => c.id === match.awayClubId)!.name}`,
+        player: { name: player.fullName, code: player.code },
+        source: sourceBasis,
+        holdState:
+          readiness.facts.causes.find((c) => c.caseId === cause.id)?.unresolved === false
+            ? 'RELEASED'
+            : 'OPEN',
+        remainingCauses: readiness.facts.causes.filter((c) => c.unresolved).length,
+        currentBasisDigest: assessed.basisDigest,
+        eligible: assessed.eligibility.eligible,
+        stale,
+        contentDigest: version ? await this.contentDigest(context, version) : null,
+        proposedDisposition: version?.disposition ?? null,
+        evidence: version?.evidence ?? '',
+        rationale: version?.rationale ?? '',
+        state: version?.state ?? null,
+        versionNumber: version?.versionNumber ?? null,
+        commandProof: command
+          ? {
+              action: command.actionCode,
+              reason: command.reason,
+              before: command.beforeData,
+              after: command.afterData,
+            }
+          : null,
+        versions: versions.map((v) => ({
+          id: v.id,
+          versionNumber: v.versionNumber,
+          state: v.state,
+          disposition: v.disposition,
+          decisionReason: v.decisionReason,
+        })),
+        allowedActions,
+        contributors,
+      };
+    });
+  }
 
   inspectCause(scope: BusinessExecutionScope, caseId: string) {
     return this.execution.execute(this.scope(scope, caseId, false, 'READ'), async (context) => {
@@ -79,6 +347,54 @@ export class EligibilityReviewsService {
         caseRevision: assessment.cause.revision.toString(),
         contentDigest: await this.contentDigest(context, version),
         basisDigest: assessment.basisDigest,
+      };
+    });
+  }
+
+  validate(
+    scope: BusinessExecutionScope,
+    versionId: string,
+    input: { expectedRevision: string; page?: number; pageSize?: number },
+  ) {
+    const { page, pageSize } = reportPage({ page: input.page, pageSize: input.pageSize });
+    return this.execution.execute(this.scope(scope, versionId, true, 'READ'), async (context) => {
+      const version = await context.db.resultEligibilityReviewVersion.findUniqueOrThrow({
+        where: { id: versionId },
+      });
+      assertRevision(version.revision, input.expectedRevision);
+      const assessed = await this.assess(context, version.caseId);
+      const findings: { code: string; message: string }[] = [];
+      if (!version.evidence?.trim() || !version.rationale?.trim())
+        findings.push({
+          code: 'EVIDENCE_REQUIRED',
+          message: 'Cần bằng chứng và nhận định thẩm định.',
+        });
+      if (
+        version.assessedReportVersionId !== assessed.match.officialReportVersionId ||
+        version.eligibilityBasisDigest !== assessed.eligibility.eligibilityBasisDigest ||
+        (version.reviewedSourceBasis as Prisma.JsonObject | null)?.sourceRevision !==
+          assessed.sourceRevision
+      )
+        findings.push({ code: 'BASIS_CHANGED', message: 'Căn cứ đã thay đổi. Cần xem xét lại.' });
+      if (
+        version.disposition === 'VERIFIED_NO_IMPACT' &&
+        (!assessed.eligibility.eligible ||
+          assessed.report.findings.some(
+            (f) => f.category !== 'REGISTRATION' && f.code !== 'SHIRT_NUMBER_CHANGED',
+          ))
+      )
+        findings.push({
+          code: 'ELIGIBILITY_UNRESOLVED',
+          message: 'Chưa đủ căn cứ xác nhận không ảnh hưởng.',
+        });
+      return {
+        valid: findings.length === 0,
+        items: findings.slice((page - 1) * pageSize, page * pageSize),
+        total: findings.length,
+        page,
+        pageSize,
+        contentDigest: await this.contentDigest(context, version),
+        currentBasisDigest: assessed.basisDigest,
       };
     });
   }
@@ -114,7 +430,9 @@ export class EligibilityReviewsService {
             seasonId: cause.seasonId,
             expectedRevision: intent.expectedCaseRevision,
             contentDigest: resultsDigest(intent),
-            reviewedBasisDigest: intent.reviewedBasisDigest,
+            ...(intent.reviewedBasisDigest
+              ? { reviewedBasisDigest: intent.reviewedBasisDigest }
+              : {}),
           },
         };
       },
@@ -125,7 +443,8 @@ export class EligibilityReviewsService {
         assertRevision(cause.revision, intent.expectedCaseRevision);
         if (
           match.officialReportVersionId !== intent.assessedReportVersionId ||
-          assessment.basisDigest !== intent.reviewedBasisDigest
+          (intent.reviewedBasisDigest !== undefined &&
+            assessment.basisDigest !== intent.reviewedBasisDigest)
         )
           throw conflict('BASIS_CHANGED');
         const predecessor = await context.db.resultEligibilityReviewVersion.findFirst({
@@ -281,6 +600,7 @@ export class EligibilityReviewsService {
             ...reviewHistory(updated, assessment.match.id),
             reviewCaseId: version.caseId,
             contentDigest: await this.contentDigest(context, updated),
+            reviewedBasisDigest: intent.reviewedBasisDigest,
           },
         });
         await context.recheckAuthority();
@@ -328,6 +648,8 @@ export class EligibilityReviewsService {
             ...reviewHistory(updated, assessment.match.id),
             reviewCaseId: version.caseId,
             resultReviewRevision: season.resultReviewRevision.toString(),
+            contentDigest: intent.reviewedContentDigest,
+            reviewedBasisDigest: intent.reviewedBasisDigest,
           },
         });
         await context.recheckAuthority();
@@ -421,7 +743,7 @@ export class EligibilityReviewsService {
   decide(
     scope: BusinessExecutionScope,
     versionId: string,
-    input: EligibilityReview & { submittedVersionId: string; disposition: EligibilityDisposition },
+    input: EligibilityReview & { submittedVersionId: string; disposition?: EligibilityDisposition },
     key: string,
   ) {
     const intent = Object.freeze({ ...input });
@@ -441,8 +763,8 @@ export class EligibilityReviewsService {
             expectedRevision: intent.expectedRevision,
             expectedCaseRevision: intent.expectedCaseRevision,
             contentDigest: intent.reviewedContentDigest,
-            reviewedBasisDigest: intent.reviewedBasisDigest,
-            disposition: intent.disposition,
+            reviewedBasisDigest: intent.reviewedBasisDigest ?? '',
+            disposition: version.disposition ?? '',
           },
         };
       },
@@ -452,7 +774,10 @@ export class EligibilityReviewsService {
         });
         const assessment = await this.assess(context, version.caseId);
         await this.check(context, version, assessment, intent, 'PENDING');
-        if (version.id !== intent.submittedVersionId || version.disposition !== intent.disposition)
+        if (
+          version.id !== intent.submittedVersionId ||
+          (intent.disposition !== undefined && version.disposition !== intent.disposition)
+        )
           throw conflict('BASIS_CHANGED');
         if (context.executionActor?.kind !== 'ACCOUNT') throw denied();
         const accountId = context.executionActor.accountId;
@@ -504,7 +829,7 @@ export class EligibilityReviewsService {
           after: {
             ...reviewHistory(updated, assessment.match.id),
             reviewCaseId: version.caseId,
-            disposition: intent.disposition,
+            disposition: version.disposition ?? '',
             resultReviewRevision: season.resultReviewRevision.toString(),
           },
         });
@@ -715,7 +1040,7 @@ export class EligibilityReviewsService {
               ? ['SEASON_MANAGER']
               : ['RESULTS_OFFICER'];
         if (!(await hasSeasonRole(context.db, scope.principal.accountId, roles, cause.seasonId)))
-          throw denied();
+          throw access === 'READ' ? missing() : denied();
       },
     };
   }
