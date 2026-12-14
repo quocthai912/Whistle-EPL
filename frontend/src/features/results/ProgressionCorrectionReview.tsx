@@ -61,6 +61,35 @@ function describeProposedOutcome(
     : 'Chưa bắt đầu · Xóa giờ bắt đầu và giờ kết thúc ghi nhầm';
 }
 
+function progressionBlockerMessage(code: string): string {
+  if (code === 'BASIS_CHANGED')
+    return 'Căn cứ trận đấu hoặc biên bản đã thay đổi. Tải lại để xem xét bản hiện tại.';
+  return resultBlockerMessage(code);
+}
+
+function formatPendingReportSummary(report: ProgressionCorrectionDetail['reviewedReport']): string {
+  return report
+    ? `Phiên bản ${report.versionNumber} · ${reportStateLabels[report.state]}`
+    : 'Không có';
+}
+
+async function loadAllCorrections(api: ResultsClient, matchId: string) {
+  const rows: ProgressionCorrectionRow[] = [];
+  for (let page = 1; ; page++) {
+    const res = await api.progressionCorrections(matchId, { page, pageSize: 100 });
+    rows.push(...res.data);
+    const meta = (res as { meta?: { total?: number } }).meta;
+    if (
+      !meta ||
+      typeof meta.total !== 'number' ||
+      rows.length >= meta.total ||
+      res.data.length === 0
+    )
+      break;
+  }
+  return rows;
+}
+
 /** Reasoned factual-reversal preparation, exact independent review and recovery (US5 / T044). */
 export function ProgressionCorrectionReview({
   matchId,
@@ -90,6 +119,9 @@ export function ProgressionCorrectionReview({
   const [draftBasis, setDraftBasis] = useState('');
   const [draftDirty, setDraftDirty] = useState(false);
   const [draftBusy, setDraftBusy] = useState(false);
+  const [saveCommitted, setSaveCommitted] = useState(false);
+  const [saveConflict, setSaveConflict] = useState(false);
+  const [draftComparison, setDraftComparison] = useState<ProgressionCorrectionDetail>();
   const [basisAcknowledged, setBasisAcknowledged] = useState(false);
   const [submitOpen, setSubmitOpen] = useState(false);
   const [submitBusy, setSubmitBusy] = useState(false);
@@ -117,11 +149,10 @@ export function ProgressionCorrectionReview({
       setLoading(true);
       setError('');
       try {
-        const list = (await api.progressionCorrections(matchId, { page: 1, pageSize: 100 })).data;
+        const list = await loadAllCorrections(api, matchId);
         if (generation.current !== current || store.getSnapshot().epoch !== epoch) return false;
         setRows(list);
-        const pick =
-          preferredId && list.some((r) => r.id === preferredId) ? preferredId : list[0]?.id;
+        const pick = preferredId ?? list[0]?.id;
         setSelectedId(pick);
         if (pick) {
           const loaded = (await api.progressionCorrectionDetail(pick)).data;
@@ -131,6 +162,9 @@ export function ProgressionCorrectionReview({
           setDraftReason(loaded.correctionReason ?? '');
           setDraftBasis(loaded.supportingBasis ?? '');
           setDraftDirty(false);
+          setSaveCommitted(false);
+          setSaveConflict(false);
+          setDraftComparison(undefined);
           setBasisAcknowledged(false);
         } else {
           setDetail(undefined);
@@ -152,12 +186,10 @@ export function ProgressionCorrectionReview({
   useEffect(() => {
     let active = true;
     const current = ++generation.current;
-    void api
-      .progressionCorrections(matchId, { page: 1, pageSize: 100 })
-      .then(async (res) => {
+    void loadAllCorrections(api, matchId)
+      .then(async (list) => {
         if (!active || generation.current !== current || store.getSnapshot().epoch !== epoch)
           return;
-        const list = res.data;
         setRows(list);
         const pick = list[0]?.id;
         setSelectedId(pick);
@@ -170,6 +202,9 @@ export function ProgressionCorrectionReview({
           setDraftReason(loaded.correctionReason ?? '');
           setDraftBasis(loaded.supportingBasis ?? '');
           setDraftDirty(false);
+          setSaveCommitted(false);
+          setSaveConflict(false);
+          setDraftComparison(undefined);
           setBasisAcknowledged(false);
         } else {
           setDetail(undefined);
@@ -191,8 +226,47 @@ export function ProgressionCorrectionReview({
     };
   }, [api, matchId, epoch, store, onAccessLost]);
 
+  const handleWriteAccessFailure = useCallback(
+    async (e: unknown, versionId?: string, deniedMessage?: string): Promise<boolean> => {
+      if (!isResultsReadLoss(e)) return false;
+      if (e instanceof HttpFailure && e.status === 403) {
+        try {
+          if (versionId) await api.progressionCorrectionDetail(versionId);
+          else await api.progressionCorrections(matchId, { page: 1, pageSize: 1 });
+          if (store.getSnapshot().epoch !== epoch) return true;
+          await loadList(versionId);
+          setError(
+            deniedMessage ??
+              'Tài khoản hiện không còn quyền thực hiện thao tác này; đã cập nhật lại quyền được phép.',
+          );
+          onGuardChange({ dirty: false, locked: false });
+          return true;
+        } catch (readErr) {
+          if (store.getSnapshot().epoch !== epoch) return true;
+          if (isResultsReadLoss(readErr)) {
+            onAccessLost();
+            return true;
+          }
+          setError(
+            deniedMessage ??
+              'Không được phép thực hiện thao tác này và chưa thể tải lại trạng thái hiện tại.',
+          );
+          onGuardChange({ dirty: false, locked: false });
+          return true;
+        }
+      }
+      onAccessLost();
+      return true;
+    },
+    [api, matchId, epoch, store, loadList, onGuardChange, onAccessLost],
+  );
+
   async function selectProposal(id: string) {
-    if (draftDirty || draftBusy || submitBusy) {
+    if (draftBusy || submitBusy || saveCommitted) {
+      setError('Đang xử lý hoặc chờ tải lại dữ liệu đã lưu; hoàn tất trước khi chuyển phiên bản.');
+      return;
+    }
+    if (draftDirty && !saveConflict) {
       setError('Lưu hoặc hủy thay đổi hiện tại trước khi chuyển phiên bản.');
       return;
     }
@@ -200,8 +274,44 @@ export function ProgressionCorrectionReview({
     await loadList(id);
   }
 
+  async function inspectDraftConflict() {
+    if (!detail || draftBusy || submitBusy) return;
+    setDraftBusy(true);
+    try {
+      const fresh = (await api.progressionCorrectionDetail(detail.id)).data;
+      if (store.getSnapshot().epoch !== epoch) return;
+      setDraftComparison(fresh);
+    } catch (e) {
+      if (store.getSnapshot().epoch !== epoch) return;
+      if (isResultsReadLoss(e)) onAccessLost();
+      else setError('Chưa thể tải bản hiện tại để so sánh.');
+    } finally {
+      setDraftBusy(false);
+    }
+  }
+
+  async function retryRefreshAfterSave() {
+    if (!detail || draftBusy) return;
+    setDraftBusy(true);
+    try {
+      const ok = await loadList(detail.id);
+      if (store.getSnapshot().epoch !== epoch) return;
+      if (ok) {
+        setSaveCommitted(false);
+        setNotice('Đã lưu bản nháp đề nghị đảo tiến trình. Dữ kiện trận đấu chưa thay đổi.');
+        onGuardChange({ dirty: false, locked: false });
+      } else {
+        setError(
+          'Bản nháp đã được lưu nhưng chưa tải lại được dữ liệu mới nhất. Vui lòng thử lại.',
+        );
+      }
+    } finally {
+      setDraftBusy(false);
+    }
+  }
+
   async function saveDraft() {
-    if (!detail || draftBusy || !detail.allowedActions.includes('SAVE')) return;
+    if (!detail || draftBusy || saveCommitted || !detail.allowedActions.includes('SAVE')) return;
     if (draftBasisChanged && !basisAcknowledged) {
       setError(
         'Căn cứ trận đấu hoặc biên bản đã thay đổi so với lúc lập nháp. Xác nhận cập nhật theo căn cứ hiện tại trước khi lưu.',
@@ -229,22 +339,41 @@ export function ProgressionCorrectionReview({
         supportingBasis: normalizeResultReason(draftBasis),
       });
       if (store.getSnapshot().epoch !== epoch) return;
-      await loadList(detail.id);
-      setNotice('Đã lưu bản nháp đề nghị đảo tiến trình. Dữ kiện trận đấu chưa thay đổi.');
-      onGuardChange({ dirty: false, locked: false });
+      setSaveCommitted(true);
+      setSaveConflict(false);
+      setDraftComparison(undefined);
+      const refreshed = await loadList(detail.id);
+      if (store.getSnapshot().epoch !== epoch) return;
+      if (refreshed) {
+        setSaveCommitted(false);
+        setNotice('Đã lưu bản nháp đề nghị đảo tiến trình. Dữ kiện trận đấu chưa thay đổi.');
+        onGuardChange({ dirty: false, locked: false });
+      } else {
+        setError(
+          'Đã lưu bản nháp thành công nhưng chưa tải lại được dữ liệu mới nhất. Tải lại mà không gửi lại yêu cầu lưu.',
+        );
+        onGuardChange({ dirty: false, locked: true });
+      }
     } catch (e) {
       if (store.getSnapshot().epoch !== epoch) return;
-      if (isResultsReadLoss(e)) {
-        onAccessLost();
+      if (
+        await handleWriteAccessFailure(
+          e,
+          detail.id,
+          'Tài khoản hiện không còn quyền sửa bản nháp đề nghị đảo tiến trình.',
+        )
+      )
         return;
+      if (e instanceof HttpFailure && e.status === 409) {
+        setSaveConflict(true);
+        setError(
+          'Căn cứ hiện tại đã thay đổi. So sánh với bản hiện tại hoặc tải lại trước khi lưu.',
+        );
+      } else {
+        setError(
+          e instanceof HttpFailure ? e.message : 'Không thể lưu bản nháp đề nghị đảo tiến trình.',
+        );
       }
-      setError(
-        e instanceof HttpFailure && e.status === 409
-          ? 'Căn cứ hiện tại đã thay đổi. Tải lại để xem xét trước khi lưu.'
-          : e instanceof HttpFailure
-            ? e.message
-            : 'Không thể lưu bản nháp đề nghị đảo tiến trình.',
-      );
       onGuardChange({ dirty: true, locked: false });
     } finally {
       setDraftBusy(false);
@@ -252,7 +381,7 @@ export function ProgressionCorrectionReview({
   }
 
   async function submitDraft() {
-    if (!detail || submitBusy || !detail.allowedActions.includes('SUBMIT')) return;
+    if (!detail || submitBusy || saveCommitted || !detail.allowedActions.includes('SUBMIT')) return;
     setSubmitBusy(true);
     setError('');
     setSubmitError('');
@@ -278,8 +407,14 @@ export function ProgressionCorrectionReview({
       onGuardChange({ dirty: false, locked: false });
     } catch (e) {
       if (store.getSnapshot().epoch !== epoch) return;
-      if (isResultsReadLoss(e)) {
-        onAccessLost();
+      if (
+        await handleWriteAccessFailure(
+          e,
+          detail.id,
+          'Tài khoản hiện không còn quyền nộp đề nghị đảo tiến trình.',
+        )
+      ) {
+        setSubmitOpen(false);
         return;
       }
       if (e instanceof HttpFailure && e.unknownOutcome) {
@@ -338,7 +473,9 @@ export function ProgressionCorrectionReview({
             </button>
           )}
           <button
-            disabled={loading || draftDirty || draftBusy || submitBusy}
+            disabled={
+              loading || (draftDirty && !saveConflict) || draftBusy || submitBusy || saveCommitted
+            }
             onClick={() => void loadList(selectedId)}
           >
             Tải lại
@@ -534,7 +671,12 @@ export function ProgressionCorrectionReview({
               )}
               <fieldset
                 className={css.fieldset}
-                disabled={draftBusy || submitBusy || (draftBasisChanged && !basisAcknowledged)}
+                disabled={
+                  draftBusy ||
+                  submitBusy ||
+                  saveCommitted ||
+                  (draftBasisChanged && !basisAcknowledged)
+                }
               >
                 <div className={css.grid}>
                   <div className={css.wide}>
@@ -577,18 +719,50 @@ export function ProgressionCorrectionReview({
                 </div>
               </fieldset>
               <div className={css.actions}>
-                <button
-                  type="submit"
-                  disabled={
-                    draftBusy ||
-                    submitBusy ||
-                    (draftBasisChanged && !basisAcknowledged) ||
-                    targetOptions.length === 0
-                  }
-                >
-                  Lưu bản nháp đề nghị
-                </button>
-                {detail.allowedActions.includes('SUBMIT') && (
+                {saveCommitted ? (
+                  <button
+                    type="button"
+                    data-primary
+                    disabled={draftBusy}
+                    onClick={() => void retryRefreshAfterSave()}
+                  >
+                    Tải lại bản nháp đã lưu
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    disabled={
+                      draftBusy ||
+                      submitBusy ||
+                      (draftBasisChanged && !basisAcknowledged) ||
+                      targetOptions.length === 0
+                    }
+                  >
+                    Lưu bản nháp đề nghị
+                  </button>
+                )}
+                {saveConflict && !saveCommitted && (
+                  <>
+                    <button
+                      type="button"
+                      disabled={draftBusy || submitBusy}
+                      onClick={() => void inspectDraftConflict()}
+                    >
+                      So sánh với bản hiện tại
+                    </button>
+                    <button
+                      type="button"
+                      disabled={draftBusy || submitBusy}
+                      onClick={() => {
+                        onGuardChange({ dirty: false, locked: false });
+                        void loadList(detail.id);
+                      }}
+                    >
+                      Bỏ thay đổi và tải bản hiện tại
+                    </button>
+                  </>
+                )}
+                {detail.allowedActions.includes('SUBMIT') && !saveCommitted && (
                   <button
                     type="button"
                     data-primary
@@ -602,7 +776,42 @@ export function ProgressionCorrectionReview({
                   </button>
                 )}
               </div>
-              {draftDirty && (
+              {draftComparison && (
+                <div className={css.notice}>
+                  <p>
+                    Nội dung bạn đang nhập được giữ nguyên cho đến khi bạn chọn dùng bản hiện tại.
+                  </p>
+                  <div className={css.tableScroll}>
+                    <table className={css.table} aria-label="Bản nháp đang nhập và hiện tại">
+                      <thead>
+                        <tr>
+                          <th>Thông tin</th>
+                          <th>Đang nhập</th>
+                          <th>Hiện tại trên máy chủ</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        <tr>
+                          <td>Mức khôi phục</td>
+                          <td>{matchStateLabels[draftState]}</td>
+                          <td>{matchStateLabels[draftComparison.proposedState]}</td>
+                        </tr>
+                        <tr>
+                          <td>Lý do đảo tiến trình</td>
+                          <td>{draftReason || '—'}</td>
+                          <td>{draftComparison.correctionReason ?? '—'}</td>
+                        </tr>
+                        <tr>
+                          <td>Căn cứ đối chiếu</td>
+                          <td>{draftBasis || '—'}</td>
+                          <td>{draftComparison.supportingBasis ?? '—'}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+              {draftDirty && !saveCommitted && (
                 <p className={css.notice}>Lưu thay đổi nháp trước khi nộp phê duyệt độc lập.</p>
               )}
             </form>
@@ -625,13 +834,16 @@ export function ProgressionCorrectionReview({
             </dl>
           )}
 
-          {detail.reviewedReport && detail.state !== 'REJECTED' && detail.state !== 'WITHDRAWN' && (
-            <p className={css.notice}>
-              {detail.state === 'APPROVED'
-                ? `Biên bản phiên bản ${detail.reviewedReport.versionNumber} đã được trả lại cùng phê duyệt đảo tiến trình với nội dung đã nộp giữ nguyên. Cần tạo bản kế tiếp và kiểm tra lại trước khi nộp lại.`
-                : `Khi phê duyệt đảo tiến trình, biên bản phiên bản ${detail.reviewedReport.versionNumber} đang chờ xác nhận sẽ tự động chuyển sang Trả lại bổ sung với nội dung đã nộp giữ nguyên. Để nộp lại sau đó, cán bộ phải tạo bản kế tiếp và kiểm tra lại đầy đủ.`}
-            </p>
-          )}
+          {detail.reviewedReport &&
+            (detail.state === 'APPROVED' ||
+              ((detail.state === 'DRAFT' || detail.state === 'PENDING') &&
+                detail.reviewedReport.state === 'PENDING')) && (
+              <p className={css.notice}>
+                {detail.state === 'APPROVED'
+                  ? `Biên bản phiên bản ${detail.reviewedReport.versionNumber} đã được trả lại cùng phê duyệt đảo tiến trình với nội dung đã nộp giữ nguyên. Cần tạo bản kế tiếp và kiểm tra lại trước khi nộp lại.`
+                  : `Khi phê duyệt đảo tiến trình, biên bản phiên bản ${detail.reviewedReport.versionNumber} đang chờ xác nhận sẽ tự động chuyển sang Trả lại bổ sung với nội dung đã nộp giữ nguyên. Để nộp lại sau đó, cán bộ phải tạo bản kế tiếp và kiểm tra lại đầy đủ.`}
+              </p>
+            )}
 
           {detail.state === 'PENDING' && (
             <>
@@ -676,7 +888,11 @@ export function ProgressionCorrectionReview({
         <ProgressionProposalDialog
           mode={proposalDialog}
           match={currentMatch}
-          pendingReportId={summary?.pendingVersionId ?? detail?.currentPendingReport?.id ?? null}
+          pendingReportId={
+            proposalDialog === 'successor'
+              ? (detail?.currentPendingReport?.id ?? null)
+              : (summary?.pendingVersionId ?? null)
+          }
           predecessor={proposalDialog === 'successor' ? detail : undefined}
           onCreated={(createdId) => {
             setProposalDialog(undefined);
@@ -822,12 +1038,37 @@ function ProgressionProposalDialog({
   const [status, setStatus] = useState<'idle' | 'busy' | 'unknown' | 'conflict'>('idle');
   const [error, setError] = useState('');
   const flight = useRef(false);
-  const intent = useRef<{
-    key: string;
-    proposedState: 'NOT_STARTED' | 'IN_PROGRESS';
-    correctionReason: string;
-    supportingBasis: string;
-  } | null>(null);
+  const intent = useRef<
+    | {
+        key: string;
+        mode: 'create';
+        targetId: string;
+        payload: {
+          expectedMatchRevision: string;
+          reviewedScheduleRevisionId: string;
+          reviewedReportVersionId?: string;
+          proposedState: 'NOT_STARTED' | 'IN_PROGRESS';
+          correctionReason: string;
+          supportingBasis: string;
+        };
+      }
+    | {
+        key: string;
+        mode: 'successor';
+        targetId: string;
+        payload: {
+          expectedMatchRevision: string;
+          reviewedScheduleRevisionId: string;
+          reviewedReportVersionId?: string;
+          proposedState: 'NOT_STARTED' | 'IN_PROGRESS';
+          correctionReason: string;
+          supportingBasis: string;
+          expectedCaseRevision: string;
+          predecessorVersionId: string;
+        };
+      }
+    | null
+  >(null);
   const feedback = useDialogFeedback(error);
   const locked = status !== 'idle';
 
@@ -839,40 +1080,55 @@ function ProgressionProposalDialog({
         setError('Cần nhập đầy đủ lý do đảo tiến trình và căn cứ đối chiếu.');
         return;
       }
-      intent.current = {
-        key: crypto.randomUUID(),
+      const basePayload = {
+        expectedMatchRevision: match.revision,
+        reviewedScheduleRevisionId: match.currentScheduleRevisionId,
+        ...(pendingReportId ? { reviewedReportVersionId: pendingReportId } : {}),
         proposedState,
         correctionReason: normalizeResultReason(reason),
         supportingBasis: normalizeResultReason(basis),
       };
+      intent.current =
+        mode === 'successor' && predecessor
+          ? {
+              key: crypto.randomUUID(),
+              mode: 'successor',
+              targetId: predecessor.id,
+              payload: {
+                ...basePayload,
+                expectedCaseRevision: predecessor.expectedCaseRevision,
+                predecessorVersionId: predecessor.id,
+              },
+            }
+          : {
+              key: crypto.randomUUID(),
+              mode: 'create',
+              targetId: match.id,
+              payload: basePayload,
+            };
     }
+    const frozenIntent = intent.current;
     flight.current = true;
     setStatus('busy');
     setError('');
     onGuardChange({ dirty: true, locked: true });
     try {
-      const payload = {
-        expectedMatchRevision: match.revision,
-        reviewedScheduleRevisionId: match.currentScheduleRevisionId!,
-        ...(pendingReportId ? { reviewedReportVersionId: pendingReportId } : {}),
-        proposedState: intent.current.proposedState,
-        correctionReason: intent.current.correctionReason,
-        supportingBasis: intent.current.supportingBasis,
-      };
       const ack =
-        mode === 'successor' && predecessor
+        frozenIntent.mode === 'successor'
           ? (
               await api.createProgressionCorrectionSuccessor(
-                predecessor.id,
-                {
-                  ...payload,
-                  expectedCaseRevision: predecessor.expectedCaseRevision,
-                  predecessorVersionId: predecessor.id,
-                },
-                intent.current.key,
+                frozenIntent.targetId,
+                frozenIntent.payload,
+                frozenIntent.key,
               )
             ).data
-          : (await api.createProgressionCorrection(match.id, payload, intent.current.key)).data;
+          : (
+              await api.createProgressionCorrection(
+                frozenIntent.targetId,
+                frozenIntent.payload,
+                frozenIntent.key,
+              )
+            ).data;
       if (store.getSnapshot().epoch !== epoch) return;
       if (!ack?.id) throw new HttpFailure(0, 'INVALID_RESPONSE', undefined, true);
       onGuardChange({ dirty: false, locked: false });
@@ -880,6 +1136,23 @@ function ProgressionProposalDialog({
     } catch (e) {
       if (store.getSnapshot().epoch !== epoch) return;
       if (isResultsReadLoss(e)) {
+        if (e instanceof HttpFailure && e.status === 403) {
+          try {
+            await api.progressionCorrections(match.id, { page: 1, pageSize: 1 });
+            if (store.getSnapshot().epoch !== epoch) return;
+            setStatus('conflict');
+            intent.current = null;
+            onGuardChange({ dirty: false, locked: false });
+            setError('Tài khoản hiện không còn quyền tạo đề nghị đảo tiến trình. Đóng để tải lại.');
+            return;
+          } catch (readErr) {
+            if (store.getSnapshot().epoch !== epoch) return;
+            if (isResultsReadLoss(readErr)) {
+              onAccessLost();
+              return;
+            }
+          }
+        }
         onAccessLost();
         return;
       }
@@ -1125,6 +1398,27 @@ function ProgressionDecisionDialog({
     } catch (e) {
       if (!live()) return;
       if (isResultsReadLoss(e)) {
+        if (e instanceof HttpFailure && e.status === 403) {
+          try {
+            const fresh = (await api.progressionCorrectionDetail(command.reviewed.id)).data;
+            if (!live()) return;
+            setStatus('conflict');
+            setComparison(fresh);
+            frozen.current = null;
+            setFrozenReviewed(undefined);
+            onGuardChange({ dirty: false, locked: false });
+            setError(
+              'Tài khoản hiện không còn quyền thực hiện quyết định này. Xem lại quyền hiện tại.',
+            );
+            return;
+          } catch (readErr) {
+            if (!live()) return;
+            if (isResultsReadLoss(readErr)) {
+              onAccessLost();
+              return;
+            }
+          }
+        }
         onAccessLost();
         return;
       }
@@ -1255,9 +1549,18 @@ function ProgressionDecisionDialog({
                     <td>{matchStateLabels[comparison.match.state]}</td>
                   </tr>
                   <tr>
+                    <td>Biên bản chờ duyệt</td>
+                    <td>{formatPendingReportSummary(target.reviewedReport)}</td>
+                    <td>{formatPendingReportSummary(comparison.currentPendingReport)}</td>
+                  </tr>
+                  <tr>
                     <td>Lý do chặn</td>
-                    <td>{target.blockedReasons.map(resultBlockerMessage).join('; ') || '—'}</td>
-                    <td>{comparison.blockedReasons.map(resultBlockerMessage).join('; ') || '—'}</td>
+                    <td>
+                      {target.blockedReasons.map(progressionBlockerMessage).join('; ') || '—'}
+                    </td>
+                    <td>
+                      {comparison.blockedReasons.map(progressionBlockerMessage).join('; ') || '—'}
+                    </td>
                   </tr>
                 </tbody>
               </table>

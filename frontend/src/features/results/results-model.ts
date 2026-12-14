@@ -36,7 +36,8 @@ export function resultBlockerMessage(code: string): string {
         PENDING_PROGRESSION_CORRECTION: 'Đang có đề nghị đảo tiến trình chờ xử lý.',
         OFFICIAL_RESULT_EXISTS:
           'Trận đấu đã có kết quả chính thức; không thể đảo tiến trình trước chính thức.',
-        BASIS_CHANGED: 'Căn cứ hiện tại đã thay đổi. Tải lại để xem xét bản hiện tại.',
+        BASIS_CHANGED:
+          'Kết quả chính thức làm căn cứ đã thay đổi. Tải lại để xem xét bản hiện tại.',
       } as Record<string, string>
     )[code] ?? 'Căn cứ hiện tại chưa cho phép thao tác này. Tải lại để xem xét.'
   );

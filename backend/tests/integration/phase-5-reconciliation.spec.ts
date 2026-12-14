@@ -752,19 +752,38 @@ describe('US6 schedule anomaly reconciliation contract, lineage, occupancy and r
     expect(revsAfterDelay).toEqual([{ id: m.revisionId, allocation_state: 'ALLOCATED' }]);
   });
 
-  it('rejects stale reconciliation confirmation (409) when erroneous schedule revision changes after review (SC-005)', async () => {
+  it('rejects stale reconciliation confirmation (409 BASIS_CHANGED) when reviewed basis digest does not match current PENDING basis (SC-005)', async () => {
     const r2 = await createErroneousScheduleR2(0, '2026-09-19T10:00:00.000Z');
     const report = await prepareReportDraft(r2.match.id, r2.match.revision.toString(), r2.r2Id, {
       kickoff: '2026-08-20T10:00:00Z',
       end: '2026-08-20T12:00:00Z',
-      discrepancyReason: 'Biên bản nộp với căn cứ R2 trước khi R2 bị sửa lại',
+      discrepancyReason:
+        'Biên bản nộp với căn cứ R2 để kiểm chứng BASIS_CHANGED khi căn cứ thay đổi',
       historicalScheduleRevisionId: r2.r1Id,
       reconciliationRequested: true,
     });
-    const pendingBefore = (await f.apiRequest(manager, 'get', report.path).expect(200)).body.data;
-    // Another approved UC14 revision replaces R2 before confirmation (cannot proceed while Match is ENDED,
-    // so simulate schedule basis advance via a concurrent schedule revision update on R2 -> expects 409 on stale digest).
+    const draftDetail = (await f.apiRequest(officer, 'get', report.path).expect(200)).body.data;
+    const validation = (
+      await f
+        .apiRequest(officer, 'post', `${report.path}/validate`, {
+          expectedRevision: draftDetail.revision,
+        })
+        .expect(200)
+    ).body.data;
+    expect(validation.blockingCount).toBe(0);
     await f
+      .apiRequest(officer, 'post', `${report.path}/submit`, {
+        expectedRevision: draftDetail.revision,
+        expectedCaseRevision: draftDetail.expectedCaseRevision,
+        expectedMatchRevision: draftDetail.expectedMatchRevision,
+        reviewedContentDigest: validation.contentDigest,
+        reviewedBasisDigest: validation.basisDigest,
+      })
+      .expect(200);
+    const pendingBefore = (await f.apiRequest(manager, 'get', report.path).expect(200)).body.data;
+    expect(pendingBefore.state).toBe('PENDING');
+    // Confirming a PENDING reconciliation report against an outdated reviewedBasisDigest must fail with 409 BASIS_CHANGED.
+    const staleRes = await f
       .apiRequest(
         manager,
         'post',
@@ -780,5 +799,6 @@ describe('US6 schedule anomaly reconciliation contract, lineage, occupancy and r
         randomUUID(),
       )
       .expect(409);
+    expect(staleRes.body.error?.code).toBe('BASIS_CHANGED');
   });
 });

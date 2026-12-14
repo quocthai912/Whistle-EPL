@@ -705,11 +705,28 @@ describe('US2 concurrency, activation, closure, security-wait and scheduling rac
       ])
     ).rows[0];
     if (rConfirm.status === 200) {
+      expect(rSubmit.body.error?.code).toBeTruthy();
       expect(state.matches.find((m) => m.id === match.matchId)?.official).toBe(report.id);
       expect(revRow.state).toBe('DRAFT');
+      // Losing Officer reloads proposal and sees official blocker with SUBMIT disabled.
+      const reloadedProposal = (
+        await f
+          .apiRequest(officer, 'get', `/progression-correction-versions/${reversal.id}`)
+          .expect(200)
+      ).body.data;
+      expect(reloadedProposal.state).toBe('DRAFT');
+      expect(reloadedProposal.allowedActions).not.toContain('SUBMIT');
+      expect(reloadedProposal.blockedReasons).toContain('OFFICIAL_RESULT_EXISTS');
     } else {
+      expect(rConfirm.body.error?.code).toBeTruthy();
       expect(state.matches.find((m) => m.id === match.matchId)?.official).toBeNull();
       expect(revRow.state).toBe('PENDING');
+      // Losing Manager reloads report and sees pending progression blocker with CONFIRM disabled.
+      const reloadedReport = (await f.apiRequest(managerA, 'get', report.path).expect(200)).body
+        .data;
+      expect(reloadedReport.state).toBe('PENDING');
+      expect(reloadedReport.allowedActions).not.toContain('CONFIRM');
+      expect(reloadedReport.blockedReasons).toContain('PENDING_PROGRESSION_CORRECTION');
     }
   });
 
@@ -804,9 +821,26 @@ describe('US2 concurrency, activation, closure, security-wait and scheduling rac
       expect(r1Replay.status).toBe(200);
       expect(r1Replay.body.data).toEqual(r1.body.data);
       expect(r2.status).toBe(409);
+      expect(r2.body.error?.code).toBeTruthy();
+      // Losing Manager B reloads proposal and sees APPROVED state with no further decision actions.
+      const reloaded = (
+        await f
+          .apiRequest(managerB, 'get', `/progression-correction-versions/${reversal.id}`)
+          .expect(200)
+      ).body.data;
+      expect(reloaded.state).toBe('APPROVED');
+      expect(reloaded.allowedActions).not.toContain('APPROVE');
     } else {
       expect(r2.status).toBe(200);
       expect([r1.status, r1Replay.status]).toEqual([409, 409]);
+      expect(r1.body.error?.code).toBeTruthy();
+      const reloaded = (
+        await f
+          .apiRequest(managerA, 'get', `/progression-correction-versions/${reversal.id}`)
+          .expect(200)
+      ).body.data;
+      expect(reloaded.state).toBe('APPROVED');
+      expect(reloaded.allowedActions).not.toContain('APPROVE');
     }
     const matchRow = (
       await pool.query('SELECT state, actual_end FROM match WHERE id=$1', [match.matchId])
@@ -939,12 +973,19 @@ describe('US2 concurrency, activation, closure, security-wait and scheduling rac
     const [rApprove, rEnd] = await Promise.all([pApprove, pEnd]);
     expect(rApprove.status).toBe(200);
     expect(rEnd.status).toBe(409);
+    expect(rEnd.body.error?.code).toBeTruthy();
     const matchRow = (
       await pool.query('SELECT state, actual_kickoff, actual_end FROM match WHERE id=$1', [
         match.matchId,
       ])
     ).rows[0];
     expect(matchRow).toEqual({ state: 'NOT_STARTED', actual_kickoff: null, actual_end: null });
+    // Losing Officer reloads report and sees reverted NOT_STARTED state without END action.
+    const reloadedReport = (
+      await f.apiRequest(officer, 'get', `/match-report-versions/${draftReport.id}`).expect(200)
+    ).body.data;
+    expect(reloadedReport.match.state).toBe('NOT_STARTED');
+    expect(reloadedReport.allowedActions).not.toContain('END');
   });
 
   it('serializes concurrent UC14 Postpone approval against progression/start on the same Match (T045)', async () => {
@@ -1066,10 +1107,25 @@ describe('US2 concurrency, activation, closure, security-wait and scheduling rac
       await pool.query('SELECT state, actual_kickoff FROM match WHERE id=$1', [match.matchId])
     ).rows[0];
     if (rPostpone.status === 200) {
+      expect(rStart.body.error?.code).toBeTruthy();
       expect(matchRow).toEqual({ state: 'POSTPONED', actual_kickoff: null });
+      // Losing Officer reloads report summary and sees POSTPONED state blocking progression start.
+      const reloaded = (
+        await f.apiRequest(officer, 'get', `/match-report-versions/${draftReport.id}`).expect(200)
+      ).body.data;
+      expect(reloaded.match.state).toBe('POSTPONED');
+      expect(reloaded.allowedActions).not.toContain('START');
     } else {
+      expect(rPostpone.body.error?.code).toBeTruthy();
       expect(matchRow.state).toBe('IN_PROGRESS');
       expect(matchRow.actual_kickoff).toBeTruthy();
+      // Losing Manager reloads schedule request and sees Match already IN_PROGRESS.
+      const reloadedReq = (
+        await f
+          .apiRequest(managerA, 'get', `/schedule-adjustment-requests/${created.id}`)
+          .expect(200)
+      ).body.data;
+      expect(reloadedReq.version.state).toBe('PENDING');
     }
   });
 });

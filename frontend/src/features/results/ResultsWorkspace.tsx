@@ -371,6 +371,17 @@ function Workspace({ seasonId }: { seasonId?: string }) {
   }
   const selected = seasons?.find((s) => s.id === seasonId);
   const currentMatch = detail?.match ?? summary?.match;
+  const summaryStale = Boolean(
+    detail && summary && BigInt(detail.match.revision) > BigInt(summary.match.revision),
+  );
+  const staleSummaryRev = useRef<string | null>(null);
+  useEffect(() => {
+    if (!summaryStale || !detail) return;
+    const revKey = `${detail.match.id}:${detail.match.revision}`;
+    if (staleSummaryRev.current === revKey) return;
+    staleSummaryRev.current = revKey;
+    setAttempt((n) => n + 1);
+  }, [summaryStale, detail]);
   return (
     <section className={css.page} aria-label="Kết quả thi đấu">
       <header className={css.heading}>
@@ -494,13 +505,14 @@ function Workspace({ seasonId }: { seasonId?: string }) {
                     key={key}
                     aria-pressed={view === key}
                     disabled={guard.locked}
-                    onClick={() =>
+                    onClick={() => {
+                      if (key === view) return;
                       move(() => {
                         const next = new URLSearchParams(query);
                         next.set('view', key);
                         void navigate(`${pathForSeason(seasonId)}?${next}`);
-                      })
-                    }
+                      });
+                    }}
                   >
                     {label}
                   </button>
@@ -511,7 +523,11 @@ function Workspace({ seasonId }: { seasonId?: string }) {
                   key={matchId}
                   matchId={matchId}
                   summary={summary}
-                  onMatchChanged={() => setAttempt((n) => n + 1)}
+                  onMatchChanged={() => {
+                    setDetail(undefined);
+                    setSummary(undefined);
+                    setAttempt((n) => n + 1);
+                  }}
                   onGuardChange={setReviewGuard}
                   onAccessLost={lost}
                 />
@@ -617,7 +633,7 @@ function Workspace({ seasonId }: { seasonId?: string }) {
                       được giữ nguyên; cần tạo bản kế tiếp và kiểm tra lại đầy đủ trước khi nộp lại.
                     </p>
                   )}
-                  {summary?.progressionCorrection?.pendingVersionId && (
+                  {!summaryStale && summary?.progressionCorrection?.pendingVersionId && (
                     <div className={css.notice}>
                       Đang có đề nghị đảo tiến trình chờ phê duyệt cho trận đấu này.{' '}
                       <button
@@ -766,7 +782,6 @@ function Workspace({ seasonId }: { seasonId?: string }) {
               onClick={() => {
                 bypass.current = true;
                 setGuard({ dirty: false, locked: false });
-                setReviewGuard({ dirty: false, locked: false });
                 if (blocker.state === 'blocked') blocker.proceed();
                 else pending?.run();
                 setPending(undefined);

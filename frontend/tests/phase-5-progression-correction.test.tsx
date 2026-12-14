@@ -269,6 +269,8 @@ test('blocks silent rebasing of a stale draft until operator reviews current bas
     submittedAt: null,
     allowedActions: ['SAVE'],
     blockedReasons: ['BASIS_CHANGED'],
+    expectedMatchRevision: '4',
+    proposalExpectedMatchRevision: '3',
     beforeState: 'ENDED',
     beforeKickoff: '2026-08-20T10:00:00Z',
     beforeEnd: '2026-08-20T12:00:00Z',
@@ -293,7 +295,14 @@ test('blocks silent rebasing of a stale draft until operator reviews current bas
     async (url, init) => {
       const text = String(url);
       if (init?.method === 'PATCH' && text.includes(staleDraft.id)) {
-        savedBody = JSON.parse(String(init.body));
+        const parsed = JSON.parse(String(init.body)) as Record<string, unknown>;
+        if (parsed.expectedMatchRevision !== '4') {
+          return new Response(
+            JSON.stringify({ error: { code: 'BASIS_CHANGED' }, requestId: 'req-stale-rev' }),
+            { status: 409, headers: { 'Content-Type': 'application/json' } },
+          );
+        }
+        savedBody = parsed;
         return resultResponse({
           id: staleDraft.id,
           revision: '3',
@@ -322,6 +331,8 @@ test('blocks silent rebasing of a stale draft until operator reviews current bas
   fireEvent.click(saveBtn);
   await waitFor(() => expect(savedBody).toBeDefined());
   expect(savedBody).toMatchObject({
+    expectedMatchRevision: '4',
+    reviewedScheduleRevisionId: '30000000-0000-4000-8000-000000000001',
     proposedState: 'NOT_STARTED',
     reviewedReportVersionId: null,
   });

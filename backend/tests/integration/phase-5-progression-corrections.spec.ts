@@ -1146,6 +1146,21 @@ describe('US5 mistaken progression correction through protected HTTP and Postgre
       };
       const key = randomUUID();
       const before = await matchReaderState(match.matchId, reportId);
+      const approvalAuditActions = [
+        'MATCH_REPORT_RETURNED_BY_PROGRESSION',
+        'MATCH_PROGRESSION_CORRECTION_APPROVED',
+        'MATCH_ACTUAL_REVERSED',
+      ];
+      const readApprovalAudits = async () =>
+        (
+          await pool.query<{ action_code: string; count: number }>(
+            `SELECT action_code, count(*)::int AS count FROM audit_record
+             WHERE season_id=$1 AND action_code = ANY($2::text[])
+             GROUP BY action_code ORDER BY action_code`,
+            [season.seasonId, approvalAuditActions],
+          )
+        ).rows;
+      const auditsBefore = await readApprovalAudits();
       await pool.query(
         `CREATE FUNCTION ${probe.trigger}() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN IF ${probe.condition} THEN RAISE EXCEPTION 'PRIVATE_T045_${probe.trigger}'; END IF; RETURN NEW; END; $$;
          CREATE TRIGGER ${probe.trigger} ${probe.event} ON ${probe.table} FOR EACH ROW EXECUTE FUNCTION ${probe.trigger}()`,
@@ -1162,6 +1177,7 @@ describe('US5 mistaken progression correction through protected HTTP and Postgre
           .expect(500);
         expect(JSON.stringify(failed.body)).not.toMatch(/PRIVATE_T045_|Prisma|INSERT|UPDATE|stack/);
         expect(await matchReaderState(match.matchId, reportId)).toEqual(before);
+        expect(await readApprovalAudits()).toEqual(auditsBefore);
         expect(
           (
             await pool.query('SELECT state FROM match_progression_correction_version WHERE id=$1', [
@@ -1192,6 +1208,11 @@ describe('US5 mistaken progression correction through protected HTTP and Postgre
           key,
         )
         .expect(200);
+      expect(await readApprovalAudits()).toEqual([
+        { action_code: 'MATCH_ACTUAL_REVERSED', count: 1 },
+        { action_code: 'MATCH_PROGRESSION_CORRECTION_APPROVED', count: 1 },
+        { action_code: 'MATCH_REPORT_RETURNED_BY_PROGRESSION', count: 1 },
+      ]);
       const after = await matchReaderState(match.matchId, reportId);
       expect(after.match.state).toBe('IN_PROGRESS');
       expect(after.report?.state).toBe('RETURNED');
