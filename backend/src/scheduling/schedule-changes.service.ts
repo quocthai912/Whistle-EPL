@@ -993,6 +993,20 @@ export class ScheduleChangesService {
       );
     // Started/ended states retain the existing per-fixture STATE_CONFLICT findings below.
     // The official-history gate remains scoped to these exact target Matches.
+    const resultsByMatchId = new Map(results.facts.matches.map((match) => [match.matchId, match]));
+    for (const item of v.items) {
+      const targetResult = resultsByMatchId.get(item.matchId);
+      if (
+        !targetResult ||
+        targetResult.state !== item.match.state ||
+        targetResult.revision !== item.match.revision.toString()
+      )
+        throw new ApplicationError(
+          503,
+          'DEPENDENCY_UNAVAILABLE',
+          'Chưa thể xác minh điều kiện kết quả chính thức của các trận.',
+        );
+    }
     const officialMatches = new Set(
       results.facts.matches
         .filter((match) => match.officialReportVersionId)
