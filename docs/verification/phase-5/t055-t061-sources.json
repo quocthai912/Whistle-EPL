@@ -1,0 +1,252 @@
+{
+  "date": "2026-12-14",
+  "timezone": "Asia/Bangkok",
+  "scope": [
+    "T055",
+    "T056",
+    "T057",
+    "T058",
+    "T059",
+    "T060",
+    "T061"
+  ],
+  "reviewBase": "e31b0d9ba35b679f26faf99cb51f0462af881c90",
+  "publication": "LOCAL_UNCOMMITTED",
+  "sourceFiles": [
+    {
+      "path": "backend/jest.integration.config.cjs",
+      "sha256": "a0b6fed4981cd7f82e40c5c8ecdfaab5abe9e2609fc99025a42d02d421044e45"
+    },
+    {
+      "path": "backend/src/audit/results-audit.policy.ts",
+      "sha256": "964ed3d349ae1d7483c9cbbec1667df5f844dce8c41e5ecd5c58e29a3004727a"
+    },
+    {
+      "path": "backend/src/match-results/eligibility-reviews.service.ts",
+      "sha256": "1158dcd6b1ecd7475dbe0b54109c7a52dfef27b81d7d2d4d2a3e3719a110bd9f"
+    },
+    {
+      "path": "backend/src/match-results/match-reports.controller.ts",
+      "sha256": "3e546cfa3f24ad61979d3dc3c747f1413c0a87e10c462115896bb7f7443be70c"
+    },
+    {
+      "path": "backend/src/match-results/match-reports.dto.ts",
+      "sha256": "e414179f7112232b9fdb823a8b6dac88f3ba8822a5bd10be6db37788af79520b"
+    },
+    {
+      "path": "backend/src/platform/command-receipt.service.ts",
+      "sha256": "678c290110b46a456227876fb494c7d3dc276a728aa439d7cff1be9ba71c2523"
+    },
+    {
+      "path": "backend/src/platform/http-business-execution.ts",
+      "sha256": "49d20bce577b7a7c58c302df97f5bc6a039d04356bcedf425befc1228c44fc44"
+    },
+    {
+      "path": "backend/src/season-regulations/season-lifecycle.service.ts",
+      "sha256": "f6588ddd9c69f71def34a5852ee97a45b926c2e430ce8fe7002c52348173f1e8"
+    },
+    {
+      "path": "backend/src/statistics-reporting/statistics-dependency-facts.ts",
+      "sha256": "21e794e8deeb592b7f63ed13c71420015ea75b0bcbc535fe7f6d19311955567e"
+    },
+    {
+      "path": "backend/tests/fixtures/phase-5-eligibility-fixture.ts",
+      "sha256": "32251c10967aa50af18faf384e8463f901c951858c9cbdbd4503b663503ff95d"
+    },
+    {
+      "path": "backend/tests/fixtures/phase-5-eligibility-http.ts",
+      "sha256": "b57e2c00066aae0bba3d8642733ca4a07eca7bdb0039b729a3468c99b5efe615"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-eligibility-reviews.spec.ts",
+      "sha256": "b5c3a5e550c30e0798b668dea0c89e8a0f702f0345645eabdad8a874e8b0418d"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-races.spec.ts",
+      "sha256": "d31139850bebec844f5a727f3e7dd09338fd91246c3a576f08fa38171ab23356"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-summary-readiness.spec.ts",
+      "sha256": "37daa09661908181ef070a1bda3464733bd53b7b49b56bfc20a23c30f2c6d1bd"
+    },
+    {
+      "path": "frontend/src/features/results/EligibilityReview.tsx",
+      "sha256": "e06974a043f89c87577c5de8c1c979bf6f39b7a49817d6f76e6e8aa8f60aceb8"
+    },
+    {
+      "path": "frontend/src/features/results/ResultsWorkspace.tsx",
+      "sha256": "da6795a13edf73fb8654ac1d9aa28166d59709be747afe904a8c26139b1bad91"
+    },
+    {
+      "path": "frontend/tests/phase-5-eligibility-review.test.tsx",
+      "sha256": "c65c717b4b3aae76f2986e5f5b9b2a20a714d85335282d35cc1b06879677f74f"
+    }
+  ],
+  "unchangedMigrationFiles": [
+    {
+      "path": "backend/prisma/migrations/202610280001_identity_security/migration.sql",
+      "sha256": "378beb4460e493d87b06f97e0285186010dc9bf3e5c1f01555f06032fce3c152"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280002_authority/migration.sql",
+      "sha256": "e962c6228838b6a1e3ca1276e0172f9c28c9c1eacee0b9185dade5e90fb95778"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280003_delegation/migration.sql",
+      "sha256": "cb2f3b1874a189c0ab576245d25dce12dc74f626f997f4d5161ccd696283164e"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280004_audit_operations/migration.sql",
+      "sha256": "dacf1b10571dd114821f131c2a3fea1466ce74e481d4e171ad92e5ca5425eb28"
+    },
+    {
+      "path": "backend/prisma/migrations/202610290001_delegation_history/migration.sql",
+      "sha256": "c999561d47d43988b3521bb15b4695edcff4dd22118027d528f8f7f7f088d65c"
+    },
+    {
+      "path": "backend/prisma/migrations/202610290002_login_failure_sequence/migration.sql",
+      "sha256": "303b589c692f8dd8d10f041ca4c24e64bb757a06795fe8c747aeb08c07ef4ab1"
+    },
+    {
+      "path": "backend/prisma/migrations/202611050001_delegation_version_recipient/migration.sql",
+      "sha256": "773324686cd9d3bb0173a08f591194122105bedb0ea57b94eca5aab3db764e8e"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150001_season_foundation_expansion/migration.sql",
+      "sha256": "7a42f5d79c9371b167b7dd5d90d3af815092bcd781fecd174e25c342e17b6ae8"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150002_phase2_relational_schema/migration.sql",
+      "sha256": "742a96e89c560be23768c2b96dd764652c77f8d7bcd049bb9abe830069b68cf1"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150003_club_stadium_media_asset/migration.sql",
+      "sha256": "1c8f2eea9ae3debce0900be506d368c566fc91690eb16534c12d37120feea70a"
+    },
+    {
+      "path": "backend/prisma/migrations/202611170001_regulation_ranking_and_logo_lifecycle/migration.sql",
+      "sha256": "372e13e70850bd4d6071b7ba65444df76b0c52f4c0e8c399eaa00c85f54225f7"
+    },
+    {
+      "path": "backend/prisma/migrations/202611170002_lifecycle_readiness_basis/migration.sql",
+      "sha256": "5e6c304294611469d8d4d8df2e3639748e24bde2a2cc2f02f429265b36deb31b"
+    },
+    {
+      "path": "backend/prisma/migrations/202611200001_phase3_registry_registration/migration.sql",
+      "sha256": "494d63b46c10aa5cafdf100e029ee3e855bea094508f4e7e65f32f6c50fa44cd"
+    },
+    {
+      "path": "backend/prisma/migrations/202611220001_phase3_registration_decision_findings/migration.sql",
+      "sha256": "314e6e038be3c58420208861f9feb11270a0e74b2a997761990159878b07bc36"
+    },
+    {
+      "path": "backend/prisma/migrations/202611220002_phase3_registration_affiliation_basis/migration.sql",
+      "sha256": "5f4624f8ddc0416343e8d4d3cef3a78f0d4841086c51bf66b18266da31ec46bb"
+    },
+    {
+      "path": "backend/prisma/migrations/202611240001_phase3_correction_segment_nullable_regulation/migration.sql",
+      "sha256": "d6aeaa12b0e42b2a5ff0abaa5438362d8bfaa0e018919aa71cb0431acb61f4f9"
+    },
+    {
+      "path": "backend/prisma/migrations/202611300001_phase4_initial_schedule/migration.sql",
+      "sha256": "c11927843ae41dfdffe689915dc9b0f4f77b4d0cb0c263d638b1b6f7a4ca5f1f"
+    },
+    {
+      "path": "backend/prisma/migrations/202611300002_phase4_match_changes/migration.sql",
+      "sha256": "b29d32f4a5a596e028dc643b22f491206720413587cd284136dfdd95f36d79f8"
+    },
+    {
+      "path": "backend/prisma/migrations/202612010001_phase4_foundation_integrity/migration.sql",
+      "sha256": "4f26fd2963b08b396957bf4bf34000c0b6d365c62b6f4265a469edb0d4adce39"
+    },
+    {
+      "path": "backend/prisma/migrations/202612070001_phase4_restore_search_path/migration.sql",
+      "sha256": "27e853fa68c1f93a4d814b95753251ff96c81e382ffbe237a6783ad4e590c8f0"
+    },
+    {
+      "path": "backend/prisma/migrations/202612100001_phase5_results_foundation/migration.sql",
+      "sha256": "d2fd0c00d86a2fdbcea77287edb9ff8b4920d7273833b0aa8ddb49974eaa0b9c"
+    },
+    {
+      "path": "backend/prisma/migrations/202612100001a_progression_preflight/migration.sql",
+      "sha256": "f6ae724dc12c634bfbe9bb50171be3a2876193b9071bf45202eb62920e116551"
+    },
+    {
+      "path": "backend/prisma/migrations/202612100002_phase5_results_integrity/migration.sql",
+      "sha256": "448500f5d56fb9a7c5f8ef86818a5bb3c4a9ea34afe4fd516f67900c0653ceac"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110001_review_source_freshness/migration.sql",
+      "sha256": "9d0062ea0e323e38649d7fa5b1c4ba328161a894d9468c015bedab54739df31e"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110002_eligibility_basis_digest/migration.sql",
+      "sha256": "4ec0e3d0231c5a666fcb9515904200126cbbdb9ea6a859ee99539454615251a6"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110003_legacy_review_readiness/migration.sql",
+      "sha256": "68dd6cf6c45efd961726a8f35f66ab0f0ffe5f519696baf854f204f1461aa2e4"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110004_results_review_remediation/migration.sql",
+      "sha256": "755d8299a2cdb68b05d6f8aa0f99d936dea963b117d8ebbb0d39c1eebdd906a2"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110005_results_integrity_remediation/migration.sql",
+      "sha256": "33ddd79345cb5572c3739351bbf755a567fd903d9b58659ead3b1b06b19cb75d"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120000_results_ancestry_preflight/migration.sql",
+      "sha256": "0eba823247e1a699f99553103e25e4dd3e9647482c3dd0ab92f6c378084348a0"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120001_results_review_followup/migration.sql",
+      "sha256": "31df50482fdf0b902ff19339429181e9121b13345003c7ffd11512fffd696b04"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120002_player_eligibility_revision/migration.sql",
+      "sha256": "3d250a2c05197cd3ee5ef35fc26aab5a046b0e2c82db38f7b478d43c2bcf369e"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120003_results_completion_guards/migration.sql",
+      "sha256": "2123a0f39534e86586822fbf424641e39533a107888b4646f05b4a30d0bd808b"
+    },
+    {
+      "path": "backend/prisma/migrations/migration_lock.toml",
+      "sha256": "1db17a8d051aa136110736752c5e1f8b7ed92b6ea8e803112fbbe2497047c210"
+    }
+  ],
+  "verification": {
+    "backendUnit": {
+      "failed": 0,
+      "passed": 182
+    },
+    "frontendPhase5": {
+      "failed": 0,
+      "passed": 71
+    },
+    "finalT059": {
+      "failed": 0,
+      "passed": 6
+    },
+    "postgresqlBroad": {
+      "timeouts": 2,
+      "seconds": 777.808,
+      "passed": 135,
+      "total": 137
+    },
+    "unchangedTimeoutRetry": {
+      "seconds": 57.025,
+      "testBudgetMs": 20000,
+      "passed": 2,
+      "skipped": 20,
+      "failed": 0
+    },
+    "postgresqlDistinctCasesWithPassingEvidence": 137,
+    "standardsResidualFindings": 0,
+    "specResidualFindings": 0,
+    "scopedConvergenceGaps": 0,
+    "realSourceBrowserE2E": "DEFERRED_T062",
+    "phaseAcceptance": "UNCHANGED_IN_PROGRESS"
+  }
+}
