@@ -143,6 +143,12 @@ describe('US7 genuine review readiness independent of statistics (T057/T058/T061
     if (first.impacts.status !== 'KNOWN') throw new Error('Genuine source unavailable');
     expect(first.impacts.facts.causes.filter((c) => c.unresolved)).toHaveLength(1);
     expect(first.impacts.facts.holds.filter((h) => !h.released)).toHaveLength(1);
+    expect(first.impacts.facts.holds).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ reviewCaseId: list[0].id, released: true }),
+        expect.objectContaining({ reviewCaseId: list[1].id, released: false }),
+      ]),
+    );
     expect(first.summary).toMatchObject({
       facts: { needsEligibilityReview: true, currentStatisticsRevision: '1' },
     });
@@ -259,7 +265,7 @@ describe('US7 genuine review readiness independent of statistics (T057/T058/T061
     if (resolved.summary.status !== 'KNOWN' || before.summary.status !== 'KNOWN')
       throw new Error('Summary unavailable');
     expect(resolved.summary.facts.sourceSnapshot).toEqual(before.summary.facts.sourceSnapshot);
-  });
+  }, 60000); // Full V1→V2 + two independent review workflows; lock waits retain their own bounds.
 
   it('invalidates a submitted ready token after opening and resolving a cause without changing statistics', async () => {
     const { season } = await build({ withSummary: true });

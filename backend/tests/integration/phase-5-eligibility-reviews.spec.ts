@@ -99,6 +99,8 @@ describe('US7 eligibility impact causes, review authority, and hold contracts (T
     const list = await fixture
       .apiRequest(officer, 'get', `/seasons/${season.seasonId}/result-eligibility-reviews`)
       .expect(200);
+    expect(list.body.meta).toEqual({ page: 1, pageSize: 20, total: 1 });
+    expect(list.body.data).not.toHaveProperty('total');
     expect(list.body.data.items).toEqual([
       expect.objectContaining({
         affectedReportVersionId: report.versionId,
@@ -123,17 +125,21 @@ describe('US7 eligibility impact causes, review authority, and hold contracts (T
     const playerId = season.clubs[0].playerId;
     const before = (await fixture.apiRequest(grantee, 'get', `/players/${playerId}`).expect(200))
       .body.data;
-    await pool.query(`CREATE FUNCTION test_t060_hold_failure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'Injected T060 hold failure'; END $$;
+    const correction = {
+      expectedRevision: '1',
+      birthDate: '1999-01-01',
+      correctionReason: 'Certified source correction',
+      correctionBasis: 'Certified registry source',
+    };
+    await pool.query(`CREATE SEQUENCE test_t060_hold_attempt;
+CREATE FUNCTION test_t060_hold_failure() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN PERFORM nextval('test_t060_hold_attempt'); RAISE EXCEPTION 'Injected T060 hold failure'; END $$;
 CREATE TRIGGER test_t060_hold_failure BEFORE INSERT ON season_summary_eligibility_hold FOR EACH ROW EXECUTE FUNCTION test_t060_hold_failure()`);
     try {
-      await fixture
-        .apiRequest(grantee, 'patch', `/players/${playerId}`, {
-          expectedRevision: '1',
-          birthDate: '1999-01-01',
-          correctionReason: 'Certified source correction',
-          correctionBasis: 'Certified registry source',
-        })
-        .expect(500);
+      await fixture.apiRequest(grantee, 'patch', `/players/${playerId}`, correction).expect(500);
+      // Sequence advancement survives rollback, proving the injected write was reached.
+      expect(
+        (await pool.query('SELECT is_called FROM test_t060_hold_attempt')).rows[0].is_called,
+      ).toBe(true);
       const after = (await fixture.apiRequest(grantee, 'get', `/players/${playerId}`).expect(200))
         .body.data;
       expect(after).toMatchObject({ revision: before.revision, birthDate: before.birthDate });
@@ -145,9 +151,19 @@ CREATE TRIGGER test_t060_hold_failure BEFORE INSERT ON season_summary_eligibilit
       expect(causes.items).toEqual([]);
     } finally {
       await pool.query(
-        'DROP TRIGGER test_t060_hold_failure ON season_summary_eligibility_hold; DROP FUNCTION test_t060_hold_failure()',
+        'DROP TRIGGER test_t060_hold_failure ON season_summary_eligibility_hold; DROP FUNCTION test_t060_hold_failure(); DROP SEQUENCE test_t060_hold_attempt',
       );
     }
+    await fixture.apiRequest(grantee, 'patch', `/players/${playerId}`, correction).expect(200);
+    const recovered = await fixture
+      .apiRequest(officer, 'get', `/seasons/${season.seasonId}/result-eligibility-reviews`)
+      .expect(200);
+    expect(recovered.body.data.items).toEqual([expect.objectContaining({ holdState: 'OPEN' })]);
+    expect(
+      await fixture.database.client.seasonSummaryEligibilityHold.findMany({
+        where: { reviewCaseId: recovered.body.data.items[0].id },
+      }),
+    ).toEqual([expect.objectContaining({ releasedByReviewVersionId: null })]);
   });
 
   it('T054: player correction spans OPEN+CLOSED seasons atomically, ignores discarded and unconfirmed drafts, and preserves statisticsRevision', async () => {
@@ -308,7 +324,7 @@ CREATE TRIGGER test_t060_hold_failure BEFORE INSERT ON season_summary_eligibilit
         `/result-eligibility-reviews/${caseId}/versions`,
         {
           expectedCaseRevision: detail.body.data.revision,
-          assessedReportVersionId: report.versionId,
+          assessedReportVersionId: report.versionId.toUpperCase(),
           proposedDisposition: 'VERIFIED_NO_IMPACT',
           evidence: 'Registry confirms training eligibility remains valid at kickoff',
           rationale: 'Corrected birth date does not invalidate appearance eligibility',
@@ -321,6 +337,17 @@ CREATE TRIGGER test_t060_hold_failure BEFORE INSERT ON season_summary_eligibilit
     const versionDetail = await fixture
       .apiRequest(officer, 'get', `/result-eligibility-review-versions/${versionId}`)
       .expect(200);
+    const validation = await fixture
+      .apiRequest(officer, 'post', `/result-eligibility-review-versions/${versionId}/validate`, {
+        expectedRevision: versionDetail.body.data.revision,
+      })
+      .expect(200);
+    expect(validation.body.meta).toMatchObject({
+      page: 1,
+      pageSize: 20,
+      total: expect.any(Number),
+    });
+    expect(validation.body.data).not.toHaveProperty('total');
 
     await fixture
       .apiRequest(officer, 'post', `/result-eligibility-review-versions/${versionId}/submit`, {
@@ -344,7 +371,7 @@ CREATE TRIGGER test_t060_hold_failure BEFORE INSERT ON season_summary_eligibilit
         {
           expectedRevision: pendingDetail.body.data.revision,
           expectedCaseRevision: pendingDetail.body.data.expectedCaseRevision,
-          submittedVersionId: versionId,
+          submittedVersionId: versionId.toUpperCase(),
           reviewedContentDigest: pendingDetail.body.data.contentDigest,
           reviewedBasisDigest: pendingDetail.body.data.currentBasisDigest,
         },
@@ -361,7 +388,7 @@ CREATE TRIGGER test_t060_hold_failure BEFORE INSERT ON season_summary_eligibilit
         {
           expectedRevision: pendingDetail.body.data.revision,
           expectedCaseRevision: pendingDetail.body.data.expectedCaseRevision,
-          submittedVersionId: versionId,
+          submittedVersionId: versionId.toUpperCase(),
           reviewedContentDigest: pendingDetail.body.data.contentDigest,
           reviewedBasisDigest: pendingDetail.body.data.currentBasisDigest,
         },
@@ -376,6 +403,23 @@ CREATE TRIGGER test_t060_hold_failure BEFORE INSERT ON season_summary_eligibilit
         },
       });
     expect(releasedHold.releasedByReviewVersionId).toBe(versionId);
+    const resolved = await fixture
+      .apiRequest(
+        officer,
+        'get',
+        `/seasons/${season.seasonId}/result-eligibility-reviews?holdState=RESOLVED`,
+      )
+      .expect(200);
+    expect(resolved.body.data.items).toEqual([
+      expect.objectContaining({ id: caseId, holdState: 'RESOLVED' }),
+    ]);
+    expect(
+      (
+        await fixture
+          .apiRequest(officer, 'get', `/result-eligibility-reviews/${caseId}`)
+          .expect(200)
+      ).body.data.holdState,
+    ).toBe('RESOLVED');
     expect(
       await fixture.database.client.season.findUniqueOrThrow({ where: { id: season.seasonId } }),
     ).toMatchObject({ statisticsRevision: 1n });
@@ -461,7 +505,7 @@ CREATE TRIGGER test_t060_hold_failure BEFORE INSERT ON season_summary_eligibilit
         .apiRequest(actor, 'post', `/result-eligibility-review-versions/${versionId}/${action}`, {
           expectedRevision: pending.revision,
           expectedCaseRevision: pending.expectedCaseRevision,
-          submittedVersionId: versionId,
+          submittedVersionId: versionId.toUpperCase(),
           reason: `Processing proposal via ${action} must keep hold open`,
         })
         .expect(200);
@@ -506,5 +550,5 @@ CREATE TRIGGER test_t060_hold_failure BEFORE INSERT ON season_summary_eligibilit
       )
       .expect(200);
     await assertHoldOpen();
-  });
+  }, 60000); // Five complete proposal lifecycles; not an individual-command latency allowance.
 });

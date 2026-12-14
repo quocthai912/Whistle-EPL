@@ -61,7 +61,10 @@ type ReviewDetail = {
     decisionReason: string | null;
   }[];
 };
-type CauseRow = Pick<ReviewDetail, 'id' | 'matchLabel' | 'holdState'> & { state?: string | null };
+type CauseRow = Pick<ReviewDetail, 'id' | 'matchLabel' | 'holdState' | 'player'> & {
+  sourceKind: string;
+  state?: string | null;
+};
 type Action = 'submit' | 'decide' | 'return' | 'reject' | 'withdraw';
 const actions: Record<Action, string> = {
   submit: 'Nộp thẩm định',
@@ -101,6 +104,7 @@ export function EligibilityReview({
   const [page, setPage] = useState(1);
   const [detail, setDetail] = useState<ReviewDetail>();
   const [loading, setLoading] = useState(true);
+  const [detailLoading, setDetailLoading] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const [evidence, setEvidence] = useState('');
@@ -167,8 +171,11 @@ export function EligibilityReview({
       rationale !== detail?.rationale ||
       disposition !== (detail?.proposedDisposition ?? 'UNRESOLVED_OUT_OF_SCOPE'));
   useEffect(() => {
-    onGuardChange({ dirty: !committed && dirty, locked: busy || unknown || !!committed });
-  }, [dirty, busy, unknown, committed, onGuardChange]);
+    onGuardChange({
+      dirty: !committed && dirty,
+      locked: busy || unknown || !!committed || detailLoading,
+    });
+  }, [dirty, busy, unknown, committed, detailLoading, onGuardChange]);
   const fail = useCallback(
     (err: unknown) => {
       if (!live()) return;
@@ -197,13 +204,16 @@ export function EligibilityReview({
       .then(() => {
         if (!active || !live()) return null;
         setLoading(true);
-        return client.request<{ items: CauseRow[]; total: number }>(
+        return client.request<{ items: CauseRow[] }>(
           `/seasons/${seasonId}/result-eligibility-reviews?${params}`,
         );
       })
       .then((res) => {
         if (res && active && live()) {
-          setList(res.data);
+          const meta = res.meta as { total?: unknown } | undefined;
+          if (!Number.isSafeInteger(meta?.total) || (meta!.total as number) < 0)
+            throw new HttpFailure(0, 'INVALID_INPUT');
+          setList({ items: res.data.items, total: meta!.total as number });
         }
       })
       .catch((err) => {
@@ -220,7 +230,7 @@ export function EligibilityReview({
   const load = useCallback(
     async (id: string, version = false) => {
       const current = ++generation.current;
-      setLoading(true);
+      setDetailLoading(true);
       try {
         const res = await client.request<ReviewDetail>(
           `/${version ? 'result-eligibility-review-versions' : 'result-eligibility-reviews'}/${id}`,
@@ -244,7 +254,7 @@ export function EligibilityReview({
           else fail(err);
         }
       } finally {
-        if (live() && current === generation.current) setLoading(false);
+        if (live() && current === generation.current) setDetailLoading(false);
       }
     },
     [client, live, fail, seasonId, matchId],
@@ -276,7 +286,13 @@ export function EligibilityReview({
       });
       if (!live()) return;
       if (
-        !res.data.id ||
+        !res.data ||
+        typeof res.data !== 'object' ||
+        typeof res.data.id !== 'string' ||
+        !/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(
+          res.data.id,
+        ) ||
+        typeof res.data.revision !== 'string' ||
         !/^[1-9][0-9]*$/.test(res.data.revision) ||
         (command.targetId && res.data.id !== command.targetId)
       )
@@ -307,7 +323,7 @@ export function EligibilityReview({
     }
   }
   function save() {
-    if (!detail || busy || unknown || stale || committed) return;
+    if (!detail || busy || unknown || stale || committed || detailLoading) return;
     const e = normalizeResultReason(evidence),
       r = normalizeResultReason(rationale);
     if (!e || !r) {
@@ -345,7 +361,8 @@ export function EligibilityReview({
     void send(intent.current);
   }
   function confirm() {
-    if (!detail || !dialog || busy || unknown || stale || dirty || committed) return;
+    if (!detail || !dialog || busy || unknown || stale || dirty || committed || detailLoading)
+      return;
     const processing = ['return', 'reject', 'withdraw'].includes(dialog);
     if (processing && !normalizeResultReason(reason)) {
       setError('Cần nhập lý do xử lý.');
@@ -455,7 +472,7 @@ export function EligibilityReview({
     () => Object.entries(dispositions).map(([value, label]) => ({ value, label })),
     [],
   );
-  const locked = busy || unknown || !!committed;
+  const locked = busy || unknown || !!committed || detailLoading;
   return (
     <section className={css.panel} aria-label="Thẩm định ảnh hưởng tư cách thi đấu">
       <h2>Ảnh hưởng tư cách thi đấu</h2>
@@ -463,11 +480,11 @@ export function EligibilityReview({
       {notice && <p role="status">{notice}</p>}
       {refreshError && <p role="alert">{refreshError}</p>}
       {committed && (
-        <button disabled={busy || loading} onClick={() => void load(committed, true)}>
+        <button disabled={busy || detailLoading} onClick={() => void load(committed, true)}>
           Tải lại bản đã ghi nhận
         </button>
       )}
-      {loading && <p role="status">Đang tải thẩm định…</p>}
+      {(loading || detailLoading) && <p role="status">Đang tải thẩm định…</p>}
       {unknown && (
         <button disabled={busy} onClick={() => void reconcile()}>
           Đối chiếu kết quả đã gửi
@@ -479,10 +496,16 @@ export function EligibilityReview({
             <button onClick={() => setAttempt((n) => n + 1)}>Thử tải lại</button>
           )}
           {list?.items.length === 0 && <p>Chưa có nguyên nhân cần thẩm định.</p>}
-          {list?.items.map((row) => (
+          {list?.items.map((row, index) => (
             <div className={css.heading} key={row.id}>
               <div>
                 <strong>{row.matchLabel}</strong>
+                <p>
+                  {row.player.name} · {row.player.code} ·{' '}
+                  {row.sourceKind === 'PLAYER_MASTER_CORRECTION'
+                    ? 'Hồ sơ cầu thủ'
+                    : 'Đăng ký thi đấu'}
+                </p>
                 <p>
                   {row.holdState === 'OPEN'
                     ? 'Đang giữ điều kiện tổng kết'
@@ -497,7 +520,12 @@ export function EligibilityReview({
                     : 'Chưa có đề nghị'}
                 </p>
               </div>
-              <button onClick={() => select(row.id)}>Xem ảnh hưởng</button>
+              <button
+                aria-label={`Xem ảnh hưởng · ${row.player.name} · ${row.player.code} · ${row.matchLabel} · Nguyên nhân ${(page - 1) * 50 + index + 1}`}
+                onClick={() => select(row.id)}
+              >
+                Xem ảnh hưởng
+              </button>
             </div>
           ))}
           {!!list && list.total > 50 && (
@@ -731,19 +759,29 @@ function SourceFacts({ facts }: { facts: unknown }) {
     shirtNumber: 'Số áo',
     playingStart: 'Bắt đầu hiệu lực',
     playingEnd: 'Kết thúc hiệu lực',
+    playingDisposition: 'Trạng thái hiệu lực',
     homegrownFinding: 'Đáp ứng điều kiện đào tạo trong nước',
     u21Finding: 'Thuộc diện U21',
   };
   const display = (key: string, item: unknown) =>
-    (key === 'playingStart' || key === 'playingEnd') && typeof item === 'string'
-      ? formatResultInstant(item)
-      : key === 'birthDate' && typeof item === 'string'
-        ? formatDisplayDate(item)
-        : typeof item === 'boolean'
-          ? item
-            ? 'Có'
-            : 'Không'
-          : String(item ?? 'Chưa có');
+    key === 'playingDisposition' && typeof item === 'string'
+      ? ((
+          {
+            ACTIVE: 'Giữ hiệu lực hợp lệ',
+            RECORDED_ERRONEOUS: 'Thu hồi hiệu lực do quyết định sai sót',
+            ENDED_BY_CORRECTION: 'Chấm dứt hiệu lực theo đính chính',
+            CANCELLED_BEFORE_EFFECTIVITY: 'Hủy trước hiệu lực',
+          } as Record<string, string>
+        )[item] ?? item)
+      : (key === 'playingStart' || key === 'playingEnd') && typeof item === 'string'
+        ? formatResultInstant(item)
+        : key === 'birthDate' && typeof item === 'string'
+          ? formatDisplayDate(item)
+          : typeof item === 'boolean'
+            ? item
+              ? 'Có'
+              : 'Không'
+            : String(item ?? 'Chưa có');
   return (
     <dl className={css.facts}>
       {Object.keys(value.before).map((key) => (

@@ -1169,64 +1169,66 @@ describe('T060 source and eligibility-review serialization on PostgreSQL', () =>
   it('T060 serializes a new genuine source cause against no-impact approval without losing either cause', async () => {
     const p = await pendingReview();
     const blocker = await pool.connect();
-    await blocker.query('BEGIN');
-    const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
-    await blocker.query('SELECT id FROM season WHERE id=$1 FOR UPDATE', [p.season.seasonId]);
-    const decide = f
-      .apiRequest(p.manager, 'post', `${p.path}/decide`, p.intent, randomUUID())
-      .then((r) => r);
-    const source = f
-      .apiRequest(p.grantee, 'patch', `/players/${p.playerId}`, {
-        expectedRevision: '2',
-        birthDate: '1998-01-01',
-        correctionReason: 'Second independently retained cause',
-        correctionBasis: 'New certified registry',
-      })
-      .then((r) => r);
     try {
+      await blocker.query('BEGIN');
+      const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+      await blocker.query('SELECT id FROM season WHERE id=$1 FOR UPDATE', [p.season.seasonId]);
+      const decide = f
+        .apiRequest(p.manager, 'post', `${p.path}/decide`, p.intent, randomUUID())
+        .then((r) => r);
+      const source = f
+        .apiRequest(p.grantee, 'patch', `/players/${p.playerId}`, {
+          expectedRevision: '2',
+          birthDate: '1998-01-01',
+          correctionReason: 'Second independently retained cause',
+          correctionBasis: 'New certified registry',
+        })
+        .then((r) => r);
       await waitForBlockedCount(pool, pid, 2);
       await blocker.query('COMMIT');
-    } catch (err) {
-      await blocker.query('ROLLBACK');
-      throw err;
+      const [decision, correction] = await Promise.all([decide, source]);
+      expect(correction.status).toBe(200);
+      expect([200, 409]).toContain(decision.status);
+      const list = (
+        await f
+          .apiRequest(p.officer, 'get', `/seasons/${p.season.seasonId}/result-eligibility-reviews`)
+          .expect(200)
+      ).body.data.items;
+      expect(list).toHaveLength(2);
+      expect(list.every((row: { holdState: string }) => row.holdState === 'OPEN')).toBe(true);
     } finally {
-      blocker.release();
+      try {
+        await blocker.query('ROLLBACK');
+      } finally {
+        blocker.release();
+      }
     }
-    const [decision, correction] = await Promise.all([decide, source]);
-    expect(correction.status).toBe(200);
-    expect([200, 409]).toContain(decision.status);
-    const list = (
-      await f
-        .apiRequest(p.officer, 'get', `/seasons/${p.season.seasonId}/result-eligibility-reviews`)
-        .expect(200)
-    ).body.data.items;
-    expect(list).toHaveLength(2);
-    expect(list.every((row: { holdState: string }) => row.holdState === 'OPEN')).toBe(true);
   });
   it('T060 refuses resolution if the season closes while the decision waits for its Season lock', async () => {
     const p = await pendingReview();
     const blocker = await pool.connect();
-    await blocker.query('BEGIN');
-    const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
-    await blocker.query('SELECT id FROM season WHERE id=$1 FOR UPDATE', [p.season.seasonId]);
-    const response = f
-      .apiRequest(p.manager, 'post', `${p.path}/decide`, p.intent, randomUUID())
-      .then((r) => r);
     try {
+      await blocker.query('BEGIN');
+      const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+      await blocker.query('SELECT id FROM season WHERE id=$1 FOR UPDATE', [p.season.seasonId]);
+      const response = f
+        .apiRequest(p.manager, 'post', `${p.path}/decide`, p.intent, randomUUID())
+        .then((r) => r);
       await waitForBlockedBy(pool, pid);
       await blocker.query("UPDATE season SET state='CLOSED',revision=revision+1 WHERE id=$1", [
         p.season.seasonId,
       ]);
       await blocker.query('COMMIT');
-    } catch (err) {
-      await blocker.query('ROLLBACK');
-      throw err;
+      expect((await response).status).toBe(409);
+      const detail = (await f.apiRequest(p.manager, 'get', p.path).expect(200)).body.data;
+      expect(detail).toMatchObject({ state: 'PENDING', holdState: 'OPEN', allowedActions: [] });
     } finally {
-      blocker.release();
+      try {
+        await blocker.query('ROLLBACK');
+      } finally {
+        blocker.release();
+      }
     }
-    expect((await response).status).toBe(409);
-    const detail = (await f.apiRequest(p.manager, 'get', p.path).expect(200)).body.data;
-    expect(detail).toMatchObject({ state: 'PENDING', holdState: 'OPEN', allowedActions: [] });
   });
   it('T060 serializes historical review against a real paired transfer without reattributing the appearance', async () => {
     const p = await pendingReview('2026-08-21T12:00:00.000Z');
@@ -1244,62 +1246,67 @@ describe('T060 source and eligibility-review serialization on PostgreSQL', () =>
     });
     const officer = await f.authenticate(f.staff.registrationOfficerA);
     const blocker = await pool.connect();
-    await blocker.query('BEGIN');
-    const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
-    await blocker.query('SELECT id FROM season WHERE id=$1 FOR UPDATE', [p.season.seasonId]);
-    const decide = f
-      .apiRequest(p.manager, 'post', `${p.path}/decide`, p.intent, randomUUID())
-      .then((r) => r);
-    const transfer = f
-      .apiRequest(
-        officer,
-        'post',
-        `/player-registrations/${p.season.clubs[0].registrationId}/transfer`,
-        {
-          oldVersionId: p.season.clubs[0].registrationVersionId,
-          expectedRevision: '1',
-          effectiveMode: 'IMMEDIATE',
-          destinationSeasonId: p.season.seasonId,
-          destinationClubId: p.season.clubs[1].clubId,
-          shirtNumber: 2,
-          nonHomegrownOptIn: true,
-          reason: 'Transfer after the retained historical kickoff',
-        },
-        randomUUID(),
-      )
-      .then((r) => r);
     try {
+      await blocker.query('BEGIN');
+      const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+      await blocker.query('SELECT id FROM season WHERE id=$1 FOR UPDATE', [p.season.seasonId]);
+      const decide = f
+        .apiRequest(p.manager, 'post', `${p.path}/decide`, p.intent, randomUUID())
+        .then((r) => r);
+      const transfer = f
+        .apiRequest(
+          officer,
+          'post',
+          `/player-registrations/${p.season.clubs[0].registrationId}/transfer`,
+          {
+            oldVersionId: p.season.clubs[0].registrationVersionId,
+            expectedRevision: '1',
+            effectiveMode: 'IMMEDIATE',
+            destinationSeasonId: p.season.seasonId,
+            destinationClubId: p.season.clubs[1].clubId,
+            shirtNumber: 2,
+            nonHomegrownOptIn: true,
+            reason: 'Transfer after the retained historical kickoff',
+          },
+          randomUUID(),
+        )
+        .then((r) => r);
       await waitForBlockedCount(pool, pid, 2);
       await blocker.query('COMMIT');
-    } catch (err) {
-      await blocker.query('ROLLBACK');
-      throw err;
+      const [decision, moved] = await Promise.all([decide, transfer]);
+      if (moved.status !== 200)
+        throw new Error(`Transfer fixture failed: ${JSON.stringify(moved.body.error)}`);
+      expect(moved.status).toBe(200);
+      expect([200, 409]).toContain(decision.status);
+      const list = (
+        await f
+          .apiRequest(officer, 'get', `/seasons/${p.season.seasonId}/result-eligibility-reviews`)
+          .expect(200)
+      ).body.data.items;
+      expect(list).toEqual([
+        expect.objectContaining({ affectedReportVersionId: p.report.versionId, holdState: 'OPEN' }),
+      ]);
     } finally {
-      blocker.release();
+      try {
+        await blocker.query('ROLLBACK');
+      } finally {
+        blocker.release();
+      }
     }
-    const [decision, moved] = await Promise.all([decide, transfer]);
-    if (moved.status !== 200)
-      throw new Error(`Transfer fixture failed: ${JSON.stringify(moved.body.error)}`);
-    expect(moved.status).toBe(200);
-    expect([200, 409]).toContain(decision.status);
-    const list = (
-      await f
-        .apiRequest(officer, 'get', `/seasons/${p.season.seasonId}/result-eligibility-reviews`)
-        .expect(200)
-    ).body.data.items;
-    expect(list).toEqual([
-      expect.objectContaining({ affectedReportVersionId: p.report.versionId, holdState: 'OPEN' }),
-    ]);
   });
   it('T060 serializes UC19 replacement against a no-impact decision and keeps the original cause open', async () => {
     const p = await pendingReview();
-    let prepared!: () => void, proceed!: () => void;
-    const ready = new Promise<void>((resolve) => {
+    let prepared!: () => void,
+      failed!: (error: unknown) => void,
+      proceed!: (allowed: boolean) => void;
+    const ready = new Promise<void>((resolve, reject) => {
       prepared = resolve;
+      failed = reject;
     });
-    const gate = new Promise<void>((resolve) => {
+    const gate = new Promise<boolean>((resolve) => {
       proceed = resolve;
     });
+    // Observe helper rejection immediately, including failure before the preparation callback.
     const replacement = replaceOfficialReferenceHttp(
       f,
       p.season.seasonId,
@@ -1307,72 +1314,87 @@ describe('T060 source and eligibility-review serialization on PostgreSQL', () =>
       p.report.versionId,
       async () => {
         prepared();
-        await gate;
+        if (!(await gate)) throw new Error('UC19 race setup cancelled');
       },
     );
-    await ready;
-    const blocker = await pool.connect();
-    await blocker.query('BEGIN');
-    const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
-    await blocker.query('SELECT id FROM season WHERE id=$1 FOR UPDATE', [p.season.seasonId]);
-    const decision = f
-      .apiRequest(p.manager, 'post', `${p.path}/decide`, p.intent, randomUUID())
-      .then((r) => r);
-    proceed();
+    const observedReplacement = replacement.then(
+      (value) => ({ value }),
+      (error: unknown) => {
+        failed(error);
+        return { error };
+      },
+    );
     try {
-      await waitForBlockedCount(pool, pid, 2);
-      await blocker.query('COMMIT');
-    } catch (err) {
-      await blocker.query('ROLLBACK');
-      throw err;
+      await ready;
+      const blocker = await pool.connect();
+      try {
+        await blocker.query('BEGIN');
+        const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+        await blocker.query('SELECT id FROM season WHERE id=$1 FOR UPDATE', [p.season.seasonId]);
+        const decision = f
+          .apiRequest(p.manager, 'post', `${p.path}/decide`, p.intent, randomUUID())
+          .then((r) => r);
+        proceed(true);
+        await waitForBlockedCount(pool, pid, 2);
+        await blocker.query('COMMIT');
+        const [result, successor] = await Promise.all([decision, replacement]);
+        expect([200, 409]).toContain(result.status);
+        const detail = (
+          await f
+            .apiRequest(p.officer, 'get', `/result-eligibility-reviews/${p.pending.caseId}`)
+            .expect(200)
+        ).body.data;
+        expect(detail).toMatchObject({
+          affectedReportVersionId: p.report.versionId,
+          assessedReportVersionId: successor,
+          holdState: 'OPEN',
+        });
+      } finally {
+        try {
+          await blocker.query('ROLLBACK');
+        } finally {
+          blocker.release();
+        }
+      }
     } finally {
-      blocker.release();
+      // A failed blocker acquisition cancels approval rather than leaving the helper suspended.
+      proceed(false);
+      await observedReplacement;
     }
-    const [result, successor] = await Promise.all([decision, replacement]);
-    expect([200, 409]).toContain(result.status);
-    const detail = (
-      await f
-        .apiRequest(p.officer, 'get', `/result-eligibility-reviews/${p.pending.caseId}`)
-        .expect(200)
-    ).body.data;
-    expect(detail).toMatchObject({
-      affectedReportVersionId: p.report.versionId,
-      assessedReportVersionId: successor,
-      holdState: 'OPEN',
-    });
   });
   it('T060 a concurrent summary reconfirmation requirement survives exact hold release', async () => {
     const p = await pendingReview();
     const blocker = await pool.connect();
-    await blocker.query('BEGIN');
-    const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
-    await blocker.query('SELECT id FROM season WHERE id=$1 FOR UPDATE', [p.season.seasonId]);
-    const decision = f
-      .apiRequest(p.manager, 'post', `${p.path}/decide`, p.intent, randomUUID())
-      .then((r) => r);
     try {
+      await blocker.query('BEGIN');
+      const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+      await blocker.query('SELECT id FROM season WHERE id=$1 FOR UPDATE', [p.season.seasonId]);
+      const decision = f
+        .apiRequest(p.manager, 'post', `${p.path}/decide`, p.intent, randomUUID())
+        .then((r) => r);
       await waitForBlockedBy(pool, pid);
       await blocker.query(
         'UPDATE season_summary_case SET needs_reconfirmation=true,revision=revision+1 WHERE season_id=$1',
         [p.season.seasonId],
       );
       await blocker.query('COMMIT');
-    } catch (err) {
-      await blocker.query('ROLLBACK');
-      throw err;
+      const result = await decision;
+      if (result.status !== 200)
+        throw new Error(`Summary/activation decision failed: ${JSON.stringify(result.body.error)}`);
+      expect(result.status).toBe(200);
+      const lifecycle = (
+        await f
+          .apiRequest(p.manager, 'get', `/seasons/${p.season.seasonId}/lifecycle-requests`)
+          .expect(200)
+      ).body.data;
+      expect(lifecycle.readiness).toBe('SUMMARY_REQUIRED');
     } finally {
-      blocker.release();
+      try {
+        await blocker.query('ROLLBACK');
+      } finally {
+        blocker.release();
+      }
     }
-    const result = await decision;
-    if (result.status !== 200)
-      throw new Error(`Summary/activation decision failed: ${JSON.stringify(result.body.error)}`);
-    expect(result.status).toBe(200);
-    const lifecycle = (
-      await f
-        .apiRequest(p.manager, 'get', `/seasons/${p.season.seasonId}/lifecycle-requests`)
-        .expect(200)
-    ).body.data;
-    expect(lifecycle.readiness).toBe('SUMMARY_REQUIRED');
   });
   it('T060 rechecks newly due regulation activation after lock waiting without restoring the old summary basis', async () => {
     const p = await pendingReview();
@@ -1431,34 +1453,37 @@ describe('T060 source and eligibility-review serialization on PostgreSQL', () =>
       data: windows.map((row) => ({ ...row, id: randomUUID(), regulationVersionId: waitingId })),
     });
     const blocker = await pool.connect();
-    await blocker.query('BEGIN');
-    const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
-    await blocker.query('SELECT id FROM season WHERE id=$1 FOR UPDATE', [p.season.seasonId]);
-    const decision = f
-      .apiRequest(p.manager, 'post', `${p.path}/decide`, p.intent, randomUUID())
-      .then((r) => r);
     try {
+      await blocker.query('BEGIN');
+      const pid = (await blocker.query('SELECT pg_backend_pid() AS pid')).rows[0].pid;
+      await blocker.query('SELECT id FROM season WHERE id=$1 FOR UPDATE', [p.season.seasonId]);
+      const decision = f
+        .apiRequest(p.manager, 'post', `${p.path}/decide`, p.intent, randomUUID())
+        .then((r) => r);
       await waitForBlockedBy(pool, pid);
       await blocker.query(
         "UPDATE regulation_version SET state='APPROVED_WAITING',submitted_at=$2,approved_at=$2,decided_at=$2,decided_by=$3,decision_reason='Fixture due approval' WHERE id=$1",
         [waitingId, new Date('2026-08-21T11:57:00Z'), f.staff.seasonManagerA],
       );
       await blocker.query('COMMIT');
-    } catch (err) {
-      await blocker.query('ROLLBACK');
-      throw err;
+      const activationResult = await decision;
+      if (activationResult.status !== 200)
+        throw new Error(
+          `Activation decision failed: ${JSON.stringify(activationResult.body.error)}`,
+        );
+      expect(activationResult.status).toBe(200);
+      const lifecycle = (
+        await f
+          .apiRequest(p.manager, 'get', `/seasons/${p.season.seasonId}/lifecycle-requests`)
+          .expect(200)
+      ).body.data;
+      expect(lifecycle.readiness).toBe('SUMMARY_REQUIRED');
     } finally {
-      blocker.release();
+      try {
+        await blocker.query('ROLLBACK');
+      } finally {
+        blocker.release();
+      }
     }
-    const activationResult = await decision;
-    if (activationResult.status !== 200)
-      throw new Error(`Activation decision failed: ${JSON.stringify(activationResult.body.error)}`);
-    expect(activationResult.status).toBe(200);
-    const lifecycle = (
-      await f
-        .apiRequest(p.manager, 'get', `/seasons/${p.season.seasonId}/lifecycle-requests`)
-        .expect(200)
-    ).body.data;
-    expect(lifecycle.readiness).toBe('SUMMARY_REQUIRED');
   });
 });

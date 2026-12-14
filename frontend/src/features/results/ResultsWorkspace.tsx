@@ -812,6 +812,7 @@ function Workspace({ seasonId }: { seasonId?: string }) {
               onClick={() => {
                 bypass.current = true;
                 setGuard({ dirty: false, locked: false });
+                setReviewGuard({ dirty: false, locked: false });
                 if (blocker.state === 'blocked') blocker.proceed();
                 else pending?.run();
                 setPending(undefined);

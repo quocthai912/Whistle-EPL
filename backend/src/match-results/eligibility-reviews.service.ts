@@ -63,7 +63,7 @@ export class EligibilityReviewsService {
       !['PLAYER_MASTER_CORRECTION', 'REGISTRATION_CORRECTION'].includes(String(query.sourceKind))
     )
       throw invalid();
-    if (query.holdState !== undefined && !['OPEN', 'RELEASED'].includes(String(query.holdState)))
+    if (query.holdState !== undefined && !['OPEN', 'RESOLVED'].includes(String(query.holdState)))
       throw invalid();
     scope = snapshotBusinessScope(scope);
     return this.execution.execute(
@@ -96,6 +96,20 @@ export class EligibilityReviewsService {
           orderBy: [{ createdAt: 'desc' }, { id: 'asc' }],
           include: {
             resultEligibilityReviewVersions: { orderBy: { versionNumber: 'desc' }, take: 1 },
+            playerMasterCorrectionBasis: {
+              select: { player: { select: { fullName: true, code: true } } },
+            },
+            registrationCorrectionVersion: {
+              select: {
+                correctionCase: {
+                  select: {
+                    registration: {
+                      select: { player: { select: { fullName: true, code: true } } },
+                    },
+                  },
+                },
+              },
+            },
           },
         });
         const matches = await context.db.match.findMany({
@@ -110,6 +124,12 @@ export class EligibilityReviewsService {
             matchId: cause.matchId,
             revision: cause.revision.toString(),
             affectedReportVersionId: cause.affectedReportVersionId,
+            player: (() => {
+              const player =
+                cause.playerMasterCorrectionBasis?.player ??
+                cause.registrationCorrectionVersion!.correctionCase.registration.player;
+              return { name: player.fullName, code: player.code };
+            })(),
             matchLabel: (() => {
               const match = matches.find((m) => m.id === cause.matchId)!;
               return `${clubs.find((c) => c.id === match.homeClubId)!.name} – ${clubs.find((c) => c.id === match.awayClubId)!.name}`;
@@ -119,7 +139,7 @@ export class EligibilityReviewsService {
               : 'REGISTRATION_CORRECTION',
             holdState:
               readiness.facts.causes.find((c) => c.caseId === cause.id)?.unresolved === false
-                ? 'RELEASED'
+                ? 'RESOLVED'
                 : 'OPEN',
             latestVersionId: cause.resultEligibilityReviewVersions[0]?.id ?? null,
             state: cause.resultEligibilityReviewVersions[0]?.state ?? null,
@@ -182,6 +202,7 @@ export class EligibilityReviewsService {
             .then((c) => {
               const facts = (v: typeof c.targetVersion) => ({
                 shirtNumber: v.shirtNumber,
+                playingDisposition: v.playingDisposition,
                 playingStart: v.playingStart?.toISOString() ?? null,
                 playingEnd: v.playingEnd?.toISOString() ?? null,
                 homegrownFinding: v.homegrownFinding,
@@ -288,7 +309,7 @@ export class EligibilityReviewsService {
         source: sourceBasis,
         holdState:
           readiness.facts.causes.find((c) => c.caseId === cause.id)?.unresolved === false
-            ? 'RELEASED'
+            ? 'RESOLVED'
             : 'OPEN',
         remainingCauses: readiness.facts.causes.filter((c) => c.unresolved).length,
         currentBasisDigest: assessed.basisDigest,

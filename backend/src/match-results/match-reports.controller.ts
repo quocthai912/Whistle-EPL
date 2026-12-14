@@ -72,9 +72,14 @@ export class MatchReportsController {
     @Param('seasonId') seasonId: string,
     @Query() query: Record<string, unknown>,
   ) {
-    return this.execution.withReadScope(request, (scope) =>
-      this.eligibility.list(scope, uuid(seasonId), query),
-    );
+    return this.execution.withReadScope(request, async (scope) => {
+      const { page, pageSize, total, ...data } = await this.eligibility.list(
+        scope,
+        uuid(seasonId),
+        query,
+      );
+      return withPaginationMeta(data, { page, pageSize, total });
+    });
   }
   @Get('result-eligibility-reviews/:caseId')
   eligibilityCase(
@@ -110,7 +115,14 @@ export class MatchReportsController {
       const result = await this.eligibility.create(
         scope,
         uuid(caseId),
-        { ...body, disposition: proposedDisposition },
+        {
+          ...body,
+          assessedReportVersionId: uuid(body.assessedReportVersionId),
+          ...(body.predecessorVersionId === undefined
+            ? {}
+            : { predecessorVersionId: uuid(body.predecessorVersionId) }),
+          disposition: proposedDisposition,
+        },
         request.get('Idempotency-Key') ?? '',
       );
       response.status(result.status);
@@ -127,6 +139,10 @@ export class MatchReportsController {
     return this.execution.withScope(request, (scope) =>
       this.eligibility.reviseDraft(scope, uuid(versionId), {
         ...body,
+        assessedReportVersionId: uuid(body.assessedReportVersionId),
+        ...(body.predecessorVersionId === undefined
+          ? {}
+          : { predecessorVersionId: uuid(body.predecessorVersionId) }),
         disposition: proposedDisposition,
       }),
     );
@@ -138,9 +154,14 @@ export class MatchReportsController {
     @Param('versionId') versionId: string,
     @Body() input: ValidateReportDto,
   ) {
-    return this.execution.withScope(request, (scope) =>
-      this.eligibility.validate(scope, uuid(versionId), input),
-    );
+    return this.execution.withScope(request, async (scope) => {
+      const { page, pageSize, total, ...data } = await this.eligibility.validate(
+        scope,
+        uuid(versionId),
+        input,
+      );
+      return withPaginationMeta(data, { page, pageSize, total });
+    });
   }
   @Post('result-eligibility-review-versions/:versionId/submit')
   @HttpCode(200)
@@ -167,7 +188,7 @@ export class MatchReportsController {
           await this.eligibility.decide(
             scope,
             uuid(versionId),
-            input,
+            { ...input, submittedVersionId: uuid(input.submittedVersionId) },
             request.get('Idempotency-Key') ?? '',
           )
         ).data,
@@ -207,7 +228,10 @@ export class MatchReportsController {
     input: ProcessReportDto,
   ) {
     return this.execution.withScope(request, (scope) =>
-      this.eligibility.process(scope, uuid(versionId), action, input),
+      this.eligibility.process(scope, uuid(versionId), action, {
+        ...input,
+        submittedVersionId: uuid(input.submittedVersionId),
+      }),
     );
   }
   @Get('seasons/:seasonId/official-statistics')
