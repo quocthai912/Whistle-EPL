@@ -99,11 +99,14 @@ export class ResultImpactService {
     const reports = await this.affectedPlayerReports(db, playerId);
     const causes = await this.playerCauses(db, playerId);
     const seasonIds = [...new Set([...reports, ...causes].map((row) => row.seasonId))].sort();
+    const matchIds = [...new Set([...reports, ...causes].map((row) => row.matchId))].sort();
     const summaries = await db.seasonSummaryCase.findMany({
       where: { seasonId: { in: seasonIds } },
+      orderBy: { id: 'asc' },
     });
     return [
       ...seasonIds.map((key) => ({ kind: 'season' as const, key, mode: 'exclusive' as const })),
+      ...matchIds.map((key) => ({ kind: 'match' as const, key, mode: 'shared' as const })),
       ...reports.map((row) => ({
         kind: 'matchReportVersion' as const,
         key: row.id,
@@ -141,7 +144,7 @@ export class ResultImpactService {
     if (!registration) return [];
     const causes = await this.registrationReviewCauses(db, registrationId, additionalClubs);
     const locks = await this.discoverPlayer(db, registration.playerId);
-    for (const seasonId of new Set(causes.map((row) => row.seasonId))) {
+    for (const seasonId of [...new Set(causes.map((row) => row.seasonId))].sort()) {
       locks.push(
         ...(await discoverImpactReviewLocks(
           db,
@@ -390,7 +393,7 @@ export class ResultImpactService {
     reason?: string,
   ) {
     await this.summaries.open(context, causes);
-    for (const seasonId of new Set(causes.map((row) => row.seasonId))) {
+    for (const seasonId of [...new Set(causes.map((row) => row.seasonId))].sort()) {
       const season = await context.db.season.update({
         where: { id: seasonId },
         data: { resultReviewRevision: { increment: 1 } },
