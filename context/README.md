@@ -1,5 +1,11 @@
 # Whistle-EPL Context Package
 
+**Local T062–T067 verification, 2026-12-14 (Asia/Bangkok):** The
+[Phase ledger](progress-checker.md) and
+[verification record](../docs/verification/phase-5/regression.md) record the six
+completed local Tasks, retained failed trials/retries and unchanged acceptance
+limits. Publication and explicit PHASE 5 acceptance remain separate.
+
 <!-- phase5-t055-t061-publication-status -->
 **T055–T061 publication and closure verified, 2026-12-14 (Asia/Bangkok):**
 Implementation/evidence is published at `2cd5475223f32e63c17740ba16012908788a83b1`

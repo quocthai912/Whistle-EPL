@@ -1,5 +1,15 @@
 # Progress Checker - Phase development and acceptance
 
+**Local T062–T067 completion, 2026-12-14 (Asia/Bangkok):** T001–T067 are complete
+locally (**67/69**). [Verification](../docs/verification/phase-5/regression.md)
+records 20 PostgreSQL suites / 302 tests PASS, actual Chrome/Edge workflows,
+independent 380-result oracle and real UC19 diagnostic, guarded D105 tooling,
+Linux same-set recovery, final build/ops/format/lint and qualified unit retries.
+Earlier failed commands remain recorded. Published completion stays **61/69**;
+Task Issues remain unchanged pending separately authorized publication. PHASE 5
+stays `IN_PROGRESS`; T068–T069, UC22, all five PHASE 5 acceptance checkboxes,
+PHASE 1–4 acceptance and later-Phase statuses are unchanged.
+
 <!-- phase5-t048-t054-publication-status -->
 **T048–T054 publication and closure verified, 2026-12-14 (Asia/Ho_Chi_Minh):**
 Implementation/evidence is published at `5f0d26972d07c0cecca305e325599b2046e74d13`
