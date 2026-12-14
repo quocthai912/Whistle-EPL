@@ -264,6 +264,7 @@ export async function assessReport(context: TransactionContext, versionId: strin
     goals,
     cards,
     schedule,
+    scheduleAssessment,
     findings,
     derivedHomeScore,
     derivedAwayScore,

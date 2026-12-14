@@ -914,13 +914,11 @@ export class MatchReportsService {
           },
         });
         if (editsScheduleEvidence && reviewedScheduleRevisionId) {
-          if (
-            intent.content.historicalScheduleRevisionId &&
-            !(await context.db.matchScheduleRevision.count({
-              where: { id: intent.content.historicalScheduleRevisionId, matchId: match.id },
-            }))
-          )
-            throw invalid();
+          const reviewedSchedule = await context.db.matchScheduleRevision.findFirst({
+            where: { id: reviewedScheduleRevisionId, matchId: match.id },
+            select: { id: true, number: true, allocationState: true, changeVersionId: true },
+          });
+          if (!reviewedSchedule) throw invalid();
           const previousBasis = await context.db.matchReportScheduleBasis.findUnique({
             where: { reportVersionId: versionId },
           });
@@ -946,6 +944,23 @@ export class MatchReportsService {
                   ? (previousBasis?.reconciliationRequested ?? false)
                   : false,
           };
+          if (reviewedEvidence.historicalScheduleRevisionId) {
+            const historicalSchedule = await context.db.matchScheduleRevision.findFirst({
+              where: { id: reviewedEvidence.historicalScheduleRevisionId, matchId: match.id },
+              select: { id: true, number: true, allocationState: true },
+            });
+            if (
+              !historicalSchedule ||
+              historicalSchedule.number > reviewedSchedule.number ||
+              historicalSchedule.allocationState !== 'ALLOCATED' ||
+              (reviewedEvidence.reconciliationRequested &&
+                reviewedSchedule.changeVersionId !== null &&
+                historicalSchedule.number >= reviewedSchedule.number)
+            )
+              throw invalid(
+                'Lịch lịch sử làm căn cứ phải là bản phân bổ hợp lệ trước lịch hiện hành của đúng trận đấu.',
+              );
+          }
           if (
             reviewedEvidence.reconciliationRequested &&
             (!reviewedEvidence.historicalScheduleRevisionId || !reviewedEvidence.discrepancyReason)
