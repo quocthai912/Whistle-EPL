@@ -1,5 +1,26 @@
 # Whistle-EPL Context Package
 
+<!-- phase5-t048-t054-publication-status -->
+**T048–T054 publication and closure verified, 2026-12-14 (Asia/Ho_Chi_Minh):**
+Implementation/evidence is published at `5f0d26972d07c0cecca305e325599b2046e74d13`
+on live `refs/heads/feat/phase-5-t048-t054`; original review base `6cc897f` is
+retained. [Publication and criterion reconciliation](../docs/verification/phase-5/t048-t054-publication.md)
+verifies all 25 changed/added blobs and all 33 migration identities. `#258`–`#264`
+were freshly read back **CLOSED/COMPLETED**, all **15/15 criteria** checked,
+`completed` present, `ready-for-agent` absent, and one commit-pinned evidence
+comment each. **T001–T054 are complete and published (54/69)**; PHASE 5 Task
+Issues: **54 CLOSED / 15 OPEN**. Local verification (`4/4` US6 reconciliation,
+`5/5` UC14 target-Match scheduling regression & concurrency, `2/2` T054 Player
+correction provenance/rollback, `51/51` report commands, `32/32` source reviews,
+`3/3` dependencies, `4/4` Phase 3 players regression, `182/182` backend units,
+`23/23` Phase 5 frontend Vitest, Prettier/ESLint/TypeScript/build/`verify:client`,
+Chrome `1/1` & Edge `1/1` T052 E2E PASS, and honest T053 test-first `1 PASS / 2 FAIL`
+RED on deferred T056–T058 HTTP routes) remains explicit; hosted CI is separate.
+PHASE 5 stays `IN_PROGRESS`; T055–T069, UC22, and all five PHASE 5 acceptance
+checkboxes are unchanged. These new synchronization edits are local until
+separately committed/pushed; earlier dated milestones retain their historical scope.
+<!-- /phase5-t048-t054-publication-status -->
+
 <!-- phase5-t041-t047-publication-status -->
 **T041–T047 publication and closure verified, 2026-12-13 (Asia/Ho_Chi_Minh):**
 Implementation/evidence is published at `680b2005d4374908fcdd162de86567a144fa9d1c`

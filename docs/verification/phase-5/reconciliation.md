@@ -1,9 +1,13 @@
 # T048–T054 — Schedule Anomaly Reconciliation (US6) & Eligibility Provenance Foundation (US7)
 
-Date: 2026-12-14 (`Asia/Ho_Chi_Minh`). Review baseline: `6cc897f` on branch
-`feat/phase-5-t048-t054`. All edits remain local until committed/pushed; PHASE 5
-remains `IN_PROGRESS` and deferred tasks `T055`–`T069` (including UC22
-finalization) remain untouched.
+Date: 2026-12-14 (`Asia/Ho_Chi_Minh`). Review baseline: `6cc897f`. The tested
+implementation and initial verification evidence are published at
+`5f0d26972d07c0cecca305e325599b2046e74d13` on live
+`refs/heads/feat/phase-5-t048-t054`; [publication reconciliation](t048-t054-publication.md)
+owns remote identity and tracker observations (`#258`–`#264` closed/completed).
+These new synchronization edits remain local until separately committed/pushed;
+PHASE 5 remains `IN_PROGRESS` and deferred tasks `T055`–`T069` (including UC22
+finalization) and all five PHASE 5 acceptance checkboxes remain unchanged.
 
 Toolchain: Node `24.14.0`, pnpm `10.33.2` (`.verification/tools`), isolated
 PostgreSQL `17.11` (`whistle-foundation-d8ec96e4`).
