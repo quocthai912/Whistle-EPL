@@ -2,6 +2,12 @@ import type { MatchReportVersion, MatchScheduleRevision, Prisma } from '../gener
 import type { LockMode, LockResource, TransactionContext } from '../platform/transaction-context';
 import { AuditWriterService } from '../audit/audit-writer.service';
 import { conflict } from '../identity-access/accounts.dto';
+import {
+  projectScheduleReconciliationReview,
+  type ScheduleReconciliationReviewProjection,
+} from './schedule-projection';
+
+export type { ScheduleReconciliationReviewProjection };
 
 export async function discoverReportScheduleResources(
   db: Prisma.TransactionClient,
@@ -144,12 +150,31 @@ export async function assessReportSchedule(
       'SCHEDULE_DISCREPANCY_REQUIRED',
       'Cần lý do chênh lệch giờ hoặc ngày thi đấu và căn cứ biên bản gốc.',
     );
+  const authorizingReport = retained
+    ? await context.db.matchReportVersion.findUnique({
+        where: { id: retained.authorizingReportVersionId },
+        select: { versionNumber: true },
+      })
+    : null;
+  const reconciliationReview = projectScheduleReconciliationReview({
+    reconciliationRequested: !!basis?.reconciliationRequested,
+    discrepancyReason: basis?.discrepancyReason ?? null,
+    historical,
+    historicalApproval,
+    erroneous,
+    erroneousDecidedAt: change?.decidedAt ?? null,
+    evidence,
+    retained,
+    authorizingReportVersionNumber: authorizingReport?.versionNumber ?? null,
+    isCorrection: !!report.baseOfficialReportVersionId,
+  });
   return {
     findings,
     historical,
     erroneous,
     evidence,
     retained,
+    reconciliationReview,
     basis: [basis, current, revisions, retained, historicalApproval, change, evidence],
   };
 }
@@ -181,6 +206,16 @@ export class ScheduleReconciliationService {
       throw conflict('BASIS_CHANGED');
     const match = await context.db.match.findUniqueOrThrow({ where: { id: report.matchId } });
     const now = await context.now();
+    const supportingBasis = [
+      ...[
+        assessed.evidence.summary.trim(),
+        assessed.evidence.reference?.trim() ? `(${assessed.evidence.reference.trim()})` : '',
+      ]
+        .filter(Boolean)
+        .join(' '),
+    ]
+      .slice(0, 2000)
+      .join('');
     const record = await context.db.matchScheduleReconciliation.create({
       data: {
         seasonId: report.seasonId,
@@ -190,7 +225,7 @@ export class ScheduleReconciliationService {
         authorizingReportVersionId: report.id,
         approvedBy: context.executionActor.accountId,
         reason: basis.discrepancyReason!,
-        supportingBasis: assessed.evidence.summary,
+        supportingBasis,
         createdAt: now,
       },
     });
