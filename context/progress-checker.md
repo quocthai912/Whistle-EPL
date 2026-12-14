@@ -1,5 +1,26 @@
 # Progress Checker - Phase development and acceptance
 
+<!-- phase5-t048-t054-publication-status -->
+**T048–T054 publication and closure verified, 2026-12-14 (Asia/Ho_Chi_Minh):**
+Implementation/evidence is published at `5f0d26972d07c0cecca305e325599b2046e74d13`
+on live `refs/heads/feat/phase-5-t048-t054`; original review base `6cc897f` is
+retained. [Publication and criterion reconciliation](../docs/verification/phase-5/t048-t054-publication.md)
+verifies all 25 changed/added blobs and all 33 migration identities. `#258`–`#264`
+were freshly read back **CLOSED/COMPLETED**, all **15/15 criteria** checked,
+`completed` present, `ready-for-agent` absent, and one commit-pinned evidence
+comment each. **T001–T054 are complete and published (54/69)**; PHASE 5 Task
+Issues: **54 CLOSED / 15 OPEN**. Local verification (`4/4` US6 reconciliation,
+`5/5` UC14 target-Match scheduling regression & concurrency, `2/2` T054 Player
+correction provenance/rollback, `51/51` report commands, `32/32` source reviews,
+`3/3` dependencies, `4/4` Phase 3 players regression, `182/182` backend units,
+`23/23` Phase 5 frontend Vitest, Prettier/ESLint/TypeScript/build/`verify:client`,
+Chrome `1/1` & Edge `1/1` T052 E2E PASS, and honest T053 test-first `1 PASS / 2 FAIL`
+RED on deferred T056–T058 HTTP routes) remains explicit; hosted CI is separate.
+PHASE 5 stays `IN_PROGRESS`; T055–T069, UC22, and all five PHASE 5 acceptance
+checkboxes are unchanged. These new synchronization edits are local until
+separately committed/pushed; earlier dated milestones retain their historical scope.
+<!-- /phase5-t048-t054-publication-status -->
+
 <!-- phase5-t041-t047-publication-status -->
 **T041–T047 publication and closure verified, 2026-12-13 (Asia/Ho_Chi_Minh):**
 Implementation/evidence is published at `680b2005d4374908fcdd162de86567a144fa9d1c`
@@ -461,6 +482,31 @@ complete the Specification/implementation/acceptance gates or alter statuses/che
 **Verification Evidence:** A 20-club dataset and whole-schedule checks; shared-stadium/overlap, incomplete/invalid schedule, approval/rejection, concurrent-edit, and history cases; evidence that publication exposes only permitted schedules.
 
 ## PHASE 5 - Official results and statistics
+
+**T048–T054 publication and closure verified, 2026-12-14 (Asia/Ho_Chi_Minh):**
+Implementation/evidence is published at
+[`5f0d26972d07c0cecca305e325599b2046e74d13`](https://github.com/quocthai912/Whistle-EPL/commit/5f0d26972d07c0cecca305e325599b2046e74d13)
+on live `refs/heads/feat/phase-5-t048-t054` (review base `6cc897f`, 25/25
+changed/added blobs and 33/33 migration files verified).
+[Publication reconciliation](../docs/verification/phase-5/t048-t054-publication.md)
+and [US6 reconciliation / US7 provenance evidence](../docs/verification/phase-5/reconciliation.md)
+verify `#258`–`#264` **CLOSED/COMPLETED**, all **15/15 criteria** checked,
+`completed` present, `ready-for-agent` absent, and one pinned evidence comment
+each. **T001–T054 are complete and published (54/69)**; PHASE 5 Task Issues:
+**54 CLOSED / 15 OPEN**. Local checks on the published tree: Prettier/ESLint/
+TypeScript/build/`verify:client` PASS, `182/182` backend units, `4/4` US6
+reconciliation (graduated from T047), `5/5` UC14 target-Match scheduling
+regression & concurrency, `2/2` T054 Player correction provenance/rollback,
+`51/51` report commands, `32/32` source reviews, `3/3` dependencies, `4/4`
+Phase 3 players regression, `23/23` Phase 5 frontend Vitest (`4/4`
+`phase-5-reconciliation-review.test.tsx`), real Chrome `1/1` (34.6 s) & Edge
+`1/1` (43.0 s) T052 E2E PASS with visual review across `1366×768`/`768×1024`/
+`360×800`, and T053 honest test-first RED (`1 PASS / 2 FAIL` `404` on deferred
+T056–T058 HTTP routes); two-axis Standards/Spec review and scoped convergence
+report zero remaining gaps. Hosted CI remains separate. PHASE 5 stays
+`IN_PROGRESS`; T055–T069, UC22, PHASE 1–4 acceptance, and all five PHASE 5
+acceptance checkboxes are unchanged. These synchronization edits remain local
+until separately committed/pushed.
 
 **T041–T047 publication and closure verified, 2026-12-13 (Asia/Ho_Chi_Minh):**
 Implementation/evidence is published at

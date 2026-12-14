@@ -313,7 +313,9 @@ export async function resultMasterImpactIds(
   >`SELECT DISTINCT r.id FROM match_report_version r JOIN match m ON m.id=r.match_id
     LEFT JOIN appearance a ON a.report_version_id=r.id LEFT JOIN match_report_schedule_basis b ON b.report_version_id=r.id
     LEFT JOIN match_schedule_revision sr ON sr.id IN (b.reviewed_schedule_revision_id,b.historical_schedule_revision_id)
-    WHERE r.season_id=${request.seasonId}::uuid AND ((${request.resourceKind}='CLUB' AND (m.home_club_id=${request.resourceId}::uuid OR m.away_club_id=${request.resourceId}::uuid))
+    WHERE r.season_id=${request.seasonId}::uuid
+      AND (r.state IN ('DRAFT', 'PENDING') OR m.official_report_version_id=r.id)
+      AND ((${request.resourceKind}='CLUB' AND (m.home_club_id=${request.resourceId}::uuid OR m.away_club_id=${request.resourceId}::uuid))
       OR (${request.resourceKind}='PLAYER' AND a.player_id=${request.resourceId}::uuid)
       OR (${request.resourceKind}='STADIUM' AND sr.stadium_id=${request.resourceId}::uuid)) ORDER BY r.id`;
   return rows.map((row) => row.id);

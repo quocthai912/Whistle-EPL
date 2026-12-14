@@ -66,8 +66,37 @@ export function ResultsHistory({
       typeof value.actualEnd === 'string'
         ? `Kết thúc ${formatResultInstant(value.actualEnd)}`
         : null;
+    const allocation =
+      typeof value.allocationState === 'string'
+        ? value.allocationState === 'RELEASED'
+          ? 'Đã giải phóng cam kết lịch'
+          : value.allocationState === 'ALLOCATED'
+            ? 'Đang phân bổ lịch'
+            : null
+        : null;
+    const scheduleNumber =
+      typeof value.scheduleNumber === 'number' ? `Lịch ${value.scheduleNumber}` : null;
+    const reconciliationLineage =
+      typeof value.historicalScheduleNumber === 'number' &&
+      typeof value.erroneousScheduleNumber === 'number'
+        ? `Đối soát từ Lịch ${value.historicalScheduleNumber} / giải phóng Lịch ${value.erroneousScheduleNumber}`
+        : null;
+    const authorizingVersion =
+      typeof value.authorizingVersionNumber === 'number'
+        ? `Theo phiên bản ${value.authorizingVersionNumber}`
+        : null;
     return (
-      [version ? `Phiên bản ${version}` : null, score, state, kickoff, end]
+      [
+        version ? `Phiên bản ${version}` : null,
+        score,
+        state,
+        scheduleNumber,
+        allocation,
+        reconciliationLineage,
+        authorizingVersion,
+        kickoff,
+        end,
+      ]
         .filter(Boolean)
         .join(' · ') || 'Không có thay đổi nội dung hiển thị'
     );

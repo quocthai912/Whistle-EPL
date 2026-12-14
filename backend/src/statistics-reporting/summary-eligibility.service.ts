@@ -157,7 +157,7 @@ export class SummaryEligibilityService {
   }
 
   async open(context: TransactionContext, causes: readonly { id: string; seasonId: string }[]) {
-    for (const seasonId of new Set(causes.map((row) => row.seasonId))) {
+    for (const seasonId of [...new Set(causes.map((row) => row.seasonId))].sort()) {
       context.assertLockCoverage([{ kind: 'season', key: seasonId, mode: 'exclusive' }]);
       const summary = await context.db.seasonSummaryCase.findUnique({ where: { seasonId } });
       if (!summary) continue;

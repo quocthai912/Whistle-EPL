@@ -213,18 +213,57 @@ export class ReportProjection {
           enteredAwayScore: true,
         },
       });
+      const scheduleRevisions = await context.db.matchScheduleRevision.findMany({
+        where: { matchId },
+        select: { id: true, number: true },
+      });
       const byId = new Map(versions.map((version) => [version.id, version]));
+      const scheduleNumberById = new Map(scheduleRevisions.map((rev) => [rev.id, rev.number]));
       const history = projectBusinessHistory(rows).map((row) => {
         const describe = (side: Record<string, unknown> | null, before: boolean) => {
           if (!side) return null;
+          const scheduleExtra =
+            row.actionCode === 'MATCH_SCHEDULE_RECONCILED'
+              ? {
+                  ...(typeof side.scheduleRevisionId === 'string' &&
+                  scheduleNumberById.has(side.scheduleRevisionId)
+                    ? { scheduleNumber: scheduleNumberById.get(side.scheduleRevisionId) }
+                    : {}),
+                  ...(typeof side.historicalScheduleRevisionId === 'string' &&
+                  scheduleNumberById.has(side.historicalScheduleRevisionId)
+                    ? {
+                        historicalScheduleNumber: scheduleNumberById.get(
+                          side.historicalScheduleRevisionId,
+                        ),
+                      }
+                    : {}),
+                  ...(typeof side.erroneousScheduleRevisionId === 'string' &&
+                  scheduleNumberById.has(side.erroneousScheduleRevisionId)
+                    ? {
+                        erroneousScheduleNumber: scheduleNumberById.get(
+                          side.erroneousScheduleRevisionId,
+                        ),
+                      }
+                    : {}),
+                  ...(typeof side.authorizingReportVersionId === 'string' &&
+                  byId.has(side.authorizingReportVersionId)
+                    ? {
+                        authorizingVersionNumber: byId.get(side.authorizingReportVersionId)!
+                          .versionNumber,
+                      }
+                    : {}),
+                }
+              : {};
           const id =
             before && row.actionCode === 'OFFICIAL_RESULT_CORRECTED'
               ? side.baseOfficialReportVersionId
               : side.reportVersionId;
           const version = typeof id === 'string' ? byId.get(id) : undefined;
-          if (!version) return side;
+          if (!version)
+            return Object.keys(scheduleExtra).length ? { ...side, ...scheduleExtra } : side;
           return {
             ...side,
+            ...scheduleExtra,
             versionNumber: version.versionNumber,
             ...(['OFFICIAL_RESULT_CONFIRMED', 'OFFICIAL_RESULT_CORRECTED'].includes(
               row.actionCode,
@@ -491,6 +530,7 @@ export class ReportProjection {
               reconciliationRequested: assessed.schedule.reconciliationRequested,
             }
           : null,
+        reconciliationReview: assessed.scheduleAssessment.reconciliationReview,
         allowedActions: actions,
         blockedReasons: [
           ...(season.state === 'CLOSED' ? ['SEASON_CLOSED'] : []),

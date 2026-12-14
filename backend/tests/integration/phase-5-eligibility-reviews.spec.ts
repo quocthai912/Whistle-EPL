@@ -1,0 +1,394 @@
+import { randomUUID } from 'node:crypto';
+import { Pool } from 'pg';
+import { setupPhase3HttpFixture } from './phase-3-fixtures';
+import { phase5ReportFixtures } from '../fixtures/phase-5-schema';
+import { createOfficialEligibilitySeasonFixture } from '../fixtures/phase-5-eligibility-fixture';
+
+/**
+ * T053 [US7] Test-first contract suite for persistent eligibility review causes,
+ * exact source provenance, review authority/independence, and summary holds.
+ *
+ * Scope alignment:
+ * - T054 Player correction discovery/provenance/causes/holds/discarded-draft rules
+ *   exercise real PATCH /players/:id and GET /players/:id/correction-impact.
+ * - T055-T058 US7 HTTP review routes (/seasons/:seasonId/result-eligibility-reviews,
+ *   /result-eligibility-reviews/:caseId, /result-eligibility-review-versions/:versionId/...)
+ *   are authored test-first here and remain expected-RED until T056-T058 land.
+ */
+describe('US7 eligibility impact causes, review authority, and hold contracts (T053)', () => {
+  const fixture = setupPhase3HttpFixture('2026-12-11T23:59:00.000Z');
+  const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+
+  afterAll(async () => {
+    await pool.end();
+  });
+
+  const buildOfficialSeason = (options?: {
+    withSummary?: boolean;
+    closed?: boolean;
+    existingPlayerId?: string;
+    labelPrefix?: string;
+  }) =>
+    createOfficialEligibilitySeasonFixture(fixture, pool, {
+      ...options,
+      includeResultsRoles: true,
+    });
+
+  it('T054: player correction spans OPEN+CLOSED seasons atomically, ignores discarded and unconfirmed drafts, and preserves statisticsRevision', async () => {
+    const open = await buildOfficialSeason({ withSummary: true, labelPrefix: 'OP' });
+    const playerId = open.season.clubs[0].playerId;
+    const closed = await buildOfficialSeason({
+      withSummary: true,
+      closed: true,
+      existingPlayerId: playerId,
+      labelPrefix: 'CL',
+    });
+
+    // Add a discarded (RETURNED) draft on match 2 of OPEN season and an active DRAFT on match 2 of CLOSED season.
+    const db = await pool.connect();
+    let discardedVersionId: string;
+    try {
+      const returned = await phase5ReportFixtures(db, fixture.staff.registrationOfficerA, {
+        ...open.season,
+        matches: [open.season.matches[1]],
+      }).pending();
+      discardedVersionId = returned.versionId;
+      await db.query(
+        "UPDATE match_report_version SET state='RETURNED',decided_by=$1,decided_at=clock_timestamp(),decision_reason='Discarded draft before confirmation' WHERE id=$2",
+        [fixture.staff.seasonManagerA, discardedVersionId],
+      );
+      await phase5ReportFixtures(db, fixture.staff.registrationOfficerA, {
+        ...closed.season,
+        matches: [closed.season.matches[1]],
+      }).pending(false);
+    } finally {
+      db.release();
+    }
+
+    const grantee = await fixture.authenticate(fixture.staff.playerMasterGrantee);
+
+    // Impact preview includes current official report and excludes discarded RETURNED draft.
+    const preview = await fixture
+      .apiRequest(
+        grantee,
+        'get',
+        `/players/${playerId}/correction-impact?seasonId=${open.season.seasonId}`,
+      )
+      .expect(200);
+    const previewReportIds = (preview.body.data.affected as { kind: string; id: string }[])
+      .filter((item) => item.kind === 'MATCH_REPORT')
+      .map((item) => item.id);
+    expect(previewReportIds).toEqual([open.report.versionId]);
+    expect(previewReportIds).not.toContain(discardedVersionId);
+
+    // Real Player birthDate correction discovers both OPEN and CLOSED seasons before Player lock.
+    await fixture
+      .apiRequest(grantee, 'patch', `/players/${playerId}`, {
+        expectedRevision: '1',
+        birthDate: '1999-05-15',
+        correctionReason: 'Corrected birth certificate date',
+        correctionBasis: 'Certified civil registry extract',
+      })
+      .expect(200);
+
+    const bases = await fixture.database.client.playerMasterCorrectionBasis.findMany({
+      where: { playerId },
+    });
+    expect(bases).toHaveLength(1);
+    expect(bases[0]).toMatchObject({
+      sourcePlayerRevision: 2n,
+      correctedFacts: {
+        schemaVersion: 1,
+        before: { birthDate: '2000-01-01' },
+        after: { birthDate: '1999-05-15' },
+      },
+      recordedBy: fixture.staff.playerMasterGrantee,
+    });
+
+    const openCauses = await fixture.database.client.resultEligibilityReviewCase.findMany({
+      where: { seasonId: open.season.seasonId },
+    });
+    const closedCauses = await fixture.database.client.resultEligibilityReviewCase.findMany({
+      where: { seasonId: closed.season.seasonId },
+    });
+    expect(openCauses).toHaveLength(1);
+    expect(openCauses[0]).toMatchObject({
+      matchId: open.report.matchId,
+      affectedReportVersionId: open.report.versionId,
+      playerMasterCorrectionBasisId: bases[0].id,
+      registrationCorrectionVersionId: null,
+    });
+    expect(closedCauses).toHaveLength(1);
+    expect(closedCauses[0]).toMatchObject({
+      matchId: closed.report.matchId,
+      affectedReportVersionId: closed.report.versionId,
+      playerMasterCorrectionBasisId: bases[0].id,
+      registrationCorrectionVersionId: null,
+    });
+
+    // Holds opened on BOTH OPEN and CLOSED summaries; CLOSED season is NOT auto-reopened; statisticsRevision unchanged.
+    expect(
+      await fixture.database.client.seasonSummaryEligibilityHold.findMany({
+        where: { reviewCaseId: { in: [openCauses[0].id, closedCauses[0].id] }, releasedAt: null },
+      }),
+    ).toHaveLength(2);
+    expect(
+      await fixture.database.client.season.findUniqueOrThrow({
+        where: { id: open.season.seasonId },
+      }),
+    ).toMatchObject({ state: 'OPEN', statisticsRevision: 1n, resultReviewRevision: 1n });
+    expect(
+      await fixture.database.client.season.findUniqueOrThrow({
+        where: { id: closed.season.seasonId },
+      }),
+    ).toMatchObject({ state: 'CLOSED', statisticsRevision: 1n, resultReviewRevision: 1n });
+  });
+
+  it('T056/T058 (expected-RED until T056-T058): exposes US7 HTTP list/detail/draft/submit/decide endpoints with contributor exclusion, outsider 404 concealment, and D112 hold release', async () => {
+    const { season, report, summaryCaseId } = await buildOfficialSeason({ withSummary: true });
+    const playerId = season.clubs[0].playerId;
+    const grantee = await fixture.authenticate(fixture.staff.playerMasterGrantee);
+    const officer = await fixture.authenticate(fixture.staff.registrationOfficerA);
+    const manager = await fixture.authenticate(fixture.staff.seasonManagerA);
+    const outsider = await fixture.authenticate(fixture.staff.unprivilegedUser);
+
+    await fixture
+      .apiRequest(grantee, 'patch', `/players/${playerId}`, {
+        expectedRevision: '1',
+        birthDate: '1999-01-01',
+        correctionReason: 'Correct source birth date',
+        correctionBasis: 'Verified civil document',
+      })
+      .expect(200);
+
+    // Outsider receives concealed 404 on season review list.
+    await fixture
+      .apiRequest(outsider, 'get', `/seasons/${season.seasonId}/result-eligibility-reviews`)
+      .expect(404);
+
+    // Authorized Results officer lists unresolved cause.
+    const listed = await fixture
+      .apiRequest(officer, 'get', `/seasons/${season.seasonId}/result-eligibility-reviews`)
+      .expect(200);
+    expect(listed.body.data.items).toHaveLength(1);
+    const caseId = listed.body.data.items[0].id as string;
+
+    // Detail returns exact cause, affected report, source basis, and open hold state.
+    const detail = await fixture
+      .apiRequest(officer, 'get', `/result-eligibility-reviews/${caseId}`)
+      .expect(200);
+    expect(detail.body.data).toMatchObject({
+      id: caseId,
+      matchId: report.matchId,
+      affectedReportVersionId: report.versionId,
+      holdState: 'OPEN',
+    });
+
+    // Draft -> validate -> submit VERIFIED_NO_IMPACT proposal.
+    const created = await fixture
+      .apiRequest(
+        officer,
+        'post',
+        `/result-eligibility-reviews/${caseId}/versions`,
+        {
+          expectedCaseRevision: detail.body.data.revision,
+          assessedReportVersionId: report.versionId,
+          proposedDisposition: 'VERIFIED_NO_IMPACT',
+          evidence: 'Registry confirms training eligibility remains valid at kickoff',
+          rationale: 'Corrected birth date does not invalidate appearance eligibility',
+        },
+        randomUUID(),
+      )
+      .expect(201);
+    const versionId = created.body.data.id as string;
+
+    const versionDetail = await fixture
+      .apiRequest(officer, 'get', `/result-eligibility-review-versions/${versionId}`)
+      .expect(200);
+
+    await fixture
+      .apiRequest(officer, 'post', `/result-eligibility-review-versions/${versionId}/submit`, {
+        expectedRevision: versionDetail.body.data.revision,
+        expectedCaseRevision: versionDetail.body.data.expectedCaseRevision,
+        reviewedContentDigest: versionDetail.body.data.contentDigest,
+        reviewedBasisDigest: versionDetail.body.data.currentBasisDigest,
+      })
+      .expect(200);
+
+    const pendingDetail = await fixture
+      .apiRequest(manager, 'get', `/result-eligibility-review-versions/${versionId}`)
+      .expect(200);
+
+    // Self-approval / contributor decision is denied with 403.
+    await fixture
+      .apiRequest(
+        officer,
+        'post',
+        `/result-eligibility-review-versions/${versionId}/decide`,
+        {
+          expectedRevision: pendingDetail.body.data.revision,
+          expectedCaseRevision: pendingDetail.body.data.expectedCaseRevision,
+          submittedVersionId: versionId,
+          reviewedContentDigest: pendingDetail.body.data.contentDigest,
+          reviewedBasisDigest: pendingDetail.body.data.currentBasisDigest,
+        },
+        randomUUID(),
+      )
+      .expect(403);
+
+    // Independent Season Manager decides submitted VERIFIED_NO_IMPACT -> releases D112 hold without incrementing statisticsRevision.
+    await fixture
+      .apiRequest(
+        manager,
+        'post',
+        `/result-eligibility-review-versions/${versionId}/decide`,
+        {
+          expectedRevision: pendingDetail.body.data.revision,
+          expectedCaseRevision: pendingDetail.body.data.expectedCaseRevision,
+          submittedVersionId: versionId,
+          reviewedContentDigest: pendingDetail.body.data.contentDigest,
+          reviewedBasisDigest: pendingDetail.body.data.currentBasisDigest,
+        },
+        randomUUID(),
+      )
+      .expect(200);
+
+    const releasedHold =
+      await fixture.database.client.seasonSummaryEligibilityHold.findUniqueOrThrow({
+        where: {
+          summaryCaseId_reviewCaseId: { summaryCaseId: summaryCaseId!, reviewCaseId: caseId },
+        },
+      });
+    expect(releasedHold.releasedByReviewVersionId).toBe(versionId);
+    expect(
+      await fixture.database.client.season.findUniqueOrThrow({ where: { id: season.seasonId } }),
+    ).toMatchObject({ statisticsRevision: 1n });
+  });
+
+  it('T056/T057 (expected-RED until T056-T057): keeps UC19_REQUIRED and UNRESOLVED_OUT_OF_SCOPE held and forbids return/reject/withdraw from waiving causes', async () => {
+    const { season, report, summaryCaseId } = await buildOfficialSeason({ withSummary: true });
+    const playerId = season.clubs[0].playerId;
+    const grantee = await fixture.authenticate(fixture.staff.playerMasterGrantee);
+    const officer = await fixture.authenticate(fixture.staff.registrationOfficerA);
+    const manager = await fixture.authenticate(fixture.staff.seasonManagerA);
+
+    await fixture
+      .apiRequest(grantee, 'patch', `/players/${playerId}`, {
+        expectedRevision: '1',
+        birthDate: '1999-02-02',
+        correctionReason: 'Correct birth date for eligibility review',
+        correctionBasis: 'Official federation registry',
+      })
+      .expect(200);
+
+    const listed = await fixture
+      .apiRequest(officer, 'get', `/seasons/${season.seasonId}/result-eligibility-reviews`)
+      .expect(200);
+    const caseId = listed.body.data.items[0].id as string;
+
+    const assertHoldOpen = async () => {
+      const hold = await fixture.database.client.seasonSummaryEligibilityHold.findUniqueOrThrow({
+        where: {
+          summaryCaseId_reviewCaseId: { summaryCaseId: summaryCaseId!, reviewCaseId: caseId },
+        },
+      });
+      expect(hold.releasedAt).toBeNull();
+    };
+
+    const submitProposal = async (
+      disposition: 'UC19_REQUIRED' | 'UNRESOLVED_OUT_OF_SCOPE',
+      predecessorVersionId?: string,
+    ) => {
+      const detail = await fixture
+        .apiRequest(officer, 'get', `/result-eligibility-reviews/${caseId}`)
+        .expect(200);
+      const created = await fixture
+        .apiRequest(
+          officer,
+          'post',
+          `/result-eligibility-reviews/${caseId}/versions`,
+          {
+            expectedCaseRevision: detail.body.data.revision,
+            ...(predecessorVersionId ? { predecessorVersionId } : {}),
+            assessedReportVersionId: report.versionId,
+            proposedDisposition: disposition,
+            evidence: 'Eligibility evidence requiring hold retention',
+            rationale: 'Never waive or erase an unresolved sporting eligibility cause',
+          },
+          randomUUID(),
+        )
+        .expect(201);
+      const versionId = created.body.data.id as string;
+      const draft = await fixture
+        .apiRequest(officer, 'get', `/result-eligibility-review-versions/${versionId}`)
+        .expect(200);
+      await fixture
+        .apiRequest(officer, 'post', `/result-eligibility-review-versions/${versionId}/submit`, {
+          expectedRevision: draft.body.data.revision,
+          expectedCaseRevision: draft.body.data.expectedCaseRevision,
+          reviewedContentDigest: draft.body.data.contentDigest,
+          reviewedBasisDigest: draft.body.data.currentBasisDigest,
+        })
+        .expect(200);
+      const pending = await fixture
+        .apiRequest(manager, 'get', `/result-eligibility-review-versions/${versionId}`)
+        .expect(200);
+      return { versionId, pending: pending.body.data };
+    };
+
+    // 1. Return, reject, and withdraw never release the hold.
+    let prevId: string | undefined;
+    for (const action of ['return', 'reject', 'withdraw'] as const) {
+      const { versionId, pending } = await submitProposal('UNRESOLVED_OUT_OF_SCOPE', prevId);
+      const actor = action === 'withdraw' ? officer : manager;
+      await fixture
+        .apiRequest(actor, 'post', `/result-eligibility-review-versions/${versionId}/${action}`, {
+          expectedRevision: pending.revision,
+          expectedCaseRevision: pending.expectedCaseRevision,
+          submittedVersionId: versionId,
+          reason: `Processing proposal via ${action} must keep hold open`,
+        })
+        .expect(200);
+      await assertHoldOpen();
+      prevId = versionId;
+    }
+
+    // 2. Deciding UC19_REQUIRED keeps the hold open.
+    const uc19 = await submitProposal('UC19_REQUIRED', prevId);
+    await fixture
+      .apiRequest(
+        manager,
+        'post',
+        `/result-eligibility-review-versions/${uc19.versionId}/decide`,
+        {
+          expectedRevision: uc19.pending.revision,
+          expectedCaseRevision: uc19.pending.expectedCaseRevision,
+          submittedVersionId: uc19.versionId,
+          reviewedContentDigest: uc19.pending.contentDigest,
+          reviewedBasisDigest: uc19.pending.currentBasisDigest,
+        },
+        randomUUID(),
+      )
+      .expect(200);
+    await assertHoldOpen();
+
+    // 3. Deciding UNRESOLVED_OUT_OF_SCOPE also keeps the hold open without waiving eligibility.
+    const outOfScope = await submitProposal('UNRESOLVED_OUT_OF_SCOPE', uc19.versionId);
+    await fixture
+      .apiRequest(
+        manager,
+        'post',
+        `/result-eligibility-review-versions/${outOfScope.versionId}/decide`,
+        {
+          expectedRevision: outOfScope.pending.revision,
+          expectedCaseRevision: outOfScope.pending.expectedCaseRevision,
+          submittedVersionId: outOfScope.versionId,
+          reviewedContentDigest: outOfScope.pending.contentDigest,
+          reviewedBasisDigest: outOfScope.pending.currentBasisDigest,
+        },
+        randomUUID(),
+      )
+      .expect(200);
+    await assertHoldOpen();
+  });
+});

@@ -12,6 +12,7 @@ import {
   type ReportValidation,
 } from './results-model';
 import { ResultDecisionRecovery } from './ResultDecisionRecovery';
+import { ScheduleReconciliationReview } from './ScheduleReconciliationReview';
 import { isResultsReadLoss } from './results-access';
 import type { ResultsGuard } from './MatchReportEditor';
 import css from './Results.module.css';
@@ -149,6 +150,7 @@ export function MatchReportReview({
         Nội dung đã nộp ở trên được giữ nguyên. Người tham gia chuẩn bị hoặc sửa không được xác nhận
         biên bản này.
       </p>
+      <ScheduleReconciliationReview detail={detail} />
       <div className={css.actions}>
         {(
           [
@@ -241,16 +243,8 @@ export function MatchReportReview({
                 Giờ dự kiến đang ghi nhận:{' '}
                 {formatResultInstant(reviewed.match.schedule?.scheduledAt ?? null)}
               </p>
-              {reviewed.scheduleBasis?.discrepancyReason && (
-                <p>Lý do chênh lệch: {reviewed.scheduleBasis.discrepancyReason}</p>
-              )}
-              {reviewed.scheduleBasis?.reconciliationRequested && (
-                <p>
-                  Biên bản có đề nghị đối soát lịch sau bị ghi sai. Việc giải phóng cam kết lịch và
-                  kết quả chính thức phải được ghi nhận cùng nhau khi đầy đủ căn cứ.
-                </p>
-              )}
             </details>
+            <ScheduleReconciliationReview detail={reviewed} />
             {busy && <p role="status">Đang kiểm tra toàn bộ nội dung đã nộp…</p>}
             {error && (
               <p role="alert" className={css.error}>
