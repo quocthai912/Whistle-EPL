@@ -11,10 +11,12 @@ import {
   preparePhase5BrowserWorkflow,
   readPhase5BrowserOfficialState,
   readPhase5BrowserProgressionState,
+  readPhase5BrowserReconciliationState,
+  enablePhase5BrowserScheduling,
   grantPhase5BrowserCorrection,
 } from '../../backend/tests/fixtures/phase-5-workflow';
 import { login } from './login';
-import { selectOption } from './select-option';
+import { openOptions, selectOption } from './select-option';
 
 test('US1 prepares, explicitly records actual times, validates and submits an unofficial report across viewports (T021)', async ({
   browser,
@@ -1051,5 +1053,457 @@ test('US5 reverses false ended progression, atomically returns pending report an
   } finally {
     await officerContext.close();
     await managerContext.close();
+  }
+});
+
+test('US6 reconciles R1 -> erroneous R2 -> released R3 on UC18, frees occupancy and preserves V1 provenance on later ordinary UC19 V2 across viewports (T052)', async ({
+  browser,
+}, testInfo) => {
+  test.setTimeout(360000);
+  testInfo.annotations.push({ type: 'browser-version', description: browser.version() });
+  const url = assertIsolatedTarget(process.env.E2E_TEST_DATABASE_URL ?? '');
+  const upstream = await browserAdministration();
+  const officer = await browserAccount();
+  const manager = await browserAccount();
+  const managerB = await browserAccount();
+  const season = await preparePhase5BrowserWorkflow(
+    url,
+    { officer: officer.id, manager: manager.id, admin: upstream.accounts[0].id },
+    randomUUID().slice(0, 6).toUpperCase(),
+  );
+  const scheduling = await enablePhase5BrowserScheduling(
+    url,
+    season.seasonId,
+    season.scheduleId,
+    officer.id,
+    managerB.id,
+    upstream.accounts[0].id,
+  );
+  const label = seasonLabel(season);
+  const match0 = season.matches[0];
+  const match1 = season.matches[1];
+  const futureSlot = '2027-01-15T10:00:00.000Z';
+
+  const officerContext = await browser.newContext({
+    baseURL: process.env.E2E_BASE_URL,
+    timezoneId: 'America/New_York',
+    viewport: { width: 1366, height: 768 },
+  });
+  const managerContext = await browser.newContext({
+    baseURL: process.env.E2E_BASE_URL,
+    timezoneId: 'UTC',
+    viewport: { width: 1366, height: 768 },
+  });
+  const managerBContext = await browser.newContext({
+    baseURL: process.env.E2E_BASE_URL,
+    timezoneId: 'UTC',
+    viewport: { width: 1366, height: 768 },
+  });
+  const officerPage = await officerContext.newPage();
+  const managerPage = await managerContext.newPage();
+  const managerBPage = await managerBContext.newPage();
+  officerPage.setDefaultTimeout(15000);
+  managerPage.setDefaultTimeout(15000);
+  managerBPage.setDefaultTimeout(15000);
+  const captureDir = process.env.E2E_RESULTS_CAPTURE_DIR;
+  if (captureDir) await mkdir(captureDir, { recursive: true });
+
+  try {
+    // 1. Execute real UC14 flow creating erroneous future R2 with no-play evidence.
+    await login(officerPage, officer);
+    await login(managerPage, manager);
+    const createdR2 = await officerPage.evaluate(
+      async ({
+        seasonId,
+        matchId,
+        r1Id,
+        stadiumId,
+        proposedAt,
+      }: {
+        seasonId: string;
+        matchId: string;
+        r1Id: string;
+        stadiumId: string;
+        proposedAt: string;
+      }) => {
+        const csrf = (await (await fetch('/api/v1/auth/csrf')).json()).data.csrfToken;
+        const headers = {
+          'Content-Type': 'application/json',
+          'X-CSRF-Token': csrf,
+        };
+        const createRes = await fetch(`/api/v1/seasons/${seasonId}/schedule-adjustment-requests`, {
+          method: 'POST',
+          headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() },
+          body: JSON.stringify({
+            action: 'ALLOCATE',
+            reason: 'Điều chỉnh nhầm trận sang tương lai dù trận đã thi đấu theo R1',
+            items: [
+              {
+                matchId,
+                expectedMatchRevision: '1',
+                expectedScheduleRevisionId: r1Id,
+                proposedAt,
+                proposedStadiumId: stadiumId,
+              },
+            ],
+          }),
+        });
+        if (createRes.status !== 201) throw new Error(`UC14 create failed: ${createRes.status}`);
+        const created = (await createRes.json()).data;
+        const submitRes = await fetch(`/api/v1/schedule-adjustment-requests/${created.id}/submit`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            versionId: created.relatedId,
+            expectedRevision: created.revision,
+          }),
+        });
+        if (submitRes.status !== 200) throw new Error(`UC14 submit failed: ${submitRes.status}`);
+        return created.id as string;
+      },
+      {
+        seasonId: season.seasonId,
+        matchId: match0.matchId,
+        r1Id: match0.revisionId,
+        stadiumId: scheduling.stadiumId,
+        proposedAt: futureSlot,
+      },
+    );
+    await managerPage.evaluate(
+      async ({ requestId, matchId }: { requestId: string; matchId: string }) => {
+        const csrf = (await (await fetch('/api/v1/auth/csrf')).json()).data.csrfToken;
+        const detail = (
+          await (await fetch(`/api/v1/schedule-adjustment-requests/${requestId}`)).json()
+        ).data;
+        const v = detail.version;
+        const approveRes = await fetch(
+          `/api/v1/schedule-adjustment-requests/${requestId}/approve`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRF-Token': csrf,
+              'Idempotency-Key': crypto.randomUUID(),
+            },
+            body: JSON.stringify({
+              submittedVersionId: v.id,
+              expectedRevision: v.revision,
+              reviewedContentDigest: v.reviewedContentDigest,
+              reviewedBasisDigest: v.currentBasisDigest,
+              acknowledgedOutsideSeasonItemIds: [],
+              noPlayEvidence: [
+                {
+                  matchId,
+                  summary: 'Xác minh nhầm từ bộ phận điều hành cho rằng trận chưa diễn ra',
+                  reference: 'EV-NOPLAY-US6-E2E',
+                },
+              ],
+            }),
+          },
+        );
+        if (approveRes.status !== 200) throw new Error(`UC14 approve failed: ${approveRes.status}`);
+      },
+      { requestId: createdR2, matchId: match0.matchId },
+    );
+
+    // 2. Officer prepares BM3 V1 with historical R1, discrepancy reason & reconciliation request.
+    await officerPage.getByRole('link', { name: 'Kết quả thi đấu', exact: true }).click();
+    await officerPage.getByRole('link', { name: `P5_${label} · P5_${label}`, exact: true }).click();
+    await officerPage
+      .getByRole('button', {
+        name: `Mở biên bản ${match0.home.abbreviation} – ${match0.away.abbreviation}`,
+      })
+      .click();
+    await officerPage.getByRole('button', { name: 'Tạo bản nháp', exact: true }).click();
+    await expect(
+      officerPage.getByRole('heading', { name: 'Bản nháp · Phiên bản 1' }),
+    ).toBeVisible();
+
+    await officerPage
+      .getByRole('button', { name: 'Ghi nhận trận đã kết thúc', exact: true })
+      .click();
+    const actual = officerPage.getByRole('dialog', {
+      name: 'Ghi nhận trận đã kết thúc',
+      exact: true,
+    });
+    await actual.getByRole('textbox', { name: 'Bắt đầu thực tế' }).fill('20/08/2026 17:00');
+    await actual.getByRole('textbox', { name: 'Kết thúc thực tế' }).fill('20/08/2026 19:00');
+    await actual.getByRole('textbox', { name: 'Kết thúc thực tế' }).press('Escape');
+    await actual.getByRole('button', { name: 'Ghi nhận trận đã kết thúc', exact: true }).click();
+    await expect(actual).toBeHidden();
+
+    await officerPage
+      .getByRole('textbox', { name: 'Lý do chênh lệch lịch' })
+      .fill('Trận đã thi đấu đúng theo Lịch 1; Lịch 2 điều chỉnh nhầm sau khi trận đã đá');
+    const scheduleOptions = await openOptions(officerPage, 'Lịch lịch sử làm căn cứ');
+    await scheduleOptions.getByRole('option', { name: /^Lịch 1 · 20\/08\/2026 17:00/ }).click();
+    await officerPage
+      .getByRole('checkbox', { name: 'Đề nghị đối soát cam kết lịch sau bị ghi sai' })
+      .check();
+
+    for (const club of season.clubs) {
+      const idx = season.clubs.indexOf(club);
+      await selectOption(
+        officerPage,
+        `Thêm cầu thủ ${club.abbreviation}`,
+        `1 · P5_${label}${idx} (P5_${label}${idx})`,
+      );
+    }
+    const homeIdx = season.clubs.findIndex((c) => c.clubId === match0.home.clubId);
+    await officerPage.getByRole('button', { name: 'Thêm bàn thắng', exact: true }).click();
+    await selectOption(officerPage, 'Cầu thủ bàn thắng 1', `P5_${label}${homeIdx}`);
+    await selectOption(officerPage, 'Loại bàn thắng 1', 'A · Ordinary goal');
+    await officerPage.getByRole('spinbutton', { name: 'Phút bàn thắng 1', exact: true }).fill('30');
+    await officerPage.getByRole('spinbutton', { name: 'Tỷ số chủ nhà', exact: true }).fill('1');
+    await officerPage.getByRole('spinbutton', { name: 'Tỷ số đội khách', exact: true }).fill('0');
+    await officerPage
+      .getByRole('textbox', { name: 'Họ tên trọng tài' })
+      .fill('Trọng tài đối soát US6');
+    await officerPage.getByRole('textbox', { name: 'Tham chiếu biên bản gốc' }).fill('BM3-US6-V1');
+    await officerPage
+      .getByRole('checkbox', { name: 'Đã đối chiếu chữ ký trên biên bản gốc' })
+      .check();
+    await officerPage.getByRole('button', { name: 'Lưu bản nháp', exact: true }).click();
+    await expect(officerPage.getByText('Đã lưu bản nháp.', { exact: true })).toBeVisible();
+    await officerPage.getByRole('button', { name: 'Kiểm tra bản đã lưu', exact: true }).click();
+    await expect(
+      officerPage.getByText('Biên bản đã lưu không còn phát hiện chặn.', { exact: true }),
+    ).toBeVisible();
+    await officerPage.getByRole('button', { name: 'Nộp biên bản', exact: true }).click();
+    await officerPage.getByRole('button', { name: 'Xác nhận nộp biên bản', exact: true }).click();
+    await expect(
+      officerPage.getByRole('heading', { name: 'Chờ xác nhận · Phiên bản 1' }),
+    ).toBeVisible();
+    const pendingV1Url = officerPage.url();
+    const v1Id = new URL(pendingV1Url).searchParams.get('version')!;
+
+    // 3. Independent Manager reviews reconciliation evidence & consequence across 3 viewports and confirms V1.
+    await managerPage.goto(pendingV1Url);
+    const reconPanel = managerPage.getByRole('region', { name: 'Căn cứ đối soát lịch thi đấu' });
+    await expect(reconPanel).toBeVisible();
+    await expect(reconPanel.getByText(/EV-NOPLAY-US6-E2E/)).toBeVisible();
+    await expect(reconPanel.getByText(/Lịch 1 · 20\/08\/2026 17:00/)).toBeVisible();
+    await expect(reconPanel.getByText(/Lịch 2 · 15\/01\/2027 17:00/)).toBeVisible();
+    await expect(reconPanel.getByRole('button')).toHaveCount(0);
+
+    await managerPage.getByRole('button', { name: 'Xem xét xác nhận', exact: true }).click();
+    const confirmDialog = managerPage.getByRole('dialog', {
+      name: 'Xem xét biên bản · Phiên bản 1',
+      exact: true,
+    });
+    await expect(
+      confirmDialog.getByRole('region', { name: 'Căn cứ đối soát lịch thi đấu' }),
+    ).toBeVisible();
+    await expect(
+      confirmDialog.getByText('Đã kiểm tra đầy đủ biên bản đã nộp.', { exact: true }),
+    ).toBeVisible();
+
+    for (const [width, height] of [
+      [1366, 768],
+      [768, 1024],
+      [360, 800],
+    ]) {
+      await managerPage.setViewportSize({ width, height });
+      await managerPage.evaluate(() => window.scrollTo(0, 0));
+      await expect
+        .poll(() => managerPage.evaluate(() => document.documentElement.scrollWidth))
+        .toBeLessThanOrEqual(width);
+      if (captureDir)
+        await managerPage.screenshot({
+          path: join(captureDir, `us6-reconcile-${testInfo.project.name}-${width}.png`),
+        });
+    }
+    await managerPage.setViewportSize({ width: 1366, height: 768 });
+    await confirmDialog
+      .getByRole('button', { name: 'Xác nhận kết quả chính thức', exact: true })
+      .click();
+    await expect(
+      managerPage.getByRole('heading', { name: 'Đã xác nhận · Phiên bản 1', exact: true }),
+    ).toBeVisible();
+
+    // 4. Verify R1/R2/R3 lineage & freed occupancy for unstarted Match 1!
+    const afterV1 = await readPhase5BrowserReconciliationState(
+      url,
+      season.seasonId,
+      match0.matchId,
+    );
+    expect(afterV1.revisions).toHaveLength(3);
+    expect(afterV1.revisions[0]).toMatchObject({ number: 1, allocation_state: 'ALLOCATED' });
+    expect(afterV1.revisions[1]).toMatchObject({ number: 2, allocation_state: 'ALLOCATED' });
+    expect(afterV1.revisions[2]).toMatchObject({
+      number: 3,
+      allocation_state: 'RELEASED',
+      initial_version_id: null,
+      change_version_id: null,
+    });
+    expect(afterV1.revisions[2].reconciliation_id).toBeTruthy();
+    expect(afterV1.match.current_schedule_revision_id).toBe(afterV1.revisions[2].id);
+    expect(afterV1.reconciliations).toEqual([
+      expect.objectContaining({
+        historical_schedule_revision_id: match0.revisionId,
+        erroneous_schedule_revision_id: afterV1.revisions[1].id,
+        authorizing_report_version_id: v1Id,
+      }),
+    ]);
+
+    const match1FreedValid = await officerPage.evaluate(
+      async ({
+        seasonId,
+        matchId,
+        r1Id,
+        stadiumId,
+        proposedAt,
+      }: {
+        seasonId: string;
+        matchId: string;
+        r1Id: string;
+        stadiumId: string;
+        proposedAt: string;
+      }) => {
+        const csrf = (await (await fetch('/api/v1/auth/csrf')).json()).data.csrfToken;
+        const headers = { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf };
+        const createRes = await fetch(`/api/v1/seasons/${seasonId}/schedule-adjustment-requests`, {
+          method: 'POST',
+          headers: { ...headers, 'Idempotency-Key': crypto.randomUUID() },
+          body: JSON.stringify({
+            action: 'ALLOCATE',
+            reason: 'Dùng lại khung giờ và sân vừa giải phóng từ R2',
+            items: [
+              {
+                matchId,
+                expectedMatchRevision: '1',
+                expectedScheduleRevisionId: r1Id,
+                proposedAt,
+                proposedStadiumId: stadiumId,
+              },
+            ],
+          }),
+        });
+        if (createRes.status !== 201) return false;
+        const created = (await createRes.json()).data;
+        const valRes = await fetch(`/api/v1/schedule-adjustment-requests/${created.id}/validate`, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify({
+            versionId: created.relatedId,
+            expectedRevision: created.revision,
+          }),
+        });
+        return (await valRes.json()).data?.isValid === true;
+      },
+      {
+        seasonId: season.seasonId,
+        matchId: match1.matchId,
+        r1Id: match1.revisionId,
+        stadiumId: scheduling.stadiumId,
+        proposedAt: futureSlot,
+      },
+    );
+    expect(match1FreedValid).toBe(true);
+
+    // 5. Later ordinary UC19 V2 reviews current R3, preserves V1 reconciliation provenance and counts ONLY V2.
+    await managerPage.getByRole('button', { name: 'Tạo đề nghị điều chỉnh', exact: true }).click();
+    const createCorr = managerPage.getByRole('dialog', {
+      name: 'Tạo đề nghị điều chỉnh kết quả chính thức',
+      exact: true,
+    });
+    await createCorr
+      .getByRole('textbox', { name: 'Lý do điều chỉnh', exact: true })
+      .fill('Điều chỉnh tỷ số thường sau khi đã đối soát lịch R3');
+    await createCorr.getByRole('button', { name: 'Tạo đề nghị điều chỉnh', exact: true }).click();
+    await expect(
+      managerPage.getByRole('heading', { name: 'Bản nháp · Phiên bản 2', exact: true }),
+    ).toBeVisible();
+    await managerPage
+      .getByRole('table', { name: 'Bàn thắng', exact: true })
+      .getByRole('button', { name: 'Bỏ bàn thắng 1', exact: true })
+      .click();
+    await managerPage.getByRole('spinbutton', { name: 'Tỷ số chủ nhà', exact: true }).fill('0');
+    await managerPage.getByRole('spinbutton', { name: 'Tỷ số đội khách', exact: true }).fill('0');
+    await managerPage.getByRole('button', { name: 'Lưu bản nháp', exact: true }).click();
+    await expect(managerPage.getByText('Đã lưu bản nháp.', { exact: true })).toBeVisible();
+    await managerPage.getByRole('button', { name: 'Kiểm tra bản đã lưu', exact: true }).click();
+    await expect(
+      managerPage.getByText('Biên bản đã lưu không còn phát hiện chặn.', { exact: true }),
+    ).toBeVisible();
+    await managerPage.getByRole('button', { name: 'Nộp biên bản', exact: true }).click();
+    await managerPage.getByRole('button', { name: 'Xác nhận nộp biên bản', exact: true }).click();
+    await expect(
+      managerPage.getByRole('heading', { name: 'Chờ xác nhận · Phiên bản 2', exact: true }),
+    ).toBeVisible();
+    const pendingV2Url = managerPage.url();
+    const v2Id = new URL(pendingV2Url).searchParams.get('version')!;
+
+    await login(managerBPage, managerB);
+    await managerBPage.goto(pendingV2Url);
+    const provenancePanel = managerBPage.getByRole('region', {
+      name: 'Nguồn gốc đối soát lịch đã ghi nhận',
+    });
+    await expect(provenancePanel).toBeVisible();
+    await expect(provenancePanel.getByText(/Phiên bản 1/)).toBeVisible();
+    await managerBPage
+      .getByRole('button', { name: 'Xem xét phê duyệt điều chỉnh', exact: true })
+      .click();
+    const corrDialog = managerBPage.getByRole('dialog', {
+      name: 'Xem xét điều chỉnh · Phiên bản 2',
+      exact: true,
+    });
+    await expect(
+      corrDialog.getByRole('region', { name: 'Nguồn gốc đối soát lịch đã ghi nhận' }),
+    ).toBeVisible();
+    await expect(
+      corrDialog.getByText('Đã kiểm tra đầy đủ đề nghị điều chỉnh.', { exact: true }),
+    ).toBeVisible();
+    if (captureDir)
+      await managerBPage.screenshot({
+        path: join(captureDir, `us6-uc19-provenance-${testInfo.project.name}.png`),
+      });
+    await corrDialog
+      .getByRole('button', { name: 'Phê duyệt điều chỉnh kết quả chính thức', exact: true })
+      .click();
+    await expect(
+      managerBPage.getByRole('heading', { name: 'Đã xác nhận · Phiên bản 2', exact: true }),
+    ).toBeVisible();
+
+    // Verify History displays reconciliation lineage.
+    await managerBPage.getByRole('button', { name: 'Lịch sử', exact: true }).click();
+    await expect(
+      managerBPage.getByRole('cell', {
+        name: /Đối soát và giải phóng lịch trận đấu ghi nhầm/,
+      }),
+    ).toBeVisible();
+    await expect(
+      managerBPage.getByRole('cell', {
+        name: 'Lịch 3 · Đã giải phóng cam kết lịch · Đối soát từ Lịch 1 / giải phóng Lịch 2 · Theo phiên bản 1',
+        exact: true,
+      }),
+    ).toBeVisible();
+
+    // Independent PostgreSQL check: provenance STILL points to V1 while stats reflect ONLY V2 (0-0 -> 1pt each).
+    const afterV2 = await readPhase5BrowserReconciliationState(
+      url,
+      season.seasonId,
+      match0.matchId,
+    );
+    expect(afterV2.match.official_report_version_id).toBe(v2Id);
+    expect(afterV2.revisions).toHaveLength(3);
+    expect(afterV2.reconciliations).toEqual([
+      expect.objectContaining({ authorizing_report_version_id: v1Id }),
+    ]);
+    expect(afterV2.clubStats).toEqual([
+      { played: 1, wins: 0, draws: 1, points: '1' },
+      { played: 1, wins: 0, draws: 1, points: '1' },
+    ]);
+    expect(afterV2.audits).toEqual(
+      expect.arrayContaining([
+        'MATCH_SCHEDULE_RECONCILED',
+        'OFFICIAL_RESULT_CONFIRMED',
+        'OFFICIAL_RESULT_CORRECTED',
+      ]),
+    );
+  } finally {
+    await officerContext.close();
+    await managerContext.close();
+    await managerBContext.close();
   }
 });

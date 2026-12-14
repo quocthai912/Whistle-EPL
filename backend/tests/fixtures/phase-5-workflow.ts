@@ -207,6 +207,120 @@ export async function readPhase5BrowserProgressionState(
   }
 }
 
+/** Enables real UC14 role assignment & currentApprovedVersionId pointer for US6 browser E2E. */
+export async function enablePhase5BrowserScheduling(
+  url: string,
+  seasonId: string,
+  scheduleId: string,
+  officerId: string,
+  managerBId: string,
+  adminId: string,
+) {
+  const target = assertIsolatedTarget(url);
+  if (!new URL(target).pathname.startsWith('/whistle_test_browser_'))
+    throw new Error('Dedicated browser fixture target required.');
+  const db = new DatabaseService(target);
+  try {
+    const now = await db.now();
+    const initial = await db.client.scheduleVersion.findUniqueOrThrow({
+      where: { id: scheduleId },
+    });
+    await db.client.scheduleCase.update({
+      where: { id: initial.caseId },
+      data: { currentApprovedVersionId: initial.id },
+    });
+    await db.client.seasonRoleAssignment.createMany({
+      data: [
+        {
+          accountId: officerId,
+          seasonId,
+          roleCode: 'SCHEDULING_OFFICER',
+          grantedBy: adminId,
+          grantedAt: now,
+        },
+        {
+          accountId: managerBId,
+          seasonId,
+          roleCode: 'SEASON_MANAGER',
+          grantedBy: adminId,
+          grantedAt: now,
+        },
+      ],
+    });
+    const revision = await db.client.matchScheduleRevision.findFirstOrThrow({
+      where: { initialVersionId: scheduleId },
+      select: { stadiumId: true },
+    });
+    if (!revision.stadiumId) throw new Error('Expected initial schedule stadium.');
+    return { stadiumId: revision.stadiumId };
+  } finally {
+    await db.close();
+  }
+}
+
+/** Independent PostgreSQL reader for verifying US6 reconciliation lineage and freed occupancy. */
+export async function readPhase5BrowserReconciliationState(
+  url: string,
+  seasonId: string,
+  matchId: string,
+) {
+  const target = assertIsolatedTarget(url);
+  const pool = new Pool({ connectionString: target });
+  try {
+    const match = (
+      await pool.query<{
+        state: string;
+        official_report_version_id: string | null;
+        current_schedule_revision_id: string | null;
+      }>(
+        'SELECT state, official_report_version_id::text, current_schedule_revision_id::text FROM match WHERE id=$1',
+        [matchId],
+      )
+    ).rows[0];
+    const revisions = (
+      await pool.query<{
+        id: string;
+        number: number;
+        allocation_state: string;
+        initial_version_id: string | null;
+        change_version_id: string | null;
+        reconciliation_id: string | null;
+      }>(
+        `SELECT id::text, number, allocation_state, initial_version_id::text, change_version_id::text, reconciliation_id::text
+         FROM match_schedule_revision WHERE match_id=$1 ORDER BY number ASC`,
+        [matchId],
+      )
+    ).rows;
+    const reconciliations = (
+      await pool.query<{
+        id: string;
+        historical_schedule_revision_id: string;
+        erroneous_schedule_revision_id: string;
+        authorizing_report_version_id: string;
+      }>(
+        `SELECT id::text, historical_schedule_revision_id::text, erroneous_schedule_revision_id::text, authorizing_report_version_id::text
+         FROM match_schedule_reconciliation WHERE match_id=$1`,
+        [matchId],
+      )
+    ).rows;
+    const clubStats = (
+      await pool.query<{ played: number; wins: number; draws: number; points: string }>(
+        'SELECT played, wins, draws, points::text FROM club_season_stats WHERE season_id=$1 ORDER BY club_id',
+        [seasonId],
+      )
+    ).rows;
+    const audits = (
+      await pool.query<{ action_code: string }>(
+        'SELECT action_code FROM audit_record WHERE season_id=$1 ORDER BY occurred_at ASC',
+        [seasonId],
+      )
+    ).rows.map((row) => row.action_code);
+    return { match, revisions, reconciliations, clubStats, audits };
+  } finally {
+    await pool.end();
+  }
+}
+
 /** Explicit isolated upstream basis; Results commands remain real HTTP/browser operations. */
 export async function preparePhase5Workflow(
   sql: PoolClient,
