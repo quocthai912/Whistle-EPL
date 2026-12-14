@@ -130,10 +130,8 @@ function validateTargets(profile, existingSeasonId) {
   const existingMedia = readdirSync(resolvedMedia).filter(
     (name) => name.endsWith('.webp') || name.startsWith('.cleanup-'),
   );
-  if (
-    existingMedia.length > 0 &&
-    !(profile === 'results' && existingSeasonId && existingMedia.length === 20)
-  ) {
+  const warmup = profile === 'results' && existingSeasonId;
+  if (warmup ? readdirSync(resolvedMedia).length !== TOTAL_CLUBS : existingMedia.length > 0) {
     throw new Error('Prepare only an empty isolated MEDIA_ROOT.');
   }
 
@@ -225,6 +223,23 @@ async function prepare({
         })))
     )
       throw new Error('Warm-up requires exactly its previously prepared measured fixture.');
+    if (existingSeasonId) {
+      const applications = await db.client.clubApplication.findMany({
+        where: { seasonId: existingSeasonId },
+        select: { club: { select: { currentLogo: true } } },
+      });
+      const assets = applications.map((application) => application.club.currentLogo);
+      const names = readdirSync(mediaRoot);
+      if (
+        assets.length !== TOTAL_CLUBS ||
+        assets.some((asset) => !asset || asset.provider !== 'LOCAL' || asset.contentDeletedAt) ||
+        new Set(assets.map((asset) => asset?.objectKey)).size !== TOTAL_CLUBS ||
+        names.some((name) => !assets.some((asset) => asset.objectKey === name))
+      )
+        throw new Error('Warm-up requires its measured season managed logos.');
+      for (const asset of assets)
+        await storage.read(asset.objectKey, asset.byteSize, asset.checksum);
+    }
     if (positionCount < 13 || nationalityCount < 253) {
       throw new Error('Approved reference catalogs must be migrated before seeding.');
     }

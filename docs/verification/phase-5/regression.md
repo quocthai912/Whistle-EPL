@@ -23,6 +23,10 @@ actual browser/viewport checks, and complete isolated Linux recovery. Details:
 
 ## Verification ledger
 
+PR #302 follow-up fixes and their focused revalidation are recorded separately in
+[the remediation report](pr302-remediation.md). The historical results below retain
+their original revision/scope; they are not relabelled as reruns of the follow-up.
+
 | Check | Actual result |
 |---|---|
 | Native dependencies / Prisma validation | PASS on pinned Node 24.14.0 / pnpm 10.33.2 / Prisma 7.10.1. |
@@ -46,6 +50,24 @@ progression-corrections/reconciliation/source-reviews/eligibility-reviews/
 summary-readiness/races/scheduling-regression. It exercises truthful installed
 sources, authority after lock waits, receipts, rollback, Registry discovery,
 summary holds, equal totals with changed references and prior-Phase behavior.
+
+The committed [sanitized PostgreSQL result](t067-postgres-result.json) preserves
+the exact argv, all 20 suite paths, isolated database name, non-secret environment,
+exit code and safe Jest summary for that historical run. To reproduce from the repo
+root after installing dependencies and migrating a **separate test target** with
+the recorded name, supply its credentialed URL privately as `TEST_DATABASE_URL`,
+set `NODE_ENV=test`, unset `DATABASE_URL`, then run:
+
+```powershell
+$run = Get-Content docs/verification/phase-5/t067-postgres-result.json -Raw | ConvertFrom-Json
+$jestArgs = @($run.command | Select-Object -Skip 1)
+pnpm @jestArgs
+```
+
+The argv pins `jest.integration.config.cjs`, `--runInBand`, `--runTestsByPath` and
+the complete selector; no timeout override or demo database is used. The command
+does not obtain secrets from the sanitized artifact. Do not run it against an
+occupied demo target; the integration fixtures perform isolated resets.
 Injected failure logs are expected tests, not undisclosed operational successes.
 
 ## Denied-access evidence

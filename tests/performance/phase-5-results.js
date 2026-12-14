@@ -27,6 +27,13 @@ if (
       new Set(seed.intents.map((intent) => intent.matchId)).size === 380,
   ) ||
   fixture.seasonId === fixture.warmup.seasonId ||
+  !Array.isArray(fixture.sourceOfficialReportVersionIds) ||
+  fixture.sourceOfficialReportVersionIds.length !== (campaign === 'confirmation' ? 80 : 380) ||
+  new Set(fixture.sourceOfficialReportVersionIds).size !==
+    fixture.sourceOfficialReportVersionIds.length ||
+  fixture.sourceOfficialReportVersionIds.some(
+    (id, index) => id !== fixture.intents[index].reportVersionId,
+  ) ||
   fixture.measured?.users !== 20 ||
   fixture.measured?.waves !== 15 ||
   fixture.measured?.durationSeconds !== 600 ||
@@ -42,11 +49,34 @@ const completed = new Counter('p5_completed');
 const timely = new Counter('p5_timely_correct');
 const oracleFailures = new Counter('p5_oracle_failures');
 const fullWindow = new Counter('p5_full_window');
+const finalSourcesVerified = new Counter('p5_final_sources_verified');
 const helperRequests = new Counter('p5_helper_requests');
 const helperFailures = new Counter('p5_helper_failures');
 const failures = new Counter('p5_valid_failures');
 const outcomes = new Counter('p5_outcomes');
 const latency = new Trend('p5_request_through_commit_ms', true);
+const applicationCategories = [
+  'BASIS_CHANGED',
+  'REVISION_CONFLICT',
+  'STATE_CONFLICT',
+  'IDEMPOTENCY_CONFLICT',
+  'INVALID_INPUT',
+  'VALIDATION_FAILED',
+  'AUTH_REQUIRED',
+  'ACCESS_DENIED',
+  'NOT_FOUND',
+  'SESSION_EXPIRED',
+  'PERMISSION_CHANGED',
+  'LOGIN_THROTTLED',
+  'TEMPORARILY_UNAVAILABLE',
+  'INTERNAL_ERROR',
+];
+const categoryLatency = Object.fromEntries(
+  ['SUCCESS', 'TRANSPORT_ERROR', 'APPLICATION_OTHER', ...applicationCategories].map((category) => [
+    category,
+    new Trend(`p5_latency_${category.toLowerCase()}`, true),
+  ]),
+);
 const launchLag = new Trend('p5_wave_launch_lag_ms', true);
 const helperLatency = new Trend('p5_helper_ms', true);
 const warmupLaunched = new Counter('p5_warmup_launched');
@@ -71,7 +101,8 @@ export const options = {
       vus: 20,
       iterations: 1,
       startTime: '70s',
-      maxDuration: '601s',
+      // The decision window remains exactly 600s; allow a separate read-only final proof.
+      maxDuration: '631s',
       gracefulStop: '0s',
       exec: 'measured',
     },
@@ -81,6 +112,7 @@ export const options = {
     p5_completed: ['count==300'],
     p5_timely_correct: ['count>=285'],
     p5_full_window: ['count==20'],
+    p5_final_sources_verified: ['count==20'],
     p5_oracle_failures: ['count==0'],
     p5_helper_failures: ['count==0'],
     p5_warmup_launched: ['count==60'],
@@ -93,6 +125,17 @@ function payload(response) {
     return response.json('data');
   } catch {
     return null;
+  }
+}
+function outcomeCategory(response) {
+  if (!response.status) return 'TRANSPORT_ERROR';
+  if (response.status >= 200 && response.status < 300) return 'SUCCESS';
+  // Bounded labels only: neither arbitrary response bodies nor messages enter metrics/logs.
+  try {
+    const code = response.json('error.code');
+    return applicationCategories.includes(code) ? code : 'APPLICATION_OTHER';
+  } catch {
+    return 'APPLICATION_OTHER';
   }
 }
 function call(session, method, path, body, key, measured = false, wave = -1) {
@@ -157,6 +200,7 @@ export function setup() {
     timely,
     oracleFailures,
     fullWindow,
+    finalSourcesVerified,
     helperRequests,
     helperFailures,
     failures,
@@ -192,14 +236,15 @@ function reviewBody(detail) {
       : {}),
   };
 }
-function proposal(seed, sessions, actor, wave, initial) {
+function proposal(seed, sessions, actor, wave, initial, deadline = Infinity) {
+  if (Date.now() >= deadline) return null;
   const intent = seed.intents[initial ? 80 + wave * 20 + actor : actor];
   const decider = sessions[actor],
     preparer = sessions[(actor + 1) % 20];
   let id = intent.reportVersionId;
   if (!initial) {
     const current = payload(call(preparer, 'GET', `/matches/${intent.matchId}/report`));
-    if (!current) return null;
+    if (!current || Date.now() >= deadline) return null;
     const created = payload(
       call(
         preparer,
@@ -217,7 +262,7 @@ function proposal(seed, sessions, actor, wave, initial) {
     if (!created?.id) return null;
     id = created.id;
     let draft = payload(call(preparer, 'GET', `/result-corrections/${id}`));
-    if (!draft) return null;
+    if (!draft || Date.now() >= deadline) return null;
     const saved = call(
       preparer,
       'PATCH',
@@ -234,7 +279,7 @@ function proposal(seed, sessions, actor, wave, initial) {
     );
     if (saved.status !== 200) return null;
     draft = payload(call(preparer, 'GET', `/result-corrections/${id}`));
-    if (!draft) return null;
+    if (!draft || Date.now() >= deadline) return null;
     const submitted = call(preparer, 'POST', `/result-corrections/${id}/submit`, reviewBody(draft));
     if (submitted.status !== 200) return null;
   }
@@ -260,19 +305,24 @@ function execute(data, measure) {
   const start = exec.scenario.startTime;
   const waves = measure ? 15 : 3;
   const interval = measure ? 40000 : 20000;
+  const end = start + (measure ? 600000 : 60000);
+  const lastAcknowledged = new Map();
   for (let wave = 0; wave < waves; wave++) {
+    if (measure && Date.now() >= end) {
+      helperFailures.add(1);
+      break;
+    }
     // Wave zero correction helpers finish in setup/preparation time; later helpers run in disclosed gaps.
     const prepared =
       wave === 0
         ? (measure ? data.firstMeasured : data.firstWarmup)[actor]
-        : proposal(seed, sessions, actor, wave, campaign === 'confirmation');
+        : proposal(seed, sessions, actor, wave, campaign === 'confirmation', end);
     if (prepared && prepared.readyAt > start + wave * interval) helperFailures.add(1);
     pauseUntil(start + wave * interval);
     if (!prepared) {
       helperFailures.add(1);
       continue;
     }
-    const initiated = Date.now();
     const decisionKey = campaign === 'confirmation' ? prepared.intent.key : prepared.id;
     console.log(
       JSON.stringify({
@@ -289,10 +339,13 @@ function execute(data, measure) {
         reviewed: prepared.body,
       }),
     );
-    if (measure) {
-      launched.add(1);
-      launchLag.add(Math.max(0, initiated - (start + wave * 40000)), { wave: String(wave) });
-    } else warmupLaunched.add(1);
+    const initiated = Date.now();
+    if (measure && initiated >= end) {
+      helperFailures.add(1);
+      continue;
+    }
+    if (measure) launched.add(1);
+    else warmupLaunched.add(1);
     const response = call(
       prepared.decider,
       'POST',
@@ -302,11 +355,24 @@ function execute(data, measure) {
       measure,
       wave,
     );
-    const elapsed = Date.now() - initiated;
+    const finished = Date.now();
+    const elapsed = finished - initiated;
+    if (measure)
+      launchLag.add(Math.max(0, initiated - (start + wave * interval)), { wave: String(wave) });
     const acknowledged = response.status === 200 && payload(response)?.id === prepared.id;
+    const category = outcomeCategory(response);
     if (measure) {
-      latency.add(elapsed, { wave: String(wave) });
-      outcomes.add(1, { status: String(response.status), error: String(response.error_code || 0) });
+      if (finished > end) helperFailures.add(1);
+      if (acknowledged) lastAcknowledged.set(prepared.intent.matchId, prepared.id);
+      const tags = {
+        wave: String(wave),
+        status: String(response.status),
+        error: String(response.error_code || 0),
+        category,
+      };
+      latency.add(elapsed, tags);
+      categoryLatency[category].add(elapsed);
+      outcomes.add(1, tags);
       if (acknowledged) completed.add(1);
       else failures.add(1);
     }
@@ -331,15 +397,48 @@ function execute(data, measure) {
         actor,
         scheduledOffsetMs: wave * interval,
         startedOffsetMs: initiated - start,
-        finishedOffsetMs: Date.now() - start,
+        finishedOffsetMs: finished - start,
         elapsedMs: elapsed,
         status: response.status,
+        category,
+        transportError: response.error_code || 0,
         correct,
       }),
     );
   }
-  pauseUntil(start + (measure ? 600000 : 60000));
-  if (measure) fullWindow.add(1);
+  pauseUntil(end);
+  if (measure) {
+    fullWindow.add(1);
+    // k6 VU state is isolated. Each actor proves its own final acknowledgements;
+    // 20 successful proofs plus the 380-source/unchanged-source checks prove the whole set.
+    const statistics = payload(
+      call(sessions[actor], 'GET', `/seasons/${seed.seasonId}/official-statistics`),
+    );
+    const sources = new Set(statistics?.currentOfficialReportVersionIds || []);
+    const exact =
+      statistics?.freshness === 'CURRENT' &&
+      sources.size === 380 &&
+      statistics.currentOfficialReportVersionIds.length === 380 &&
+      unchangedSources().every((id) => sources.has(id)) &&
+      lastAcknowledged.size === (campaign === 'confirmation' ? 15 : 1) &&
+      [...lastAcknowledged.values()].every((id) => sources.has(id));
+    if (exact) finalSourcesVerified.add(1);
+    else oracleFailures.add(1);
+    console.log(
+      JSON.stringify({
+        kind: 'FINAL_SOURCE_CHECK',
+        campaign,
+        actor,
+        exact,
+        lastAcknowledged: [...lastAcknowledged.entries()],
+      }),
+    );
+  }
+}
+function unchangedSources() {
+  return campaign === 'confirmation'
+    ? fixture.sourceOfficialReportVersionIds
+    : fixture.sourceOfficialReportVersionIds.slice(20);
 }
 export function warmup(data) {
   execute(data, false);
@@ -353,11 +452,16 @@ export function teardown(data) {
     call(data.measured[0], 'GET', `/seasons/${fixture.seasonId}/official-statistics`),
   );
   const expected = fixture.expected.finalClub;
+  const sources = new Set(statistics?.currentOfficialReportVersionIds || []);
   if (
     !statistics ||
     statistics.freshness !== 'CURRENT' ||
     !statistics.completeRegularSeason ||
     statistics.currentOfficialReportVersionIds?.length !== 380 ||
+    sources.size !== 380 ||
+    !unchangedSources().every((id) => sources.has(id)) ||
+    (campaign === 'confirmation' &&
+      !fixture.intents.every((intent) => sources.has(intent.reportVersionId))) ||
     statistics.clubRows?.length !== 20 ||
     !statistics.clubRows.every((row) =>
       Object.entries(expected).every(([key, value]) => row[key] === value),
@@ -377,6 +481,7 @@ export function handleSummary(data) {
     completedCount === 300 &&
     timelyCount >= 285 &&
     count('p5_full_window') === 20 &&
+    count('p5_final_sources_verified') === 20 &&
     count('p5_oracle_failures') === 0 &&
     count('p5_helper_failures') === 0 &&
     count('p5_warmup_launched') === 60 &&
@@ -393,6 +498,7 @@ export function handleSummary(data) {
     helperFailures: count('p5_helper_failures'),
     validFailures: count('p5_valid_failures'),
     oracleFailures: count('p5_oracle_failures'),
+    finalSourcesVerified: count('p5_final_sources_verified'),
     warmup: {
       planned: 60,
       launched: count('p5_warmup_launched'),

@@ -1,8 +1,8 @@
 import { randomUUID } from 'node:crypto';
-import { mkdir, writeFile, realpath } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join, resolve, dirname, relative, isAbsolute } from 'node:path';
+import { mkdir } from 'node:fs/promises';
+import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { writeRecoveryFixture } from './protected-recovery-fixture';
 import {
   browserAccount,
   browserAdministration,
@@ -175,34 +175,15 @@ test('US7 real Registry correction and independent no-impact / UC19-required / u
     }
     if (process.env.E2E_RESULTS_RECOVERY_FIXTURE) {
       const filename = `${process.env.E2E_RESULTS_RECOVERY_FIXTURE}.${testInfo.project.name}.${randomUUID()}.json`;
-      if (!isAbsolute(filename))
-        throw new Error('Absolute protected recovery fixture path required.');
-      const parent = await realpath(dirname(filename));
-      const normalize = (value: string) =>
-        process.platform === 'win32' ? value.toLowerCase() : value;
-      if (normalize(parent) !== normalize(resolve(dirname(filename))))
-        throw new Error('Canonical recovery fixture parent required.');
-      const roots = [await realpath(tmpdir()), await realpath(resolve('.verification'))];
-      if (
-        !roots.some((root) => {
-          const rel = relative(normalize(root), normalize(parent));
-          return !rel.startsWith('..') && !isAbsolute(rel);
-        })
-      )
-        throw new Error('Isolated recovery fixture parent required.');
-      await writeFile(
-        filename,
-        JSON.stringify({
-          evidenceKind: 'ISOLATED_PHASE5_RECOVERY',
-          seasonId: season.seasonId,
-          matchId: report.matchId,
-          reportVersionId: report.versionId,
-          managerLogin: manager,
-          officerLogin: officer,
-          oldCookie: (await contexts[1].cookies()).map((c) => `${c.name}=${c.value}`).join('; '),
-        }),
-        { mode: 0o600, flag: 'wx' },
-      );
+      await writeRecoveryFixture(filename, {
+        evidenceKind: 'ISOLATED_PHASE5_RECOVERY',
+        seasonId: season.seasonId,
+        matchId: report.matchId,
+        reportVersionId: report.versionId,
+        managerLogin: manager,
+        officerLogin: officer,
+        oldCookie: (await contexts[1].cookies()).map((c) => `${c.name}=${c.value}`).join('; '),
+      });
     }
   } finally {
     await Promise.all(contexts.map((c) => c.close()));

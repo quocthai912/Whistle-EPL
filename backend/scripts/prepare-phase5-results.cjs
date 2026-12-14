@@ -44,6 +44,8 @@ function admit() {
   const media = fs.realpathSync(process.env.MEDIA_ROOT || '');
   assert.equal(normalize(media), normalize(path.resolve(process.env.MEDIA_ROOT)));
   assert(!fs.lstatSync(process.env.MEDIA_ROOT).isSymbolicLink());
+  // .verification is also protected Windows transfer staging. T066 execution
+  // separately requires the matching manifest/media copied into private Linux temp.
   assert([fs.realpathSync(tmpdir()), verificationRoot].some((root) => within(root, media)));
   assert(!within(media, manifest) && normalize(media) !== normalize(parent));
   return { manifest, target };

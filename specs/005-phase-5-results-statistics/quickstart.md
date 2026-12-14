@@ -226,6 +226,19 @@ matching database/media roots and protected `PHASE5_RECOVERY_FIXTURE`. Generate 
 manifest from actual browser-source handoff using fixture-only
 `PHASE5_CAMPAIGN=recovery`, `PHASE5_RECOVERY_SOURCE`, a new protected `PHASE5_FIXTURE`
 and the explicitly admitted restore clone; see the performance guide for guards.
+Before running the **complete** isolated `phase-5-results.spec.ts` suite, set
+`E2E_RESULTS_RECOVERY_FIXTURE` to an absolute protected output prefix, for example
+`<canonical-temp-or-.verification-directory>/recovery-source`. The US7 workflow
+writes `<prefix>.<project>.<UUID>.json` exclusively with mode 0600 (Windows requires
+the protected directory's ACL). Select the actual emitted filename as
+`PHASE5_RECOVERY_SOURCE`; never guess a fixed `.json` filename or print its contents.
+Run the full file so US5 report returns and US6 reconciliation are present alongside
+US7 reviews/holds. Stop clients and clone that same dedicated browser database into
+the admitted restore target **before** any global setup/reset or later browser run;
+keep its media and matching export together. Running only US7 is not a complete
+recovery dataset. If staging on Windows, copy the prepared manifest and all media
+to a private Linux temporary directory and update the protected Linux config as
+described in the [performance guide](../../docs/verification/phase-5/performance.md).
 The profile checks admission/drain, complete same-set validation, interrupted
 maintenance, selected-set resume, projection identity and fresh login. Ordinary
 reads do not silently rebuild. PHASE 10 BM-07/deployment/off-host acceptance remains separate.

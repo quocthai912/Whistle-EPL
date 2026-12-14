@@ -43,8 +43,13 @@ absolute protected `PHASE5_FIXTURE`, `PHASE5_RESET_ACK=RESET_ISOLATED_PHASE5_RES
 and `PHASE5_CAMPAIGN=confirmation` or `correction`:
 
 ```powershell
+pnpm --filter @whistle-epl/backend build
 node backend/scripts/prepare-phase5-results.cjs
 ```
+
+The CLI loads `backend/dist`; build after installing the pinned dependencies and
+before preparing fixtures on a fresh checkout. Warm-up admission verifies all 20
+measured-season current logo keys, sizes and checksums, not just a file count.
 
 For a repeat, stop clients and preserve the previous test database under an
 explicit archival name or provision a new isolated PostgreSQL instance. Create a
@@ -55,6 +60,14 @@ outside every measured window; the CLI never deletes an occupied database.
 For recovery use `PHASE5_CAMPAIGN=recovery`, the admitted restore target and
 `PHASE5_RECOVERY_SOURCE` from the browser handoff beneath the same isolated parent.
 Use a new destination and preserve all source artifacts on errors.
+The browser export and preparation may stage protected files/media beneath
+`.verification` on Windows. That is a transfer location, not a Linux execution
+root. Before invoking T066, copy the complete media directory and matching manifest
+into a private directory under the Linux system temporary root, preserve bytes/keys,
+set directory mode 0700 and file mode 0600, and point both `MEDIA_ROOT` and
+`OPS_MEDIA_ROOT` at that copied directory in the protected Linux config. Keep the
+manifest outside media and app/backup/state roots separate. Linux preflight still
+rejects `.verification` media roots; no admission rule is relaxed.
 
 The k6 runner uses twenty decision users, a distinct 60-second warm-up with
 three disclosed waves at 0/20/40 seconds, a ten-second transition gap and a complete
@@ -66,6 +79,10 @@ First-wave helpers finish in setup; later helpers run in disclosed wave gaps.
 Pre-decision ledgers retain Match/report/baseline/actors/key/reviewed revisions and
 digests; timing records retain scheduled/start/finish offsets, errors and outcomes.
 Neither ledger contains passwords, CSRF tokens or session cookies.
+The pre-decision record is written before the request clock starts; its delay
+remains visible in launch lag. Outcomes and latency samples share bounded
+application-error categories, HTTP status and transport error codes; raw response
+bodies/messages are never emitted.
 
 Each original request is timed through its committed response including lock waits.
 Timeouts/errors remain failed valid intents. No receipt replay, reset, replacement
@@ -74,6 +91,14 @@ helpers/warm-up, stale/wrong pointers, incorrect complete-season totals or incom
 windows cannot pass. At least 285/300 measured intents must be timely correct;
 all intended work and source/oracle checks must complete. Safe aggregate/raw outputs
 remain distinct from browser evidence and human usability.
+At the 600-second boundary each VU checks its last acknowledged report IDs against
+the complete 380-source projection, retaining the unchanged starting sources.
+All 20 actor proofs are required, including the last of 15 corrections per target;
+k6 VU globals are not assumed to be shared. Teardown independently checks unchanged
+sources, uniqueness, arithmetic and (for confirmation) the exact known 380 IDs.
+Read-only final verification has a separate 30-second allowance (631-second
+scenario limit); decisions initiated at/after 600 seconds or completed after that
+boundary fail the campaign. This allowance adds no measured intents or latency samples.
 
 Supply strict loopback HTTPS `PHASE5_ORIGIN`,
 `PHASE5_ISOLATED=ISOLATED_PHASE5_RESULTS`, matching protected fixture/campaign and

@@ -36,11 +36,9 @@ function preflight() {
     }
   }
   const filename = canonical(process.env.PHASE5_RECOVERY_FIXTURE);
-  assert.equal(
-    fs.statSync(filename).mode & 0o077,
-    0,
-    'Protected synthetic recovery fixture required',
-  );
+  const fixtureStat = fs.statSync(filename);
+  assert(fixtureStat.isFile(), 'Regular protected recovery fixture required');
+  assert.equal(fixtureStat.mode & 0o077, 0, 'Protected synthetic recovery fixture required');
   const fixture = JSON.parse(fs.readFileSync(filename, 'utf8'));
   assert.equal(fixture.evidenceKind, 'ISOLATED_PHASE5_RECOVERY');
   for (const field of ['seasonId', 'matchId', 'reportVersionId', 'assetId'])
