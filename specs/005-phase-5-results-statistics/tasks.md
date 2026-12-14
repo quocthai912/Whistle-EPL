@@ -1,12 +1,21 @@
 # Tasks: PHASE 5 — Official Results and Statistics
 
-**Local T062–T067 completion, 2026-12-14 (Asia/Bangkok):** All six selected Tasks
-are implemented and verified; T001–T067 are complete locally (67/69).
-[Verification and retained failures/retries](../../docs/verification/phase-5/regression.md)
-records 302 PostgreSQL tests, actual Chrome/Edge workflows, full-season tooling,
-Linux recovery and final quality/build/ops checks. Published Task/Issue totals
-remain 61/69 until separately authorized publication. T068–T069 and all Phase
-acceptance checkboxes remain unchanged; PHASE 5 stays `IN_PROGRESS`.
+<!-- phase5-t062-t067-publication-status -->
+**T062–T067 publication verified, 2026-12-14 (Asia/Bangkok):**
+Implementation/evidence is published at `026be5d329a940b5e018fdc0dc012c385b37c210`
+on live `refs/heads/feat/phase-5-t062-t067`; original review base `08afc7c66b6f08125eab5347923e0bede68a0c80` is retained.
+[Publication and criterion reconciliation](../../docs/verification/phase-5/t062-t067-publication.md) verifies all 20 changed blobs,
+19 tested source identities and 33 unchanged migration files.
+**T001–T067 are complete and published (67/69)**.
+**Tracker synchronization: VERIFIED** — #272–#277 are CLOSED/COMPLETED,
+all **6/6 criteria** checked, `completed` present and `ready-for-agent` absent,
+with exactly one commit-pinned evidence comment each. Native dependencies and
+all unrelated Issue content/metadata are preserved. PHASE 5 Task Issues: **67 CLOSED / 2 OPEN**.
+PHASE 5 stays `IN_PROGRESS`; T068–T069, UC22, all five PHASE 5 acceptance
+checkboxes, PHASE 1–4 acceptance and later-Phase statuses are unchanged.
+These new synchronization edits remain local until separately committed/pushed;
+earlier dated milestones retain their historical scope.
+<!-- /phase5-t062-t067-publication-status -->
 
 <!-- phase5-t055-t061-publication-status -->
 **T055–T061 publication and closure verified, 2026-12-14 (Asia/Bangkok):**

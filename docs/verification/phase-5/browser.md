@@ -1,5 +1,7 @@
 # T065 — Actual browser and viewport verification
 
+Published implementation: [`026be5d3`](https://github.com/quocthai912/Whistle-EPL/commit/026be5d329a940b5e018fdc0dc012c385b37c210) on `refs/heads/feat/phase-5-t062-t067`. [Publication/Issue reconciliation](t062-t067-publication.md) owns the verified publication and tracker outcome; original local test results and review base remain below. The synchronization edits in this checkout are local until separately committed/pushed.
+
 Date: 2026-12-14 (Asia/Bangkok). Local review base: `08afc7c`.
 Real installed Google Chrome and Microsoft Edge use strict trusted HTTPS,
 the built frontend, live backend/PostgreSQL and a dedicated
@@ -48,5 +50,5 @@ Reproduce on a new admitted browser target with the normal guarded global setup:
 pnpm test:e2e tests/e2e/phase-5-results.spec.ts --project=chrome --project=edge
 ```
 
-No hosted CI, publication, deployment, human usability approval or PHASE 5
-acceptance follows from this local evidence.
+No hosted CI, deployment, human usability approval or PHASE 5 acceptance follows
+from these local test outcomes. Publication is verified separately above.

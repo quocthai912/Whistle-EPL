@@ -4,7 +4,23 @@
   "scope": "T062-T067",
   "reviewBase": "08afc7c66b6f08125eab5347923e0bede68a0c80",
   "observedHead": "08afc7c66b6f08125eab5347923e0bede68a0c80",
-  "publication": "LOCAL_UNCOMMITTED",
+  "publication": {
+    "status": "VERIFIED",
+    "implementationCommit": "026be5d329a940b5e018fdc0dc012c385b37c210",
+    "liveRef": "refs/heads/feat/phase-5-t062-t067",
+    "liveResolvedSha": "026be5d329a940b5e018fdc0dc012c385b37c210",
+    "verificationReport": "docs/verification/phase-5/t062-t067-publication.md",
+    "trackerSynchronization": "VERIFIED",
+    "criteriaChecked": 6,
+    "closedIssues": [
+      272,
+      273,
+      274,
+      275,
+      276,
+      277
+    ]
+  },
   "completedTasks": [
     "T062",
     "T063",
@@ -257,6 +273,8 @@
   "limits": [
     "T068 measured reference-host campaigns not run",
     "T069 Phase acceptance deferred",
-    "No commit/push/Issue mutation/hosted CI/Phase acceptance inferred"
-  ]
+    "No merge/deployment/hosted CI/Phase acceptance inferred; publication and Issue synchronization are recorded separately."
+  ],
+  "testedSourceProvenance": "Original tested implementation/evidence snapshot at the publication commit; sourceFiles hashes are preserved and checked against the live Git tree, not rewritten to describe later local documentation synchronization.",
+  "synchronizationEdits": "LOCAL_UNCOMMITTED; no commit or push by close-issues"
 }

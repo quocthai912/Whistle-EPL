@@ -1,5 +1,7 @@
 # T063–T064 — D105 fixture and executable campaign
 
+Published implementation: [`026be5d3`](https://github.com/quocthai912/Whistle-EPL/commit/026be5d329a940b5e018fdc0dc012c385b37c210) on `refs/heads/feat/phase-5-t062-t067`. [Publication/Issue reconciliation](t062-t067-publication.md) owns the verified publication and tracker outcome; original local test results and review base remain below. The synchronization edits in this checkout are local until separately committed/pushed.
+
 Date: 2026-12-14 (Asia/Bangkok). Review base: `08afc7c`.
 Implementation/validation scope only. **T068 reference-host campaigns have not run.**
 No HQ-02 latency or performance acceptance is claimed.

@@ -1,8 +1,10 @@
 # T062–T067 — Implementation and verification
 
+Published implementation: [`026be5d3`](https://github.com/quocthai912/Whistle-EPL/commit/026be5d329a940b5e018fdc0dc012c385b37c210) on `refs/heads/feat/phase-5-t062-t067`. [Publication/Issue reconciliation](t062-t067-publication.md) owns the verified publication and tracker outcome; original local test results and review base remain below. The synchronization edits in this checkout are local until separately committed/pushed.
+
 Date: 2026-12-14 (Asia/Bangkok). Review base:
 `08afc7c66b6f08125eab5347923e0bede68a0c80`; branch `feat/phase-5-t062-t067`.
-Local working-tree evidence; publication, hosted CI and Phase acceptance are separate.
+Qualified local evidence is published; hosted CI and Phase acceptance remain separate.
 
 | Requirements checklist | Total | Checked | Unchecked | Status |
 |---|---:|---:|---:|---|
@@ -133,13 +135,15 @@ This is not a whole-feature convergence claim: T068/T069 remain planned work.
 There is no `.specify/extensions.yml`; implementation/convergence hooks are absent.
 
 T062–T067 are checked complete, bringing local completion to **67/69**. The current
-published milestone remains **61/69**; Task Issues are unchanged until separately
-authorized publication. [Source and migration identities](t062-t067-sources.json)
+published milestone is **67/69**; #272–#277 are freshly verified CLOSED/COMPLETED,
+all 6/6 criteria checked, completed labels present, ready-for-agent absent and
+one commit-pinned comment each. PHASE 5 Task Issues are 67 CLOSED / 2 OPEN. [Source and migration identities](t062-t067-sources.json)
 pin this local evidence. Standards: **0 residual findings**; Spec: **0 residual findings**.
 
 T068 actual reference-host load campaigns and T069 full acceptance remain outside
 this request. No HQ-02 PASS, PHASE 4 waiver extension, full UC22 implementation,
-live five-human TD-01 observation, deployment/off-host BM-07 acceptance, commit,
-push, Issue closure or PHASE 5 acceptance is inferred. PHASE 1–4 acceptance and
+live five-human TD-01 observation, deployment/off-host BM-07 acceptance or PHASE 5
+acceptance is inferred. Git publication is verified separately; Issue synchronization
+is recorded in the publication report. No new commit/push is performed by this closure run. PHASE 1–4 acceptance and
 all five PHASE 5 acceptance checkboxes remain unchanged. O02/O05/O08 and applicable
 operational/later-Phase inputs remain with their current Context owners.

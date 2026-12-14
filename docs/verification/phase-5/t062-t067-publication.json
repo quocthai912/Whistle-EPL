@@ -1,0 +1,708 @@
+{
+  "implementationCommit": "026be5d329a940b5e018fdc0dc012c385b37c210",
+  "liveRef": "refs/heads/feat/phase-5-t062-t067",
+  "liveResolvedSha": "026be5d329a940b5e018fdc0dc012c385b37c210",
+  "reviewBase": "08afc7c66b6f08125eab5347923e0bede68a0c80",
+  "changedBlobCount": 20,
+  "testedSourceCount": 19,
+  "unchangedMigrationFileCount": 33,
+  "checkedFiles": [
+    {
+      "path": "backend/scripts/prepare-phase4-scheduling.cjs",
+      "sha256": "6fa8400dc77358a21aeee84c1333bd5d28a5e5ba53e53cc756485c6367c024a5",
+      "gitBlob": "2ce6841e2ad5ab89a5828fd231620917aa202c47"
+    },
+    {
+      "path": "backend/scripts/prepare-phase5-results.cjs",
+      "sha256": "61b51d466def4cda9ef821b9feb21a1440f6e7bead6e1536895307e8d6b6c8be",
+      "gitBlob": "dc2f7884242a52053667fd3be9876bee6e5d688e"
+    },
+    {
+      "path": "backend/tests/fixtures/phase-5-workflow.ts",
+      "sha256": "c1a55aad897f866454c6737d7dde5f00a190c29039a56276c32c97212f88c12e",
+      "gitBlob": "66efc06d096186a0f9d19990003b9ed3d9d61c3d"
+    },
+    {
+      "path": "backend/tests/unit/phase-5-fixture-guards.spec.ts",
+      "sha256": "4ae8a41a1f4c8f7ad8454aca43f0c3b89307533ca7cae9654b7ef816d5eba6cc",
+      "gitBlob": "f7ee062c6035bef01fdb264242d247edef045d64"
+    },
+    {
+      "path": "context/progress-checker.md",
+      "sha256": "aba73a4ec9de74ec563ab21b39c8cf117285dcd86f1dd44dc6629d3359ee9308",
+      "gitBlob": "779e2977ab4eabc4d74df88cd9df8797a47bb8cd"
+    },
+    {
+      "path": "context/README.md",
+      "sha256": "9615334f00d71a6dca472be7f3c533c9cc7082fd6f6837fb3ec47e76516c0efe",
+      "gitBlob": "54c54cdec444a513d6dfcfb30ae2d0d75bc77358"
+    },
+    {
+      "path": "docs/verification/phase-5/browser.md",
+      "sha256": "9103f191a23f024a2687feeb785e7825e01631ccd13c0091ca1fd9c65104e8da",
+      "gitBlob": "5fc917229c5831ec8a87e421b966a2d079305d34"
+    },
+    {
+      "path": "docs/verification/phase-5/eligibility-reviews.md",
+      "sha256": "27ac953cac708ce29d8c454f6cc988a101deb4f4b59a75b3b027f46abc1116f3",
+      "gitBlob": "42717b19cae3f05130821ef9d6b2d9615578b948"
+    },
+    {
+      "path": "docs/verification/phase-5/performance.md",
+      "sha256": "015240b92065611f5f6e79f7b750b9684cb1565864d449278ff7dc55d100f296",
+      "gitBlob": "d18992d6bf96a59fbaf028c9dd9fef645d564146"
+    },
+    {
+      "path": "docs/verification/phase-5/recovery.md",
+      "sha256": "01ee9de490293b679fc1984fe746c198ebd36c5884095ccadbcb1cf03fe57f47",
+      "gitBlob": "dfbf1f3676b627b6055b687f17c2ea58322cc6a3"
+    },
+    {
+      "path": "docs/verification/phase-5/regression.md",
+      "sha256": "dec6bcb12d8c06d056b6d6f24e0a533ecd3efcf4c4554874af33ce848471ce1f",
+      "gitBlob": "ea5570df061064eae551b96523ad64a383235f41"
+    },
+    {
+      "path": "ops/backup/tests/phase-5-foundation-recovery.cjs",
+      "sha256": "25a6e779e38cff032fb0d8e557140ca836d232d336415e0bbfb5d9070c145ebe",
+      "gitBlob": "6312c38c98725d4fcb28857f4026880ed2558c44"
+    },
+    {
+      "path": "ops/backup/tests/phase-5-recovery-preflight.cjs",
+      "sha256": "5466e2d0d71ed6beba7fa666997421e0d02768e284155d8dd99b38e32cdd7aba",
+      "gitBlob": "34633cc3cb2dd0c4ba7af4107dd552a86a52e325"
+    },
+    {
+      "path": "ops/backup/tests/phase-5-recovery.cjs",
+      "sha256": "a5653ef2cb5881a61555852b79cc99c9255766b309f3cb10857db2259bbe6fa0",
+      "gitBlob": "db2f15d94cd0f545a9f26fac5aeb6d37db86e3c4"
+    },
+    {
+      "path": "ops/backup/tests/phase-5-recovery.sh",
+      "sha256": "5a92b39c2da89c8a5b07b625845dd3daea342259921580a3fc194759fb93fbe0",
+      "gitBlob": "a6a1bc4e1a6f6634b381eb24e29e2833834acf03"
+    },
+    {
+      "path": "specs/005-phase-5-results-statistics/tasks.md",
+      "sha256": "e4116cb8e895e0981da53de6fc6eac5725a20ccd414b000828514b2bafa0808b",
+      "gitBlob": "d5a8638648c029ea7bc38843a7d4864879f7f829"
+    },
+    {
+      "path": "tests/e2e/phase-5-results.spec.ts",
+      "sha256": "4308370f3824caf85ad986f07c19f33e2541ddead754196f74505b09dc6ac693",
+      "gitBlob": "746925e58917877dfc6dee3908ce548152e6a531"
+    },
+    {
+      "path": "tests/performance/phase-5-results.js",
+      "sha256": "c33a14e03b2bf40d638c0b8b331a35416dd9db3385299d2d09a3ec494097a587",
+      "gitBlob": "9b64d23081c9bdf0ef3e3a0f9d512773271cf7ff"
+    },
+    {
+      "path": "tests/performance/phase-5-results.test.mjs",
+      "sha256": "bf8ff66041db2a42cbacbcf4dc1a5634953fcaa4102a0c489be909985ebc2c19",
+      "gitBlob": "3991cd62c157e3a8e1e232895773b4268914144a"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280001_identity_security/migration.sql",
+      "sha256": "378beb4460e493d87b06f97e0285186010dc9bf3e5c1f01555f06032fce3c152",
+      "gitBlob": "5e83e531e5fa9c7cec6fa83cc82bc9643fe66883"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280002_authority/migration.sql",
+      "sha256": "e962c6228838b6a1e3ca1276e0172f9c28c9c1eacee0b9185dade5e90fb95778",
+      "gitBlob": "0eeb6a8c171ae4723ff431cf846c35221f635210"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280003_delegation/migration.sql",
+      "sha256": "cb2f3b1874a189c0ab576245d25dce12dc74f626f997f4d5161ccd696283164e",
+      "gitBlob": "64c9a8747fda7a2f38ce799fe60e8a71aefe52e2"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280004_audit_operations/migration.sql",
+      "sha256": "dacf1b10571dd114821f131c2a3fea1466ce74e481d4e171ad92e5ca5425eb28",
+      "gitBlob": "06fc4a73707f2eab54b0e0800a0393e7e8a87a1d"
+    },
+    {
+      "path": "backend/prisma/migrations/202610290001_delegation_history/migration.sql",
+      "sha256": "c999561d47d43988b3521bb15b4695edcff4dd22118027d528f8f7f7f088d65c",
+      "gitBlob": "8f4a34856ea955847765d03c03c78d515a87cfbe"
+    },
+    {
+      "path": "backend/prisma/migrations/202610290002_login_failure_sequence/migration.sql",
+      "sha256": "303b589c692f8dd8d10f041ca4c24e64bb757a06795fe8c747aeb08c07ef4ab1",
+      "gitBlob": "47517e8186fa87615b438f8b8aa9c86d1182dd50"
+    },
+    {
+      "path": "backend/prisma/migrations/202611050001_delegation_version_recipient/migration.sql",
+      "sha256": "773324686cd9d3bb0173a08f591194122105bedb0ea57b94eca5aab3db764e8e",
+      "gitBlob": "4157d2dfe6d1e88b7722ac4d369dc3f109dbfc6f"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150001_season_foundation_expansion/migration.sql",
+      "sha256": "7a42f5d79c9371b167b7dd5d90d3af815092bcd781fecd174e25c342e17b6ae8",
+      "gitBlob": "2afb7483f3d66ede20d0d42f9a5a73864462c2c0"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150002_phase2_relational_schema/migration.sql",
+      "sha256": "742a96e89c560be23768c2b96dd764652c77f8d7bcd049bb9abe830069b68cf1",
+      "gitBlob": "70c058aec59c588881b0f51a619c28eec52ea71b"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150003_club_stadium_media_asset/migration.sql",
+      "sha256": "1c8f2eea9ae3debce0900be506d368c566fc91690eb16534c12d37120feea70a",
+      "gitBlob": "f294d86c2181b894bba648458d823b28e59ef5ac"
+    },
+    {
+      "path": "backend/prisma/migrations/202611170001_regulation_ranking_and_logo_lifecycle/migration.sql",
+      "sha256": "372e13e70850bd4d6071b7ba65444df76b0c52f4c0e8c399eaa00c85f54225f7",
+      "gitBlob": "a29e3d710e23eea0b911d1589923d1f66dcf769c"
+    },
+    {
+      "path": "backend/prisma/migrations/202611170002_lifecycle_readiness_basis/migration.sql",
+      "sha256": "5e6c304294611469d8d4d8df2e3639748e24bde2a2cc2f02f429265b36deb31b",
+      "gitBlob": "7fda3e17576bb81c128349f2708a2643d2f5b72b"
+    },
+    {
+      "path": "backend/prisma/migrations/202611200001_phase3_registry_registration/migration.sql",
+      "sha256": "494d63b46c10aa5cafdf100e029ee3e855bea094508f4e7e65f32f6c50fa44cd",
+      "gitBlob": "f919ef70ab76bcc17b7a932ca9d6ce556b452284"
+    },
+    {
+      "path": "backend/prisma/migrations/202611220001_phase3_registration_decision_findings/migration.sql",
+      "sha256": "314e6e038be3c58420208861f9feb11270a0e74b2a997761990159878b07bc36",
+      "gitBlob": "047aadde9a4d679daf59b9976a1fb88471b38bb7"
+    },
+    {
+      "path": "backend/prisma/migrations/202611220002_phase3_registration_affiliation_basis/migration.sql",
+      "sha256": "5f4624f8ddc0416343e8d4d3cef3a78f0d4841086c51bf66b18266da31ec46bb",
+      "gitBlob": "c775b5729619257331ced2df49740c1f0360dc73"
+    },
+    {
+      "path": "backend/prisma/migrations/202611240001_phase3_correction_segment_nullable_regulation/migration.sql",
+      "sha256": "d6aeaa12b0e42b2a5ff0abaa5438362d8bfaa0e018919aa71cb0431acb61f4f9",
+      "gitBlob": "977f40afa1f4c44cea51ff3dadc68bcd3c777959"
+    },
+    {
+      "path": "backend/prisma/migrations/202611300001_phase4_initial_schedule/migration.sql",
+      "sha256": "c11927843ae41dfdffe689915dc9b0f4f77b4d0cb0c263d638b1b6f7a4ca5f1f",
+      "gitBlob": "5edf38f061badafaea9385216644ae418bd31afc"
+    },
+    {
+      "path": "backend/prisma/migrations/202611300002_phase4_match_changes/migration.sql",
+      "sha256": "b29d32f4a5a596e028dc643b22f491206720413587cd284136dfdd95f36d79f8",
+      "gitBlob": "a459e8a88ff2419adb6619cefd52ce7e5a9cbd6b"
+    },
+    {
+      "path": "backend/prisma/migrations/202612010001_phase4_foundation_integrity/migration.sql",
+      "sha256": "4f26fd2963b08b396957bf4bf34000c0b6d365c62b6f4265a469edb0d4adce39",
+      "gitBlob": "ecf8fd0394faac0058d4e711b3f0b4460d59cf25"
+    },
+    {
+      "path": "backend/prisma/migrations/202612070001_phase4_restore_search_path/migration.sql",
+      "sha256": "27e853fa68c1f93a4d814b95753251ff96c81e382ffbe237a6783ad4e590c8f0",
+      "gitBlob": "7cd62b02857ae2d2108d03ab7cdaf8c9d0779f6d"
+    },
+    {
+      "path": "backend/prisma/migrations/202612100001_phase5_results_foundation/migration.sql",
+      "sha256": "d2fd0c00d86a2fdbcea77287edb9ff8b4920d7273833b0aa8ddb49974eaa0b9c",
+      "gitBlob": "ae88e9a673f47dc73ef1b5fd794ac7139621d7bf"
+    },
+    {
+      "path": "backend/prisma/migrations/202612100001a_progression_preflight/migration.sql",
+      "sha256": "f6ae724dc12c634bfbe9bb50171be3a2876193b9071bf45202eb62920e116551",
+      "gitBlob": "12d9b3dc6869deb7eb4169c7bf61860370fb2ce0"
+    },
+    {
+      "path": "backend/prisma/migrations/202612100002_phase5_results_integrity/migration.sql",
+      "sha256": "448500f5d56fb9a7c5f8ef86818a5bb3c4a9ea34afe4fd516f67900c0653ceac",
+      "gitBlob": "d3e729f6ca2da27551dfa603fcee3bd463fb60a0"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110001_review_source_freshness/migration.sql",
+      "sha256": "9d0062ea0e323e38649d7fa5b1c4ba328161a894d9468c015bedab54739df31e",
+      "gitBlob": "ffd72954e25291bcc0fae5624b48126eab63ef75"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110002_eligibility_basis_digest/migration.sql",
+      "sha256": "4ec0e3d0231c5a666fcb9515904200126cbbdb9ea6a859ee99539454615251a6",
+      "gitBlob": "94adccafd22543263ec3b30fb9a430817b7d637e"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110003_legacy_review_readiness/migration.sql",
+      "sha256": "68dd6cf6c45efd961726a8f35f66ab0f0ffe5f519696baf854f204f1461aa2e4",
+      "gitBlob": "0dc0935cc9e3126180e928effaa5092e040ee44a"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110004_results_review_remediation/migration.sql",
+      "sha256": "755d8299a2cdb68b05d6f8aa0f99d936dea963b117d8ebbb0d39c1eebdd906a2",
+      "gitBlob": "3f168c6ae923eeb39fa4a2b47472cee5f1e2c5ea"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110005_results_integrity_remediation/migration.sql",
+      "sha256": "33ddd79345cb5572c3739351bbf755a567fd903d9b58659ead3b1b06b19cb75d",
+      "gitBlob": "2808a2bc46d6f0ced1ee5a4b3f7c16e341a7571c"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120000_results_ancestry_preflight/migration.sql",
+      "sha256": "0eba823247e1a699f99553103e25e4dd3e9647482c3dd0ab92f6c378084348a0",
+      "gitBlob": "f3ee525d55092df727869dd40f452aa717580b04"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120001_results_review_followup/migration.sql",
+      "sha256": "31df50482fdf0b902ff19339429181e9121b13345003c7ffd11512fffd696b04",
+      "gitBlob": "1ee91d873a163e2999e57eef9f2c83b798948f31"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120002_player_eligibility_revision/migration.sql",
+      "sha256": "3d250a2c05197cd3ee5ef35fc26aab5a046b0e2c82db38f7b478d43c2bcf369e",
+      "gitBlob": "77280d0d4d692b9657d7cebb52791ca56cfb2c67"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120003_results_completion_guards/migration.sql",
+      "sha256": "2123a0f39534e86586822fbf424641e39533a107888b4646f05b4a30d0bd808b",
+      "gitBlob": "dbccbfab42c471db7f1de5421ae40e7fb61c55ef"
+    },
+    {
+      "path": "backend/prisma/migrations/migration_lock.toml",
+      "sha256": "1db17a8d051aa136110736752c5e1f8b7ed92b6ea8e803112fbbe2497047c210",
+      "gitBlob": "2fe25d87cc30b78fc25be5e171a4876951691252"
+    }
+  ],
+  "changedBlobs": [
+    {
+      "path": "backend/scripts/prepare-phase4-scheduling.cjs",
+      "gitBlob": "2ce6841e2ad5ab89a5828fd231620917aa202c47"
+    },
+    {
+      "path": "backend/scripts/prepare-phase5-results.cjs",
+      "gitBlob": "dc2f7884242a52053667fd3be9876bee6e5d688e"
+    },
+    {
+      "path": "backend/tests/fixtures/phase-5-workflow.ts",
+      "gitBlob": "66efc06d096186a0f9d19990003b9ed3d9d61c3d"
+    },
+    {
+      "path": "backend/tests/unit/phase-5-fixture-guards.spec.ts",
+      "gitBlob": "f7ee062c6035bef01fdb264242d247edef045d64"
+    },
+    {
+      "path": "context/README.md",
+      "gitBlob": "54c54cdec444a513d6dfcfb30ae2d0d75bc77358"
+    },
+    {
+      "path": "context/progress-checker.md",
+      "gitBlob": "779e2977ab4eabc4d74df88cd9df8797a47bb8cd"
+    },
+    {
+      "path": "docs/verification/phase-5/browser.md",
+      "gitBlob": "5fc917229c5831ec8a87e421b966a2d079305d34"
+    },
+    {
+      "path": "docs/verification/phase-5/eligibility-reviews.md",
+      "gitBlob": "42717b19cae3f05130821ef9d6b2d9615578b948"
+    },
+    {
+      "path": "docs/verification/phase-5/performance.md",
+      "gitBlob": "d18992d6bf96a59fbaf028c9dd9fef645d564146"
+    },
+    {
+      "path": "docs/verification/phase-5/recovery.md",
+      "gitBlob": "dfbf1f3676b627b6055b687f17c2ea58322cc6a3"
+    },
+    {
+      "path": "docs/verification/phase-5/regression.md",
+      "gitBlob": "ea5570df061064eae551b96523ad64a383235f41"
+    },
+    {
+      "path": "docs/verification/phase-5/t062-t067-sources.json",
+      "gitBlob": "622dd571e31d67b11b2b3176217c7b48facbfc47"
+    },
+    {
+      "path": "ops/backup/tests/phase-5-foundation-recovery.cjs",
+      "gitBlob": "6312c38c98725d4fcb28857f4026880ed2558c44"
+    },
+    {
+      "path": "ops/backup/tests/phase-5-recovery-preflight.cjs",
+      "gitBlob": "34633cc3cb2dd0c4ba7af4107dd552a86a52e325"
+    },
+    {
+      "path": "ops/backup/tests/phase-5-recovery.cjs",
+      "gitBlob": "db2f15d94cd0f545a9f26fac5aeb6d37db86e3c4"
+    },
+    {
+      "path": "ops/backup/tests/phase-5-recovery.sh",
+      "gitBlob": "a6a1bc4e1a6f6634b381eb24e29e2833834acf03"
+    },
+    {
+      "path": "specs/005-phase-5-results-statistics/tasks.md",
+      "gitBlob": "d5a8638648c029ea7bc38843a7d4864879f7f829"
+    },
+    {
+      "path": "tests/e2e/phase-5-results.spec.ts",
+      "gitBlob": "746925e58917877dfc6dee3908ce548152e6a531"
+    },
+    {
+      "path": "tests/performance/phase-5-results.js",
+      "gitBlob": "9b64d23081c9bdf0ef3e3a0f9d512773271cf7ff"
+    },
+    {
+      "path": "tests/performance/phase-5-results.test.mjs",
+      "gitBlob": "3991cd62c157e3a8e1e232895773b4268914144a"
+    }
+  ],
+  "date": "2026-12-14",
+  "timezone": "Asia/Bangkok",
+  "criteria": [
+    {
+      "task": "T062",
+      "issue": 272,
+      "criteriaCount": 1,
+      "criteriaSnapshot": "- [ ] Add real Registry-source correction→impact review→no-impact/UC19-required/unresolved workflows to `tests/e2e/phase-5-results.spec.ts` and `docs/verification/phase-5/eligibility-reviews.md`, retaining official visibility and exact user authority.\r\n\r\n",
+      "normalizedCriteriaSha256": "a4f0ed779f8f6199a8bad5395668bb0a1b7f82300974e9dfe83ac1c008de9e85",
+      "title": "[PHASE 5][T062] Verify real source correction and eligibility-review flows",
+      "assignees": [],
+      "unrelatedLabels": [],
+      "dependencyIds": [
+        6919632448,
+        6919633036,
+        6919633688,
+        6919634334,
+        6919634904,
+        6919635614,
+        6919636217,
+        6919636852,
+        6919637664
+      ],
+      "evidencePath": "docs/verification/phase-5/eligibility-reviews.md",
+      "evidenceSummary": "Actual Registry correction and all three independent review dispositions; official visibility and exact authority. Chrome/Edge targeted 4/4 and appended workflows 4/4 PASS; initial failed runs retained.",
+      "trackerState": "CLOSED_COMPLETED",
+      "observedCriteria": "- [x] Add real Registry-source correction→impact review→no-impact/UC19-required/unresolved workflows to `tests/e2e/phase-5-results.spec.ts` and `docs/verification/phase-5/eligibility-reviews.md`, retaining official visibility and exact user authority.\r\n\r\n",
+      "completion": {
+        "task": "T062",
+        "issue": 272,
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "criteriaChecked": 1,
+        "criteriaUnchecked": 0,
+        "completedLabel": true,
+        "readyForAgentAbsent": true,
+        "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/272#issuecomment-7701213724",
+        "commentCountForCommit": 1,
+        "titleAssigneesDependenciesUnrelatedLabelsPreserved": true,
+        "outsideAcceptanceBodyPreserved": true,
+        "liveSha": "026be5d329a940b5e018fdc0dc012c385b37c210",
+        "freshReadbackVerified": true,
+        "normalizedCriteriaSha256": "a4f0ed779f8f6199a8bad5395668bb0a1b7f82300974e9dfe83ac1c008de9e85"
+      }
+    },
+    {
+      "task": "T063",
+      "issue": 273,
+      "criteriaCount": 1,
+      "criteriaSnapshot": "- [ ] Implement guarded full-season/warm-up/measured-wave/correction/recovery manifests in `backend/scripts/prepare-phase5-results.cjs` and guard tests in `backend/tests/unit/phase-5-fixture-guards.spec.ts`; use isolated explicit targets and independent expected outputs, never startup seeds.\r\n\r\n",
+      "normalizedCriteriaSha256": "6b6cf021ebd965e46471a228edeaa5a2087590e6e246c9475e269bb814dac5a6",
+      "title": "[PHASE 5][T063] Prepare guarded full-season and recovery manifests",
+      "assignees": [],
+      "unrelatedLabels": [],
+      "dependencyIds": [
+        6919612894,
+        6919617134,
+        6919620786,
+        6919624379,
+        6919628150,
+        6919631849,
+        6919638328
+      ],
+      "evidencePath": "docs/verification/phase-5/performance.md",
+      "evidenceSummary": "Isolated measured/warm-up seasons, each 20 clubs/600 profiles/380 Matches/20 logos; 80-official + 300-pending and 380-official manifests; real-source recovery manifest; six CLI guards PASS; independent full-season HTTP oracle PASS.",
+      "trackerState": "CLOSED_COMPLETED",
+      "observedCriteria": "- [x] Implement guarded full-season/warm-up/measured-wave/correction/recovery manifests in `backend/scripts/prepare-phase5-results.cjs` and guard tests in `backend/tests/unit/phase-5-fixture-guards.spec.ts`; use isolated explicit targets and independent expected outputs, never startup seeds.\r\n\r\n",
+      "completion": {
+        "task": "T063",
+        "issue": 273,
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "criteriaChecked": 1,
+        "criteriaUnchecked": 0,
+        "completedLabel": true,
+        "readyForAgentAbsent": true,
+        "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/273#issuecomment-7701225463",
+        "commentCountForCommit": 1,
+        "titleAssigneesDependenciesUnrelatedLabelsPreserved": true,
+        "outsideAcceptanceBodyPreserved": true,
+        "liveSha": "026be5d329a940b5e018fdc0dc012c385b37c210",
+        "freshReadbackVerified": true,
+        "normalizedCriteriaSha256": "6b6cf021ebd965e46471a228edeaa5a2087590e6e246c9475e269bb814dac5a6"
+      }
+    },
+    {
+      "task": "T064",
+      "issue": 274,
+      "criteriaCount": 1,
+      "criteriaSnapshot": "- [ ] Implement `tests/performance/phase-5-results.js` for the exact R09/D105 20-user/60-second-warm-up/600-second/300-valid-intent campaigns; include lock/full-commit latency, all valid failures/timeouts in denominator, disclosed helper/wave/gap counts and no reset/replay substitution; write manifest instructions in `docs/verification/phase-5/performance.md`.\r\n\r\n",
+      "normalizedCriteriaSha256": "1d80a538af980e5ec92488cad7e7a82ac40adf1e0de82a9ae6409fe59fd06d5a",
+      "title": "[PHASE 5][T064] Implement the declared HQ-02 load campaigns",
+      "assignees": [],
+      "unrelatedLabels": [],
+      "dependencyIds": [
+        6919639052
+      ],
+      "evidencePath": "docs/verification/phase-5/performance.md",
+      "evidenceSummary": "Finite 20-user/60-second-warm-up/600-second/300-intent campaigns; full-commit timing, failure denominator, partner preparation and pre-decision ledger. Native k6 inspect and 2/2 accounting tests PASS; real independent UC19 diagnostic PASS. T068 timed reference-host campaigns remain deferred.",
+      "trackerState": "CLOSED_COMPLETED",
+      "observedCriteria": "- [x] Implement `tests/performance/phase-5-results.js` for the exact R09/D105 20-user/60-second-warm-up/600-second/300-valid-intent campaigns; include lock/full-commit latency, all valid failures/timeouts in denominator, disclosed helper/wave/gap counts and no reset/replay substitution; write manifest instructions in `docs/verification/phase-5/performance.md`.\r\n\r\n",
+      "completion": {
+        "task": "T064",
+        "issue": 274,
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "criteriaChecked": 1,
+        "criteriaUnchecked": 0,
+        "completedLabel": true,
+        "readyForAgentAbsent": true,
+        "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/274#issuecomment-7701237447",
+        "commentCountForCommit": 1,
+        "titleAssigneesDependenciesUnrelatedLabelsPreserved": true,
+        "outsideAcceptanceBodyPreserved": true,
+        "liveSha": "026be5d329a940b5e018fdc0dc012c385b37c210",
+        "freshReadbackVerified": true,
+        "normalizedCriteriaSha256": "1d80a538af980e5ec92488cad7e7a82ac40adf1e0de82a9ae6409fe59fd06d5a"
+      }
+    },
+    {
+      "task": "T065",
+      "issue": 275,
+      "criteriaCount": 1,
+      "criteriaSnapshot": "- [ ] Run actual Chrome/Edge full workflow/viewport/accessibility/dirty/unknown-outcome checks in `tests/e2e/phase-5-results.spec.ts` and record revision/environment/results in `docs/verification/phase-5/browser.md`; honor approved capture scope and distinguish retained human-usability evidence.\r\n\r\n",
+      "normalizedCriteriaSha256": "7339046bc4ab8e69e284ce198ad8c33232ad3e6e24b03753983966b6867f865a",
+      "title": "[PHASE 5][T065] Execute real Chrome and Edge workflow verification",
+      "assignees": [],
+      "unrelatedLabels": [],
+      "dependencyIds": [
+        6919639675
+      ],
+      "evidencePath": "docs/verification/phase-5/browser.md",
+      "evidenceSummary": "Actual Chrome 158.0.8127.108 and Edge 159.0.4402.55 at 1366x768, 768x1024 and 360x800. Dirty/cancel, focus/width, read-only and exact-intent unknown-outcome recovery exercised. Initial full run 9 PASS/1 FAIL; unchanged targeted retry 4/4 and append 4/4 PASS. Live human usability remains separate.",
+      "trackerState": "CLOSED_COMPLETED",
+      "observedCriteria": "- [x] Run actual Chrome/Edge full workflow/viewport/accessibility/dirty/unknown-outcome checks in `tests/e2e/phase-5-results.spec.ts` and record revision/environment/results in `docs/verification/phase-5/browser.md`; honor approved capture scope and distinguish retained human-usability evidence.\r\n\r\n",
+      "completion": {
+        "task": "T065",
+        "issue": 275,
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "criteriaChecked": 1,
+        "criteriaUnchecked": 0,
+        "completedLabel": true,
+        "readyForAgentAbsent": true,
+        "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/275#issuecomment-7701248374",
+        "commentCountForCommit": 1,
+        "titleAssigneesDependenciesUnrelatedLabelsPreserved": true,
+        "outsideAcceptanceBodyPreserved": true,
+        "liveSha": "026be5d329a940b5e018fdc0dc012c385b37c210",
+        "freshReadbackVerified": true,
+        "normalizedCriteriaSha256": "7339046bc4ab8e69e284ce198ad8c33232ad3e6e24b03753983966b6867f865a"
+      }
+    },
+    {
+      "task": "T066",
+      "issue": 276,
+      "criteriaCount": 1,
+      "criteriaSnapshot": "- [ ] Implement and execute the approved isolated Linux recovery profile in `ops/backup/tests/phase-5-recovery.sh`, `ops/backup/tests/phase-5-recovery-preflight.cjs` and `ops/backup/tests/phase-5-recovery.cjs`; verify same-set relationships, current pointers/projections/freeze/reconciliation/review holds and login invalidation, recording safe evidence in `docs/verification/phase-5/recovery.md`.\r\n\r\n",
+      "normalizedCriteriaSha256": "6cfbe23079c3b932a0381f8be4624ef65151592962ef7f6db1b8dc97f3b4abcc",
+      "title": "[PHASE 5][T066] Implement and execute isolated Results recovery verification",
+      "assignees": [],
+      "unrelatedLabels": [],
+      "dependencyIds": [
+        6919640370
+      ],
+      "evidencePath": "docs/verification/phase-5/recovery.md",
+      "evidenceSummary": "Complete isolated Linux same-set drill PASS: 18 relational families, exact pointers/projections/freeze/reconciliation/review holds, matched media, damaged-set rejection, interrupted maintenance and selected-set resume, live old-session invalidation and fresh login. Early setup failures retained; PHASE 10 operational acceptance remains separate.",
+      "trackerState": "CLOSED_COMPLETED",
+      "observedCriteria": "- [x] Implement and execute the approved isolated Linux recovery profile in `ops/backup/tests/phase-5-recovery.sh`, `ops/backup/tests/phase-5-recovery-preflight.cjs` and `ops/backup/tests/phase-5-recovery.cjs`; verify same-set relationships, current pointers/projections/freeze/reconciliation/review holds and login invalidation, recording safe evidence in `docs/verification/phase-5/recovery.md`.\r\n\r\n",
+      "completion": {
+        "task": "T066",
+        "issue": 276,
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "criteriaChecked": 1,
+        "criteriaUnchecked": 0,
+        "completedLabel": true,
+        "readyForAgentAbsent": true,
+        "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/276#issuecomment-7701258840",
+        "commentCountForCommit": 1,
+        "titleAssigneesDependenciesUnrelatedLabelsPreserved": true,
+        "outsideAcceptanceBodyPreserved": true,
+        "liveSha": "026be5d329a940b5e018fdc0dc012c385b37c210",
+        "freshReadbackVerified": true,
+        "normalizedCriteriaSha256": "6cfbe23079c3b932a0381f8be4624ef65151592962ef7f6db1b8dc97f3b4abcc"
+      }
+    },
+    {
+      "task": "T067",
+      "issue": 277,
+      "criteriaCount": 1,
+      "criteriaSnapshot": "- [ ] Run required root quality/build/unit/PostgreSQL/security/source-introduction/ops and selected PHASE 1–4 regressions per verification.md; record all successes/failures and at least ten denied-access cases in `docs/verification/phase-5/regression.md`, preserving D098 platform gates and original source thresholds.\r\n\r\n",
+      "normalizedCriteriaSha256": "e381d5708bdfcf9a8d7351f755fc4fa929d332bd97901a5d219e4475bd90b497",
+      "title": "[PHASE 5][T067] Run required quality, security and cross-phase regressions",
+      "assignees": [],
+      "unrelatedLabels": [],
+      "dependencyIds": [
+        6919640949
+      ],
+      "evidencePath": "docs/verification/phase-5/regression.md",
+      "evidenceSummary": "Root native/schema/lint/typecheck/format/build/client PASS; PostgreSQL 20 suites/302 tests PASS; ops 28/28 PASS; twelve direct denied-access requests rejected without mutation/disclosure. Backend root 183 PASS plus final six guards; frontend initial 322 PASS/2 FAIL followed by unchanged complete-file retry 18/18 PASS, covering all 324 unique cases. Additional unchanged-gate propagation campaign CANCELLED, not PASS. Standards/Spec zero residual; scoped convergence zero gaps; D098 unchanged.",
+      "trackerState": "CLOSED_COMPLETED",
+      "observedCriteria": "- [x] Run required root quality/build/unit/PostgreSQL/security/source-introduction/ops and selected PHASE 1–4 regressions per verification.md; record all successes/failures and at least ten denied-access cases in `docs/verification/phase-5/regression.md`, preserving D098 platform gates and original source thresholds.\r\n\r\n",
+      "completion": {
+        "task": "T067",
+        "issue": 277,
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "criteriaChecked": 1,
+        "criteriaUnchecked": 0,
+        "completedLabel": true,
+        "readyForAgentAbsent": true,
+        "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/277#issuecomment-7701270385",
+        "commentCountForCommit": 1,
+        "titleAssigneesDependenciesUnrelatedLabelsPreserved": true,
+        "outsideAcceptanceBodyPreserved": true,
+        "liveSha": "026be5d329a940b5e018fdc0dc012c385b37c210",
+        "freshReadbackVerified": true,
+        "normalizedCriteriaSha256": "e381d5708bdfcf9a8d7351f755fc4fa929d332bd97901a5d219e4475bd90b497"
+      }
+    }
+  ],
+  "trackerSynchronization": "VERIFIED",
+  "coordination": {
+    "kind": "USER_CONFIRMED_EXCLUSIVE_BODY_EDIT_WINDOW",
+    "issues": [
+      272,
+      273,
+      274,
+      275,
+      276,
+      277
+    ],
+    "confirmation": "Xác nhận, chỉ bạn sửa 6 Issues trong lượt này"
+  },
+  "hostedCI": {
+    "checkRuns": 0,
+    "statusEntries": 0,
+    "claim": "No hosted CI pass inferred"
+  },
+  "synchronizationEdits": "LOCAL_UNCOMMITTED; no commit/push performed",
+  "finalReadback": [
+    {
+      "task": "T062",
+      "issue": 272,
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "criteriaChecked": 1,
+      "criteriaUnchecked": 0,
+      "completedLabel": true,
+      "readyForAgentAbsent": true,
+      "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/272#issuecomment-7701213724",
+      "commentCountForCommit": 1,
+      "titleAssigneesDependenciesUnrelatedLabelsPreserved": true,
+      "outsideAcceptanceBodyPreserved": true,
+      "liveSha": "026be5d329a940b5e018fdc0dc012c385b37c210",
+      "freshReadbackVerified": true,
+      "normalizedCriteriaSha256": "a4f0ed779f8f6199a8bad5395668bb0a1b7f82300974e9dfe83ac1c008de9e85"
+    },
+    {
+      "task": "T063",
+      "issue": 273,
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "criteriaChecked": 1,
+      "criteriaUnchecked": 0,
+      "completedLabel": true,
+      "readyForAgentAbsent": true,
+      "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/273#issuecomment-7701225463",
+      "commentCountForCommit": 1,
+      "titleAssigneesDependenciesUnrelatedLabelsPreserved": true,
+      "outsideAcceptanceBodyPreserved": true,
+      "liveSha": "026be5d329a940b5e018fdc0dc012c385b37c210",
+      "freshReadbackVerified": true,
+      "normalizedCriteriaSha256": "6b6cf021ebd965e46471a228edeaa5a2087590e6e246c9475e269bb814dac5a6"
+    },
+    {
+      "task": "T064",
+      "issue": 274,
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "criteriaChecked": 1,
+      "criteriaUnchecked": 0,
+      "completedLabel": true,
+      "readyForAgentAbsent": true,
+      "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/274#issuecomment-7701237447",
+      "commentCountForCommit": 1,
+      "titleAssigneesDependenciesUnrelatedLabelsPreserved": true,
+      "outsideAcceptanceBodyPreserved": true,
+      "liveSha": "026be5d329a940b5e018fdc0dc012c385b37c210",
+      "freshReadbackVerified": true,
+      "normalizedCriteriaSha256": "1d80a538af980e5ec92488cad7e7a82ac40adf1e0de82a9ae6409fe59fd06d5a"
+    },
+    {
+      "task": "T065",
+      "issue": 275,
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "criteriaChecked": 1,
+      "criteriaUnchecked": 0,
+      "completedLabel": true,
+      "readyForAgentAbsent": true,
+      "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/275#issuecomment-7701248374",
+      "commentCountForCommit": 1,
+      "titleAssigneesDependenciesUnrelatedLabelsPreserved": true,
+      "outsideAcceptanceBodyPreserved": true,
+      "liveSha": "026be5d329a940b5e018fdc0dc012c385b37c210",
+      "freshReadbackVerified": true,
+      "normalizedCriteriaSha256": "7339046bc4ab8e69e284ce198ad8c33232ad3e6e24b03753983966b6867f865a"
+    },
+    {
+      "task": "T066",
+      "issue": 276,
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "criteriaChecked": 1,
+      "criteriaUnchecked": 0,
+      "completedLabel": true,
+      "readyForAgentAbsent": true,
+      "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/276#issuecomment-7701258840",
+      "commentCountForCommit": 1,
+      "titleAssigneesDependenciesUnrelatedLabelsPreserved": true,
+      "outsideAcceptanceBodyPreserved": true,
+      "liveSha": "026be5d329a940b5e018fdc0dc012c385b37c210",
+      "freshReadbackVerified": true,
+      "normalizedCriteriaSha256": "6cfbe23079c3b932a0381f8be4624ef65151592962ef7f6db1b8dc97f3b4abcc"
+    },
+    {
+      "task": "T067",
+      "issue": 277,
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "criteriaChecked": 1,
+      "criteriaUnchecked": 0,
+      "completedLabel": true,
+      "readyForAgentAbsent": true,
+      "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/277#issuecomment-7701270385",
+      "commentCountForCommit": 1,
+      "titleAssigneesDependenciesUnrelatedLabelsPreserved": true,
+      "outsideAcceptanceBodyPreserved": true,
+      "liveSha": "026be5d329a940b5e018fdc0dc012c385b37c210",
+      "freshReadbackVerified": true,
+      "normalizedCriteriaSha256": "e381d5708bdfcf9a8d7351f755fc4fa929d332bd97901a5d219e4475bd90b497"
+    }
+  ],
+  "finalLiveResolvedSha": "026be5d329a940b5e018fdc0dc012c385b37c210",
+  "phase5IssueInventory": {
+    "total": 69,
+    "closed": 67,
+    "open": 2,
+    "remaining": [
+      278,
+      279
+    ]
+  }
+}

@@ -1,5 +1,22 @@
 # PHASE 5 Approval and Task Issue Register
 
+<!-- phase5-t062-t067-publication-status -->
+**T062–T067 publication verified, 2026-12-14 (Asia/Bangkok):**
+Implementation/evidence is published at `026be5d329a940b5e018fdc0dc012c385b37c210`
+on live `refs/heads/feat/phase-5-t062-t067`; original review base `08afc7c66b6f08125eab5347923e0bede68a0c80` is retained.
+[Publication and criterion reconciliation](../../docs/verification/phase-5/t062-t067-publication.md) verifies all 20 changed blobs,
+19 tested source identities and 33 unchanged migration files.
+**T001–T067 are complete and published (67/69)**.
+**Tracker synchronization: VERIFIED** — #272–#277 are CLOSED/COMPLETED,
+all **6/6 criteria** checked, `completed` present and `ready-for-agent` absent,
+with exactly one commit-pinned evidence comment each. Native dependencies and
+all unrelated Issue content/metadata are preserved. PHASE 5 Task Issues: **67 CLOSED / 2 OPEN**.
+PHASE 5 stays `IN_PROGRESS`; T068–T069, UC22, all five PHASE 5 acceptance
+checkboxes, PHASE 1–4 acceptance and later-Phase statuses are unchanged.
+These new synchronization edits remain local until separately committed/pushed;
+earlier dated milestones retain their historical scope.
+<!-- /phase5-t062-t067-publication-status -->
+
 <!-- phase5-t055-t061-publication-status -->
 **T055–T061 publication and closure verified, 2026-12-14 (Asia/Bangkok):**
 Implementation/evidence is published at `2cd5475223f32e63c17740ba16012908788a83b1`

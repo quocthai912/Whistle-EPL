@@ -1,7 +1,9 @@
 # T062 — Real Registry correction and eligibility review
 
+Published implementation: [`026be5d3`](https://github.com/quocthai912/Whistle-EPL/commit/026be5d329a940b5e018fdc0dc012c385b37c210) on `refs/heads/feat/phase-5-t062-t067`. [Publication/Issue reconciliation](t062-t067-publication.md) owns the verified publication and tracker outcome; original local test results and review base remain below. The synchronization edits in this checkout are local until separately committed/pushed.
+
 Date: 2026-12-14 (Asia/Bangkok). Review base: `08afc7c66b6f08125eab5347923e0bede68a0c80`.
-Scope: FR-052–057; SC-001/007/008/011. Local working-tree verification, not publication or Phase acceptance.
+Scope: FR-052–057; SC-001/007/008/011. Qualified local verification is now published; Phase acceptance remains separate.
 
 The real Chrome/Edge scenario in `tests/e2e/phase-5-results.spec.ts` independently
 confirms a pending report, corrects Player birth-date facts through authenticated

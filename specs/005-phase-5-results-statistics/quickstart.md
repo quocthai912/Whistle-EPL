@@ -1,5 +1,22 @@
 # PHASE 5 Validation and Run Guide
 
+<!-- phase5-t062-t067-publication-status -->
+**T062–T067 publication verified, 2026-12-14 (Asia/Bangkok):**
+Implementation/evidence is published at `026be5d329a940b5e018fdc0dc012c385b37c210`
+on live `refs/heads/feat/phase-5-t062-t067`; original review base `08afc7c66b6f08125eab5347923e0bede68a0c80` is retained.
+[Publication and criterion reconciliation](../../docs/verification/phase-5/t062-t067-publication.md) verifies all 20 changed blobs,
+19 tested source identities and 33 unchanged migration files.
+**T001–T067 are complete and published (67/69)**.
+**Tracker synchronization: VERIFIED** — #272–#277 are CLOSED/COMPLETED,
+all **6/6 criteria** checked, `completed` present and `ready-for-agent` absent,
+with exactly one commit-pinned evidence comment each. Native dependencies and
+all unrelated Issue content/metadata are preserved. PHASE 5 Task Issues: **67 CLOSED / 2 OPEN**.
+PHASE 5 stays `IN_PROGRESS`; T068–T069, UC22, all five PHASE 5 acceptance
+checkboxes, PHASE 1–4 acceptance and later-Phase statuses are unchanged.
+These new synchronization edits remain local until separately committed/pushed;
+earlier dated milestones retain their historical scope.
+<!-- /phase5-t062-t067-publication-status -->
+
 <!-- phase5-t034-t040-publication-status -->
 **T034–T040 publication and closure verified, 2026-12-13 (Asia/Bangkok):**
 Implementation/evidence is published at `3f06db37c76535a6d532ec2cfd27fd23b91a4fd5` on live
@@ -135,18 +152,26 @@ pnpm test:ops
 
 ## Browser registration and execution
 
-T001 has extended `playwright.config.ts` `testMatch` to `phase-5-*.spec.ts` at the verified publication above. Real PHASE 5 workflow fixtures/suites remain later Tasks. Preserve actual `chrome`/`msedge` channels, same-origin trusted HTTPS, strict TLS, single-worker isolation and the existing disabled credential-bearing DOM/trace/screenshot/video diagnostics.
+The published `playwright.config.ts` matches `phase-5-*.spec.ts`; real workflow
+fixtures and `tests/e2e/phase-5-results.spec.ts` are delivered through T062/T065.
+[Browser evidence](../../docs/verification/phase-5/browser.md) retains actual
+Chrome/Edge, all three viewports, failed trials and passing retries. Preserve
+strict trusted HTTPS, single-worker isolation and trace/video/automatic-screenshot
+settings; keep credential-bearing failure artifacts private.
 
 Supply protected `E2E_BASE_URL`, `E2E_TEST_DATABASE_URL`, `E2E_RESET_ACK=RESET_ISOLATED_TEST_DATABASE` and isolated `E2E_MEDIA_ROOT` matching the running backend's media root. Global setup requires a dedicated `whistle_test_browser_*` target separate from integration/restore, and media under a temporary or `.verification` directory. Provision/trust the current local CA explicitly; do not inherit another session's trust or disable certificate checks.
 
-After the planned suite exists and matcher is registered:
+Run the delivered suite against an admitted isolated environment:
 
 ```powershell
 pnpm test:e2e tests/e2e/phase-5-results.spec.ts --project=chrome --project=edge
 pnpm test:e2e
 ```
 
-The focused file above is a planned implementation path. The full command verifies registered suites, not unregistered files. Record actual browser versions, scenarios and viewport counts separately from API/domain assertions; simulated HTTP component tests do not establish live backend/browser workflows.
+The focused file above is implemented. The full command verifies registered
+suites, not unregistered files. Record actual browser versions, scenarios and
+viewport counts separately from API/domain assertions; simulated HTTP component
+tests do not establish live backend/browser workflows.
 
 ## Reproducible workflow walkthrough
 
@@ -160,18 +185,20 @@ The focused file above is a planned implementation path. The full command verifi
 8. Exercise races across two confirmations/corrections, different Matches in one season, UC14/progression, transfer/source correction, activation/closure and permission revocation while waiting. Official A must not block valid unstarted B adjustment; unavailable required sources still block. No failure leaves partial official/statistical/reconciliation/report-return/review/audit/receipt effects.
 9. Exercise Vietnamese form feedback, preserved input, long dynamic lists, exact-version review, keyboard/focus, confirmation/cancel, dirty navigation, stale/unknown outcomes and session loss on both browsers at all three required viewports. Extend actual Results delegated-capability projection as described in the [UI contract](contracts/ui.md).
 
-## Planned HQ-02 fixture and load entry points
+## Delivered HQ-02 fixture and load entry points
 
-Implementation deliverables, not existing executable commands:
+The tools are published at the commit above; T068's actual reference-host timed
+campaigns remain unexecuted. [Performance guide](../../docs/verification/phase-5/performance.md)
+records configuration/accounting validation, full-season HTTP oracle and limits.
 
-| Planned path | Responsibility / guard |
+| Delivered path | Responsibility / guard |
 |---|---|
 | `backend/scripts/prepare-phase5-results.cjs` | Explicit test-only fixture construction/manifest; require `NODE_ENV=test`, a dedicated loopback `whistle_test_phase5_results` target, protected absolute manifest path/media root, explicit reset acknowledgement and no operational alias; reject symlink/overlap/ambiguous targets |
 | `tests/performance/phase-5-results.js` | Separate `confirmation`/`correction` campaigns, strict isolated HTTPS origin, protected fixture manifest and trusted CA; no authentication-load alias or timer-only calculator measurement |
 
-The planned environment contract is `PHASE5_FIXTURE` (protected absolute manifest), `PHASE5_ISOLATED=ISOLATED_PHASE5_RESULTS`, `PHASE5_ORIGIN` (explicit loopback HTTPS origin), `PHASE5_CAMPAIGN` (`confirmation` or `correction`), `SSL_CERT_FILE` (trusted public CA), and fixture-only `PHASE5_RESET_ACK=RESET_ISOLATED_PHASE5_RESULTS`. Preparation also uses the existing `TEST_DATABASE_URL`, `MEDIA_STORAGE_PROFILE=local` and isolated absolute `MEDIA_ROOT`; never print synthetic credentials or weaken real access controls.
+The implemented environment contract is `PHASE5_FIXTURE` (protected absolute manifest), `PHASE5_ISOLATED=ISOLATED_PHASE5_RESULTS`, `PHASE5_ORIGIN` (explicit loopback HTTPS origin), `PHASE5_CAMPAIGN` (`confirmation` or `correction`), `SSL_CERT_FILE` (trusted public CA), and fixture-only `PHASE5_RESET_ACK=RESET_ISOLATED_PHASE5_RESULTS`. Preparation also uses `NODE_ENV=test`, the existing `TEST_DATABASE_URL`, `MEDIA_STORAGE_PROFILE=local` and isolated absolute `MEDIA_ROOT`; never print synthetic credentials or weaken real access controls.
 
-Only after those tools and the protected profile are implemented, the intended invocations are:
+With a new migrated dedicated Results database and empty isolated media directory:
 
 ```powershell
 node backend/scripts/prepare-phase5-results.cjs
@@ -180,15 +207,28 @@ k6 run tests/performance/phase-5-results.js
 
 Run the latter separately for each selected campaign using its matching immutable manifest. [Research R09](research.md#r09--executable-finite-confirmation-benchmark) and [verification](verification.md#hq-02-declared-workload-and-accounting) define fifteen waves at 0,40,…,560 seconds in a full 600-second measured window, 20 authorized decision users and a separate 60-second warm-up season. Initial confirmation starts at 80 official plus 300 pending; correction uses a separate 380-official season and fresh partner-prepared proposals. No reset occurs during measurement. Log helper/preparation requests, wave timing/gaps, completed counts and correctness. An incomplete campaign is not PASS; no failed valid update, timeout or replay is substituted with a fast successful sample. Each command group retains ≥95% valid intents completed correctly within two seconds, including all waits/full commit. PHASE 4's HQ-01 waiver does not apply.
 
-## Planned recovery extension
+## Delivered recovery profile
 
-Extend the existing guarded set-format/profile inventory, fixture verifier and restore regressions for Results rows, current pointers, immutable histories, reconciliation, review causes/holds and projections. Do not label a PHASE 4 backup profile as result-complete. Planned entry point:
+The delivered guarded profile verifies Results rows, current pointers, immutable
+histories, reconciliation, review causes/holds and projections in a complete same-set
+database/media restore. [Linux execution evidence](../../docs/verification/phase-5/recovery.md)
+records actual PASS and retained setup failures. A PHASE 4 backup profile is not
+result-complete. Entry point:
 
 ```bash
 bash ops/backup/tests/phase-5-recovery.sh
 ```
 
-This file and its `phase-5-recovery-preflight.cjs`/`phase-5-recovery.cjs` helpers are future deliverables. They must require an explicit protected Linux test `OPS_CONFIG_FILE`, `OPS_PROFILE=test`, `OPS_ISOLATED=yes`, dedicated loopback `whistle_test_phase5_restore*` target, matching database/media roots and protected `PHASE5_RECOVERY_FIXTURE`. Retain admission/drain, complete same-set validation, interrupted-restore maintenance gates, selected-set resume and fresh-login checks from existing owners. Verify current official source versus restored projections before exposing them as current; do not silently recalculate inside an ordinary read. This scoped regression is distinct from full PHASE 10 BM-07/deployment/off-host acceptance.
+This file and its `phase-5-recovery-preflight.cjs`/`phase-5-recovery.cjs` helpers
+are implemented. They require protected Linux `OPS_CONFIG_FILE`, `OPS_PROFILE=test`,
+`OPS_ISOLATED=yes`, a dedicated loopback `whistle_test_phase5_restore*` target,
+matching database/media roots and protected `PHASE5_RECOVERY_FIXTURE`. Generate the
+manifest from actual browser-source handoff using fixture-only
+`PHASE5_CAMPAIGN=recovery`, `PHASE5_RECOVERY_SOURCE`, a new protected `PHASE5_FIXTURE`
+and the explicitly admitted restore clone; see the performance guide for guards.
+The profile checks admission/drain, complete same-set validation, interrupted
+maintenance, selected-set resume, projection identity and fresh login. Ordinary
+reads do not silently rebuild. PHASE 10 BM-07/deployment/off-host acceptance remains separate.
 
 ## Evidence handoff
 
