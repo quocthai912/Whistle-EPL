@@ -55,3 +55,65 @@ describe('PHASE 5 isolated profile admission', () => {
     ).toThrow('isolated test database');
   });
 });
+import { spawnSync } from 'node:child_process';
+import { resolve } from 'node:path';
+import { mkdtempSync, mkdirSync, rmSync, realpathSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, relative, isAbsolute } from 'node:path';
+
+describe('PHASE 5 fixture CLI admission', () => {
+  it.each(['localhost', '[::1]'])(
+    'refuses the %s operational alias of an otherwise admitted recovery target',
+    (host) => {
+      const directory = mkdtempSync(join(tmpdir(), 'whistle-phase5-guard-'));
+      const media = join(directory, 'media');
+      mkdirSync(media);
+      try {
+        const result = spawnSync(
+          process.execPath,
+          [resolve('scripts/prepare-phase5-results.cjs')],
+          {
+            env: {
+              ...process.env,
+              NODE_ENV: 'test',
+              TEST_DATABASE_URL:
+                'postgresql://fixture@127.0.0.1:55444/whistle_test_phase5_restore_guard',
+              DATABASE_URL: `postgresql://fixture@${host}:55444/whistle_test_phase5_restore_guard`,
+              PHASE5_RESET_ACK: 'RESET_ISOLATED_PHASE5_RESULTS',
+              PHASE5_CAMPAIGN: 'recovery',
+              MEDIA_STORAGE_PROFILE: 'local',
+              MEDIA_ROOT: media,
+              PHASE5_FIXTURE: join(directory, 'manifest.json'),
+              PHASE5_RECOVERY_SOURCE: '',
+            },
+            encoding: 'utf8',
+          },
+        );
+        expect(result.status).toBe(1);
+        expect(result.stderr).toContain('PHASE5 fixture admission refused');
+      } finally {
+        const contained = relative(realpathSync(tmpdir()), realpathSync(directory));
+        if (
+          !contained.startsWith('..') &&
+          !isAbsolute(contained) &&
+          contained.startsWith('whistle-phase5-guard-')
+        )
+          rmSync(directory, { recursive: true });
+      }
+    },
+  );
+  it('rejects a non-test database name before opening a manifest or connecting', () => {
+    const result = spawnSync(process.execPath, [resolve('scripts/prepare-phase5-results.cjs')], {
+      env: {
+        ...process.env,
+        NODE_ENV: 'test',
+        TEST_DATABASE_URL: 'postgresql://fixture@127.0.0.1:55444/whistle',
+        PHASE5_RESET_ACK: 'RESET_ISOLATED_PHASE5_RESULTS',
+      },
+      encoding: 'utf8',
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr).toContain('PHASE5 fixture admission refused');
+    expect(result.stderr).not.toContain('postgresql://');
+  });
+});

@@ -1,6 +1,6 @@
 import { Pool, type PoolClient } from 'pg';
 import { DatabaseService } from '../../src/platform/database.service';
-import { createPhase5SchemaSeason } from './phase-5-schema';
+import { createPhase5SchemaSeason, phase5ReportFixtures } from './phase-5-schema';
 import { assertIsolatedTarget } from './isolated-target.guard';
 
 export async function preparePhase5BrowserWorkflow(
@@ -19,6 +19,87 @@ export async function preparePhase5BrowserWorkflow(
   } finally {
     sql.release();
     await pool.end();
+    await db.close();
+  }
+}
+
+/** D090 upstream pending report and source authority; confirmation/correction/review use live HTTP. */
+export async function preparePhase5BrowserEligibility(
+  url: string,
+  actors: { officer: string; manager: string; admin: string },
+  label: string,
+) {
+  const target = assertIsolatedTarget(url);
+  if (!new URL(target).pathname.startsWith('/whistle_test_browser_'))
+    throw new Error('Dedicated browser fixture target required.');
+  const db = new DatabaseService(target);
+  const pool = new Pool({ connectionString: target });
+  const sql = await pool.connect();
+  try {
+    const season = await preparePhase5Workflow(sql, db, actors, label);
+    const report = await phase5ReportFixtures(sql, actors.officer, season).pending();
+    await db.client.sharedMasterGrant.create({
+      data: {
+        accountId: actors.officer,
+        masterKind: 'PLAYER_MASTER',
+        grantedBy: actors.admin,
+        grantedAt: await db.now(),
+      },
+    });
+    return { season, report };
+  } finally {
+    sql.release();
+    await pool.end();
+    await db.close();
+  }
+}
+
+/** D090 existing PHASE 7 consumer snapshot only; no summary workflow/acceptance is claimed. */
+export async function preparePhase5BrowserSummary(
+  url: string,
+  seasonId: string,
+  reportId: string,
+  officer: string,
+  manager: string,
+) {
+  const target = assertIsolatedTarget(url);
+  if (!new URL(target).pathname.startsWith('/whistle_test_browser_'))
+    throw new Error('Dedicated browser target required.');
+  const db = new DatabaseService(target);
+  try {
+    const season = await db.client.season.findUniqueOrThrow({ where: { id: seasonId } });
+    const summary = await db.client.seasonSummaryCase.create({ data: { seasonId } });
+    const version = await db.client.seasonSummaryVersion.create({
+      data: {
+        seasonId,
+        caseId: summary.id,
+        versionNumber: 1,
+        preparedBy: officer,
+        basisStatisticsRevision: season.statisticsRevision,
+        sourceSnapshot: {
+          basis: {
+            regulationVersionId: season.currentRegulationVersionId,
+            officialReportVersionIds: [reportId],
+            rankingResolutionVersionIds: [],
+          },
+          content: { summary: 'D090 retained consumer snapshot' },
+        },
+      },
+    });
+    const now = await db.now();
+    await db.client.seasonSummaryVersion.update({
+      where: { id: version.id },
+      data: { state: 'SUBMITTED', submittedAt: now },
+    });
+    await db.client.seasonSummaryVersion.update({
+      where: { id: version.id },
+      data: { state: 'CONFIRMED', decidedBy: manager, decidedAt: now },
+    });
+    await db.client.seasonSummaryCase.update({
+      where: { id: summary.id },
+      data: { currentConfirmedVersionId: version.id },
+    });
+  } finally {
     await db.close();
   }
 }

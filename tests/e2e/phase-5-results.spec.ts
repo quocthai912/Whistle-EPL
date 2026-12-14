@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test } from '@playwright/test';
+import { writeRecoveryFixture } from './protected-recovery-fixture';
 import {
   browserAccount,
   browserAdministration,
@@ -14,9 +15,180 @@ import {
   readPhase5BrowserReconciliationState,
   enablePhase5BrowserScheduling,
   grantPhase5BrowserCorrection,
+  preparePhase5BrowserEligibility,
+  preparePhase5BrowserSummary,
 } from '../../backend/tests/fixtures/phase-5-workflow';
 import { login } from './login';
 import { openOptions, selectOption } from './select-option';
+
+test('US7 real Registry correction and independent no-impact / UC19-required / unresolved review (T062 T065)', async ({
+  browser,
+}, testInfo) => {
+  test.setTimeout(240000);
+  testInfo.annotations.push({ type: 'browser-version', description: browser.version() });
+  const upstream = await browserAdministration();
+  const officer = await browserAccount(),
+    manager = await browserAccount();
+  const { season, report } = await preparePhase5BrowserEligibility(
+    process.env.E2E_TEST_DATABASE_URL ?? '',
+    { officer: officer.id, manager: manager.id, admin: upstream.accounts[0].id },
+    randomUUID().slice(0, 6).toUpperCase(),
+  );
+  const contexts = await Promise.all(
+    [officer, manager].map(() =>
+      browser.newContext({
+        baseURL: process.env.E2E_BASE_URL,
+        timezoneId: 'America/New_York',
+        viewport: { width: 1366, height: 768 },
+      }),
+    ),
+  );
+  const [writer, reviewer] = await Promise.all(contexts.map((c) => c.newPage()));
+  const base = `/workspace/seasons/${season.seasonId}/results?match=${report.matchId}`;
+  try {
+    await login(writer, officer);
+    await login(reviewer, manager);
+    await reviewer.goto(`${base}&version=${report.versionId}`);
+    await reviewer.getByRole('button', { name: 'Xem xét xác nhận', exact: true }).click();
+    await reviewer
+      .getByRole('dialog')
+      .getByRole('button', { name: 'Xác nhận kết quả chính thức', exact: true })
+      .click();
+    await expect(
+      reviewer.getByRole('heading', { name: 'Đã xác nhận · Phiên bản 1', exact: true }),
+    ).toBeVisible();
+    await preparePhase5BrowserSummary(
+      process.env.E2E_TEST_DATABASE_URL ?? '',
+      season.seasonId,
+      report.versionId,
+      officer.id,
+      manager.id,
+    );
+    const dispositions = [
+      ['Đã xác minh không ảnh hưởng', 'RESOLVED'],
+      ['Cần điều chỉnh kết quả chính thức (UC19)', 'OPEN'],
+      ['Chưa giải quyết / ngoài phạm vi', 'OPEN'],
+    ] as const;
+    for (let index = 0; index < dispositions.length; index++) {
+      const [label, holdState] = dispositions[index];
+      // Authenticated Registry HTTP command, not fixture-created causes or intercepted transport.
+      const changed = await writer.evaluate(
+        async ({ playerId, index }) => {
+          const csrf = (await (await fetch('/api/v1/auth/csrf')).json()).data.csrfToken;
+          const before = (await (await fetch(`/api/v1/players/${playerId}`)).json()).data;
+          const response = await fetch(`/api/v1/players/${playerId}`, {
+            method: 'PATCH',
+            headers: {
+              'Content-Type': 'application/json',
+              'X-CSRF-Token': csrf,
+              'Idempotency-Key': crypto.randomUUID(),
+            },
+            body: JSON.stringify({
+              expectedRevision: before.revision,
+              birthDate: `1999-01-0${index + 1}`,
+              correctionReason: `Đính chính giấy khai sinh ${index + 1}`,
+              correctionBasis: 'Đối chiếu bản sao chứng thực',
+            }),
+          });
+          return response.status;
+        },
+        { playerId: season.clubs[0].playerId, index },
+      );
+      expect(changed).toBe(200);
+      await writer.goto(`${base}&view=eligibility`);
+      await writer
+        .getByRole('button', { name: /^Xem ảnh hưởng ·/ })
+        .first()
+        .click();
+      await expect(
+        writer.getByText(`Đính chính giấy khai sinh ${index + 1}`, { exact: true }),
+      ).toBeVisible();
+      await selectOption(writer, 'Kết luận đề xuất', label);
+      const evidence = `Đã đối chiếu nguồn đăng ký tại giờ bắt đầu; hồ sơ số ${index + 1}. `.repeat(
+        5,
+      );
+      await writer.getByRole('textbox', { name: 'Bằng chứng', exact: true }).fill(evidence);
+      await writer
+        .getByRole('textbox', { name: 'Nhận định thẩm định', exact: true })
+        .fill(`Thẩm định độc lập: ${label}`);
+      await writer.getByRole('button', { name: 'Lưu thẩm định', exact: true }).click();
+      await expect(writer.getByText('Đã ghi nhận thẩm định.', { exact: true })).toBeVisible();
+      await writer.getByRole('button', { name: 'Nộp thẩm định', exact: true }).click();
+      await writer
+        .getByRole('dialog')
+        .getByRole('button', { name: 'Nộp thẩm định', exact: true })
+        .click();
+      await expect(
+        writer.getByRole('button', { name: 'Rút thẩm định', exact: true }),
+      ).toBeVisible();
+      await expect(
+        writer.getByRole('button', { name: 'Phê duyệt thẩm định', exact: true }),
+      ).toHaveCount(0);
+      const versionId = new URL(writer.url()).searchParams.get('eligibilityVersion')!;
+      await reviewer.goto(writer.url());
+      await expect(reviewer.getByText('Đang tải biên bản...', { exact: true })).toBeHidden();
+      await expect(
+        reviewer.getByRole('textbox', { name: 'Bằng chứng', exact: true }),
+      ).toBeDisabled();
+      for (const [width, height] of [
+        [1366, 768],
+        [768, 1024],
+        [360, 800],
+      ]) {
+        await reviewer.setViewportSize({ width, height });
+        const decide = reviewer.getByRole('button', { name: 'Phê duyệt thẩm định', exact: true });
+        await decide.scrollIntoViewIfNeeded();
+        await decide.focus();
+        await expect(decide).toBeFocused();
+        expect(await reviewer.evaluate(() => document.documentElement.scrollWidth)).toBe(width);
+        if (process.env.E2E_RESULTS_CAPTURE_DIR && index === 0)
+          await reviewer.screenshot({
+            path: join(
+              process.env.E2E_RESULTS_CAPTURE_DIR,
+              `us7-${testInfo.project.name}-${width}.png`,
+            ),
+            fullPage: false,
+          });
+      }
+      await reviewer
+        .getByRole('region', { name: 'Thẩm định ảnh hưởng tư cách' })
+        .getByRole('button', { name: 'Phê duyệt thẩm định', exact: true })
+        .click();
+      const dialog = reviewer.getByRole('dialog', { name: 'Phê duyệt thẩm định', exact: true });
+      await expect(dialog.getByText(evidence.trim(), { exact: true })).toBeVisible();
+      await dialog.getByRole('button', { name: 'Hủy', exact: true }).click();
+      await expect(dialog).toBeHidden();
+      await reviewer
+        .getByRole('region', { name: 'Thẩm định ảnh hưởng tư cách' })
+        .getByRole('button', { name: 'Phê duyệt thẩm định', exact: true })
+        .click();
+      await dialog.getByRole('button', { name: 'Phê duyệt thẩm định', exact: true }).click();
+      await expect(dialog).toBeHidden();
+      const result = await reviewer.evaluate(
+        async (id) =>
+          (await (await fetch(`/api/v1/result-eligibility-review-versions/${id}`)).json()).data,
+        versionId,
+      );
+      expect(result).toMatchObject({ state: 'APPROVED', holdState });
+      await reviewer.getByRole('button', { name: 'Biên bản', exact: true }).click();
+      await expect(reviewer.getByText('Kết quả chính thức', { exact: true })).toBeVisible();
+    }
+    if (process.env.E2E_RESULTS_RECOVERY_FIXTURE) {
+      const filename = `${process.env.E2E_RESULTS_RECOVERY_FIXTURE}.${testInfo.project.name}.${randomUUID()}.json`;
+      await writeRecoveryFixture(filename, {
+        evidenceKind: 'ISOLATED_PHASE5_RECOVERY',
+        seasonId: season.seasonId,
+        matchId: report.matchId,
+        reportVersionId: report.versionId,
+        managerLogin: manager,
+        officerLogin: officer,
+        oldCookie: (await contexts[1].cookies()).map((c) => `${c.name}=${c.value}`).join('; '),
+      });
+    }
+  } finally {
+    await Promise.all(contexts.map((c) => c.close()));
+  }
+});
 
 test('US1 prepares, explicitly records actual times, validates and submits an unofficial report across viewports (T021)', async ({
   browser,
