@@ -12,6 +12,7 @@ import {
   type ReportValidation,
 } from './results-model';
 import { ResultDecisionRecovery } from './ResultDecisionRecovery';
+import { ScheduleReconciliationReview } from './ScheduleReconciliationReview';
 import { CorrectionComparisonTable } from './OfficialCorrectionEditor';
 import { isResultsReadLoss } from './results-access';
 import type { ResultsGuard } from './MatchReportEditor';
@@ -162,6 +163,7 @@ export function OfficialCorrectionReview({
           <dd>{detail.correctionReason ?? '—'}</dd>
         </div>
       </dl>
+      <ScheduleReconciliationReview detail={detail} />
       <div className={css.actions}>
         {(
           [
@@ -226,6 +228,7 @@ export function OfficialCorrectionReview({
               proposal={reviewed}
               staleBaseline={reviewed.officialVersionId !== reviewed.baseOfficialReportVersionId}
             />
+            <ScheduleReconciliationReview detail={reviewed} />
             {busy && <p role="status">Đang kiểm tra toàn bộ đề nghị điều chỉnh…</p>}
             {error && (
               <p role="alert" className={css.error}>

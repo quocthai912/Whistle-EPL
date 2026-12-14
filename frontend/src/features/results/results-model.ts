@@ -189,6 +189,32 @@ export type ReportBaseline = {
   }[];
   discrepancyReason: string | null;
 };
+export type ScheduleRevisionSummary = {
+  id: string;
+  number: number;
+  origin: 'INITIAL' | 'CHANGE' | 'RECONCILIATION';
+  scheduledAt: string | null;
+  allocationState: string;
+  stadiumName: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+};
+export type ScheduleReconciliationReview = {
+  status: 'REQUESTED' | 'RECONCILED';
+  historicalScheduleRevisionId: string | null;
+  historicalSchedule: ScheduleRevisionSummary | null;
+  erroneousScheduleRevisionId: string | null;
+  erroneousSchedule: ScheduleRevisionSummary | null;
+  noPlayEvidenceSummary: string | null;
+  noPlayEvidenceReference: string | null;
+  noPlayEvidenceCheckedAt: string | null;
+  discrepancyReason: string | null;
+  reconciliationId: string | null;
+  reconciledAt: string | null;
+  authorizingReportVersionId: string | null;
+  authorizingReportVersionNumber: number | null;
+  consequence: string;
+};
 export type ReportDetail = SavedReport & {
   caseId: string;
   matchId: string;
@@ -221,6 +247,7 @@ export type ReportDetail = SavedReport & {
     historicalScheduleRevisionId: string | null;
     reconciliationRequested: boolean;
   } | null;
+  reconciliationReview?: ScheduleReconciliationReview | null;
   submittedAt?: string | null;
   decisionReason?: string | null;
   decidedBy?: string | null;
