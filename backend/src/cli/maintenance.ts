@@ -11,6 +11,15 @@ if (require.main === module)
       '--set-path',
     ]);
     const maintenance = new MaintenanceService(database, process.env.MAINTENANCE_MARKER_PATH ?? '');
+    if (args['--action'] === 'verify' || args['--action'] === 'release') {
+      const marker = await maintenance.status();
+      if (
+        !marker ||
+        marker.operationId !== args['--operation-id'] ||
+        marker.kind !== args['--kind']
+      )
+        throw new Error('Requested maintenance kind must match the durable operation.');
+    }
     switch (args['--action']) {
       case 'close':
         await maintenance.close(
@@ -31,6 +40,9 @@ if (require.main === module)
         break;
       case 'resume-restore':
         await maintenance.resumeRestore(args['--operation-id'], args['--set-path']);
+        break;
+      case 'handoff-restore':
+        await maintenance.handoffToRestore(args['--operation-id'], args['--set-path']);
         break;
       default:
         throw new Error('Invalid maintenance action.');

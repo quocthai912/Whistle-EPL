@@ -1,6 +1,240 @@
 # Whistle-EPL Context Package
 
-**T039–T040 publication verified, 2026-12-09:** PR #207 is merged at `d1616b10b7a737057ea5c00b15b46d831eb682ff` on live `refs/heads/development`. Final implementation `20dbb49` and CI checkout `698ca4a` have the same complete tree. Hosted Ubuntu/Windows quality/build/root units (135 backend + 246 frontend each) and full PostgreSQL integration (54 suites / 398 tests) PASS. All 40 Tasks are published and all 40 Task Issues are closed; #187/#188 were freshly read back CLOSED/COMPLETED, 2/2 criteria checked each, `completed` present, `ready-for-agent` absent and one pinned evidence comment each. Final-tree Chrome/Edge E2E PASS 6/6; independent Standards/Spec review has 0 blocking production findings. See [publication, criteria and pre-main review](../docs/verification/phase-4/t039-t040-publication.md). Earlier local failures and historical milestones below are preserved. The Team Leader explicitly approved PHASE 4 acceptance on 2026-12-09 in this chat (“Chính thức phê duyệt nghiệm thu PHASE 4 theo phạm vi trên”), retaining the recorded waiver and operational/later-Phase inputs. PHASE 4 is `COMPLETED` for that accepted scope; its 8/8 Progress Checklist items are checked. These new synchronization edits are local on `end/phase-4/finish` until committed/pushed.
+<!-- phase5-t068-t069-publication-status -->
+**T068–T069 publication and PHASE 5 demo acceptance verified, 2026-12-15 (Asia/Bangkok):**
+Implementation/evidence is published at [`de319582`](https://github.com/quocthai912/Whistle-EPL/commit/de319582f1a23e0735c3667a8d7db8b25363fa3a)
+on live `refs/heads/feat/phase-5-t068-t069`; original review base `faf56a6e0a500b62df25ea18483354cfbe5b8d48` is retained.
+[Publication and criterion reconciliation](../docs/verification/phase-5/t068-t069-publication.md)
+verifies all **14 changed blobs, 79 tested sources and 33 unchanged migration files**.
+All **69/69 Tasks are complete and published**. The Team Leader explicitly accepted
+PHASE 5 for the lecturer demo on 2026-12-15, retaining the separately approved D105
+host/timing exception and operational/later-Phase limits. Original HQ-02 timing remains
+FAIL, not PASS. [Acceptance and exact approval](../docs/verification/phase-5/acceptance.md#team-leader-acceptance---2026-12-15)
+own the final scope. **PHASE 5 is `COMPLETED` for the accepted lecturer-demo scope**;
+its five software/acceptance checkboxes are evidenced and checked. PHASE 1–4 acceptance,
+UC22, operational inputs and PHASE 6–10 statuses remain unchanged.
+**Tracker synchronization: VERIFIED** — #278/#279 are CLOSED/COMPLETED,
+all **2/2 criteria** checked, `completed` present and `ready-for-agent` absent,
+with exactly one commit-pinned evidence comment each. Bodies, titles, assignees,
+other labels and native dependencies are preserved. PHASE 5 Task Issues:
+**69 CLOSED / 0 OPEN**. This publication/acceptance/tracker synchronization metadata
+is local until separately committed/pushed; published implementation is already verified.
+No merge, deployment or hosted CI PASS is inferred. Earlier dated milestones retain
+their historical scope.
+<!-- /phase5-t068-t069-publication-status -->
+
+
+<!-- phase5-t062-t067-publication-status -->
+**T062–T067 publication verified, 2026-12-14 (Asia/Bangkok):**
+Implementation/evidence is published at `026be5d329a940b5e018fdc0dc012c385b37c210`
+on live `refs/heads/feat/phase-5-t062-t067`; original review base `08afc7c66b6f08125eab5347923e0bede68a0c80` is retained.
+[Publication and criterion reconciliation](../docs/verification/phase-5/t062-t067-publication.md) verifies all 20 changed blobs,
+19 tested source identities and 33 unchanged migration files.
+**T001–T067 are complete and published (67/69)**.
+**Tracker synchronization: VERIFIED** — #272–#277 are CLOSED/COMPLETED,
+all **6/6 criteria** checked, `completed` present and `ready-for-agent` absent,
+with exactly one commit-pinned evidence comment each. Native dependencies and
+all unrelated Issue content/metadata are preserved. PHASE 5 Task Issues: **67 CLOSED / 2 OPEN**.
+PHASE 5 stays `IN_PROGRESS`; T068–T069, UC22, all five PHASE 5 acceptance
+checkboxes, PHASE 1–4 acceptance and later-Phase statuses are unchanged.
+These new synchronization edits remain local until separately committed/pushed;
+earlier dated milestones retain their historical scope.
+<!-- /phase5-t062-t067-publication-status -->
+
+<!-- phase5-t055-t061-publication-status -->
+**T055–T061 publication and closure verified, 2026-12-14 (Asia/Bangkok):**
+Implementation/evidence is published at `2cd5475223f32e63c17740ba16012908788a83b1`
+on live `refs/heads/feat/phase-5-t055-t061`; original review base `e31b0d9` is retained.
+[Publication and criterion reconciliation](../docs/verification/phase-5/t055-t061-publication.md)
+verifies all 22 changed blobs, 17 tested source identities, 33 unchanged migration
+files and 11 supporting blobs. #265–#271 were freshly read back **CLOSED/COMPLETED**,
+all **20/20 criteria** checked, `completed` present, `ready-for-agent` absent,
+and exactly one commit-pinned evidence comment each; native dependencies and other
+Issue metadata are preserved. **T001–T061 are complete and published (61/69)**;
+PHASE 5 Task Issues: **61 CLOSED / 8 OPEN**. Qualified local verification
+remains in the evidence; no hosted check run/status was returned for the published SHA.
+PHASE 5 stays `IN_PROGRESS`; T062–T069, UC22, all five PHASE 5 acceptance
+checkboxes and PHASE 1–4 acceptance are unchanged. These synchronization edits are
+local until separately committed/pushed. Earlier dated milestones retain their historical scope.
+<!-- /phase5-t055-t061-publication-status -->
+
+<!-- phase5-t048-t054-publication-status -->
+**T048–T054 publication and closure verified, 2026-12-14 (Asia/Ho_Chi_Minh):**
+Implementation/evidence is published at `5f0d26972d07c0cecca305e325599b2046e74d13`
+on live `refs/heads/feat/phase-5-t048-t054`; original review base `6cc897f` is
+retained. [Publication and criterion reconciliation](../docs/verification/phase-5/t048-t054-publication.md)
+verifies all 25 changed/added blobs and all 33 migration identities. `#258`–`#264`
+were freshly read back **CLOSED/COMPLETED**, all **15/15 criteria** checked,
+`completed` present, `ready-for-agent` absent, and one commit-pinned evidence
+comment each. **T001–T054 are complete and published (54/69)**; PHASE 5 Task
+Issues: **54 CLOSED / 15 OPEN**. Local verification (`4/4` US6 reconciliation,
+`5/5` UC14 target-Match scheduling regression & concurrency, `2/2` T054 Player
+correction provenance/rollback, `51/51` report commands, `32/32` source reviews,
+`3/3` dependencies, `4/4` Phase 3 players regression, `182/182` backend units,
+`23/23` Phase 5 frontend Vitest, Prettier/ESLint/TypeScript/build/`verify:client`,
+Chrome `1/1` & Edge `1/1` T052 E2E PASS, and honest T053 test-first `1 PASS / 2 FAIL`
+RED on deferred T056–T058 HTTP routes) remains explicit; hosted CI is separate.
+PHASE 5 stays `IN_PROGRESS`; T055–T069, UC22, and all five PHASE 5 acceptance
+checkboxes are unchanged. These new synchronization edits are local until
+separately committed/pushed; earlier dated milestones retain their historical scope.
+<!-- /phase5-t048-t054-publication-status -->
+
+<!-- phase5-t041-t047-publication-status -->
+**T041–T047 publication and closure verified, 2026-12-13 (Asia/Ho_Chi_Minh):**
+Implementation/evidence is published at `680b2005d4374908fcdd162de86567a144fa9d1c`
+on live `refs/heads/feat/phase-5-t041-t047`; original review base `11f3c8f` is
+retained. [Publication and criterion reconciliation](../docs/verification/phase-5/t041-t047-publication.md)
+verifies all 20 changed/added blobs and all 33 migration identities. `#251`–`#257`
+were freshly read back **CLOSED/COMPLETED**, all **10/10 criteria** checked,
+`completed` present, `ready-for-agent` absent, and one commit-pinned evidence
+comment each. **T001–T047 are complete and published (47/69)**; PHASE 5 Task
+Issues: **47 CLOSED / 22 OPEN**. Local verification (`10/10` US5 progression
+corrections, `11/11` races, `4/4` execution / `10/10` reports / `14/14`
+confirmation regression, `182/182` backend units, `31/31` Phase 5 frontend
+Vitest + `12/12` post-review rerun, Chrome `1/1` & Edge `1/1` E2E PASS, and
+honest T047 test-first `2 PASS / 2 FAIL` RED against unimplemented T048–T049
+behavior) remains explicit; hosted CI is separate. PHASE 5 stays `IN_PROGRESS`;
+T048–T069 and all five PHASE 5 acceptance checkboxes are unchanged. These new
+synchronization edits are local until separately committed/pushed; earlier dated
+milestones retain their historical scope.
+<!-- /phase5-t041-t047-publication-status -->
+
+<!-- phase5-t034-t040-publication-status -->
+**T034–T040 publication and closure verified, 2026-12-13 (Asia/Bangkok):**
+Implementation/evidence is published at `3f06db37c76535a6d532ec2cfd27fd23b91a4fd5` on live
+`refs/heads/feat/phase5-t034-t040`; original review base `b345ca3` is retained.
+[Publication and criterion reconciliation](../docs/verification/phase-5/t034-t040-publication.md) verifies all 27 changed blobs,
+20 tested source identities and 32 migration identities. #244–#250 were freshly
+read back **CLOSED/COMPLETED**, all **9/9 criteria** checked, `completed` present,
+`ready-for-agent` absent and one commit-pinned evidence comment each.
+**T001–T040 are complete and published (40/69)**; PHASE 5 Task Issues:
+**40 CLOSED / 29 OPEN**. Local quality/build, 182 backend units, qualified
+PostgreSQL retry and final Chrome/Edge 2/2 results remain explicit; hosted CI is
+separate. PHASE 5 stays `IN_PROGRESS`; T041–T069 and all Phase acceptance
+checkboxes are unchanged. These new synchronization edits are local until
+separately committed/pushed; earlier dated milestones retain their historical scope.
+<!-- /phase5-t034-t040-publication-status -->
+
+**Historical local T034–T040 completion, 2026-12-13 (Asia/Bangkok):** T001–T040 are complete
+locally (40/69). [Statistics/read/history evidence](../docs/verification/phase-5/statistics.md)
+and [real correction/delegation browser evidence](../docs/verification/phase-5/corrections.md)
+record final Chrome/Edge 2/2 PASS, rendered-screen review, independent full-season /
+two-season / N4 / N6 / transfer comparisons and controlled projection validation.
+Root quality/build and 182 backend units PASS; the qualified PostgreSQL timeout
+retry is retained explicitly in the evidence. These are local uncommitted changes
+against `b345ca3`; no new publication, Issue mutation, hosted CI or Phase acceptance
+is inferred. PHASE 5 remains `IN_PROGRESS`; T041–T069, all Phase acceptance checkboxes
+and other Phase statuses are unchanged. Dated publication milestones below remain
+historical evidence, separate from this local increment.
+
+**T027–T033 publication and closure verified, 2026-12-13 (Asia/Bangkok):**
+PR [#294](https://github.com/quocthai912/Whistle-EPL/pull/294) is merged into live
+`refs/heads/development` at
+[`7c3110a50255d79040dcc0cfa8b50e506541ff33`](https://github.com/quocthai912/Whistle-EPL/commit/7c3110a50255d79040dcc0cfa8b50e506541ff33)
+(implementation commits `e347047`, `1a6ac39`, `ef45622`; review base `24da52c0`).
+The live tree preserves all 25 changed/added blobs and all published migrations
+unchanged. [Publication reconciliation](../docs/verification/phase-5/t027-t033-publication.md)
+and [US2 browser confirmation evidence](../docs/verification/phase-5/confirmation.md)
+record `#237`–`#243` freshly read back **CLOSED/COMPLETED**, all **11/11 criteria**
+checked, `completed` present, `ready-for-agent` absent, and one pinned evidence
+comment each. **T001–T033 are complete and published (33/69)**; PHASE 5 Task
+Issues: **33 CLOSED / 36 OPEN**. Local checks on the published tree: `format:check`,
+`lint`, `typecheck`, `build`, `verify:client`, `182/182` backend units, `14/14`
+confirmation, `7/7` races, `9/9` corrections (plus `dependencies`/`reports`),
+`12/12` touched frontend Vitest (`51/51` full Phase 5 suite), and real Chrome/Edge
+E2E `4/4` PASS; Standards/Spec review and scoped convergence report zero gaps.
+Hosted CI remains distinct from local evidence. PHASE 5 remains `IN_PROGRESS`;
+T034–T069, UC22 (`seasonClosingReadiness`), PHASE 1–4 acceptance, and all five
+PHASE 5 acceptance checkboxes are unchanged. These synchronization edits are local
+on `feat/close-issues-t027-t033` until separately committed/pushed. Dated milestones
+below retain their historical execution/publication status.
+
+**T020–T026 publication and closure verified, 2026-12-13 (Asia/Bangkok):**
+PR #292 corrective implementation is published at cb73400608aff5c912a91ac8b95b59fd651c0b78
+on refs/heads/feat/phase-5-t020-t026. The verified live tree preserves all 36 tested
+source identities and all 32 migration identities. [Publication reconciliation](../docs/verification/phase-5/t020-t026-publication.md)
+records #230–#236 CLOSED/COMPLETED, all 13/13 criteria checked, completed present,
+ready-for-agent absent and one pinned evidence comment each. T001–T026 are complete
+and published (26/69); PHASE 5 Task Issues: 26 CLOSED / 43 OPEN. Remediation checks:
+39 frontend, 16 PostgreSQL, 182 backend unit cases and Chrome/Edge 2/2 PASS;
+root quality gates PASS; Standards/Spec zero residual findings. Hosted CI/review
+remain separate. PHASE 5 remains IN_PROGRESS; T027–T069, PHASE 1–4 acceptance and
+all five PHASE 5 acceptance checkboxes are unchanged. Dated milestones below retain
+their historical execution/publication status.
+
+
+**Local T020–T026 verification milestone, 2026-12-13 (Asia/Bangkok):**
+Report preparation, explicit actual progression and independent initial confirmation
+are implemented locally. [Verification and retained limits](../docs/verification/phase-5/t020-t026.md)
+record protected PostgreSQL checks, real Chrome/Edge flows and independent review.
+T001–T026 are complete locally (26/69); the previously verified published milestone
+remains T001–T019 (19/69). T027–T069 remain unchecked. No commit, push, hosted CI,
+Issue closure or Phase acceptance is inferred. PHASE 5 remains `IN_PROGRESS`;
+PHASE 1–4 acceptance and all five PHASE 5 software/acceptance checkboxes are unchanged.
+The dated milestones below retain their historical execution/publication status.
+
+**T013–T019 publication verified, 2026-12-12 (Asia/Bangkok):**
+Implementation and tested evidence are published at [`7f63ecc5`](https://github.com/quocthai912/Whistle-EPL/commit/7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed) on
+`refs/heads/feat/phase-5-t013-t019`. The live tree preserves all 28 changed blobs, 23 tested source
+identities and all 32 migration identities. [Publication/criterion reconciliation](../docs/verification/phase-5/t013-t019-publication.md) maps all **11/11 criteria**
+for #223–#229 to existing verification. **T001–T019 are complete and published
+(19/69)**. GitHub #223–#229 are verified **CLOSED/COMPLETED**, with all 11 criteria
+checked, one pinned evidence comment each, `completed` present and `ready-for-agent`
+absent. Titles, criterion wording, other body sections, assignees and native
+dependencies are preserved. Overall PHASE 5 Task Issues: **19 CLOSED / 50 OPEN**.
+No hosted CI run was
+returned for this branch. Initial test failures, passing unchanged-assertion retries
+and incomplete final independent review remain explicit. T020–T069, PHASE 1–4
+acceptance and all five PHASE 5 software/acceptance checkboxes are unchanged;
+PHASE 5 stays `IN_PROGRESS`. These synchronization edits are local and uncommitted.
+
+Earlier dated milestones below retain their execution-time status and source pins;
+the current snapshot above supersedes their Task totals and publication status.
+
+**Historical PR #286/#288 T004–T012 remediation checkpoint, 2026-12-12 (Asia/Bangkok):** The
+[current reconciliation](../docs/verification/phase-5/pr286-288-remediation.md)
+supplies the combined review ledger, corrected foundation/recovery sources and
+[verification record](../docs/verification/phase-5/pr286-288-evidence.json).
+This combined verification supersedes the missing-part evidence warning below
+for this checkout. Evidence was captured before commit/push; publishing the
+snapshot branch does not establish replacement PR review or hosted CI.
+[Two-part review instructions](../docs/verification/phase-5/pr286-288-split-guide.md)
+preserve the dependency between core and matching recovery/evidence. PHASE 5 remains
+`IN_PROGRESS`; T013–T069, all five acceptance checkboxes and PHASE 1–4 acceptance
+remain unchanged. Published migration005's historical revision-churn limitation is retained.
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:5f910307dfa70395722cf99dc81c6d3e0a9ff4838dc7fb7341fa3af57fe94b7c -->
+
+**Part 2 evidence pending.** The entries below describe earlier reported results. Their missing reconciliation and completion files do not verify completion in this checkout; restore the evidence links when Part 2 supplies the files. No additional task or acceptance checkbox is checked.
+
+**PR #283 second-round remediation, 2026-12-12 (Asia/Bangkok):** The
+15-finding reconciliation (Part 2 evidence deferred) owns the
+current changes and actual verification against `c8774c9`, including both Outside
+diff comments. Published005's redundant revision increment remains explicitly
+blocked by migration immutability; recovery and the other findings are tracked
+separately. Earlier evidence below is historical and does not certify this changed
+tree. PHASE 5 remains `IN_PROGRESS`; Task/acceptance checkboxes and T013+ are unchanged.
+No commit/push or GitHub mutation is performed by this remediation.
+
+**Historical PR #283 local remediation checkpoint, 2026-12-11 (Asia/Bangkok):** The 44-finding remediation ledger (Part 2 evidence deferred) records 41 implemented fixes and three intrinsic published-migration locking conflicts retained as release constraints after reviewed commit `d4619603ca980b44dc3c18981918902de16358c9`. Combined broad/corrected runs verify 217 distinct PostgreSQL cases and 158 backend unit cases; actual matched Results/media backup/restore and all 26 ops tests PASS. The initial root unit command failed in 11 unchanged frontend cases under concurrent load; all pass in a separate 46-case retry with unchanged assertions/deadlines. These qualified results do not relabel that initial command PASS. Current evidence and source identities (Part 2 evidence deferred) are separate from the published milestones below. All 25 published migrations are preserved; two forward migrations bring the tested chain to 27. PHASE 5 remains `IN_PROGRESS`; T013–T069, Phase acceptance and their checkboxes are unchanged. Changes have not been committed/pushed or used to mutate GitHub Issues/review threads.
+
+**Historical T005/T006/T007/T012 publication milestone, 2026-12-11 (Asia/Bangkok):** Implementation and completion evidence are published at [`b2610527`](https://github.com/quocthai912/Whistle-EPL/commit/b2610527cf64ea6169c573926faca0ccdc1cd357) on `refs/heads/feat/phase-5-results-foundation`, against review base `7140c9be79a3c8943c38427d24839db624895a50`. The live tree preserves all 45 tested source files, the delivered restore script, all 45 changed blobs and the contents of 22 previously published migrations; three new additive migrations bring the total to 25. Publication and criterion reconciliation (Part 2 evidence deferred) maps all **47/47 criteria** (T005: 24, T006: 9, T007: 9, T012: 5) to the completion evidence (Part 2 evidence deferred): 181 PostgreSQL + 148 backend unit + 246 frontend unit tests PASS, root quality/build and actual restore/rebuild PASS, Standards/Spec zero open findings. **T001–T012 are complete and published (12/69)**. GitHub #215/#216/#217/#222 are verified CLOSED/COMPLETED, all 47/47 criteria checked, with one pinned evidence comment each, `completed` present and `ready-for-agent` absent. Titles, criterion wording, other body sections, assignees and native dependencies are preserved. Overall PHASE 5 Task Issues: **12 CLOSED / 57 OPEN**. No hosted CI run was returned for this branch. T013–T069 and the five software/acceptance checkboxes remain open; PHASE 5 stays `IN_PROGRESS`. No new Results HTTP/UI, merge/deployment or Phase acceptance is inferred. These new publication/tracker synchronization edits are local until separately committed/pushed.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+**Historical published criterion audit before the T005/T006/T007/T012 completion, 2026-12-11 (Asia/Bangkok):** Published implementation/evidence is verified at [`d61cd4d6d85c1f1c8ff44815c0c137481e4168dc`](https://github.com/quocthai912/Whistle-EPL/commit/d61cd4d6d85c1f1c8ff44815c0c137481e4168dc) on live `refs/heads/feat/phase-5-results-foundation`: all 43 changed blobs, 37 tested implementation blobs and 20 unchanged published migrations match. [Publication/criterion audit](../docs/verification/phase-5/t004-t012-publication.md) supersedes the earlier 12/69 completion claim: T001–T004 and T008–T011 have supported criteria (8/69); T005/T006/T007/T012 remain incomplete because their full Issue criteria include missing validation/decision/reconciliation/eligibility coordination. Their existing foundation code and passing tests are retained. #214 was already CLOSED/COMPLETED; #218–#221 are freshly verified CLOSED/COMPLETED, all 8/8 criteria checked, `completed` present and `ready-for-agent` absent, with one evidence comment each and unchanged native dependencies. Overall PHASE 5 Task Issues: 8 CLOSED / 61 OPEN. #215/#216/#217/#222 stay OPEN. PHASE 5 stays IN_PROGRESS with all five software/acceptance checkboxes unchecked. No hosted CI run was returned for this branch; local PASS evidence is kept separate. These documentation synchronization edits are local and uncommitted.
+
+**Historical PHASE 5 T004–T012 local completion claim (superseded by the criterion audit above), 2026-12-11 (Asia/Bangkok):** Typed Results schema, additive integrity guards, execution/source interfaces and the calculation/rebuild modules are complete locally against review baseline `3901ae912bc730ec106e0a517c0cf2aca0c167c8`; T001–T012 are checked (12/69). PHASE 5 is `IN_PROGRESS`. [Foundation verification](../docs/verification/phase-5/t004-t012-foundation.md) records 38/38 SQL contracts, 38/38 generic-CI-control checks, empty Prisma schema diff, 14/14 affected PostgreSQL suites (163/163 cases), final 58-suite/443-case coverage across broad/remediation runs, independent Standards/Spec rechecks, scoped convergence and PostgreSQL restore/rebuild identity. Initial failures and the final full-unit rerun are tracked there. Earlier publication milestones below remain historical. Current changes are local; hosted CI/publication and Phase acceptance are separate. T013–T069 remain open and the five software/acceptance checkboxes remain unchecked.
+
+**PHASE 5 T004 publication verified, 2026-12-10 (Asia/Bangkok):** The schema test-first authoring Task is published at [`0ca104824cf96c7dba9901662140f495d1bb133c`](https://github.com/quocthai912/Whistle-EPL/commit/0ca104824cf96c7dba9901662140f495d1bb133c) on live `refs/heads/feat/phase-5-results-foundation-t004`. All three implementation blobs and 20 unchanged migration identities match the live tree; the tested source SHA-256 is preserved. [Publication and criterion evidence](../docs/verification/phase-5/t004-publication.md) maps the one criterion to 32 PostgreSQL tests (22 expected RED, 10 PASS), static checks, 4/4 guard tests and independent Standards/Spec rechecks with zero open findings. T001–T004 are published and complete as preparation/test authoring (4/69); T005–T069 remain open. #214 is verified CLOSED/COMPLETED, 1/1 criterion checked, `completed` present and `ready-for-agent` absent, with [one evidence comment](https://github.com/quocthai912/Whistle-EPL/issues/214#issuecomment-7592990378). PHASE 5 business software stays `NOT_STARTED`; its five software/acceptance checkboxes and later-Phase gates are unchanged. These documentation synchronization edits are local until separately committed/pushed.
+
+**PHASE 5 T001–T003 publication verified, 2026-12-10 (Asia/Bangkok):** Setup profiles/Playwright registration, the explicitly approved seven-view UI proposal and independent expected-result fixtures are published at [`01123f808db055dc09df7f5c73382eb337a9ef53`](https://github.com/quocthai912/Whistle-EPL/commit/01123f808db055dc09df7f5c73382eb337a9ef53) on live `refs/heads/chore/phase-5-implementation-setup`. All 8 implementation blobs and 25 recorded SHA-256 identities match the live tree. T001–T003 are complete (3/69); [publication and criterion mapping](../docs/verification/phase-5/t001-t003-publication.md) records #211–#213 freshly read back CLOSED/COMPLETED, all3 criteria checked, `completed` present, `ready-for-agent` absent and one evidence comment each. PHASE 5 business software remains `NOT_STARTED`: setup/design/oracles do not implement UC16–UC20, and the five software/acceptance checklist items remain unchecked. These synchronization edits are local until separately committed/pushed.
+
+**Historical PHASE 5 artifact approval and initial Issue publication, 2026-12-10 (Asia/Bangkok):** The Team Leader explicitly approved the [Specification](../specs/005-phase-5-results-statistics/spec.md), [Plan](../specs/005-phase-5-results-statistics/plan.md) and all 69 [Tasks](../specs/005-phase-5-results-statistics/tasks.md), and requested one GitHub Issue per Task. The [approval and Issue register](../specs/005-phase-5-results-statistics/approval.md) preserves the exact instruction and verified publication: 69/69 OPEN Issues #211–#279, 138 native blocking relationships, and all 156 acceptance criteria unchecked. This is separate from Q121 preparation approval; software implementation remains NOT_STARTED and no acceptance evidence is inferred.
+
+**T039–T040 publication verified, 2026-12-09:** PR #207 is merged at `d1616b10b7a737057ea5c00b15b46d831eb682ff` on live `refs/heads/development`. Final implementation `20dbb49` and CI checkout `698ca4a` have the same complete tree. Hosted Ubuntu/Windows quality/build/root units (135 backend + 246 frontend each) and full PostgreSQL integration (54 suites / 398 tests) PASS. All 40 Tasks are published and all 40 Task Issues are closed; #187/#188 were freshly read back CLOSED/COMPLETED, 2/2 criteria checked each, `completed` present, `ready-for-agent` absent and one pinned evidence comment each. Final-tree Chrome/Edge E2E PASS 6/6; independent Standards/Spec review has 0 blocking production findings. See [publication, criteria and pre-main review](../docs/verification/phase-4/t039-t040-publication.md). Earlier local failures and historical milestones below are preserved. The Team Leader explicitly approved PHASE 4 acceptance on 2026-12-09 in this chat (“Chính thức phê duyệt nghiệm thu PHASE 4 theo phạm vi trên”), retaining the recorded waiver and operational/later-Phase inputs. PHASE 4 is `COMPLETED` for that accepted scope; its 8/8 Progress Checklist items are checked. At that historical snapshot, the synchronization edits were local on `end/phase-4/finish`. **Publication/merge verified 2026-12-10:** finalization records were published through PR #208 and integrated into main through PR #209 at `1d6d558538e49069694478b339f738db87ea96d1`, with four successful main CI gates. See the [dated baseline verification](phase-5-readiness.md#baseline-and-evidence-limits); this does not broaden acceptance or the retained waiver.
 
 **Historical PHASE 4 T037 local-demo waiver & T039–T040 completion, 2026-12-08 (then-local on `chore/phase-4-final-acceptance`, base `4ae7de0`, PR `#207` remediation post-`73cf7ae`):** T037 marked **PASS** per explicit Team Leader local-demo waiver for the 20-VU `<= 2.0 s` throughput gate (raw k6 metrics preserved in [scale-and-usability.md](../docs/verification/phase-4/scale-and-usability.md)). Updated **T039** ([regression.md](../docs/verification/phase-4/regression.md): root quality/build/ops gates and targeted final-baseline PostgreSQL 17.11 suites `5/5` / `40/40` PASS; root `pnpm test:unit` `exit 1` with 1 transient frontend timeout, `verify:commands` 8/10 PASS + 2/10 Windows `600 s` timeout, and post-`3b5ce0a` live browser E2E recorded honestly as **PENDING**; independent Standards & Spec reviews 0 open production/spec defects; `/speckit-converge` Converged with 0 buildable gaps) and **T040** ([acceptance.md](../docs/verification/phase-4/acceptance.md): full `FR-001`–`FR-038`, `SC-001`–`SC-011`, and 28-scenario reconciliation with US1 = 5, US4 = 6, and executed FR-009 submit-blocking proof). Actual PHASE 4 progress: **40/40** tasks locally recorded (`T039`–`T040` / Issues `#187`–`#188` pending commit/push and closure). **PHASE 4 remains `IN_PROGRESS`** with Progress Checklist checkboxes unchanged pending explicit Team Leader PHASE 4 acceptance.
 
@@ -110,6 +344,8 @@ One evolving, English-only Context Package is maintained in this directory for h
 | Media or future external APIs | [Media](design/media.md), [integration](design/integrations.md) |
 | Quality, acceptance or Phase selection | [Quality](quality.md), [Progress Checker](progress-checker.md) |
 | PHASE 4 preparation review and confirmed interview decisions | [Final readiness report](phase-4-readiness.md) (Q107-Q110 confirmed; final shared understanding confirmed through Q111) |
+| PHASE 5 completed preparation and Specification readiness | [Readiness review](phase-5-readiness.md) (Q112-Q120 and final shared understanding Q121 confirmed; READY FOR SPECIFICATION) |
+| PHASE 5 approved Specification/design/task package | [Specification](../specs/005-phase-5-results-statistics/spec.md), [Plan](../specs/005-phase-5-results-statistics/plan.md), [Tasks](../specs/005-phase-5-results-statistics/tasks.md), [approval and Issue register](../specs/005-phase-5-results-statistics/approval.md) (separately approved on 2026-12-10; implementation/acceptance remain separate) |
 | Current administration/authentication UI and search/filter verification | [UI refinement evidence](../docs/verification/phase-1/ui-refinement.md), [REST contract](../specs/001-phase-1-operational-foundation/contracts/rest.md) |
 | Post-acceptance PHASE 1–2 visual review and local UI refinement | [Final targeted polish](../docs/verification/phase-2/ui-final-polish.md), [final review follow-up](../docs/verification/phase-2/ui-final-review.md), [first refinement evidence](../docs/verification/phase-2/ui-review-refinement.md) |
 | Implemented PHASE 1 audit before/after fields and latest regression | [Audit field catalog](../specs/001-phase-1-operational-foundation/contracts/rest.md#phase-1-audit-change-summaries), [2026-11-08 regression](../docs/verification/phase-1/ui-refinement.md#audit-completeness-and-full-regression--2026-11-08) |
@@ -195,6 +431,44 @@ approved feature Specification, implementation, software/operational acceptance 
 authority to execute Spec Kit. Separate explicit authorization is still required
 before Specification work. PHASE 4 remains `NOT_STARTED`; existing checkboxes and
 the evolving v2 package's historical approval scope are preserved.
+
+## PHASE 5 preparation decisions - Q112-Q113
+
+**Individual decisions:** CONFIRMED. **Approver:** Team Leader. **Date:** 2026-12-10 (Asia/Bangkok). The Team Leader explicitly stated: "Tôi đồng ý Q112-A và Q113-A. Hãy ghi nhận các quyết định, cập nhật tài liệu liên quan và tiếp tục vòng grilling tiếp theo."
+
+Q112-A approves [D104 actual Match progression](use-cases/results.md#d104---explicit-recording-of-actual-match-progression); Q113-A approves [D105 result-write performance measurement](quality.md#d105---result-write-performance-measurement-protocol). [ADR 0013](../docs/adr/0013-match-report-and-official-result-lifecycles.md#phase-5-preparation-extension---q112-q113) retains alternatives, rationale, consequences and the exact answer. These are extensions after Q98, not retroactive changes to its approved scope.
+
+The [readiness review](phase-5-readiness.md) tracks remaining dependent questions and evidence. These two approvals authorize their decision-document updates and continuation of grilling, not final shared understanding, Specification work, implementation, acceptance, commit or push. PHASE 5 remains NOT_STARTED and existing checkboxes are preserved.
+
+## PHASE 5 preparation decisions - Q114-Q115
+
+**Individual decisions:** CONFIRMED. **Approver:** Team Leader. **Date:** 2026-12-10 (Asia/Bangkok). The Team Leader explicitly stated: "Tôi đồng ý Q114-A và Q115-A."
+
+Q114-A approves [D106 mistaken-progression correction authority](use-cases/results.md#d106---correction-of-mistakenly-recorded-match-progression); Q115-A approves [D107 discrepancy evidence and independent UC18 review](use-cases/results.md#d107---actual-time-and-approved-schedule-discrepancy-evidence). [ADR 0013](../docs/adr/0013-match-report-and-official-result-lifecycles.md#phase-5-preparation-extension---q114-q115) records the actual answer, alternatives, trade-offs and cross-phase consequences. These extend the evolving package after Q98 without retroactive approval.
+
+The accepted recommendations explicitly leave pending-report disposition and erroneous later-schedule reconciliation to subsequent questions. They do not authorize a generic state override, allocation release, new scheduling workflow or bypass of an Official Result/Postponed/Closed gate. [Readiness](phase-5-readiness.md) remains incomplete pending the remaining interview, independent final review and shared understanding; no Specification, implementation, Phase status/checklist, commit or push is authorized by these answers.
+
+## PHASE 5 preparation decisions - Q116-Q118
+
+**Individual decisions:** CONFIRMED. **Approver:** Team Leader. **Date:** 2026-12-10 (Asia/Bangkok). The Team Leader explicitly stated: "Tôi đồng ý Q116-A, Q117-A và Q118-A."
+
+Q116-A approves [D108 pending progression correction/report disposition](use-cases/results.md#d108---pending-progression-correction-and-report-disposition); Q117-A approves [D109 Scheduling-owned reconciliation](use-cases/scheduling.md#d109---result-approved-reconciliation-of-erroneous-later-schedules); Q118-A approves [D110 unresolved eligibility-review finalization gate](use-cases/publication.md#d110---unresolved-eligibility-impact-review-and-finalization-readiness). [ADR 0013](../docs/adr/0013-match-report-and-official-result-lifecycles.md#phase-5-preparation-extension---q116-q118) preserves the exact approval, alternatives and consequences. These are separate post-Q98 extensions, not retroactive approval or software acceptance.
+
+Q118 explicitly leaves review authority/outcomes and restoration versus reconfirmation after no-impact review to the next frontier. [Readiness](phase-5-readiness.md) remains incomplete; no final shared understanding, Specification, implementation, Phase status/checklist, commit or push follows automatically from these answers.
+
+## PHASE 5 preparation decisions - Q119-Q120
+
+**Individual decisions:** CONFIRMED. **Approver:** Team Leader. **Date:** 2026-12-10 (Asia/Bangkok). The Team Leader explicitly stated: "Tôi đồng ý Q119-A và Q120-A."
+
+Q119-A approves [D111 evidence-backed independent review disposition](use-cases/results.md#d111---evidence-backed-eligibility-impact-review-disposition); Q120-A approves [D112 unchanged-summary eligibility restoration](use-cases/publication.md#d112---restoring-unchanged-summary-eligibility-after-no-impact-review). [ADR 0013](../docs/adr/0013-match-report-and-official-result-lifecycles.md#phase-5-preparation-extension---q119-q120) preserves the exact confirmation, alternatives and rationale. These complete the four interview rounds Q112-Q120, extending the package after Q98 without changing its historical scope.
+
+The [readiness review](phase-5-readiness.md) records independent verification and the final human gate. Final shared understanding is not implied by these individual answers. No Specification, implementation, software acceptance, Phase status/checklist, commit or push is authorized by this preparation approval.
+
+## Q121 - PHASE 5 final shared understanding
+
+**Status:** CONFIRMED. **Approver:** Team Leader. **Date:** 2026-12-10 (Asia/Bangkok). After all three independent final reviews passed and their minor findings were corrected, the Team Leader answered: "Q121 — Đúng." ("Correct"). This confirms the complete synchronized scope, D104-D112, preserved existing rules, cross-phase obligations, exclusions, operational inputs and evidence limits, and agreement to end grilling.
+
+The [final readiness report](phase-5-readiness.md#readiness-and-change-inventory) records **READY FOR SPECIFICATION** for preparation. [ADR 0013](../docs/adr/0013-match-report-and-official-result-lifecycles.md#q121---final-shared-understanding) retains the exact confirmation. This is a human preparation gate, not a new Decision ID, software acceptance or authority to execute Spec Kit. PHASE 5 implementation remains NOT_STARTED; existing Phase statuses and checkboxes are unchanged. Specification/Plan/Tasks/Issues, production changes and commit/push still require their separately authorized workflow.
 
 ## Constitution v1.0.0 ratification
 

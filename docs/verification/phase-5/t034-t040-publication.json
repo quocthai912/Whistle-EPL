@@ -1,0 +1,120 @@
+{
+  "verifiedAtUtc": "2026-12-13T14:11:00.870506+00:00",
+  "repository": "quocthai912/Whistle-EPL",
+  "implementationCommit": "3f06db37c76535a6d532ec2cfd27fd23b91a4fd5",
+  "reviewBase": "b345ca3676d985a76ae623fd7498d3d73b528a4f",
+  "remoteRef": "refs/heads/feat/phase5-t034-t040",
+  "liveRefBeforeReadback": "3f06db37c76535a6d532ec2cfd27fd23b91a4fd5",
+  "liveRefAfterReadback": "3f06db37c76535a6d532ec2cfd27fd23b91a4fd5",
+  "testedSourcesPreserved": 20,
+  "migrationsPreserved": 32,
+  "publicationChangedBlobsPreserved": 27,
+  "editProtection": "USER_CONFIRMED_COORDINATED_EDIT_WINDOW",
+  "criteriaChecked": 9,
+  "criteriaTotal": 9,
+  "issues": [
+    {
+      "number": 244,
+      "task": "T034",
+      "criteriaChecked": 1,
+      "criteriaTotal": 1,
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "labels": [
+        "completed"
+      ],
+      "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/244#issuecomment-7673809340",
+      "criteriaTextPreserved": true,
+      "acceptanceSnapshotSha256": "ee683c945283f378212838dc0872a71471e8760193f5416f0089602be73a0912"
+    },
+    {
+      "number": 245,
+      "task": "T035",
+      "criteriaChecked": 1,
+      "criteriaTotal": 1,
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "labels": [
+        "completed"
+      ],
+      "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/245#issuecomment-7673815237",
+      "criteriaTextPreserved": true,
+      "acceptanceSnapshotSha256": "d121ede505ef54f448ced94debfade6ad1b29a9aa223f373018460925798a5d4"
+    },
+    {
+      "number": 246,
+      "task": "T036",
+      "criteriaChecked": 1,
+      "criteriaTotal": 1,
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "labels": [
+        "completed"
+      ],
+      "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/246#issuecomment-7673820871",
+      "criteriaTextPreserved": true,
+      "acceptanceSnapshotSha256": "facaf4103fa4222fb634a84f008df8a13013ea3d93f12fef33eb92c1b8e9b1fd"
+    },
+    {
+      "number": 247,
+      "task": "T037",
+      "criteriaChecked": 3,
+      "criteriaTotal": 3,
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "labels": [
+        "completed"
+      ],
+      "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/247#issuecomment-7673826450",
+      "criteriaTextPreserved": true,
+      "acceptanceSnapshotSha256": "39d62d3bc11afab3effa1506894754c5416e01f7d8598961b16f7c590adb5ecd"
+    },
+    {
+      "number": 248,
+      "task": "T038",
+      "criteriaChecked": 1,
+      "criteriaTotal": 1,
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "labels": [
+        "completed"
+      ],
+      "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/248#issuecomment-7673832209",
+      "criteriaTextPreserved": true,
+      "acceptanceSnapshotSha256": "b4dcfdc4b4f11a04619cdf800254aca6c49d5d864f472beff5013c4935d1901d"
+    },
+    {
+      "number": 249,
+      "task": "T039",
+      "criteriaChecked": 1,
+      "criteriaTotal": 1,
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "labels": [
+        "completed"
+      ],
+      "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/249#issuecomment-7673837760",
+      "criteriaTextPreserved": true,
+      "acceptanceSnapshotSha256": "48dc61bc8b03d69c3ceb6c54a33dd50752ebba9867cbc2f3a8495c1d2eb73fe4"
+    },
+    {
+      "number": 250,
+      "task": "T040",
+      "criteriaChecked": 1,
+      "criteriaTotal": 1,
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "labels": [
+        "completed"
+      ],
+      "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/250#issuecomment-7673843299",
+      "criteriaTextPreserved": true,
+      "acceptanceSnapshotSha256": "51214a177450f9d759098f51ee50f72f2f717bac73579a59a5739bff88d32bfa"
+    }
+  ],
+  "phaseTaskTotals": {
+    "total": 69,
+    "closed": 40,
+    "open": 29
+  }
+}

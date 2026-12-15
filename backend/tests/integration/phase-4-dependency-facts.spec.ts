@@ -312,6 +312,6 @@ describe('PHASE 4 retained scheduling dependency facts', () => {
           resourceId: other.id,
         }),
       ),
-    ).toMatchObject({ status: 'UNAVAILABLE' });
+    ).toMatchObject({ status: 'KNOWN' });
   });
 });

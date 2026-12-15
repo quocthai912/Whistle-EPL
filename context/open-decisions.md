@@ -21,8 +21,11 @@ The [publication and pre-main review](../docs/verification/phase-4/t039-t040-pub
 records completed final verification and the 2026-12-09 explicit Team Leader PHASE 4
 acceptance. PHASE 4 is `COMPLETED`; O09/O12/O13 retain only their applicable operational,
 human-usability and later-Phase scope. The T037 local-demo waiver does not establish
-production performance acceptance. Publishing the local finalization records and main-PR
-CI/human merge remain release steps; later Phase statuses are unchanged.
+production performance acceptance. The 2026-12-10 live verification confirms finalization
+publication through PR #208 and development-to-main merge through PR #209, with four
+successful main CI gates; [baseline evidence](phase-5-readiness.md#baseline-and-evidence-limits)
+records the exact revisions. Those are no longer open release steps. Applicable
+operational/human-usability/later-Phase inputs remain open; later Phase statuses are unchanged.
 
 ## Actual inputs and unexecuted preparation
 
@@ -45,6 +48,14 @@ PHASE 3's [accepted and published verification](../docs/verification/phase-3/acc
 | O13 | HQ-01-04 p.16, TT-01 p.19, BM-01 p.23, TD-01 p.29 | Supply the remaining operational and later-Phase workflow, dataset and authorized-asset measurements under their owning criteria. |
 | O14 | BM-06/BM-07 p.24; TH-06 p.14 | Supply actual deployment domain/certificates/trusted proxy/credentials/off-host destination and provider configuration; run remaining reference-host interrupted-restore/reboot/elapsed-timer/rotation/off-host drills under D087-D089/D094/D097. The [foundation recovery evidence](../docs/verification/phase-1/recovery.md) records completed isolated recovery, including interruption and restart. Production verification applies to the selected deployment. No provider/domain is implicitly purchased or selected. |
 | O16 | Figs.2.27/2.28 p.97; 2.42/2.44/2.45/2.49/2.51 | Chapter 3 writers retain figure/page traceability using their original hash-checked PDF. Current design treats UC11 as UC10 validation and includes source clean sheets; original analysis figures are not implementation APIs/schema. The PDF is intentionally not in this checkout. |
+
+The original operational HQ-02 timing evidence remains outstanding after the
+PHASE 5 lecturer-demo exception; retain it within O13. The
+[D105 exception owner](quality.md#phase-5-lecturer-demo-execution-exception--2026-12-14)
+and [actual campaign evidence](../docs/verification/phase-5/performance.md) distinguish
+the approved demo scope from an original-threshold performance PASS. PHASE 5
+lecturer-demo acceptance on 2026-12-15 does not close this O13 operational gate
+or the remaining real-human/deployment/later-Phase work.
 
 ## Later external-media gate
 

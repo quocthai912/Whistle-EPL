@@ -1,0 +1,471 @@
+{
+  "baseline": "c8774c901983143617783738662d6be242cb0283",
+  "branch": "feat/phase-5-results-foundation",
+  "head": "c8774c901983143617783738662d6be242cb0283",
+  "reviewId": 6303036348,
+  "reviewSubmittedAt": "2026-12-11T17:11:13Z",
+  "scope": "PHASE 5 T004–T012",
+  "status": "VERIFIED_WITH_IMMUTABLE_MIGRATION_BLOCKER",
+  "findings": {
+    "total": 15,
+    "major": 4,
+    "inlineMinor": 9,
+    "outsideMinor": 2,
+    "addressed": 14,
+    "immutableMigrationBlockers": [
+      2
+    ]
+  },
+  "verifiedTotals": {
+    "postgresDistinctCases": 187,
+    "postgresDistinctSuites": 13,
+    "backendUnit": 160,
+    "opsUnit": 27,
+    "postgresArithmetic": "109 successful first-run cases + 82 successful corrected-run cases - 4 overlapping migration cases",
+    "includesKnownLimitationCharacterization": true
+  },
+  "sourceIdentities": {
+    "backend/src/app.module.ts": "607d334471783d64cdc75832d811d85db5a639324bb6a4a61e7eb8a6e433680d",
+    "backend/src/registry-registration/club-applications.service.ts": "8677369b169ff9d724f33fae5b0913a1ae59d36278c44457f2e54d41b89cff5c",
+    "backend/src/scheduling/schedule-changes.service.ts": "32584533c9757109bb4195ae2658b8950455de05a631a7e7c87447697b089fb8",
+    "backend/src/season-regulations/regulation-activation.service.ts": "c263a671538df0c1b10607fae1bc418d6df8f3c010ac0af233eefd97e9647c31",
+    "backend/src/season-regulations/results-schema-catalog.ts": "bb7fbfa0576ea534d3896d9b986f4974fa360c029017e4856e3afb74a2f7fc5b",
+    "backend/src/season-regulations/season-dependencies.port.ts": "c6f47cb62dd1a99174c59b353cdcb757af50939482127614cdffc9f38e7cfe56",
+    "backend/src/season-regulations/season-dependencies.service.ts": "3d631405ecf450af47c9267f3fb8d597cdf153f5486ba3d8e797629ad8e57f6f",
+    "backend/src/statistics-reporting/season-statistics.service.ts": "ce75dc18c129975815619e7b152f4bbd1e2a3e7f338522b5fa5b07a730d5e6fa",
+    "backend/tests/fixtures/phase-5-schema.ts": "c694df7475bc5f90783f021791d737e336b5592da060ac640bfb8eaddc7e9280",
+    "backend/tests/integration/phase-2-seasons.spec.ts": "31d0a6b2591481df3ec8b218f5de72d88e7809e2f61ea9da1fac9b5e845837dc",
+    "backend/tests/integration/phase-4-adjustments.spec.ts": "0d04acc249ab2c7557d39d2e2b8f05638300643e7c1d62f1368900feb0805cf2",
+    "backend/tests/integration/phase-5-dependencies.spec.ts": "721299fe7a2abd74df3f3d4a728a2d03209b822ebf9c035415723fba6069518f",
+    "backend/tests/integration/phase-5-schema.spec.ts": "726ae6e5f49d1287b018ec4a2dc26b086044f4d097b9ef336e5c8feefba6147b",
+    "backend/tests/unit/phase-2-ports.spec.ts": "a92b1a6d4d9247687b3ca1f4281d47b2ebc184a2153ff41bb08b61d5a8071ec4",
+    "backend/tests/unit/phase-5-restore-guards.spec.ts": "825042589deaef88511c593c070af2aba12ee430886e92200df80d516c8ec858",
+    "backend/tests/unit/phase-5-schema-cleanup.spec.ts": "98b628ab49c7bd5d15adf0404c0d37bacd42f80a31911a0d6c4639d5701c55bd",
+    "docs/verification/phase-5/pr283-media-drill.sh": "8d67840655fb5ae14810ccefa92612439c7febd2284fe298fa1356d972fec124",
+    "docs/verification/phase-5/t005-t007-t012-restore.cjs": "712eecb356a20165fad5b6b4b61787bb86c6ccc73a7acfa2fb9a433ef2abf219",
+    "ops/backup/common.sh": "1e7b1854e53e61f5b613753fcb008ba9dee4296fa772c5828ca9b3a0ad586929",
+    "ops/backup/restore.sh": "03820cc1cbd1ae02d444b73f8521ba16c18929b4733b0285648178d15b0f5ed6",
+    "ops/backup/set-format.py": "8110f0489796361e09e7980efe484a1bb654b09569d939208f65324d8e7ee43a",
+    "ops/backup/tests/phase-5-recovery.cjs": "5546c2622b568a3c9982a2f0dab20a7f2f7739fbbab43eb5557ea24fd14613b4",
+    "ops/backup/verify-results.cjs": "d9ca98a02ed8afd0f2367797202a7ff38a7b43fe0174d5f2bbd5b0b338115ce6",
+    "backend/scripts/phase5-migration-recovery.cjs": "77d0ab1dcffb151f0a13c898dde3e4965e525f418ffffa8e5600df88699eba0a",
+    "backend/scripts/phase5-migration-recovery.d.cts": "0dce99ca13d643931509c599403be5e8d7152fd9c8bd49cfd03b79dfd85b496a",
+    "backend/tests/integration/phase-5-migration-recovery.spec.ts": "f68807c9c8406ae45ea8ec18bba3204945fd93775fde2e76304591e4161649e7",
+    "backend/tests/integration/phase-5-participation.spec.ts": "a7ffbe017bf614c05954cc7d1ac6ce24d985cdeade690f32c16ea163d0cedbe9",
+    "ops/backup/tests/Dockerfile.phase5-recovery": "68303133f1c5accae9bb39d559f2a84da83a106d1e5a20baec4d375afaa85f37",
+    "ops/backup/tests/test_phase_5_shell_config.py": "318c23ec3faa36cf317f2871392f5ff0a581f1dfeb3e3da511f25a4370678c4c"
+  },
+  "migrationIdentities": [
+    {
+      "name": "202610280001_identity_security",
+      "worktreeSha256": "378beb4460e493d87b06f97e0285186010dc9bf3e5c1f01555f06032fce3c152",
+      "baselineGitSha256": "378beb4460e493d87b06f97e0285186010dc9bf3e5c1f01555f06032fce3c152",
+      "gitContentUnchanged": true
+    },
+    {
+      "name": "202610280002_authority",
+      "worktreeSha256": "e962c6228838b6a1e3ca1276e0172f9c28c9c1eacee0b9185dade5e90fb95778",
+      "baselineGitSha256": "e962c6228838b6a1e3ca1276e0172f9c28c9c1eacee0b9185dade5e90fb95778",
+      "gitContentUnchanged": true
+    },
+    {
+      "name": "202610280003_delegation",
+      "worktreeSha256": "cb2f3b1874a189c0ab576245d25dce12dc74f626f997f4d5161ccd696283164e",
+      "baselineGitSha256": "cb2f3b1874a189c0ab576245d25dce12dc74f626f997f4d5161ccd696283164e",
+      "gitContentUnchanged": true
+    },
+    {
+      "name": "202610280004_audit_operations",
+      "worktreeSha256": "dacf1b10571dd114821f131c2a3fea1466ce74e481d4e171ad92e5ca5425eb28",
+      "baselineGitSha256": "dacf1b10571dd114821f131c2a3fea1466ce74e481d4e171ad92e5ca5425eb28",
+      "gitContentUnchanged": true
+    },
+    {
+      "name": "202610290001_delegation_history",
+      "worktreeSha256": "c999561d47d43988b3521bb15b4695edcff4dd22118027d528f8f7f7f088d65c",
+      "baselineGitSha256": "c999561d47d43988b3521bb15b4695edcff4dd22118027d528f8f7f7f088d65c",
+      "gitContentUnchanged": true
+    },
+    {
+      "name": "202610290002_login_failure_sequence",
+      "worktreeSha256": "303b589c692f8dd8d10f041ca4c24e64bb757a06795fe8c747aeb08c07ef4ab1",
+      "baselineGitSha256": "303b589c692f8dd8d10f041ca4c24e64bb757a06795fe8c747aeb08c07ef4ab1",
+      "gitContentUnchanged": true
+    },
+    {
+      "name": "202611050001_delegation_version_recipient",
+      "worktreeSha256": "773324686cd9d3bb0173a08f591194122105bedb0ea57b94eca5aab3db764e8e",
+      "baselineGitSha256": "773324686cd9d3bb0173a08f591194122105bedb0ea57b94eca5aab3db764e8e",
+      "gitContentUnchanged": true
+    },
+    {
+      "name": "202611150001_season_foundation_expansion",
+      "worktreeSha256": "7a42f5d79c9371b167b7dd5d90d3af815092bcd781fecd174e25c342e17b6ae8",
+      "baselineGitSha256": "7a42f5d79c9371b167b7dd5d90d3af815092bcd781fecd174e25c342e17b6ae8",
+      "gitContentUnchanged": true
+    },
+    {
+      "name": "202611150002_phase2_relational_schema",
+      "worktreeSha256": "742a96e89c560be23768c2b96dd764652c77f8d7bcd049bb9abe830069b68cf1",
+      "baselineGitSha256": "742a96e89c560be23768c2b96dd764652c77f8d7bcd049bb9abe830069b68cf1",
+      "gitContentUnchanged": true
+    },
+    {
+      "name": "202611150003_club_stadium_media_asset",
+      "worktreeSha256": "1c8f2eea9ae3debce0900be506d368c566fc91690eb16534c12d37120feea70a",
+      "baselineGitSha256": "1c8f2eea9ae3debce0900be506d368c566fc91690eb16534c12d37120feea70a",
+      "gitContentUnchanged": true
+    },
+    {
+      "name": "202611170001_regulation_ranking_and_logo_lifecycle",
+      "worktreeSha256": "372e13e70850bd4d6071b7ba65444df76b0c52f4c0e8c399eaa00c85f54225f7",
+      "baselineGitSha256": "372e13e70850bd4d6071b7ba65444df76b0c52f4c0e8c399eaa00c85f54225f7",
+      "gitContentUnchanged": true
+    },
+    {
+      "name": "202611170002_lifecycle_readiness_basis",
+      "worktreeSha256": "5e6c304294611469d8d4d8df2e3639748e24bde2a2cc2f02f429265b36deb31b",
+      "baselineGitSha256": "5e6c304294611469d8d4d8df2e3639748e24bde2a2cc2f02f429265b36deb31b",
+      "gitContentUnchanged": true
+    },
+    {
+      "name": "202611200001_phase3_registry_registration",
+      "worktreeSha256": "494d63b46c10aa5cafdf100e029ee3e855bea094508f4e7e65f32f6c50fa44cd",
+      "baselineGitSha256": "494d63b46c10aa5cafdf100e029ee3e855bea094508f4e7e65f32f6c50fa44cd",
+      "gitContentUnchanged": true
+    },
+    {
+      "name": "202611220001_phase3_registration_decision_findings",
+      "worktreeSha256": "314e6e038be3c58420208861f9feb11270a0e74b2a997761990159878b07bc36",
+      "baselineGitSha256": "314e6e038be3c58420208861f9feb11270a0e74b2a997761990159878b07bc36",
+      "gitContentUnchanged": true
+    },
+    {
+      "name": "202611220002_phase3_registration_affiliation_basis",
+      "worktreeSha256": "5f4624f8ddc0416343e8d4d3cef3a78f0d4841086c51bf66b18266da31ec46bb",
+      "baselineGitSha256": "5f4624f8ddc0416343e8d4d3cef3a78f0d4841086c51bf66b18266da31ec46bb",
+      "gitContentUnchanged": true
+    },
+    {
+      "name": "202611240001_phase3_correction_segment_nullable_regulation",
+      "worktreeSha256": "d6aeaa12b0e42b2a5ff0abaa5438362d8bfaa0e018919aa71cb0431acb61f4f9",
+      "baselineGitSha256": "d6aeaa12b0e42b2a5ff0abaa5438362d8bfaa0e018919aa71cb0431acb61f4f9",
+      "gitContentUnchanged": true
+    },
+    {
+      "name": "202611300001_phase4_initial_schedule",
+      "worktreeSha256": "c11927843ae41dfdffe689915dc9b0f4f77b4d0cb0c263d638b1b6f7a4ca5f1f",
+      "baselineGitSha256": "c11927843ae41dfdffe689915dc9b0f4f77b4d0cb0c263d638b1b6f7a4ca5f1f",
+      "gitContentUnchanged": true
+    },
+    {
+      "name": "202611300002_phase4_match_changes",
+      "worktreeSha256": "b29d32f4a5a596e028dc643b22f491206720413587cd284136dfdd95f36d79f8",
+      "baselineGitSha256": "b29d32f4a5a596e028dc643b22f491206720413587cd284136dfdd95f36d79f8",
+      "gitContentUnchanged": true
+    },
+    {
+      "name": "202612010001_phase4_foundation_integrity",
+      "worktreeSha256": "4f26fd2963b08b396957bf4bf34000c0b6d365c62b6f4265a469edb0d4adce39",
+      "baselineGitSha256": "4f26fd2963b08b396957bf4bf34000c0b6d365c62b6f4265a469edb0d4adce39",
+      "gitContentUnchanged": true
+    },
+    {
+      "name": "202612070001_phase4_restore_search_path",
+      "worktreeSha256": "27e853fa68c1f93a4d814b95753251ff96c81e382ffbe237a6783ad4e590c8f0",
+      "baselineGitSha256": "27e853fa68c1f93a4d814b95753251ff96c81e382ffbe237a6783ad4e590c8f0",
+      "gitContentUnchanged": true
+    },
+    {
+      "name": "202612100001_phase5_results_foundation",
+      "worktreeSha256": "07a0be16be0eb2c2ab0fc900ee277250eaf480ab7c221124ed9114ff8328a93b",
+      "baselineGitSha256": "d2fd0c00d86a2fdbcea77287edb9ff8b4920d7273833b0aa8ddb49974eaa0b9c",
+      "gitContentUnchanged": true
+    },
+    {
+      "name": "202612100002_phase5_results_integrity",
+      "worktreeSha256": "3eb73d60c093c0417eeda30aad51cc64c78d6cda13e109655399a1efdb22abfa",
+      "baselineGitSha256": "448500f5d56fb9a7c5f8ef86818a5bb3c4a9ea34afe4fd516f67900c0653ceac",
+      "gitContentUnchanged": true
+    },
+    {
+      "name": "202612110001_review_source_freshness",
+      "worktreeSha256": "2a962d4e3e2f414f53e74987f8a5cbb26ec1e8663cdc766e3419364fb6bb99b9",
+      "baselineGitSha256": "9d0062ea0e323e38649d7fa5b1c4ba328161a894d9468c015bedab54739df31e",
+      "gitContentUnchanged": true
+    },
+    {
+      "name": "202612110002_eligibility_basis_digest",
+      "worktreeSha256": "4ec0e3d0231c5a666fcb9515904200126cbbdb9ea6a859ee99539454615251a6",
+      "baselineGitSha256": "4ec0e3d0231c5a666fcb9515904200126cbbdb9ea6a859ee99539454615251a6",
+      "gitContentUnchanged": true
+    },
+    {
+      "name": "202612110003_legacy_review_readiness",
+      "worktreeSha256": "68dd6cf6c45efd961726a8f35f66ab0f0ffe5f519696baf854f204f1461aa2e4",
+      "baselineGitSha256": "68dd6cf6c45efd961726a8f35f66ab0f0ffe5f519696baf854f204f1461aa2e4",
+      "gitContentUnchanged": true
+    },
+    {
+      "name": "202612110004_results_review_remediation",
+      "worktreeSha256": "755d8299a2cdb68b05d6f8aa0f99d936dea963b117d8ebbb0d39c1eebdd906a2",
+      "baselineGitSha256": "755d8299a2cdb68b05d6f8aa0f99d936dea963b117d8ebbb0d39c1eebdd906a2",
+      "gitContentUnchanged": true
+    },
+    {
+      "name": "202612110005_results_integrity_remediation",
+      "worktreeSha256": "33ddd79345cb5572c3739351bbf755a567fd903d9b58659ead3b1b06b19cb75d",
+      "baselineGitSha256": "33ddd79345cb5572c3739351bbf755a567fd903d9b58659ead3b1b06b19cb75d",
+      "gitContentUnchanged": true
+    }
+  ],
+  "checks": {
+    "backend-unit": {
+      "artifact": ".verification/pr283-r2/backend-unit.log",
+      "sha256": "68e771200071d521ec201f6a6c1429d4502f1b04b17cb93324e367b015fbc56e",
+      "result": [
+        "Test Suites: 22 passed, 22 total",
+        "Tests:       160 passed, 160 total",
+        "Time:        104.038 s"
+      ]
+    },
+    "unit-focused-green": {
+      "artifact": ".verification/pr283-r2/unit-focused-green.log",
+      "sha256": "07042adda298b411cdd758ea8dd6230b2cf2e1f4bfd33130d771636f804ccf7c",
+      "result": [
+        "Test Suites: 3 passed, 3 total",
+        "Tests:       26 passed, 26 total",
+        "Time:        10.06 s, estimated 102 s"
+      ]
+    },
+    "owners-focused-green": {
+      "artifact": ".verification/pr283-r2/owners-focused-green.log",
+      "sha256": "b363b431a563f5cc2504898af928cfa720544acef08378d149a43adfd078b682",
+      "result": [
+        "FAIL tests/integration/phase-5-participation.spec.ts (16.605 s)",
+        "Test Suites: 1 failed, 3 passed, 4 total",
+        "Tests:       2 failed, 75 skipped, 6 passed, 83 total",
+        "Time:        35.416 s, estimated 67 s"
+      ]
+    },
+    "participation-green": {
+      "artifact": ".verification/pr283-r2/participation-green.log",
+      "sha256": "e389085148a1b676b23275e9b62662994314b417d4716cdbf122c9f7c9a27b96",
+      "result": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       2 passed, 2 total",
+        "Time:        22.351 s"
+      ]
+    },
+    "migration-recovery": {
+      "artifact": ".verification/pr283-r2/migration-recovery.log",
+      "sha256": "ec31fc79698b60bdadb697694b27fa97e36641dbddf15d3c0bae014e6795922d",
+      "result": [
+        "Test Suites: 1 passed, 1 total",
+        "Tests:       3 passed, 3 total",
+        "Time:        116.949 s, estimated 130 s"
+      ]
+    },
+    "integration-broad": {
+      "artifact": ".verification/pr283-r2/integration-broad.log",
+      "sha256": "6129c1dfbc904c7c182a43060b447c8255ae77f3cd4d244c6e11db918dacd391",
+      "result": [
+        "FAIL tests/integration/phase-3-club-applications.spec.ts",
+        "FAIL tests/integration/phase-5-impact-reviews.spec.ts",
+        "FAIL tests/integration/phase-5-commands.spec.ts",
+        "Test Suites: 3 failed, 7 passed, 10 total",
+        "Tests:       109 passed, 109 total",
+        "Time:        655.447 s"
+      ]
+    },
+    "integration-corrected": {
+      "artifact": ".verification/pr283-r2/integration-corrected.log",
+      "sha256": "11189e291978c0bd6f08158c4e3a5a5783c902cbe25d8502a3358078e4d7fa12",
+      "result": [
+        "Test Suites: 7 passed, 7 total",
+        "Tests:       82 passed, 82 total",
+        "Time:        294.313 s, estimated 521 s"
+      ]
+    },
+    "ops-unit": {
+      "artifact": ".verification/pr283-r2/ops-unit.log",
+      "sha256": "905c47f35559c259c0f368f2dd0dd2fca84a1a75d9f097dbd979582b9814ad8d",
+      "result": [
+        "Ran 27 tests in 16.936s",
+        "OK"
+      ]
+    },
+    "shell-baseline-red": {
+      "artifact": ".verification/pr283-r2/shell-baseline-red.log",
+      "sha256": "b49b46835d86f23faa921dc20d8a13e5182f06d508378e5b6898469c14767517",
+      "result": [
+        "FAILED (failures=7)"
+      ]
+    },
+    "shell-green": {
+      "artifact": ".verification/pr283-r2/shell-green.log",
+      "sha256": "27e14980fe6325090b75a18b0a5b544cc0034544e7671e76e7dafa9c5c2e0dc7",
+      "result": [
+        "OK"
+      ]
+    },
+    "root-lint": {
+      "artifact": ".verification/pr283-r2/root-lint.log",
+      "sha256": "6dbd4dc07d69c56775d1c1d92f4730a5662aa8b535227c22b0754a9e845d82d8",
+      "result": []
+    },
+    "root-typecheck": {
+      "artifact": ".verification/pr283-r2/root-typecheck.log",
+      "sha256": "27c4277f92be0d3f8aab487f81a8e7e9990ef666afa2da010474d507080762cf",
+      "result": []
+    },
+    "root-format": {
+      "artifact": ".verification/pr283-r2/root-format.log",
+      "sha256": "82beca0823ba8b94188abab54312bd731c739f3d1494784da6aa9b8e5031fd1d",
+      "result": [
+        "All matched files use Prettier code style!"
+      ]
+    },
+    "root-build": {
+      "artifact": ".verification/pr283-r2/root-build.log",
+      "sha256": "b616d7fcd52e36d7cd79dc7008e8d2c017f0a821e084cb566342ec72714f3d30",
+      "result": []
+    },
+    "prisma-validate": {
+      "artifact": ".verification/pr283-r2/prisma-validate.log",
+      "sha256": "ad291b29727999f592705fbd579afa4b41974163e9900d3fb7e1dbc85ab13612",
+      "result": []
+    },
+    "prisma-status": {
+      "artifact": ".verification/pr283-r2/prisma-status.log",
+      "sha256": "d3a9ccb4ecb7c2d5d4f2ab34df2a18bd32ab0c521ce30261f9b0c91776798e6b",
+      "result": [
+        "Database schema is up to date!"
+      ]
+    },
+    "prisma-diff": {
+      "artifact": ".verification/pr283-r2/prisma-diff.log",
+      "sha256": "b4af7e0dcc9bca5b3a2d632614b55daa5b3d47f7abb58b85bef3d7091d5980d5",
+      "result": [
+        "No difference detected."
+      ]
+    },
+    "final-backend-typecheck": {
+      "artifact": ".verification/pr283-r2/final-backend-typecheck.log",
+      "sha256": "a890d7b404a84e62ea9fd0ed1d854bc1549e9428e62781b048cbc5467c88e4bf",
+      "result": []
+    },
+    "final-recovery-lint": {
+      "artifact": ".verification/pr283-r2/final-recovery-lint.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      "result": []
+    },
+    "stale-restore-red": {
+      "artifact": ".verification/pr283-r2/stale-restore-red.log",
+      "sha256": "018c9226d93b1448a9a1f0c3dddc2389d26c4ca6d659aed2145f73f9b6037444",
+      "result": []
+    },
+    "stale-restore-path-failure": {
+      "artifact": ".verification/pr283-r2/stale-restore-path-failure.log",
+      "sha256": "2cebcc061b3065ddabcc9e8588950ee5b82394168368432464b37455542af9ea",
+      "result": []
+    },
+    "stale-restore-green": {
+      "artifact": ".verification/pr283-r2/stale-restore-green.log",
+      "sha256": "a5a76e793e68a4075c37c08013b78a9b6c6c373989acb971bd38925e194077a0",
+      "result": []
+    },
+    "docker-backend-build": {
+      "artifact": ".verification/pr283-r2/docker-backend-build.log",
+      "sha256": "7f7106827efa1b3349100b7db5212f414ec234f431a6acd5c061183cce5d242d",
+      "result": []
+    },
+    "docker-ops-build": {
+      "artifact": ".verification/pr283-r2/docker-ops-build.log",
+      "sha256": "ab85bf1683dd477c41c38d5d8bb30733c5ab8b5f4bcf4f5bc5a5a6e54cd7633f",
+      "result": []
+    }
+  },
+  "correctedIntegration": {
+    "success": true,
+    "passed": 82,
+    "failed": 0,
+    "suites": [
+      {
+        "file": "backend/tests/integration/phase-5-report-commands.spec.ts",
+        "status": "passed",
+        "passed": 38,
+        "failed": 0
+      },
+      {
+        "file": "backend/tests/integration/phase-5-migration-recovery.spec.ts",
+        "status": "passed",
+        "passed": 4,
+        "failed": 0
+      },
+      {
+        "file": "backend/tests/integration/phase-3-bm1-corrections.spec.ts",
+        "status": "passed",
+        "passed": 7,
+        "failed": 0
+      },
+      {
+        "file": "backend/tests/integration/phase-5-registry-proof.spec.ts",
+        "status": "passed",
+        "passed": 1,
+        "failed": 0
+      },
+      {
+        "file": "backend/tests/integration/phase-3-club-intake.spec.ts",
+        "status": "passed",
+        "passed": 4,
+        "failed": 0
+      },
+      {
+        "file": "backend/tests/integration/phase-5-source-reviews.spec.ts",
+        "status": "passed",
+        "passed": 25,
+        "failed": 0
+      },
+      {
+        "file": "backend/tests/integration/phase-5-execution.spec.ts",
+        "status": "passed",
+        "passed": 3,
+        "failed": 0
+      }
+    ],
+    "artifactSha256": "abe34c40fae4aa973225f9ca24cbd7107f7e10dd96dccabee13ec9c2433eef1f"
+  },
+  "restore": {
+    "status": "PASS",
+    "postgres": "17.11 (Debian 17.11-1.pgdg12+2)",
+    "appliedMigrations": 27,
+    "publicTables": 90,
+    "rows": 355,
+    "schema": {
+      "sha256": "f569ea39dcbaa5c208675560476e13db65354b79431db98c197e942b5c372b75",
+      "constraints": 692,
+      "triggers": 120,
+      "functions": 267,
+      "indexes": 438
+    },
+    "restoredRowsEqual": true,
+    "restoredSchemaEqual": true,
+    "checkExpressionComparison": "PostgreSQL parse/deparse with constraint flags retained",
+    "staleProjectionRejected": true,
+    "rebuildEquivalent": true,
+    "allProtectedTablesUnchanged": true,
+    "officialSeasons": 1,
+    "officialReports": 1,
+    "matchedMediaBackupRestore": true,
+    "mediaObjects": 2,
+    "artifactSha256": "2f09081a23f81e77f8dbaaddfaee1493e3a07158e83a93e5169637a1d701601e"
+  },
+  "limitations": [
+    "Finding2 remains blocked by published005 immutability.",
+    "The first broad run used three nonexistent suite paths; its command result is not PASS.",
+    "Pre005 matched-backup fallback requires matching recovery application/profile and target; it was not a production restore performed here.",
+    "Local verification does not establish hosted CI or Phase acceptance."
+  ],
+  "externalMutations": []
+}

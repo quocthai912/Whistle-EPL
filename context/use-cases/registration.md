@@ -381,6 +381,10 @@ The rules below are the authoritative current policy for this domain. The UC flo
 - **States:** Create a season Open; change it to Closed through an explicit business operation. Scheduled end dates and D073 summary confirmation do not automatically close it. Open is a management state, not proof that matches are currently in progress.
 - **Authority:** One authorized Season Manager proposes closing/reopening; a different authorized Season Manager approves. The approval is nondelegable in the first version. Record reason, operators, time and history. A pending proposal does not change the current season state.
 - **Closing conditions:** Require a current valid confirmed summary, no pending seasonal business requests, and no approved regulation/registration changes still awaiting effectivity. Recheck conditions at closure approval.
+
+  [D110](publication.md#d110---unresolved-eligibility-impact-review-and-finalization-readiness)
+  additionally blocks closure on unresolved historical eligibility-impact review even
+  without a pending UC19 proposal; unchanged statistics alone do not establish readiness.
 - **Playing-registration prerequisite:** All of the season's playing-effective intervals must end no later than the closing instant, with no unresolved future registration intervals. Staff resolve them through UC10 and its existing validation/correction rules before closing. Closure does not itself cancel or silently edit registrations.
 - **Closed-season write gate:** Block new/edited seasonal regulations, registrations, schedules, reports, results, ranking resolutions and summaries while Closed. Viewing, lookup and export remain available under permissions. Shared master-record/logo/portrait management retains its separate authority; LOGO-01/D069 current-image display still applies. [D077](publication.md#d077---season-scoped-versioned-news-publication) separately permits authorized seasonal news management while Closed, without changing these official records.
 - **Reopening:** Only successful approval reopens the season for changes through their corresponding UCs. Reopening does not itself change records, bypass D044/D045/D072 frozen milestones or restore expired/revoked permissions.
@@ -608,6 +612,10 @@ The rules below are the authoritative current policy for this domain. The UC flo
 - **Invalid prior decision:** If the registration cannot remain valid, the proposal must state the disposition, such as ending effectivity or recording the prior decision as erroneous. Do not erase the registration's historical existence.
 
 - **Match impacts:** Identify reports/results requiring separate review. Registration-correction approval does not automatically alter results, award a loss or change statistics; official-result changes still follow UC19.
+
+  [D110](publication.md#d110---unresolved-eligibility-impact-review-and-finalization-readiness)
+  now defines the summary/closure readiness hold for unresolved eligibility-impact review,
+  including cases without a pending UC19 proposal. It does not supply a sporting waiver.
 
 - **Source refinement:** The original UC10 remains retrievable in the v1 Git milestone. This confirmed policy adds approval specifically for corrections of already validated registrations, not a claim that v1 already required it.
 

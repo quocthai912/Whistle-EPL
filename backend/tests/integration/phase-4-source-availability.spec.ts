@@ -30,8 +30,11 @@ describe('PHASE 4 owner introduction versus shared prerequisites', () => {
     candidateVersionId: randomUUID(),
   };
 
-  it('treats the actual Scheduling Match table as a Results prerequisite, not a Results introduction signal', async () => {
-    const dependencies = new SeasonDependenciesService({ registeredWriters: [] });
+  it('treats a pre-Results catalog containing Scheduling Match as a prerequisite, not an introduction signal', async () => {
+    const dependencies = new SeasonDependenciesService({
+      registeredWriters: [],
+      relationCatalog: reportCatalog(['match']),
+    });
     const result = await database.client.$transaction((db) =>
       dependencies.discover('officialResultFreeze', db, request),
     );
@@ -39,7 +42,11 @@ describe('PHASE 4 owner introduction versus shared prerequisites', () => {
       status: 'VERIFIED_NOT_INTRODUCED',
       basis: {
         owner: 'match-results',
-        absentRelations: ['match_report_case', 'match_report_version'],
+        absentRelations: expect.arrayContaining([
+          'match_report_case',
+          'match_report_version',
+          'season_result_freeze',
+        ]),
         registeredWriters: [],
       },
     });
@@ -86,13 +93,13 @@ describe('PHASE 4 owner introduction versus shared prerequisites', () => {
     ['a report-owned relation', ['match_report_case'], []],
     [
       'report schema without shared Match',
-      ['match_report_case', 'match_report_version'],
+      dependencySources.officialResultFreeze.relations.filter((name) => name !== 'match'),
       ['match-results'],
     ],
     ['an installed Results writer with only Match', ['match'], ['match-results']],
     [
       'all report tables without a provider',
-      ['match', 'match_report_case', 'match_report_version'],
+      dependencySources.officialResultFreeze.relations,
       ['match-results'],
     ],
   ] as const)('fails closed at startup/runtime for %s', async (_name, relations, writers) => {
@@ -103,7 +110,15 @@ describe('PHASE 4 owner introduction versus shared prerequisites', () => {
     const discovery = await database.client.$transaction((db) =>
       dependencies.discover('officialResultFreeze', db, request),
     );
-    expect(discovery).toMatchObject({ status: 'UNAVAILABLE' });
+    expect(discovery).toMatchObject({
+      status: 'UNAVAILABLE',
+      basis: {
+        cause:
+          _name === 'all report tables without a provider'
+            ? 'SOURCE_WRITER_WITHOUT_ADAPTER'
+            : 'PARTIAL_SOURCE_SCHEMA',
+      },
+    });
     await expect(
       database.client.$transaction((db) => dependencies.assertStartupCatalog(db)),
     ).rejects.toThrow('startup catalog is incomplete for officialResultFreeze');
@@ -178,7 +193,7 @@ describe('PHASE 4 owner introduction versus shared prerequisites', () => {
       const dependencies = new SeasonDependenciesService({
         registeredWriters: ['match-results'],
         providers: { officialResultFreeze: provider },
-        relationCatalog: reportCatalog(['match', 'match_report_case', 'match_report_version']),
+        relationCatalog: reportCatalog(dependencySources.officialResultFreeze.relations),
       });
       const result = await database.write(
         [{ kind: 'season', key: request.seasonId, mode: 'shared' }],
@@ -309,7 +324,7 @@ describe('PHASE 4 actual registered scheduling facts', () => {
     });
   });
 
-  it('registers real empty/draft scheduling facts without inventing a publication or Results capability', async () => {
+  it('registers real empty/draft scheduling and installed Results facts without inventing publication readiness', async () => {
     const dependencies = await createSeasonDependenciesService(database);
     const query = { seasonId: base.seasons[0].id, candidateVersionId: randomUUID() };
     const read = () =>
@@ -346,7 +361,7 @@ describe('PHASE 4 actual registered scheduling facts', () => {
       await database.client.$transaction((db) =>
         dependencies.discover('officialResultFreeze', db, query),
       ),
-    ).toMatchObject({ status: 'VERIFIED_NOT_INTRODUCED' });
+    ).toMatchObject({ status: 'KNOWN', basis: { registeredWriters: ['match-results'] } });
     expect(
       await database.client.$transaction((db) =>
         dependencies.discover('seasonClosingReadiness', db, { seasonId: query.seasonId }),

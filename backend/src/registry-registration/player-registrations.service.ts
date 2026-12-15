@@ -1,3 +1,4 @@
+import { ResultImpactService } from '../match-results/result-impact.service';
 import { randomUUID } from 'node:crypto';
 import type { Request } from 'express';
 import type { AuditWriterService } from '../audit/audit-writer.service';
@@ -296,6 +297,7 @@ export class PlayerRegistrationsService {
     private readonly activation: RegulationActivationService,
     private readonly intake: RegistrationIntakeService,
     private readonly audit: AuditWriterService,
+    private readonly resultImpact: ResultImpactService,
     private readonly businessHistory: BusinessHistoryService,
   ) {}
 
@@ -1748,7 +1750,7 @@ export class PlayerRegistrationsService {
         { kind: 'playerRegistration' as const, key: caseId, mode: 'exclusive' as const },
         { kind: 'registrationVersion' as const, key: versionId, mode: 'exclusive' as const },
       ],
-      discover: async (db: Prisma.TransactionClient) => {
+      discover: async (db: Prisma.TransactionClient): Promise<LockResource[]> => {
         const reg = await db.playerRegistration.findUnique({
           where: { id: caseId },
           select: { seasonId: true, playerId: true, clubId: true },
@@ -1759,6 +1761,7 @@ export class PlayerRegistrationsService {
           ...seasonLocks,
           { kind: 'player' as const, key: reg.playerId, mode: 'exclusive' as const },
           { kind: 'club' as const, key: reg.clubId, mode: 'exclusive' as const },
+          ...(await this.resultImpact.discoverRegistration(db, caseId)),
         ];
       },
       authorize: async (context: TransactionContext, accountId: string) => {
@@ -1810,233 +1813,240 @@ export class PlayerRegistrationsService {
             },
           };
         },
-        async (context, command) => {
-          const reg = await context.db.playerRegistration.findUnique({
-            where: { id: caseId },
-            include: {
-              season: { select: { id: true, code: true, name: true } },
-              club: { select: { id: true, code: true, name: true, abbreviation: true } },
-              player: {
-                select: {
-                  id: true,
-                  code: true,
-                  fullName: true,
-                  birthDate: true,
-                  nationalityCode: true,
-                  positionCode: true,
+        async (context, command) =>
+          this.resultImpact.coordinateRegistration(context, caseId, async () => {
+            const reg = await context.db.playerRegistration.findUnique({
+              where: { id: caseId },
+              include: {
+                season: { select: { id: true, code: true, name: true } },
+                club: { select: { id: true, code: true, name: true, abbreviation: true } },
+                player: {
+                  select: {
+                    id: true,
+                    code: true,
+                    fullName: true,
+                    birthDate: true,
+                    nationalityCode: true,
+                    positionCode: true,
+                  },
                 },
               },
-            },
-          });
-          if (!reg) throw missing();
+            });
+            if (!reg) throw missing();
 
-          const version = await context.db.registrationVersion.findFirst({
-            where: {
-              id: versionId,
-              caseId,
-              correctionProposals: { none: {} },
-            },
-          });
-          if (!version) throw missing();
-          assertRevision(version.revision, expectedRevision);
+            const version = await context.db.registrationVersion.findFirst({
+              where: {
+                id: versionId,
+                caseId,
+                correctionProposals: { none: {} },
+              },
+            });
+            if (!version) throw missing();
+            assertRevision(version.revision, expectedRevision);
 
-          if (reg.currentValidatedVersionId) {
-            throw conflict('STATE_CONFLICT', 'Hồ sơ đăng ký cầu thủ này đã được xác nhận hợp lệ.');
-          }
-          if (version.state !== 'RECEIVED') {
-            throw conflict(
-              'STATE_CONFLICT',
-              'Chỉ có thể xác nhận hợp lệ phiên bản đang ở trạng thái Đã tiếp nhận.',
+            if (reg.currentValidatedVersionId) {
+              throw conflict(
+                'STATE_CONFLICT',
+                'Hồ sơ đăng ký cầu thủ này đã được xác nhận hợp lệ.',
+              );
+            }
+            if (version.state !== 'RECEIVED') {
+              throw conflict(
+                'STATE_CONFLICT',
+                'Chỉ có thể xác nhận hợp lệ phiên bản đang ở trạng thái Đã tiếp nhận.',
+              );
+            }
+
+            const { regulation, resolvedAt: now } = await resolveEffectiveRegulationWithInstant(
+              context,
+              reg.seasonId,
+              this.activation,
             );
-          }
 
-          const { regulation, resolvedAt: now } = await resolveEffectiveRegulationWithInstant(
-            context,
-            reg.seasonId,
-            this.activation,
-          );
+            await assertMastersAvailableForNewUse(context, { clubId: reg.clubId });
+            const { receiptExceptionVersionId } =
+              await this.intake.requireTimelyOrApprovedException(
+                context,
+                'PLAYER_REGISTRATION',
+                reg.seasonId,
+                version,
+              );
 
-          await assertMastersAvailableForNewUse(context, { clubId: reg.clubId });
-          const { receiptExceptionVersionId } = await this.intake.requireTimelyOrApprovedException(
-            context,
-            'PLAYER_REGISTRATION',
-            reg.seasonId,
-            version,
-          );
+            if (!version.playingStart) {
+              throw conflict(
+                'STATE_CONFLICT',
+                'Phiên bản đã tiếp nhận chưa có thời điểm bắt đầu hiệu lực thi đấu; vui lòng trả bổ sung để cập nhật.',
+              );
+            }
+            const effectivePlayingStart = version.playingStart;
+            if (effectivePlayingStart.getTime() < now.getTime()) {
+              throw conflict(
+                'STATE_CONFLICT',
+                'Thời điểm bắt đầu hiệu lực thi đấu không thể ở quá khứ so với thời điểm xác nhận.',
+              );
+            }
 
-          if (!version.playingStart) {
-            throw conflict(
-              'STATE_CONFLICT',
-              'Phiên bản đã tiếp nhận chưa có thời điểm bắt đầu hiệu lực thi đấu; vui lòng trả bổ sung để cập nhật.',
+            const resolvedHg = resolveHomegrownEvidenceInput(
+              version,
+              {},
+              {
+                accountId: command.accountId,
+                now,
+                defaultRegulationVersionId: regulation.id,
+              },
             );
-          }
-          const effectivePlayingStart = version.playingStart;
-          if (effectivePlayingStart.getTime() < now.getTime()) {
-            throw conflict(
-              'STATE_CONFLICT',
-              'Thời điểm bắt đầu hiệu lực thi đấu không thể ở quá khứ so với thời điểm xác nhận.',
+
+            const assessment = await evaluateRegistrationEligibilityForConfirmation(
+              context,
+              regulation,
+              {
+                seasonId: reg.seasonId,
+                clubId: reg.clubId,
+                playerId: reg.playerId,
+                registrationId: reg.id,
+                versionId: version.id,
+                shirtNumber: version.shirtNumber,
+                playingStart: effectivePlayingStart,
+                playingEnd: version.playingEnd,
+                nonHomegrownOptIn: resolvedHg.nonHomegrownOptIn,
+                homegrownEvidence: resolvedHg.evidence,
+              },
             );
-          }
 
-          const resolvedHg = resolveHomegrownEvidenceInput(
-            version,
-            {},
-            {
-              accountId: command.accountId,
-              now,
-              defaultRegulationVersionId: regulation.id,
-            },
-          );
+            if (!assessment.eligibleForConfirmation) {
+              throw buildEligibilityRejectionError(assessment);
+            }
 
-          const assessment = await evaluateRegistrationEligibilityForConfirmation(
-            context,
-            regulation,
-            {
+            const clubParticipationDetails = assessment.criteria.find(
+              (c) => c.criterion === 'CLUB_PARTICIPATION',
+            )?.details;
+            const acceptedApplicationVersionId =
+              typeof clubParticipationDetails?.acceptedApplicationVersionId === 'string'
+                ? clubParticipationDetails.acceptedApplicationVersionId
+                : null;
+
+            const officialSnapshot: Prisma.InputJsonObject = {
+              capturedAt: now.toISOString(),
+              season: {
+                id: reg.season.id,
+                code: reg.season.code,
+                name: reg.season.name,
+              },
+              club: {
+                id: reg.club.id,
+                code: reg.club.code,
+                name: reg.club.name,
+                abbreviation: reg.club.abbreviation,
+                acceptedApplicationVersionId,
+              },
+              player: {
+                id: reg.player.id,
+                code: reg.player.code,
+                fullName: reg.player.fullName,
+                birthDate: formatDateOnly(reg.player.birthDate),
+                nationalityCode: reg.player.nationalityCode,
+                positionCode: reg.player.positionCode,
+              },
+              registration: {
+                caseId: reg.id,
+                versionId: version.id,
+                versionNumber: version.versionNumber,
+                shirtNumber: version.shirtNumber,
+                playingStart: effectivePlayingStart.toISOString(),
+                playingEnd: version.playingEnd?.toISOString() ?? null,
+                u21Finding: assessment.u21Finding,
+                homegrownFinding: assessment.homegrownFinding,
+                nonHomegrownOptIn: resolvedHg.nonHomegrownOptIn,
+              },
+              basis: {
+                receiptRegulationVersionId: version.receiptRegulationVersionId,
+                receiptTimingStatus: version.receiptTimingStatus,
+                receiptWindowId: version.receiptWindowId,
+                receiptExceptionVersionId,
+                decisionRegulationVersionId: regulation.id,
+                verifiedRegulationVersionId:
+                  resolvedHg.evidence?.verifiedRegulationVersionId ?? null,
+                squadLimit: assessment.squadLimit,
+                nonHomegrownLimit: assessment.nonHomegrownLimit,
+              },
+              criteria: assessment.criteria.map((c) => ({
+                criterion: c.criterion,
+                status: c.status,
+                reason: c.reason,
+                regulationVersionId: c.regulationVersionId,
+              })),
+            };
+
+            const updated = await context.db.registrationVersion.update({
+              where: { id: version.id },
+              data: {
+                state: 'VALID',
+                decidedAt: now,
+                decidedBy: command.accountId,
+                decisionReason: reason ?? null,
+                u21Finding: assessment.u21Finding,
+                homegrownFinding: assessment.homegrownFinding,
+                decisionRegulationVersionId: regulation.id,
+                officialSnapshot,
+                playingDisposition: 'ACTIVE',
+                revision: { increment: 1 },
+              },
+              select: { revision: true },
+            });
+
+            await context.db.playerRegistration.update({
+              where: { id: caseId },
+              data: {
+                currentValidatedVersionId: version.id,
+                currentDraftVersionId: null,
+                revision: { increment: 1 },
+                updatedAt: now,
+              },
+            });
+
+            await this.audit.append(context, {
+              action: 'PLAYER_REGISTRATION_CONFIRMED',
+              actor: { kind: 'ACCOUNT', accountId: command.accountId },
+              objectKind: 'PlayerRegistration',
+              objectId: caseId,
               seasonId: reg.seasonId,
-              clubId: reg.clubId,
-              playerId: reg.playerId,
-              registrationId: reg.id,
-              versionId: version.id,
-              shirtNumber: version.shirtNumber,
-              playingStart: effectivePlayingStart,
-              playingEnd: version.playingEnd,
-              nonHomegrownOptIn: resolvedHg.nonHomegrownOptIn,
-              homegrownEvidence: resolvedHg.evidence,
-            },
-          );
+              outcome: 'SUCCESS',
+              reason,
+              before: {
+                caseId,
+                versionId: version.id,
+                versionNumber: version.versionNumber,
+                state: version.state,
+              },
+              after: {
+                caseId,
+                clubId: reg.clubId,
+                playerId: reg.playerId,
+                versionId: version.id,
+                versionNumber: version.versionNumber,
+                state: 'VALID',
+                decidedAt: now.toISOString(),
+                decisionRegulationVersionId: regulation.id,
+                receiptRegulationVersionId: version.receiptRegulationVersionId!,
+                receiptExceptionVersionId,
+                shirtNumber: version.shirtNumber!,
+                playingStart: effectivePlayingStart.toISOString(),
+                playingEnd: version.playingEnd?.toISOString() ?? null,
+                u21Finding: assessment.u21Finding,
+                homegrownFinding: assessment.homegrownFinding,
+                nonHomegrownOptIn: resolvedHg.nonHomegrownOptIn,
+              },
+            });
 
-          if (!assessment.eligibleForConfirmation) {
-            throw buildEligibilityRejectionError(assessment);
-          }
-
-          const clubParticipationDetails = assessment.criteria.find(
-            (c) => c.criterion === 'CLUB_PARTICIPATION',
-          )?.details;
-          const acceptedApplicationVersionId =
-            typeof clubParticipationDetails?.acceptedApplicationVersionId === 'string'
-              ? clubParticipationDetails.acceptedApplicationVersionId
-              : null;
-
-          const officialSnapshot: Prisma.InputJsonObject = {
-            capturedAt: now.toISOString(),
-            season: {
-              id: reg.season.id,
-              code: reg.season.code,
-              name: reg.season.name,
-            },
-            club: {
-              id: reg.club.id,
-              code: reg.club.code,
-              name: reg.club.name,
-              abbreviation: reg.club.abbreviation,
-              acceptedApplicationVersionId,
-            },
-            player: {
-              id: reg.player.id,
-              code: reg.player.code,
-              fullName: reg.player.fullName,
-              birthDate: formatDateOnly(reg.player.birthDate),
-              nationalityCode: reg.player.nationalityCode,
-              positionCode: reg.player.positionCode,
-            },
-            registration: {
-              caseId: reg.id,
-              versionId: version.id,
-              versionNumber: version.versionNumber,
-              shirtNumber: version.shirtNumber,
-              playingStart: effectivePlayingStart.toISOString(),
-              playingEnd: version.playingEnd?.toISOString() ?? null,
-              u21Finding: assessment.u21Finding,
-              homegrownFinding: assessment.homegrownFinding,
-              nonHomegrownOptIn: resolvedHg.nonHomegrownOptIn,
-            },
-            basis: {
-              receiptRegulationVersionId: version.receiptRegulationVersionId,
-              receiptTimingStatus: version.receiptTimingStatus,
-              receiptWindowId: version.receiptWindowId,
-              receiptExceptionVersionId,
-              decisionRegulationVersionId: regulation.id,
-              squadLimit: assessment.squadLimit,
-              nonHomegrownLimit: assessment.nonHomegrownLimit,
-            },
-            criteria: assessment.criteria.map((c) => ({
-              criterion: c.criterion,
-              status: c.status,
-              reason: c.reason,
-              regulationVersionId: c.regulationVersionId,
-            })),
-          };
-
-          const updated = await context.db.registrationVersion.update({
-            where: { id: version.id },
-            data: {
-              state: 'VALID',
-              decidedAt: now,
-              decidedBy: command.accountId,
-              decisionReason: reason ?? null,
-              u21Finding: assessment.u21Finding,
-              homegrownFinding: assessment.homegrownFinding,
-              decisionRegulationVersionId: regulation.id,
-              officialSnapshot,
-              playingDisposition: 'ACTIVE',
-              revision: { increment: 1 },
-            },
-            select: { revision: true },
-          });
-
-          await context.db.playerRegistration.update({
-            where: { id: caseId },
-            data: {
-              currentValidatedVersionId: version.id,
-              currentDraftVersionId: null,
-              revision: { increment: 1 },
-              updatedAt: now,
-            },
-          });
-
-          await this.audit.append(context, {
-            action: 'PLAYER_REGISTRATION_CONFIRMED',
-            actor: { kind: 'ACCOUNT', accountId: command.accountId },
-            objectKind: 'PlayerRegistration',
-            objectId: caseId,
-            seasonId: reg.seasonId,
-            outcome: 'SUCCESS',
-            reason,
-            before: {
-              caseId,
-              versionId: version.id,
-              versionNumber: version.versionNumber,
-              state: version.state,
-            },
-            after: {
-              caseId,
-              clubId: reg.clubId,
-              playerId: reg.playerId,
-              versionId: version.id,
-              versionNumber: version.versionNumber,
-              state: 'VALID',
-              decidedAt: now.toISOString(),
-              decisionRegulationVersionId: regulation.id,
-              receiptRegulationVersionId: version.receiptRegulationVersionId!,
-              receiptExceptionVersionId,
-              shirtNumber: version.shirtNumber!,
-              playingStart: effectivePlayingStart.toISOString(),
-              playingEnd: version.playingEnd?.toISOString() ?? null,
-              u21Finding: assessment.u21Finding,
-              homegrownFinding: assessment.homegrownFinding,
-              nonHomegrownOptIn: resolvedHg.nonHomegrownOptIn,
-            },
-          });
-
-          return {
-            status: 200,
-            data: {
-              id: caseId,
-              revision: updated.revision.toString(),
-              relatedId: version.id,
-            },
-          };
-        },
+            return {
+              status: 200,
+              data: {
+                id: caseId,
+                revision: updated.revision.toString(),
+                relatedId: version.id,
+              },
+            };
+          }),
         async (_context, outcome) => outcome,
       );
 

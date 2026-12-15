@@ -58,6 +58,20 @@ One business context with a single English-only glossary in the sole current Con
 
 **Match report**: BM3 data containing player appearances, goals, cards, and information supporting result validation; creating a match report does not make the result official (UC16 pp.109-112).
 
+**Recorded match progression**: The recorded fact that a Match has actually begun or ended, distinct from the completeness of its report and the official recognition of its result ([D104](use-cases/results.md#d104---explicit-recording-of-actual-match-progression)). _Avoid_: treating report submission as proof that actual progression was recorded.
+
+**Match progression correction**: A correction of mistakenly recorded actual start/end information, distinct from changing an Official Result or reversing an event that really occurred ([D106](use-cases/results.md#d106---correction-of-mistakenly-recorded-match-progression)).
+
+**Match schedule discrepancy**: An inconsistency between a Match's recorded actual play and its approved schedule history ([D107](use-cases/results.md#d107---actual-time-and-approved-schedule-discrepancy-evidence)).
+
+**Schedule reconciliation**: An explicitly approved disposition of an erroneous later schedule amendment for a Match that actually played under a valid approved schedule basis ([D109](use-cases/scheduling.md#d109---result-approved-reconciliation-of-erroneous-later-schedules)).
+
+**Result eligibility-impact review**: Examination of whether corrected registration or source information affects a recorded Match report or Official Result ([D110](use-cases/publication.md#d110---unresolved-eligibility-impact-review-and-finalization-readiness)). _Avoid_: treating every review as an approved UC19 correction.
+
+**Verified no impact**: An independently decided, evidence-backed finding that corrected source information does not invalidate the assessed report, appearance or sporting facts ([D111](use-cases/results.md#d111---evidence-backed-eligibility-impact-review-disposition)). _Avoid_: an eligibility waiver or a generic completed-review checkbox.
+
+**Eligibility review hold**: A restriction on season-summary and closure readiness caused by unresolved result eligibility impact ([D110](use-cases/publication.md#d110---unresolved-eligibility-impact-review-and-finalization-readiness)).
+
 **Player appearance list**: Players participating in a match, belonging to its two clubs and having valid registrations, with their match positions and shirt numbers (QĐ3.2; p.37).
 
 **Official result / Confirmed result**: A result confirmed by an authorized person after the match ends, used for public information and official statistics (UC18 pp.115-118). _Avoid_: treating a saved match report or UC17 as confirmation.

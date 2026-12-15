@@ -1,7 +1,75 @@
-import { auditPayload, validateAuditEvent } from '../../src/audit/audit-payload.policy';
+import {
+  auditPayload,
+  auditChangeSummary,
+  validateAuditEvent,
+} from '../../src/audit/audit-payload.policy';
 import { savedContentDigest } from '../../src/scheduling/schedule-changes.service';
+import { validateResultsAudit } from '../../src/audit/results-audit.policy';
 
 describe('action-specific audit payload interface', () => {
+  it('allows absent hold history only before opening a hold', () => {
+    const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const fields = { summaryCaseId: id, reviewCaseId: id, revision: '1', holdState: 'ABSENT' };
+    expect(() =>
+      validateResultsAudit('SUMMARY_ELIGIBILITY_HOLD_OPENED', fields, id, false),
+    ).not.toThrow();
+    expect(() => validateResultsAudit('SUMMARY_ELIGIBILITY_HOLD_OPENED', fields, id)).toThrow();
+  });
+  it.each([
+    ['needsReconfirmation', 'false', false],
+    ['holdState', 'UNKNOWN', 'OPEN'],
+    ['allocationState', true, 'RELEASED'],
+    ['contentDigest', 'not-a-digest', 'a'.repeat(64)],
+  ])('validates the typed Results audit %s field', (field, invalidValue, validValue) => {
+    const seasonId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    expect(() =>
+      validateResultsAudit(
+        'SUMMARY_OFFICIAL_SOURCE_CHANGED',
+        { [field]: invalidValue },
+        seasonId,
+        false,
+      ),
+    ).toThrow();
+    expect(() =>
+      validateResultsAudit(
+        'SUMMARY_OFFICIAL_SOURCE_CHANGED',
+        { [field]: validValue },
+        seasonId,
+        false,
+      ),
+    ).not.toThrow();
+  });
+  it('requires a seasonal reference even when a Results command is denied', () => {
+    const event = {
+      action: 'MATCH_ACTUAL_STARTED' as const,
+      objectKind: 'Match',
+      objectId: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+      outcome: 'DENIED' as const,
+    };
+    expect(() => validateAuditEvent(event)).toThrow('season reference');
+    expect(() => validateAuditEvent({ ...event, seasonId: event.objectId })).not.toThrow();
+  });
+  it('redacts retained raw time-correction evidence from audit/history reads', () => {
+    const reference = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const payload = {
+      revision: '3',
+      state: 'ENDED',
+      reportVersionId: reference,
+      timeCorrectionId: reference,
+      actualKickoff: '2026-08-20T10:05:00.000Z',
+      actualEnd: '2026-08-20T12:05:00.000Z',
+      supportingBasis: 'PRIVATE_LEGACY_CHRONOLOGY',
+    };
+    expect(auditChangeSummary('MATCH_ACTUAL_TIMES_CORRECTED', payload)).toEqual({
+      revision: '3',
+      state: 'ENDED',
+      reportVersionId: reference,
+      timeCorrectionId: reference,
+      actualKickoff: '2026-08-20T10:05:00.000Z',
+      actualEnd: '2026-08-20T12:05:00.000Z',
+    });
+    expect(() => auditPayload('MATCH_ACTUAL_TIMES_CORRECTED', payload)).toThrow();
+  });
   it('accepts safe account summaries and rejects secrets, arbitrary actions and whole bodies', () => {
     expect(
       auditPayload('ACCOUNT_CREATED', {

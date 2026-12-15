@@ -1,3 +1,5 @@
+import { schedulingMasterImpactProvider } from '../scheduling/scheduling-dependency-facts';
+import { resultMasterImpactIds } from '../match-results/results-dependency-facts';
 import type { Prisma } from '../generated/prisma/client';
 import type { LockResource, TransactionContext } from '../platform/transaction-context';
 import type {
@@ -577,10 +579,62 @@ export const registrationPublicMediaBasisProvider = {
   },
 };
 
+/** Registry owns the composite; contributors retain their own discovery rules. */
+export const compositeMasterImpactProvider: DependencyProvider<'masterImpact'> = {
+  async discoverLocks(db, request) {
+    const registry = await registrationMasterImpactProvider.discoverLocks(db, request);
+    const scheduling =
+      request.resourceKind === 'PLAYER'
+        ? []
+        : await schedulingMasterImpactProvider.discoverLocks(
+            db,
+            request as typeof request & { resourceKind: 'CLUB' | 'STADIUM' },
+          );
+    const reports = await resultMasterImpactIds(db, request);
+    return [
+      ...registry,
+      ...scheduling,
+      ...reports.map((key) => ({
+        kind: 'matchReportVersion' as const,
+        key,
+        mode: 'shared' as const,
+      })),
+    ];
+  },
+  async read(context, request) {
+    context.assertLockCoverage(await this.discoverLocks(context.db, request));
+    const registry = await registrationMasterImpactProvider.read(context, request);
+    const scheduling =
+      request.resourceKind === 'PLAYER'
+        ? null
+        : await schedulingMasterImpactProvider.read(
+            context,
+            request as typeof request & { resourceKind: 'CLUB' | 'STADIUM' },
+          );
+    const reports = await resultMasterImpactIds(context.db, request);
+    const affected = [
+      ...registry.facts.affected,
+      ...(scheduling?.facts.affected ?? []).map((row) => ({
+        kind: 'SCHEDULE' as const,
+        id: row.id,
+      })),
+      ...reports.map((id) => ({ kind: 'RESULT' as const, id })),
+    ];
+    return {
+      facts: { affected },
+      basis: {
+        owner: 'registry-registration',
+        sourceRevision: registry.basis.sourceRevision,
+        references: [...new Set(affected.map((row) => row.id))].sort(),
+      },
+    };
+  },
+};
 /** Installed in AppModule before exposing PHASE 3 writers so PHASE 2 compatibility checks read live data. */
 export const registryRegistrationDependencyModule: DependencyModuleRegistration = {
   writer: 'registry-registration',
   providers: {
     registrationCompatibility: registrationCompatibilityProvider,
+    masterImpact: compositeMasterImpactProvider,
   },
 };

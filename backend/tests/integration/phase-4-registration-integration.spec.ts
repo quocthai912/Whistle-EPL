@@ -237,7 +237,7 @@ describe('PHASE 4 T036 — Real upstream BM1/D100-to-schedule integration and ra
       expect(match.stadium.name).toBe('Sân Đính Chính Trước Duyệt Lịch');
     }
 
-    // Verify ScheduleFreeze is KNOWN with exact frozen basis and officialResultFreeze remains VERIFIED_NOT_INTRODUCED (FR-012, FR-034).
+    // Scheduling retains its exact frozen basis; installed Results is a real known source (FR-012, FR-034).
     const dependencies = fixture.app.get(SeasonDependenciesService);
     const freezeResult = await fixture.database.write(
       [],
@@ -271,7 +271,10 @@ describe('PHASE 4 T036 — Real upstream BM1/D100-to-schedule integration and ra
         candidateVersionId: season.regulationVersionId,
       }),
     );
-    expect(resultsSource).toMatchObject({ status: 'VERIFIED_NOT_INTRODUCED' });
+    expect(resultsSource).toMatchObject({
+      status: 'KNOWN',
+      basis: { registeredWriters: ['match-results'] },
+    });
 
     // D100 correction AFTER initial schedule approval: Club 1 changes home stadium again (FR-028).
     const postD100Stadium = await createStadium('D100_POST', 'Sân Đính Chính Sau Công Bố');

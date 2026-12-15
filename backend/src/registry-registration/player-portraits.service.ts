@@ -5,8 +5,9 @@ import { assertRevision, conflict, missing } from '../identity-access/accounts.d
 import { LocalMediaStore, mediaChecksum } from '../media/local-media.store';
 import { normalizePlayerPortrait } from '../media/media-validation';
 import type { HttpBusinessExecutionAdapter } from '../platform/http-business-execution';
-import { MissingLockResource } from '../platform/transaction-context';
+import { MissingLockResource, type LockResource } from '../platform/transaction-context';
 import { requirePlayerMasterWrite } from './registration-execution';
+import type { Prisma } from '../generated/prisma/client';
 
 export class PlayerPortraitsService {
   constructor(
@@ -14,6 +15,24 @@ export class PlayerPortraitsService {
     private readonly audit: AuditWriterService,
     private readonly storage: LocalMediaStore,
   ) {}
+
+  private async discover(db: Prisma.TransactionClient, playerId: string): Promise<LockResource[]> {
+    const player = await db.player.findUnique({
+      where: { id: playerId },
+      select: { currentPortraitId: true },
+    });
+    return [
+      ...(player?.currentPortraitId
+        ? [
+            {
+              kind: 'mediaAsset' as const,
+              key: player.currentPortraitId,
+              mode: 'exclusive' as const,
+            },
+          ]
+        : []),
+    ];
+  }
 
   async upload(request: Request, playerId: string, expectedRevision: string, input: Buffer) {
     const assetId = randomUUID();
@@ -27,15 +46,7 @@ export class PlayerPortraitsService {
             { kind: 'player', key: playerId, mode: 'exclusive' },
           ],
           authorize: requirePlayerMasterWrite,
-          discover: async (db) => {
-            const player = await db.player.findUnique({
-              where: { id: playerId },
-              select: { currentPortraitId: true },
-            });
-            return player?.currentPortraitId
-              ? [{ kind: 'mediaAsset', key: player.currentPortraitId, mode: 'exclusive' }]
-              : [];
-          },
+          discover: (db) => this.discover(db, playerId),
         },
         async (context, accountId) => {
           const { db } = context;
@@ -89,6 +100,7 @@ export class PlayerPortraitsService {
               ...(previous ? { previousAssetId: previous } : {}),
             },
           });
+          await context.recheckAuthority();
           return {
             id: playerId,
             revision: saved.revision.toString(),
@@ -110,15 +122,7 @@ export class PlayerPortraitsService {
         {
           locks: [{ kind: 'player', key: playerId, mode: 'exclusive' }],
           authorize: requirePlayerMasterWrite,
-          discover: async (db) => {
-            const player = await db.player.findUnique({
-              where: { id: playerId },
-              select: { currentPortraitId: true },
-            });
-            return player?.currentPortraitId
-              ? [{ kind: 'mediaAsset', key: player.currentPortraitId, mode: 'exclusive' }]
-              : [];
-          },
+          discover: (db) => this.discover(db, playerId),
         },
         async (context, accountId) => {
           const { db } = context;
@@ -151,6 +155,7 @@ export class PlayerPortraitsService {
             before: { ...owner, currentAssetId: player.currentPortraitId },
             after: { ...owner, currentAssetId: null },
           });
+          await context.recheckAuthority();
           return { id: playerId, revision: saved.revision.toString(), mediaAssetId: null };
         },
       );

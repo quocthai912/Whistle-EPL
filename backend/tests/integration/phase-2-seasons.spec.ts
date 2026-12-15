@@ -1882,6 +1882,7 @@ describe('PHASE 2 season creation HTTP contract', () => {
             basisStatisticsRevision: '0',
             sourceSnapshot,
             needsReconfirmation: false,
+            needsEligibilityReview: false,
           },
           unresolvedRequests: [],
           waitingEffects: [],

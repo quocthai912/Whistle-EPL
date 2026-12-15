@@ -1,0 +1,740 @@
+{
+  "date": "2026-12-14",
+  "timezone": "Asia/Bangkok",
+  "repository": "quocthai912/Whistle-EPL",
+  "remoteRef": "refs/heads/feat/phase-5-t055-t061",
+  "reviewBase": "e31b0d9ba35b679f26faf99cb51f0462af881c90",
+  "publicationCommit": "2cd5475223f32e63c17740ba16012908788a83b1",
+  "liveVerifiedCommit": "2cd5475223f32e63c17740ba16012908788a83b1",
+  "commits": [
+    {
+      "sha": "fea96e6b164daf3812468fdb2d51950ef5cd5f8c",
+      "subject": "feat(results): implement eligibility review endpoints (T055-T056)"
+    },
+    {
+      "sha": "f9e24299a1f0404f57c7af937ec4815a68a2c7e2",
+      "subject": "feat(results): guard review readiness and races (T057-T058, T060-T061)"
+    },
+    {
+      "sha": "9eb7314e92ade4aeca7f176ad903776f8385f869",
+      "subject": "feat(results): add eligibility review UI and state tests (T059)"
+    },
+    {
+      "sha": "2cd5475223f32e63c17740ba16012908788a83b1",
+      "subject": "docs(phase-5): record T055-T061 verification and completion"
+    }
+  ],
+  "changedBlobsVerified": 22,
+  "testedSourceHashesVerified": 17,
+  "unchangedMigrationsVerified": 33,
+  "supportingBlobsVerified": 11,
+  "guardedBlobs": [
+    {
+      "path": "backend/jest.integration.config.cjs",
+      "gitBlob": "2fdebb641f6880c691115c3fa205f82c1d7e26e3"
+    },
+    {
+      "path": "backend/src/audit/results-audit.policy.ts",
+      "gitBlob": "fcfe44a08c63db73b1d8890da90fae84cd1ae240"
+    },
+    {
+      "path": "backend/src/match-results/eligibility-reviews.service.ts",
+      "gitBlob": "d93c49dcdd00d574937b14af73a81215658ba301"
+    },
+    {
+      "path": "backend/src/match-results/match-reports.controller.ts",
+      "gitBlob": "111765d71a274adfc78f34af806c1778561be2d5"
+    },
+    {
+      "path": "backend/src/match-results/match-reports.dto.ts",
+      "gitBlob": "ec43ec702f0806718a877f602099bdb1b83b82a5"
+    },
+    {
+      "path": "backend/src/platform/command-receipt.service.ts",
+      "gitBlob": "8a784889325f0d777be810fff6e6d675d5e88e20"
+    },
+    {
+      "path": "backend/src/platform/http-business-execution.ts",
+      "gitBlob": "8a399fadab6766b11e81fd221102a494983895bb"
+    },
+    {
+      "path": "backend/src/season-regulations/season-lifecycle.service.ts",
+      "gitBlob": "617825b92c2a36c05e669db97a946fdbe2923619"
+    },
+    {
+      "path": "backend/src/statistics-reporting/statistics-dependency-facts.ts",
+      "gitBlob": "1e87cd3276f89467387b415e6d632f72b48f5c9c"
+    },
+    {
+      "path": "backend/tests/fixtures/phase-5-eligibility-fixture.ts",
+      "gitBlob": "8b46a593579239ff08a06f7751b0c4888d8071e6"
+    },
+    {
+      "path": "backend/tests/fixtures/phase-5-eligibility-http.ts",
+      "gitBlob": "78e72c9a6f2939f71f436a387cb216412ec481b7"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-eligibility-reviews.spec.ts",
+      "gitBlob": "6a9773a260d81094ca5054abb85a8c4ee76c3db2"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-races.spec.ts",
+      "gitBlob": "6b64e31d3656c5078faa6a8410bec5e09728b8bf"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-summary-readiness.spec.ts",
+      "gitBlob": "0cfde0f32adc3b5bfb0b4c0e09c38c70ef8c5691"
+    },
+    {
+      "path": "context/README.md",
+      "gitBlob": "edf139aaef29431524857a64997396b77460be19"
+    },
+    {
+      "path": "context/progress-checker.md",
+      "gitBlob": "cabf4c26e1474864fc764d4c5c1c81c7c605c790"
+    },
+    {
+      "path": "docs/verification/phase-5/t055-t061-sources.json",
+      "gitBlob": "f91e6cc86f30b6418db3dcfa6e6f986b37f3a481"
+    },
+    {
+      "path": "docs/verification/phase-5/t055-t061.md",
+      "gitBlob": "eb7253a2b826a85120f792f70a7924d683a0fe25"
+    },
+    {
+      "path": "frontend/src/features/results/EligibilityReview.tsx",
+      "gitBlob": "89dec94b0e16f30ff74f1197c2585c35d5e404a3"
+    },
+    {
+      "path": "frontend/src/features/results/ResultsWorkspace.tsx",
+      "gitBlob": "df2f2cdf9976fe09ee0e421cbd0250db392d9f12"
+    },
+    {
+      "path": "frontend/tests/phase-5-eligibility-review.test.tsx",
+      "gitBlob": "925b40e0c093d6b829b1272b47bc20ffee8c5fa8"
+    },
+    {
+      "path": "specs/005-phase-5-results-statistics/tasks.md",
+      "gitBlob": "08356c9f48237d7f9e6b5ea27b2247108cf2f7b3"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280001_identity_security/migration.sql",
+      "gitBlob": "5e83e531e5fa9c7cec6fa83cc82bc9643fe66883"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280002_authority/migration.sql",
+      "gitBlob": "0eeb6a8c171ae4723ff431cf846c35221f635210"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280003_delegation/migration.sql",
+      "gitBlob": "64c9a8747fda7a2f38ce799fe60e8a71aefe52e2"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280004_audit_operations/migration.sql",
+      "gitBlob": "06fc4a73707f2eab54b0e0800a0393e7e8a87a1d"
+    },
+    {
+      "path": "backend/prisma/migrations/202610290001_delegation_history/migration.sql",
+      "gitBlob": "8f4a34856ea955847765d03c03c78d515a87cfbe"
+    },
+    {
+      "path": "backend/prisma/migrations/202610290002_login_failure_sequence/migration.sql",
+      "gitBlob": "47517e8186fa87615b438f8b8aa9c86d1182dd50"
+    },
+    {
+      "path": "backend/prisma/migrations/202611050001_delegation_version_recipient/migration.sql",
+      "gitBlob": "4157d2dfe6d1e88b7722ac4d369dc3f109dbfc6f"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150001_season_foundation_expansion/migration.sql",
+      "gitBlob": "2afb7483f3d66ede20d0d42f9a5a73864462c2c0"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150002_phase2_relational_schema/migration.sql",
+      "gitBlob": "70c058aec59c588881b0f51a619c28eec52ea71b"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150003_club_stadium_media_asset/migration.sql",
+      "gitBlob": "f294d86c2181b894bba648458d823b28e59ef5ac"
+    },
+    {
+      "path": "backend/prisma/migrations/202611170001_regulation_ranking_and_logo_lifecycle/migration.sql",
+      "gitBlob": "a29e3d710e23eea0b911d1589923d1f66dcf769c"
+    },
+    {
+      "path": "backend/prisma/migrations/202611170002_lifecycle_readiness_basis/migration.sql",
+      "gitBlob": "7fda3e17576bb81c128349f2708a2643d2f5b72b"
+    },
+    {
+      "path": "backend/prisma/migrations/202611200001_phase3_registry_registration/migration.sql",
+      "gitBlob": "f919ef70ab76bcc17b7a932ca9d6ce556b452284"
+    },
+    {
+      "path": "backend/prisma/migrations/202611220001_phase3_registration_decision_findings/migration.sql",
+      "gitBlob": "047aadde9a4d679daf59b9976a1fb88471b38bb7"
+    },
+    {
+      "path": "backend/prisma/migrations/202611220002_phase3_registration_affiliation_basis/migration.sql",
+      "gitBlob": "c775b5729619257331ced2df49740c1f0360dc73"
+    },
+    {
+      "path": "backend/prisma/migrations/202611240001_phase3_correction_segment_nullable_regulation/migration.sql",
+      "gitBlob": "977f40afa1f4c44cea51ff3dadc68bcd3c777959"
+    },
+    {
+      "path": "backend/prisma/migrations/202611300001_phase4_initial_schedule/migration.sql",
+      "gitBlob": "5edf38f061badafaea9385216644ae418bd31afc"
+    },
+    {
+      "path": "backend/prisma/migrations/202611300002_phase4_match_changes/migration.sql",
+      "gitBlob": "a459e8a88ff2419adb6619cefd52ce7e5a9cbd6b"
+    },
+    {
+      "path": "backend/prisma/migrations/202612010001_phase4_foundation_integrity/migration.sql",
+      "gitBlob": "ecf8fd0394faac0058d4e711b3f0b4460d59cf25"
+    },
+    {
+      "path": "backend/prisma/migrations/202612070001_phase4_restore_search_path/migration.sql",
+      "gitBlob": "7cd62b02857ae2d2108d03ab7cdaf8c9d0779f6d"
+    },
+    {
+      "path": "backend/prisma/migrations/202612100001_phase5_results_foundation/migration.sql",
+      "gitBlob": "ae88e9a673f47dc73ef1b5fd794ac7139621d7bf"
+    },
+    {
+      "path": "backend/prisma/migrations/202612100001a_progression_preflight/migration.sql",
+      "gitBlob": "12d9b3dc6869deb7eb4169c7bf61860370fb2ce0"
+    },
+    {
+      "path": "backend/prisma/migrations/202612100002_phase5_results_integrity/migration.sql",
+      "gitBlob": "d3e729f6ca2da27551dfa603fcee3bd463fb60a0"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110001_review_source_freshness/migration.sql",
+      "gitBlob": "ffd72954e25291bcc0fae5624b48126eab63ef75"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110002_eligibility_basis_digest/migration.sql",
+      "gitBlob": "94adccafd22543263ec3b30fb9a430817b7d637e"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110003_legacy_review_readiness/migration.sql",
+      "gitBlob": "0dc0935cc9e3126180e928effaa5092e040ee44a"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110004_results_review_remediation/migration.sql",
+      "gitBlob": "3f168c6ae923eeb39fa4a2b47472cee5f1e2c5ea"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110005_results_integrity_remediation/migration.sql",
+      "gitBlob": "2808a2bc46d6f0ced1ee5a4b3f7c16e341a7571c"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120000_results_ancestry_preflight/migration.sql",
+      "gitBlob": "f3ee525d55092df727869dd40f452aa717580b04"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120001_results_review_followup/migration.sql",
+      "gitBlob": "1ee91d873a163e2999e57eef9f2c83b798948f31"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120002_player_eligibility_revision/migration.sql",
+      "gitBlob": "77280d0d4d692b9657d7cebb52791ca56cfb2c67"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120003_results_completion_guards/migration.sql",
+      "gitBlob": "dbccbfab42c471db7f1de5421ae40e7fb61c55ef"
+    },
+    {
+      "path": "backend/prisma/migrations/migration_lock.toml",
+      "gitBlob": "2fe25d87cc30b78fc25be5e171a4876951691252"
+    },
+    {
+      "path": "backend/src/registry-registration/registration-corrections.service.ts",
+      "gitBlob": "c1890a043a6d6cf95bf596fa42aba14b4ca3501d"
+    },
+    {
+      "path": "backend/src/registry-registration/registration-dependency-facts.ts",
+      "gitBlob": "12cab179357814bf1c4ef3e4514b120dcc5d64f5"
+    },
+    {
+      "path": "backend/src/registry-registration/registration-results-eligibility.ts",
+      "gitBlob": "60c9c1072eab7932931fb40270530ef74b1275c4"
+    },
+    {
+      "path": "backend/src/match-results/result-impact.service.ts",
+      "gitBlob": "c27e05129638b3bcea79625fde6bbf08f2b9cc46"
+    },
+    {
+      "path": "backend/src/match-results/results-dependency-facts.ts",
+      "gitBlob": "f981450620e62ed3736a60ea1bac9019f373f3c3"
+    },
+    {
+      "path": "backend/src/statistics-reporting/summary-eligibility.service.ts",
+      "gitBlob": "b359b39ade670530dd5ec21c38efb25bff0556b2"
+    },
+    {
+      "path": "backend/src/season-regulations/season-dependencies.service.ts",
+      "gitBlob": "a8e184ca43e218df14c0eb05245ae65e34b730cf"
+    },
+    {
+      "path": "backend/src/season-regulations/season-dependencies.port.ts",
+      "gitBlob": "5223c43c83461e5cec1e2ac35dc907b5244df2f9"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-source-reviews.spec.ts",
+      "gitBlob": "3cf6bb8f77d574df92ed472474f0bf85e29e334a"
+    },
+    {
+      "path": "backend/prisma/schema.prisma",
+      "gitBlob": "23d96a2756f8b1143119385d78f33f0e08e502fa"
+    },
+    {
+      "path": "docs/verification/phase-5/ui-design.md",
+      "gitBlob": "24c19da153596ed44df1f3640a723e2d172e39fa"
+    }
+  ],
+  "hostedCheckRuns": 0,
+  "hostedCommitStatuses": 0,
+  "criteriaCount": 20,
+  "editCoordination": {
+    "method": "USER_CONFIRMED_EXCLUSIVE_BODY_EDIT_WINDOW",
+    "issueNumbers": [
+      265,
+      266,
+      267,
+      268,
+      269,
+      270,
+      271
+    ],
+    "confirmation": "Xác nhận, chỉ bạn sửa 7 Issues trong lượt này",
+    "conditionalMutationSupported": false,
+    "source": "https://docs.github.com/en/rest/using-the-rest-api/best-practices-for-using-the-rest-api#use-conditional-requests"
+  },
+  "trackerStatus": "VERIFIED_CLOSED_COMPLETED",
+  "issues": [
+    {
+      "task": "T055",
+      "number": 265,
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/265",
+      "title": "[PHASE 5][T055] Integrate registration-correction impacts atomically",
+      "beforeState": "OPEN",
+      "criterionCount": 4,
+      "normalizedAcceptanceSnapshot": "\r\n- [ ] Extend actual registration-correction impact discovery in `backend/src/registry-registration/registration-corrections.service.ts` and `backend/src/registry-registration/registration-dependency-facts.ts`; retain declared evidence but do not rely on caller declarations alone or commit source before holds.\r\n- [ ] C16: \"Assess corrected registration eligibility at actual kickoff using validated half-open playing intervals; later transfer/current membership cannot reattribute historical appearances or replace their retained basis.\"\r\n- [ ] C34: \"Persist immutable typed player-correction provenance with unique player/source revision or exact registration-correction provenance, preserve fixed before/after facts and use exactly one typed cause branch with coherent player/club/season/report references.\"\r\n- [ ] C35: \"Deduplicate each genuine Match/affected-report/source cause within its typed branch while preserving distinct causes and the original impact independently of review proposals or later official replacement.\"\r\n\r\n",
+      "acceptanceSnapshotSha256": "cfe065b5715ba79d782b2f258d7c07d423d47ae4884fd90b7d7ba89a0ace853b",
+      "criteria": [
+        {
+          "number": 1,
+          "text": "Extend actual registration-correction impact discovery in `backend/src/registry-registration/registration-corrections.service.ts` and `backend/src/registry-registration/registration-dependency-facts.ts`; retain declared evidence but do not rely on caller declarations alone or commit source before holds.",
+          "supported": true,
+          "evidence": "Real registration-correction approval calls coordinateRegistration and registrationCorrected in one caller-owned transaction; the HTTP test supplies no declared report IDs and observes the genuine original-report cause and hold.",
+          "paths": [
+            "backend/src/registry-registration/registration-corrections.service.ts",
+            "backend/src/registry-registration/registration-dependency-facts.ts",
+            "backend/src/match-results/result-impact.service.ts",
+            "backend/tests/integration/phase-5-eligibility-reviews.spec.ts"
+          ]
+        },
+        {
+          "number": 2,
+          "text": "C16: \"Assess corrected registration eligibility at actual kickoff using validated half-open playing intervals; later transfer/current membership cannot reattribute historical appearances or replace their retained basis.\"",
+          "supported": true,
+          "evidence": "Registry assesses source.playingStart <= actualKickoff < source.playingEnd; retained registration/club attribution is preserved. Source-review regressions and the real paired-transfer race cover historical assessment.",
+          "paths": [
+            "backend/src/registry-registration/registration-results-eligibility.ts",
+            "backend/tests/integration/phase-5-source-reviews.spec.ts",
+            "backend/tests/integration/phase-5-races.spec.ts"
+          ]
+        },
+        {
+          "number": 3,
+          "text": "C34: \"Persist immutable typed player-correction provenance with unique player/source revision or exact registration-correction provenance, preserve fixed before/after facts and use exactly one typed cause branch with coherent player/club/season/report references.\"",
+          "supported": true,
+          "evidence": "The approved registration correction version is the exact immutable typed source; scoped cause references bind its player/club/season/report independently from Player-master correction provenance.",
+          "paths": [
+            "backend/src/match-results/result-impact.service.ts",
+            "backend/prisma/schema.prisma",
+            "backend/tests/integration/phase-5-eligibility-reviews.spec.ts"
+          ]
+        },
+        {
+          "number": 4,
+          "text": "C35: \"Deduplicate each genuine Match/affected-report/source cause within its typed branch while preserving distinct causes and the original impact independently of review proposals or later official replacement.\"",
+          "supported": true,
+          "evidence": "Cause discovery deduplicates the Match/affected-report/correction-version tuple and preserves separate causes and original report identity through official replacement.",
+          "paths": [
+            "backend/src/match-results/result-impact.service.ts",
+            "backend/tests/integration/phase-5-summary-readiness.spec.ts",
+            "backend/tests/integration/phase-5-source-reviews.spec.ts"
+          ]
+        }
+      ],
+      "dependencies": [
+        264
+      ],
+      "assignees": [],
+      "unrelatedLabels": [],
+      "trackerStatus": "VERIFIED_CLOSED_COMPLETED",
+      "checkedCriteria": 4,
+      "uncheckedCriteria": 0,
+      "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/265#issuecomment-7694377890",
+      "finalLabels": [
+        "completed"
+      ],
+      "finalState": "CLOSED",
+      "finalStateReason": "COMPLETED",
+      "readBackAt": "2026-12-14T09:53:24.821Z"
+    },
+    {
+      "task": "T056",
+      "number": 266,
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/266",
+      "title": "[PHASE 5][T056] Implement independent eligibility-review dispositions",
+      "beforeState": "OPEN",
+      "criterionCount": 5,
+      "normalizedAcceptanceSnapshot": "\r\n- [ ] Implement exact-source review case/version/successor/submit/decide/return/reject/withdraw in `backend/src/match-results/eligibility-reviews.service.ts`, `backend/src/match-results/match-reports.dto.ts` and `backend/src/match-results/match-reports.controller.ts`; preserve causes and enforce all three disposition meanings and independence.\r\n- [ ] C34: \"Persist immutable typed player-correction provenance with unique player/source revision or exact registration-correction provenance, preserve fixed before/after facts and use exactly one typed cause branch with coherent player/club/season/report references.\"\r\n- [ ] C35: \"Deduplicate each genuine Match/affected-report/source cause within its typed branch while preserving distinct causes and the original impact independently of review proposals or later official replacement.\"\r\n- [ ] C36: \"Review versions use DRAFT/PENDING/APPROVED/RETURNED/REJECTED/WITHDRAWN with exact assessed report/source/registration basis and independent contributors-excluded decision; APPROVED disposition is VERIFIED_NO_IMPACT, UC19_REQUIRED or UNRESOLVED_OUT_OF_SCOPE.\"\r\n- [ ] C37: \"Resolve only a truthful fresh same-cause no-impact assessment; UC19_REQUIRED persists through valid correction until reassessment, unresolved scope stays held, and return/reject/withdraw cannot waive eligibility or erase a cause.\"\r\n\r\n",
+      "acceptanceSnapshotSha256": "3b05258195d649a02415cef2f90fb244c50a196c10c8f36d1b4c50c483c98821",
+      "criteria": [
+        {
+          "number": 1,
+          "text": "Implement exact-source review case/version/successor/submit/decide/return/reject/withdraw in `backend/src/match-results/eligibility-reviews.service.ts`, `backend/src/match-results/match-reports.dto.ts` and `backend/src/match-results/match-reports.controller.ts`; preserve causes and enforce all three disposition meanings and independence.",
+          "supported": true,
+          "evidence": "Strict protected HTTP list/detail/create/PATCH/validate/submit/decide/processing routes expose the existing exact-source lifecycle, successor lineage and all three disposition meanings.",
+          "paths": [
+            "backend/src/match-results/eligibility-reviews.service.ts",
+            "backend/src/match-results/match-reports.dto.ts",
+            "backend/src/match-results/match-reports.controller.ts",
+            "backend/tests/integration/phase-5-eligibility-reviews.spec.ts"
+          ]
+        },
+        {
+          "number": 2,
+          "text": "C34: \"Persist immutable typed player-correction provenance with unique player/source revision or exact registration-correction provenance, preserve fixed before/after facts and use exactly one typed cause branch with coherent player/club/season/report references.\"",
+          "supported": true,
+          "evidence": "Typed Player-master and registration-correction source branches retain immutable provenance and coherent cause references.",
+          "paths": [
+            "backend/src/match-results/result-impact.service.ts",
+            "backend/prisma/schema.prisma",
+            "backend/tests/integration/phase-5-source-reviews.spec.ts"
+          ]
+        },
+        {
+          "number": 3,
+          "text": "C35: \"Deduplicate each genuine Match/affected-report/source cause within its typed branch while preserving distinct causes and the original impact independently of review proposals or later official replacement.\"",
+          "supported": true,
+          "evidence": "Original cause identity survives proposal processing and UC19 V1-to-V2 replacement; separate genuine causes remain independently held.",
+          "paths": [
+            "backend/src/match-results/result-impact.service.ts",
+            "backend/tests/integration/phase-5-summary-readiness.spec.ts"
+          ]
+        },
+        {
+          "number": 4,
+          "text": "C36: \"Review versions use DRAFT/PENDING/APPROVED/RETURNED/REJECTED/WITHDRAWN with exact assessed report/source/registration basis and independent contributors-excluded decision; APPROVED disposition is VERIFIED_NO_IMPACT, UC19_REQUIRED or UNRESOLVED_OUT_OF_SCOPE.\"",
+          "supported": true,
+          "evidence": "The version state machine binds current assessed report/source/registration bases; every preparer/editor is excluded from independent Manager decisions, which use the saved disposition.",
+          "paths": [
+            "backend/src/match-results/eligibility-reviews.service.ts",
+            "backend/tests/integration/phase-5-eligibility-reviews.spec.ts",
+            "backend/tests/integration/phase-5-source-reviews.spec.ts"
+          ]
+        },
+        {
+          "number": 5,
+          "text": "C37: \"Resolve only a truthful fresh same-cause no-impact assessment; UC19_REQUIRED persists through valid correction until reassessment, unresolved scope stays held, and return/reject/withdraw cannot waive eligibility or erase a cause.\"",
+          "supported": true,
+          "evidence": "Only a fresh truthful same-cause no-impact assessment resolves; required UC19, unresolved scope and return/reject/withdraw remain held, including after real UC19 until reassessment.",
+          "paths": [
+            "backend/src/match-results/eligibility-reviews.service.ts",
+            "backend/tests/integration/phase-5-eligibility-reviews.spec.ts",
+            "backend/tests/integration/phase-5-summary-readiness.spec.ts"
+          ]
+        }
+      ],
+      "dependencies": [
+        265
+      ],
+      "assignees": [],
+      "unrelatedLabels": [],
+      "trackerStatus": "VERIFIED_CLOSED_COMPLETED",
+      "checkedCriteria": 5,
+      "uncheckedCriteria": 0,
+      "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/266#issuecomment-7694387882",
+      "finalLabels": [
+        "completed"
+      ],
+      "finalState": "CLOSED",
+      "finalStateReason": "COMPLETED",
+      "readBackAt": "2026-12-14T09:53:26.329Z"
+    },
+    {
+      "task": "T057",
+      "number": 267,
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/267",
+      "title": "[PHASE 5][T057] Expose genuine review freshness and finalization holds",
+      "beforeState": "OPEN",
+      "criterionCount": 4,
+      "normalizedAcceptanceSnapshot": "\r\n- [ ] Implement genuine unresolved-source/hold/review-revision contributions in `backend/src/statistics-reporting/statistics-dependency-facts.ts` and `backend/src/season-regulations/season-lifecycle.service.ts`, including no-summary-yet cases and truthful deferred UC22 capabilities.\r\n- [ ] C38: \"Advance nonnegative resultReviewRevision for readiness-changing cause/decision/hold effects independently of statisticsRevision, coordinate genuine causes even without summary rows, and recheck source/review freshness and Open-state resolution without auto-reopening Closed seasons.\"\r\n- [ ] C39: \"Keep same-season per-summary/per-cause hold history and release only the exact verified-no-impact hold; restore eligibility only when every hold/gate passes and the exact regulation/report/resolution/statistical basis is unchanged, without snapshot edits or clearing unrelated reconfirmation.\"\r\n- [ ] C41: \"Introduce each writable capability with complete actual schema/provider/guards, keep UC22 generation/finalization deferred, and report installed partial/unavailable sources honestly rather than fabricating empty ready facts.\"\r\n\r\n",
+      "acceptanceSnapshotSha256": "a1930f0583918619449391006ada21adb7381c03dd955abe155fc6c892b6dce6",
+      "criteria": [
+        {
+          "number": 1,
+          "text": "Implement genuine unresolved-source/hold/review-revision contributions in `backend/src/statistics-reporting/statistics-dependency-facts.ts` and `backend/src/season-regulations/season-lifecycle.service.ts`, including no-summary-yet cases and truthful deferred UC22 capabilities.",
+          "supported": true,
+          "evidence": "Lifecycle discovers and reads genuine impacts before requiring a summary and binds review freshness independently of statistics; the Statistics source revision includes resultReviewRevision.",
+          "paths": [
+            "backend/src/season-regulations/season-lifecycle.service.ts",
+            "backend/src/statistics-reporting/statistics-dependency-facts.ts",
+            "backend/tests/integration/phase-5-summary-readiness.spec.ts"
+          ]
+        },
+        {
+          "number": 2,
+          "text": "C38: \"Advance nonnegative resultReviewRevision for readiness-changing cause/decision/hold effects independently of statisticsRevision, coordinate genuine causes even without summary rows, and recheck source/review freshness and Open-state resolution without auto-reopening Closed seasons.\"",
+          "supported": true,
+          "evidence": "Cause/hold/decision changes advance separate nonnegative review revision, including no-summary discovery and Closed discovery without automatic reopening. Resolution requires Open and current source proof.",
+          "paths": [
+            "backend/src/match-results/result-impact.service.ts",
+            "backend/src/match-results/eligibility-reviews.service.ts",
+            "backend/tests/integration/phase-5-summary-readiness.spec.ts"
+          ]
+        },
+        {
+          "number": 3,
+          "text": "C39: \"Keep same-season per-summary/per-cause hold history and release only the exact verified-no-impact hold; restore eligibility only when every hold/gate passes and the exact regulation/report/resolution/statistical basis is unchanged, without snapshot edits or clearing unrelated reconfirmation.\"",
+          "supported": true,
+          "evidence": "Exact per-summary/per-cause release preserves snapshots and unrelated reconfirmation and checks regulation/report/resolution/statistics identity and remaining holds.",
+          "paths": [
+            "backend/src/statistics-reporting/summary-eligibility.service.ts",
+            "backend/tests/integration/phase-5-summary-readiness.spec.ts"
+          ]
+        },
+        {
+          "number": 4,
+          "text": "C41: \"Introduce each writable capability with complete actual schema/provider/guards, keep UC22 generation/finalization deferred, and report installed partial/unavailable sources honestly rather than fabricating empty ready facts.\"",
+          "supported": true,
+          "evidence": "Production UC22 remains UNAVAILABLE; genuine installed source guards reject partial/unavailable sources. The ready-token test explicitly uses a test-only later-owner adapter and claims no real finalization capability.",
+          "paths": [
+            "backend/src/statistics-reporting/statistics-dependency-facts.ts",
+            "backend/src/season-regulations/season-dependencies.service.ts",
+            "backend/tests/integration/phase-5-dependencies.spec.ts",
+            "backend/tests/integration/phase-5-summary-readiness.spec.ts"
+          ]
+        }
+      ],
+      "dependencies": [
+        266
+      ],
+      "assignees": [],
+      "unrelatedLabels": [],
+      "trackerStatus": "VERIFIED_CLOSED_COMPLETED",
+      "checkedCriteria": 4,
+      "uncheckedCriteria": 0,
+      "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/267#issuecomment-7694397995",
+      "finalLabels": [
+        "completed"
+      ],
+      "finalState": "CLOSED",
+      "finalStateReason": "COMPLETED",
+      "readBackAt": "2026-12-14T09:53:27.691Z"
+    },
+    {
+      "task": "T058",
+      "number": 268,
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/268",
+      "title": "[PHASE 5][T058] Restore unchanged-summary eligibility under D112",
+      "beforeState": "OPEN",
+      "criterionCount": 4,
+      "normalizedAcceptanceSnapshot": "\r\n- [ ] Implement D112 exact unchanged-basis hold removal in `backend/src/match-results/eligibility-reviews.service.ts` and owning Statistics readiness service; preserve snapshots/unrelated reconfirmation and do not advance statisticsRevision for review metadata.\r\n- [ ] C37: \"Resolve only a truthful fresh same-cause no-impact assessment; UC19_REQUIRED persists through valid correction until reassessment, unresolved scope stays held, and return/reject/withdraw cannot waive eligibility or erase a cause.\"\r\n- [ ] C38: \"Advance nonnegative resultReviewRevision for readiness-changing cause/decision/hold effects independently of statisticsRevision, coordinate genuine causes even without summary rows, and recheck source/review freshness and Open-state resolution without auto-reopening Closed seasons.\"\r\n- [ ] C39: \"Keep same-season per-summary/per-cause hold history and release only the exact verified-no-impact hold; restore eligibility only when every hold/gate passes and the exact regulation/report/resolution/statistical basis is unchanged, without snapshot edits or clearing unrelated reconfirmation.\"\r\n\r\n",
+      "acceptanceSnapshotSha256": "21b6c118212589f15b307b61a5e6cfcfefae4dca2e68302e76e2fcd7e7322667",
+      "criteria": [
+        {
+          "number": 1,
+          "text": "Implement D112 exact unchanged-basis hold removal in `backend/src/match-results/eligibility-reviews.service.ts` and owning Statistics readiness service; preserve snapshots/unrelated reconfirmation and do not advance statisticsRevision for review metadata.",
+          "supported": true,
+          "evidence": "Independent no-impact decisions invoke the Statistics-owned exact release; metadata changes preserve sporting statistics and stored summary snapshots.",
+          "paths": [
+            "backend/src/match-results/eligibility-reviews.service.ts",
+            "backend/src/statistics-reporting/summary-eligibility.service.ts",
+            "backend/tests/integration/phase-5-summary-readiness.spec.ts"
+          ]
+        },
+        {
+          "number": 2,
+          "text": "C37: \"Resolve only a truthful fresh same-cause no-impact assessment; UC19_REQUIRED persists through valid correction until reassessment, unresolved scope stays held, and return/reject/withdraw cannot waive eligibility or erase a cause.\"",
+          "supported": true,
+          "evidence": "Fresh no-impact proof is mandatory, and real UC19 does not resolve UC19_REQUIRED without a separately evidenced reassessment.",
+          "paths": [
+            "backend/src/match-results/eligibility-reviews.service.ts",
+            "backend/tests/integration/phase-5-summary-readiness.spec.ts",
+            "backend/tests/integration/phase-5-eligibility-reviews.spec.ts"
+          ]
+        },
+        {
+          "number": 3,
+          "text": "C38: \"Advance nonnegative resultReviewRevision for readiness-changing cause/decision/hold effects independently of statisticsRevision, coordinate genuine causes even without summary rows, and recheck source/review freshness and Open-state resolution without auto-reopening Closed seasons.\"",
+          "supported": true,
+          "evidence": "Open/current-basis checks and separate review revision serialize source/decision/hold effects; Closed-season discovery stays Closed until an external approved lifecycle effect.",
+          "paths": [
+            "backend/src/match-results/eligibility-reviews.service.ts",
+            "backend/src/season-regulations/season-lifecycle.service.ts",
+            "backend/tests/integration/phase-5-races.spec.ts"
+          ]
+        },
+        {
+          "number": 4,
+          "text": "C39: \"Keep same-season per-summary/per-cause hold history and release only the exact verified-no-impact hold; restore eligibility only when every hold/gate passes and the exact regulation/report/resolution/statistical basis is unchanged, without snapshot edits or clearing unrelated reconfirmation.\"",
+          "supported": true,
+          "evidence": "Multiple causes release independently; source identities, immutable snapshot and unrelated reconfirmation survive. Equal-total V1-to-V2 still requires reconfirmation.",
+          "paths": [
+            "backend/src/statistics-reporting/summary-eligibility.service.ts",
+            "backend/tests/integration/phase-5-summary-readiness.spec.ts"
+          ]
+        }
+      ],
+      "dependencies": [
+        267
+      ],
+      "assignees": [],
+      "unrelatedLabels": [],
+      "trackerStatus": "VERIFIED_CLOSED_COMPLETED",
+      "checkedCriteria": 4,
+      "uncheckedCriteria": 0,
+      "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/268#issuecomment-7694407523",
+      "finalLabels": [
+        "completed"
+      ],
+      "finalState": "CLOSED",
+      "finalStateReason": "COMPLETED",
+      "readBackAt": "2026-12-14T09:53:29.113Z"
+    },
+    {
+      "task": "T059",
+      "number": 269,
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/269",
+      "title": "[PHASE 5][T059] Build eligibility evidence and disposition review",
+      "beforeState": "OPEN",
+      "criterionCount": 1,
+      "normalizedAcceptanceSnapshot": "\r\n- [ ] Implement safe cause/source/evidence/disposition review and unresolved-hold feedback in `frontend/src/features/results/EligibilityReview.tsx` with frontend state tests in `frontend/tests/phase-5-eligibility-review.test.tsx`; no generic Resolve checkbox, waiver or season-summary authoring UI.\r\n\r\n",
+      "acceptanceSnapshotSha256": "b8a415a22acfba3c33ffa1bbf76eb834a548fa72a4850e4b69f63bb47b1a9397",
+      "criteria": [
+        {
+          "number": 1,
+          "text": "Implement safe cause/source/evidence/disposition review and unresolved-hold feedback in `frontend/src/features/results/EligibilityReview.tsx` with frontend state tests in `frontend/tests/phase-5-eligibility-review.test.tsx`; no generic Resolve checkbox, waiver or season-summary authoring UI.",
+          "supported": true,
+          "evidence": "Approved T002 layout reused for genuine source before/after, original/current report, contributors, disposition/evidence, proposal history and holds; six RTL state/recovery/deep-link tests PASS, 71 Phase 5 frontend tests PASS, six Chrome/Edge fixture renders inspected. Real-source browser workflows remain T062; no generic Resolve, waiver or summary authoring UI.",
+          "paths": [
+            "frontend/src/features/results/EligibilityReview.tsx",
+            "frontend/src/features/results/ResultsWorkspace.tsx",
+            "frontend/tests/phase-5-eligibility-review.test.tsx",
+            "docs/verification/phase-5/ui-design.md"
+          ]
+        }
+      ],
+      "dependencies": [
+        212,
+        235,
+        263
+      ],
+      "assignees": [],
+      "unrelatedLabels": [],
+      "trackerStatus": "VERIFIED_CLOSED_COMPLETED",
+      "checkedCriteria": 1,
+      "uncheckedCriteria": 0,
+      "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/269#issuecomment-7694417215",
+      "finalLabels": [
+        "completed"
+      ],
+      "finalState": "CLOSED",
+      "finalStateReason": "COMPLETED",
+      "readBackAt": "2026-12-14T09:53:30.566Z"
+    },
+    {
+      "task": "T060",
+      "number": 270,
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/270",
+      "title": "[PHASE 5][T060] Verify source, review and finalization races and rollback",
+      "beforeState": "OPEN",
+      "criterionCount": 1,
+      "normalizedAcceptanceSnapshot": "\r\n- [ ] Complete source/transfer/new-cause/review versus UC19/summary/closure/activation races and source-change+hold rollback in `backend/tests/integration/phase-5-eligibility-reviews.spec.ts` and `backend/tests/integration/phase-5-races.spec.ts`; valid UC19 alone cannot close UC19_REQUIRED.\r\n\r\n",
+      "acceptanceSnapshotSha256": "8fdefc93fff6dc37184598fc2bf80c28a97c37b292976bfabcb078e92c2acc6b",
+      "criteria": [
+        {
+          "number": 1,
+          "text": "Complete source/transfer/new-cause/review versus UC19/summary/closure/activation races and source-change+hold rollback in `backend/tests/integration/phase-5-eligibility-reviews.spec.ts` and `backend/tests/integration/phase-5-races.spec.ts`; valid UC19 alone cannot close UC19_REQUIRED.",
+          "supported": true,
+          "evidence": "Six deterministic PostgreSQL races cover new source cause, real paired transfer, real UC19 replacement, summary metadata, closure and due regulation activation versus review; fault injection verifies source+hold rollback. Real UC19_REQUIRED persists until reassessment. Broad run timeout is retained, with unchanged-budget retry PASS.",
+          "paths": [
+            "backend/tests/integration/phase-5-races.spec.ts",
+            "backend/tests/integration/phase-5-eligibility-reviews.spec.ts",
+            "backend/tests/integration/phase-5-summary-readiness.spec.ts"
+          ]
+        }
+      ],
+      "dependencies": [
+        264,
+        265,
+        266,
+        267,
+        268
+      ],
+      "assignees": [],
+      "unrelatedLabels": [],
+      "trackerStatus": "VERIFIED_CLOSED_COMPLETED",
+      "checkedCriteria": 1,
+      "uncheckedCriteria": 0,
+      "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/270#issuecomment-7694426693",
+      "finalLabels": [
+        "completed"
+      ],
+      "finalState": "CLOSED",
+      "finalStateReason": "COMPLETED",
+      "readBackAt": "2026-12-14T09:53:32.142Z"
+    },
+    {
+      "task": "T061",
+      "number": 271,
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/271",
+      "title": "[PHASE 5][T061] Verify multiple causes and exact summary-readiness bases",
+      "beforeState": "OPEN",
+      "criterionCount": 1,
+      "normalizedAcceptanceSnapshot": "\r\n- [ ] Prove multiple causes, no-summary-yet hold, Closed discovery/Open resolution, V1→V2 equal totals and unrelated reconfirmation in `backend/tests/integration/phase-5-summary-readiness.spec.ts`; current review facts must invalidate stale ready tokens independently of statistics.\r\n\r\n",
+      "acceptanceSnapshotSha256": "574af2c7b639f889437d83910d93cca848672a72aace32b4cdb65730a073202b",
+      "criteria": [
+        {
+          "number": 1,
+          "text": "Prove multiple causes, no-summary-yet hold, Closed discovery/Open resolution, V1→V2 equal totals and unrelated reconfirmation in `backend/tests/integration/phase-5-summary-readiness.spec.ts`; current review facts must invalidate stale ready tokens independently of statistics.",
+          "supported": true,
+          "evidence": "Five summary/readiness scenarios cover multiple causes, no-summary discovery, Closed/Open gates, real equal-total V1-to-V2, unrelated reconfirmation and stale ready-token invalidation independent of statistics. The later-owner adapter is explicitly GUARD_SIMULATION, production UC22 stays unavailable; the equal-total broad-run timeout passed unchanged-budget retry.",
+          "paths": [
+            "backend/tests/integration/phase-5-summary-readiness.spec.ts",
+            "backend/tests/fixtures/phase-5-eligibility-http.ts",
+            "backend/src/season-regulations/season-lifecycle.service.ts"
+          ]
+        }
+      ],
+      "dependencies": [
+        270
+      ],
+      "assignees": [],
+      "unrelatedLabels": [],
+      "trackerStatus": "VERIFIED_CLOSED_COMPLETED",
+      "checkedCriteria": 1,
+      "uncheckedCriteria": 0,
+      "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/271#issuecomment-7694435655",
+      "finalLabels": [
+        "completed"
+      ],
+      "finalState": "CLOSED",
+      "finalStateReason": "COMPLETED",
+      "readBackAt": "2026-12-14T09:53:33.678Z"
+    }
+  ],
+  "finalReadBackAt": "2026-12-14T09:53:37.422Z",
+  "phaseTaskIssues": {
+    "total": 69,
+    "closed": 61,
+    "open": 8
+  }
+}

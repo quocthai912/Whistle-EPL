@@ -6,7 +6,10 @@ import { SecurityPrimitivesService } from './security-primitives.service';
 import { DelegationBoundaryService } from './delegation-boundary.service';
 import { delegationRoles } from './authority.policy';
 
-export const SESSION_PREPARATION_ACTIONS = ['PREPARE_REGULATION_CHANGE'] as const;
+export const SESSION_PREPARATION_ACTIONS = [
+  'PREPARE_REGULATION_CHANGE',
+  'PREPARE_OFFICIAL_RESULT_CORRECTION',
+] as const;
 export type SessionPreparationAction = (typeof SESSION_PREPARATION_ACTIONS)[number];
 export type SessionPreparationCapability = {
   seasonId: string;
@@ -19,6 +22,7 @@ export type SessionPreparationCapabilities = {
 
 const preparationRoles: Record<SessionPreparationAction, readonly string[]> = {
   PREPARE_REGULATION_CHANGE: ['SEASON_MANAGER'],
+  PREPARE_OFFICIAL_RESULT_CORRECTION: ['SEASON_MANAGER'],
 };
 
 /** Projects menu hints from current rows; this is never an authorization check. */
@@ -41,7 +45,12 @@ export function projectSessionPreparationCapabilities(
     ).map((actionCode) => ({ seasonId, actionCode })),
   );
   const delegated = delegatedGrants.flatMap(({ seasonId, actionCode }) =>
-    SESSION_PREPARATION_ACTIONS.includes(actionCode as SessionPreparationAction)
+    SESSION_PREPARATION_ACTIONS.includes(actionCode as SessionPreparationAction) &&
+    seasonRoles.some(
+      (role) =>
+        role.seasonId === seasonId &&
+        delegationRoles[actionCode as SessionPreparationAction].includes(role.roleCode),
+    )
       ? [{ seasonId, actionCode: actionCode as SessionPreparationAction }]
       : [],
   );
@@ -162,16 +171,18 @@ export class SessionService {
     const delegatedPreparations = await context.db.delegationGrant.findMany({
       where: {
         recipientId: account.id,
-        actionCode: { in: [...SESSION_PREPARATION_ACTIONS] },
-        season: {
-          roles: {
-            some: {
-              accountId: account.id,
-              revokedAt: null,
-              roleCode: { in: delegationRoles.PREPARE_REGULATION_CHANGE },
+        OR: SESSION_PREPARATION_ACTIONS.map((actionCode) => ({
+          actionCode,
+          season: {
+            roles: {
+              some: {
+                accountId: account.id,
+                revokedAt: null,
+                roleCode: { in: delegationRoles[actionCode] },
+              },
             },
           },
-        },
+        })),
         revokedAt: null,
         terminatedAt: null,
         startsAt: { lte: now },

@@ -1,0 +1,282 @@
+{
+  "date": "2026-12-10",
+  "timezone": "Asia/Bangkok",
+  "repository": "quocthai912/Whistle-EPL",
+  "implementationCommit": "01123f808db055dc09df7f5c73382eb337a9ef53",
+  "liveRef": "refs/heads/chore/phase-5-implementation-setup",
+  "initialLiveSha": "01123f808db055dc09df7f5c73382eb337a9ef53",
+  "reviewBase": "fd7c77314771f925289b8b17c0308f98ab59e9ef",
+  "implementationFiles": [
+    {
+      "path": "backend/tests/fixtures/phase-5-expected-results.ts",
+      "blob": "5305a94a3db0942ef71dc425fb4cf9337792c646",
+      "sha256": "2aa58f396677a37caec53f911d21226a51a0af38f26b4d8ee08a97fe53d760ed"
+    },
+    {
+      "path": "backend/tests/fixtures/phase-5-results.ts",
+      "blob": "2510d3b8f5697df4f731468c725e9c76bc77c20d",
+      "sha256": "ccd246a2eb8e28beff81a5ff8147af64161fc60f5e62dae72f4a2dbb9fc9a53e"
+    },
+    {
+      "path": "backend/tests/unit/phase-5-fixture-guards.spec.ts",
+      "blob": "5d3dca738af6cea76046b47259a179bb46a568a8",
+      "sha256": "059dc058796803109087efa0776f882d9080c5eb42bca1a8f362cad6334052a8"
+    },
+    {
+      "path": "docs/verification/phase-5/baseline.md",
+      "blob": "79cf069d39843a2f14f7fc2fe8bf60b3a925e7a1",
+      "sha256": "1a68b6f3bbaba49b919a64d1fc4afa151400f2152c7755e1754fb2393cbc8a9c"
+    },
+    {
+      "path": "docs/verification/phase-5/ui-design.html",
+      "blob": "b5e88dba6c0d8896b8e18ca436715c8238eefb2c",
+      "sha256": "557ed423aa53ed5454db92f91be05c18b1b36d32d859d2bcb2141365830eaa98"
+    },
+    {
+      "path": "docs/verification/phase-5/ui-design.md",
+      "blob": "3ecded5d448a2b4b22ba6bae0fda96b3bc86b63e",
+      "sha256": "4ad9f8df3c5024e5a0d52ea5f1782c264583ca51fd609b04cddeae74d681494b"
+    },
+    {
+      "path": "playwright.config.ts",
+      "blob": "e40b360094c5f649107cd1e507d4e57651e1e955",
+      "sha256": "255d2bcd4011e9e1bf81066271a6071080505a2b51e05dd67fe977b45f6764da"
+    },
+    {
+      "path": "specs/005-phase-5-results-statistics/tasks.md",
+      "blob": "0b449c1f5ca68c6682c0f6513e7fcbfffa9edd52",
+      "sha256": "a063ccea7fecd511b04e17085af5c76f2e37f9420b006bcf266f26396864435a"
+    }
+  ],
+  "testedIdentities": [
+    {
+      "path": "backend/prisma/migrations/202610280001_identity_security/migration.sql",
+      "sha256": "378beb4460e493d87b06f97e0285186010dc9bf3e5c1f01555f06032fce3c152",
+      "blob": "5e83e531e5fa9c7cec6fa83cc82bc9643fe66883"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280002_authority/migration.sql",
+      "sha256": "e962c6228838b6a1e3ca1276e0172f9c28c9c1eacee0b9185dade5e90fb95778",
+      "blob": "0eeb6a8c171ae4723ff431cf846c35221f635210"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280003_delegation/migration.sql",
+      "sha256": "cb2f3b1874a189c0ab576245d25dce12dc74f626f997f4d5161ccd696283164e",
+      "blob": "64c9a8747fda7a2f38ce799fe60e8a71aefe52e2"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280004_audit_operations/migration.sql",
+      "sha256": "dacf1b10571dd114821f131c2a3fea1466ce74e481d4e171ad92e5ca5425eb28",
+      "blob": "06fc4a73707f2eab54b0e0800a0393e7e8a87a1d"
+    },
+    {
+      "path": "backend/prisma/migrations/202610290001_delegation_history/migration.sql",
+      "sha256": "c999561d47d43988b3521bb15b4695edcff4dd22118027d528f8f7f7f088d65c",
+      "blob": "8f4a34856ea955847765d03c03c78d515a87cfbe"
+    },
+    {
+      "path": "backend/prisma/migrations/202610290002_login_failure_sequence/migration.sql",
+      "sha256": "303b589c692f8dd8d10f041ca4c24e64bb757a06795fe8c747aeb08c07ef4ab1",
+      "blob": "47517e8186fa87615b438f8b8aa9c86d1182dd50"
+    },
+    {
+      "path": "backend/prisma/migrations/202611050001_delegation_version_recipient/migration.sql",
+      "sha256": "773324686cd9d3bb0173a08f591194122105bedb0ea57b94eca5aab3db764e8e",
+      "blob": "4157d2dfe6d1e88b7722ac4d369dc3f109dbfc6f"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150001_season_foundation_expansion/migration.sql",
+      "sha256": "7a42f5d79c9371b167b7dd5d90d3af815092bcd781fecd174e25c342e17b6ae8",
+      "blob": "2afb7483f3d66ede20d0d42f9a5a73864462c2c0"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150002_phase2_relational_schema/migration.sql",
+      "sha256": "742a96e89c560be23768c2b96dd764652c77f8d7bcd049bb9abe830069b68cf1",
+      "blob": "70c058aec59c588881b0f51a619c28eec52ea71b"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150003_club_stadium_media_asset/migration.sql",
+      "sha256": "1c8f2eea9ae3debce0900be506d368c566fc91690eb16534c12d37120feea70a",
+      "blob": "f294d86c2181b894bba648458d823b28e59ef5ac"
+    },
+    {
+      "path": "backend/prisma/migrations/202611170001_regulation_ranking_and_logo_lifecycle/migration.sql",
+      "sha256": "372e13e70850bd4d6071b7ba65444df76b0c52f4c0e8c399eaa00c85f54225f7",
+      "blob": "a29e3d710e23eea0b911d1589923d1f66dcf769c"
+    },
+    {
+      "path": "backend/prisma/migrations/202611170002_lifecycle_readiness_basis/migration.sql",
+      "sha256": "5e6c304294611469d8d4d8df2e3639748e24bde2a2cc2f02f429265b36deb31b",
+      "blob": "7fda3e17576bb81c128349f2708a2643d2f5b72b"
+    },
+    {
+      "path": "backend/prisma/migrations/202611200001_phase3_registry_registration/migration.sql",
+      "sha256": "494d63b46c10aa5cafdf100e029ee3e855bea094508f4e7e65f32f6c50fa44cd",
+      "blob": "f919ef70ab76bcc17b7a932ca9d6ce556b452284"
+    },
+    {
+      "path": "backend/prisma/migrations/202611220001_phase3_registration_decision_findings/migration.sql",
+      "sha256": "314e6e038be3c58420208861f9feb11270a0e74b2a997761990159878b07bc36",
+      "blob": "047aadde9a4d679daf59b9976a1fb88471b38bb7"
+    },
+    {
+      "path": "backend/prisma/migrations/202611220002_phase3_registration_affiliation_basis/migration.sql",
+      "sha256": "5f4624f8ddc0416343e8d4d3cef3a78f0d4841086c51bf66b18266da31ec46bb",
+      "blob": "c775b5729619257331ced2df49740c1f0360dc73"
+    },
+    {
+      "path": "backend/prisma/migrations/202611240001_phase3_correction_segment_nullable_regulation/migration.sql",
+      "sha256": "d6aeaa12b0e42b2a5ff0abaa5438362d8bfaa0e018919aa71cb0431acb61f4f9",
+      "blob": "977f40afa1f4c44cea51ff3dadc68bcd3c777959"
+    },
+    {
+      "path": "backend/prisma/migrations/202611300001_phase4_initial_schedule/migration.sql",
+      "sha256": "c11927843ae41dfdffe689915dc9b0f4f77b4d0cb0c263d638b1b6f7a4ca5f1f",
+      "blob": "5edf38f061badafaea9385216644ae418bd31afc"
+    },
+    {
+      "path": "backend/prisma/migrations/202611300002_phase4_match_changes/migration.sql",
+      "sha256": "b29d32f4a5a596e028dc643b22f491206720413587cd284136dfdd95f36d79f8",
+      "blob": "a459e8a88ff2419adb6619cefd52ce7e5a9cbd6b"
+    },
+    {
+      "path": "backend/prisma/migrations/202612010001_phase4_foundation_integrity/migration.sql",
+      "sha256": "4f26fd2963b08b396957bf4bf34000c0b6d365c62b6f4265a469edb0d4adce39",
+      "blob": "ecf8fd0394faac0058d4e711b3f0b4460d59cf25"
+    },
+    {
+      "path": "backend/prisma/migrations/202612070001_phase4_restore_search_path/migration.sql",
+      "sha256": "27e853fa68c1f93a4d814b95753251ff96c81e382ffbe237a6783ad4e590c8f0",
+      "blob": "7cd62b02857ae2d2108d03ab7cdaf8c9d0779f6d"
+    },
+    {
+      "path": "playwright.config.ts",
+      "sha256": "255d2bcd4011e9e1bf81066271a6071080505a2b51e05dd67fe977b45f6764da",
+      "blob": "e40b360094c5f649107cd1e507d4e57651e1e955"
+    },
+    {
+      "path": "backend/tests/fixtures/phase-5-results.ts",
+      "sha256": "ccd246a2eb8e28beff81a5ff8147af64161fc60f5e62dae72f4a2dbb9fc9a53e",
+      "blob": "2510d3b8f5697df4f731468c725e9c76bc77c20d"
+    },
+    {
+      "path": "backend/tests/fixtures/phase-5-expected-results.ts",
+      "sha256": "2aa58f396677a37caec53f911d21226a51a0af38f26b4d8ee08a97fe53d760ed",
+      "blob": "5305a94a3db0942ef71dc425fb4cf9337792c646"
+    },
+    {
+      "path": "backend/tests/unit/phase-5-fixture-guards.spec.ts",
+      "sha256": "059dc058796803109087efa0776f882d9080c5eb42bca1a8f362cad6334052a8",
+      "blob": "5d3dca738af6cea76046b47259a179bb46a568a8"
+    },
+    {
+      "path": "docs/verification/phase-5/ui-design.html",
+      "sha256": "557ed423aa53ed5454db92f91be05c18b1b36d32d859d2bcb2141365830eaa98",
+      "blob": "b5e88dba6c0d8896b8e18ca436715c8238eefb2c"
+    }
+  ],
+  "criteria": [
+    {
+      "number": 211,
+      "task": "T001",
+      "criterionCount": 1,
+      "criteria": "## Acceptance criteria\n\n- [ ] Register PHASE 5 Playwright matching and isolated test profiles in `playwright.config.ts`, `backend/tests/fixtures/phase-5-results.ts` and `docs/verification/phase-5/baseline.md`; record source/migration identities, protected targets and synthetic actors without secrets.\n\n",
+      "criteriaSha256": "35137a1b970bbdc8ebab8c255c2624c9871ac46a1c54729eaea0e53a05f04ba1"
+    },
+    {
+      "number": 212,
+      "task": "T002",
+      "criterionCount": 1,
+      "criteria": "## Acceptance criteria\n\n- [ ] Apply build-ui-ux screen-family audit and prepare the concrete results design proposal in `docs/verification/phase-5/ui-design.md`; obtain required layout approval before any new/rearranged frontend screen task. Preserve the contract's responsibilities and existing components.\n\n",
+      "criteriaSha256": "85404d0fbdc263b6e0eef168e5d840448ec3be41c1786cca2c4c8d3d7d211cda"
+    },
+    {
+      "number": 213,
+      "task": "T003",
+      "criterionCount": 1,
+      "criteria": "## Acceptance criteria\n\n- [ ] Create independent expected-result data in `backend/tests/fixtures/phase-5-expected-results.ts` for own goals, 0–0, transfers, complete N4/N6 ties and 20-club season; declare Q/R and all scenario assumptions independently of the production calculator.\n\n",
+      "criteriaSha256": "1451b29333a91bf883c68eebc50002b8cdcc6a641cbe384e6f8d702e00d879d0"
+    }
+  ],
+  "trackerStatus": "VERIFIED_CLOSED",
+  "hostedCheckRuns": [],
+  "limitations": [
+    "No Results business implementation or Phase acceptance",
+    "No merge/deployment inferred",
+    "Reused existing local evidence; no new application regression run",
+    "One low TDD process deviation preserved",
+    "Synchronization edits local until separately committed/pushed"
+  ],
+  "coordinatedEditWindow": {
+    "userResponse": "Xác nhận, không ai khác sửa #211–#213",
+    "scope": [
+      211,
+      212,
+      213
+    ],
+    "status": "COMPLETE",
+    "revisionPreconditionClaimed": false
+  },
+  "finalLiveSha": "01123f808db055dc09df7f5c73382eb337a9ef53",
+  "finalReadBack": true,
+  "issues": [
+    {
+      "number": 211,
+      "task": "T001",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checked": 1,
+      "unchecked": 0,
+      "labels": [
+        "completed"
+      ],
+      "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/211#issuecomment-7589747016",
+      "criteriaSha256": "35137a1b970bbdc8ebab8c255c2624c9871ac46a1c54729eaea0e53a05f04ba1"
+    },
+    {
+      "number": 212,
+      "task": "T002",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checked": 1,
+      "unchecked": 0,
+      "labels": [
+        "completed"
+      ],
+      "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/212#issuecomment-7589756463",
+      "criteriaSha256": "85404d0fbdc263b6e0eef168e5d840448ec3be41c1786cca2c4c8d3d7d211cda"
+    },
+    {
+      "number": 213,
+      "task": "T003",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checked": 1,
+      "unchecked": 0,
+      "labels": [
+        "completed"
+      ],
+      "evidenceComment": "https://github.com/quocthai912/Whistle-EPL/issues/213#issuecomment-7589765169",
+      "criteriaSha256": "1451b29333a91bf883c68eebc50002b8cdcc6a641cbe384e6f8d702e00d879d0"
+    }
+  ],
+  "totals": {
+    "tasksComplete": 3,
+    "tasksTotal": 69,
+    "selectedIssuesClosed": 3,
+    "criteriaChecked": 3,
+    "criteriaUnchecked": 0,
+    "completedLabelsAdded": 3,
+    "readyForAgentLabelsRemoved": 3,
+    "evidenceComments": 3
+  },
+  "finalLocalValidation": {
+    "testedSha256Identities": 25,
+    "publicationBlobs": 8,
+    "markdownPathReferences": 454,
+    "markdownFiles": 11,
+    "phaseChecklistsPreserved": true,
+    "phaseStatusesPreserved": true,
+    "taskDefinitionsPreserved": true
+  }
+}

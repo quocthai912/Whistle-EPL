@@ -23,13 +23,16 @@ import {
   type TransactionContext,
 } from '../platform/transaction-context';
 import type { CreatePlayerDto, UpdatePlayerDto } from './players.dto';
-import { registrationMasterImpactProvider } from './registration-dependency-facts';
+import { compositeMasterImpactProvider } from './registration-dependency-facts';
 import {
   canWritePlayerMaster,
   requirePlayerMasterRead,
   requirePlayerMasterWrite,
 } from './registration-execution';
 import { formatDateOnly, parseBirthDate } from './registration-validation';
+import type { ResultImpactService } from '../match-results/result-impact.service';
+import { recordPlayerCorrection } from './player-correction-provenance';
+import { readOfficialSnapshotDescriptors } from '../scheduling/schedule-projection';
 
 type PlayerListItem = {
   id: string;
@@ -127,6 +130,7 @@ export class PlayersService {
     private readonly execution: HttpBusinessExecutionAdapter,
     private readonly audit: AuditWriterService,
     private readonly businessHistory: BusinessHistoryService,
+    private readonly resultImpact: ResultImpactService,
   ) {}
 
   async catalogs(request: Request) {
@@ -292,7 +296,7 @@ export class PlayersService {
             { kind: 'player', key: playerId, mode: 'shared' },
           ],
           discover: async (db) => [
-            ...(await registrationMasterImpactProvider.discoverLocks(db, {
+            ...(await compositeMasterImpactProvider.discoverLocks(db, {
               seasonId,
               resourceKind: 'PLAYER',
               resourceId: playerId,
@@ -313,6 +317,41 @@ export class PlayersService {
           },
         },
         async (context) => {
+          const impact = await compositeMasterImpactProvider.read(context, {
+            seasonId,
+            resourceKind: 'PLAYER',
+            resourceId: playerId,
+          });
+          const affectedReports = await context.db.matchReportVersion.findMany({
+            where: {
+              seasonId,
+              id: {
+                in: impact.facts.affected
+                  .filter((item) => item.kind === 'RESULT')
+                  .map((item) => item.id),
+              },
+            },
+            select: {
+              id: true,
+              versionNumber: true,
+              state: true,
+              reportCase: {
+                select: {
+                  match: {
+                    select: {
+                      round: { select: { number: true } },
+                      currentScheduleRevision: { select: { officialSnapshot: true } },
+                    },
+                  },
+                },
+              },
+              appearances: {
+                where: { playerId },
+                select: { club: { select: { id: true, code: true, name: true } } },
+              },
+            },
+            orderBy: { id: 'asc' },
+          });
           const [applications, registrations] = await Promise.all([
             context.db.clubApplication.findMany({
               where: {
@@ -346,6 +385,21 @@ export class PlayersService {
           return {
             status: 'KNOWN' as const,
             affected: [
+              ...affectedReports.map((report) => {
+                const match = readOfficialSnapshotDescriptors(
+                  report.reportCase.match.currentScheduleRevision?.officialSnapshot,
+                );
+                return {
+                  kind: 'MATCH_REPORT' as const,
+                  id: report.id,
+                  clubId: report.appearances[0].club.id,
+                  clubCode: report.appearances[0].club.code,
+                  clubName: report.appearances[0].club.name,
+                  latestVersionNumber: report.versionNumber,
+                  state: report.state,
+                  matchLabel: `Vòng ${report.reportCase.match.round.number}: ${match.homeClub.name} – ${match.awayClub.name}`,
+                };
+              }),
               ...applications.map((app) => ({
                 kind: 'CLUB_APPLICATION' as const,
                 id: app.id,
@@ -497,7 +551,14 @@ export class PlayersService {
               birthDateIso: birthDateTrimmed ?? prevTuple.birthDateIso,
               nationalityCode: nationalityCode ?? existing.nationalityCode,
             };
-            return playerDuplicateGuard(db, [prevTuple, nextTuple]);
+            return [
+              ...(await playerDuplicateGuard(db, [prevTuple, nextTuple])),
+              ...(nextTuple.birthDateIso !== prevTuple.birthDateIso ||
+              nextTuple.fullName !== prevTuple.fullName ||
+              nextTuple.nationalityCode !== prevTuple.nationalityCode
+                ? await this.resultImpact.discoverPlayer(db, id)
+                : []),
+            ];
           },
         },
         async (context, accountId) => {
@@ -578,6 +639,20 @@ export class PlayersService {
             select: { revision: true },
           });
 
+          if (basis) {
+            const provenance = await recordPlayerCorrection(context, {
+              playerId: id,
+              sourceRevision: updated.revision,
+              before: beforeSummary,
+              after: afterSummary,
+              reason: reason!,
+            });
+            if (duplicateTupleChanged)
+              await this.resultImpact.playerCorrected(context, provenance.id);
+          } else if (duplicateTupleChanged) {
+            await this.resultImpact.playerUpdated(context, id);
+          }
+
           await this.audit.append(context, {
             action: basis ? 'PLAYER_CORRECTED' : 'PLAYER_UPDATED',
             actor: { kind: 'ACCOUNT', accountId },
@@ -592,7 +667,7 @@ export class PlayersService {
               ...(basis && duplicateReason ? { duplicateReviewReason: duplicateReason } : {}),
             },
           });
-
+          await context.recheckAuthority();
           return { id, revision: updated.revision.toString() };
         },
       );

@@ -1,0 +1,1128 @@
+{
+  "schemaVersion": 1,
+  "date": "2026-12-12",
+  "timezone": "Asia/Bangkok",
+  "repository": "quocthai912/Whistle-EPL",
+  "implementationCommit": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+  "reviewBase": "17e3e11697c47ef56389597ef031805d864235f9",
+  "remoteRef": "refs/heads/feat/phase-5-t013-t019",
+  "initialLiveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+  "finalLiveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+  "publicationVerified": true,
+  "changedBlobCount": 28,
+  "changedBlobs": [
+    {
+      "path": "backend/src/app.module.ts",
+      "blob": "0fb7b3ab25741b1195a2a2269d3a24df94c3d7fd"
+    },
+    {
+      "path": "backend/src/identity-access/session.service.ts",
+      "blob": "c8b18479e79c2ed9fd83406049b4fc8d6caafb51"
+    },
+    {
+      "path": "backend/src/match-results/match-progression.service.ts",
+      "blob": "7c72e2bc737c55e568ecf64a086d1d0c30fa3bdf"
+    },
+    {
+      "path": "backend/src/match-results/match-reports.controller.ts",
+      "blob": "9291d416a625d2bec8d272746ace385a1a9227e7"
+    },
+    {
+      "path": "backend/src/match-results/match-reports.dto.ts",
+      "blob": "07750acb377a7902d4e2f9cf424281b046c928f5"
+    },
+    {
+      "path": "backend/src/match-results/match-reports.service.ts",
+      "blob": "c49e877a21ba4afefb665a096665b7ad58d26821"
+    },
+    {
+      "path": "backend/src/match-results/report-projection.ts",
+      "blob": "33438b0da6941b5a8e9e84c1aa02763a38a82ee1"
+    },
+    {
+      "path": "backend/src/match-results/report-validation.ts",
+      "blob": "05f218e3e017b6ae759079e44885c9e4079f22ef"
+    },
+    {
+      "path": "backend/src/match-results/results-access.ts",
+      "blob": "b5339cbe9f2e44b69ccf33a6d7df2f8dcdc08139"
+    },
+    {
+      "path": "backend/src/platform/command-receipt.service.ts",
+      "blob": "61ea612a214cb192eb04f9d9633a44a5aecf860f"
+    },
+    {
+      "path": "backend/src/platform/http-business-execution.ts",
+      "blob": "b98e65404a9d2ff843afc5a189d287489c0033c9"
+    },
+    {
+      "path": "backend/tests/fixtures/phase-5-schema.ts",
+      "blob": "25600708bc53cd8dd3d3e6c1d4e4135c72755378"
+    },
+    {
+      "path": "backend/tests/integration/auth-session.spec.ts",
+      "blob": "f568973b004e4994cf2424876f730c1a25d042d2"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-reports.spec.ts",
+      "blob": "a741545d90c0582d659f4ae43fc5f4fce2a6ca9b"
+    },
+    {
+      "path": "backend/tests/unit/phase-5-report-validation.spec.ts",
+      "blob": "163164184760430fc96b791b97255d2afbcfc876"
+    },
+    {
+      "path": "backend/tests/unit/phase-5-session-capabilities.spec.ts",
+      "blob": "956d4e17f1e66a620e261fdca747ff419c98d3a0"
+    },
+    {
+      "path": "context/README.md",
+      "blob": "d5b885a89059efb466927a403de4e92cc9e225c7"
+    },
+    {
+      "path": "context/progress-checker.md",
+      "blob": "e52a9e09472fb018fe89db1724b66f296b889cde"
+    },
+    {
+      "path": "docs/verification/phase-5/t013-t019-evidence.json",
+      "blob": "7fcb465acbf1439166d19bb172f6149ab856180a"
+    },
+    {
+      "path": "docs/verification/phase-5/t013-t019.md",
+      "blob": "de89c1abee791a36ef345c697a514c21bb04e63d"
+    },
+    {
+      "path": "frontend/src/features/results/results-access.ts",
+      "blob": "a34c5e758717ef9a1f2934442a1825c7ba2f037c"
+    },
+    {
+      "path": "frontend/src/features/results/results-model.ts",
+      "blob": "39ca807dff9cffcedf8447af43118ab89852c174"
+    },
+    {
+      "path": "frontend/src/shared/http/session-store.ts",
+      "blob": "c144bc6b62778ed18df9141edc4b79eed26c8fe9"
+    },
+    {
+      "path": "frontend/src/shared/http/session-view.ts",
+      "blob": "3811ca4f7860fc3e902f8341456dd1840c19c23b"
+    },
+    {
+      "path": "frontend/tests/phase-2-http.spec.tsx",
+      "blob": "804b13e70c0e199fd9442c6feabdd6fa7f5206ca"
+    },
+    {
+      "path": "frontend/tests/phase-5-report-editor.test.tsx",
+      "blob": "6d46a3f47bb1486a05977c0de534eadee7c3a4bf"
+    },
+    {
+      "path": "frontend/vitest.config.ts",
+      "blob": "8bdf0c95338bd3f6070df00040d4735d8193b3d3"
+    },
+    {
+      "path": "specs/005-phase-5-results-statistics/tasks.md",
+      "blob": "f46e882ee44906484eabd86ecde069e6281caa1a"
+    }
+  ],
+  "testedSourceCount": 23,
+  "migrationCount": 32,
+  "implementationEvidence": "t013-t019-evidence.json",
+  "hostedCiRuns": [],
+  "editProtection": {
+    "kind": "USER_CONFIRMED_COORDINATED_WINDOW",
+    "issues": [
+      223,
+      224,
+      225,
+      226,
+      227,
+      228,
+      229
+    ],
+    "confirmation": "Xác nhận, không ai khác sửa #223–#229",
+    "scope": "Until this closure run reports completion",
+    "api": "GitHub GraphQL UpdateIssueInput has no expected-version/revision precondition; clientMutationId is not one.",
+    "finalReadBackCompleted": true
+  },
+  "tracker": "VERIFIED_COMPLETED",
+  "criterionCount": 11,
+  "tasks": [
+    {
+      "taskId": "T013",
+      "number": 223,
+      "title": "[PHASE 5][T013] Specify report validation and explicit progression behavior",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/223",
+      "initialState": "OPEN",
+      "initialLabels": [
+        "ready-for-agent"
+      ],
+      "assignees": [],
+      "initialBodySha256": "36c76a4c877af03c74f384ded7bbfff7e7541df83ca606751e6e04c801baf3d1",
+      "acceptanceSection": "\r\n- [ ] Write report/progression/validation API and domain tests in `backend/tests/integration/phase-5-reports.spec.ts` and `backend/tests/unit/phase-5-report-validation.spec.ts`; cover complete findings, partial drafts, historical eligibility, GK/minutes/catalog/own-goal/referee and ordinary-save independence.\r\n\r\n",
+      "normalizedAcceptanceSection": "\r\n- [ ] Write report/progression/validation API and domain tests in `backend/tests/integration/phase-5-reports.spec.ts` and `backend/tests/unit/phase-5-report-validation.spec.ts`; cover complete findings, partial drafts, historical eligibility, GK/minutes/catalog/own-goal/referee and ordinary-save independence.\r\n\r\n",
+      "criteria": [
+        {
+          "index": 1,
+          "text": "- [ ] Write report/progression/validation API and domain tests in `backend/tests/integration/phase-5-reports.spec.ts` and `backend/tests/unit/phase-5-report-validation.spec.ts`; cover complete findings, partial drafts, historical eligibility, GK/minutes/catalog/own-goal/referee and ordinary-save independence.",
+          "supported": true,
+          "source": [
+            "backend/tests/integration/phase-5-reports.spec.ts",
+            "backend/tests/unit/phase-5-report-validation.spec.ts"
+          ],
+          "tests": [
+            "backend/tests/integration/phase-5-reports.spec.ts",
+            "backend/tests/integration/phase-5-report-commands.spec.ts",
+            "backend/tests/unit/phase-5-report-validation.spec.ts"
+          ],
+          "proof": "Nine final HTTP cases and eleven structured-minute cases; full paged findings, corrected historical eligibility at the exclusive end, GK/catalog/own-goal/referee gates and partial-save independence. Prior report-command regressions are retained in the qualified 170-case PostgreSQL aggregate."
+        }
+      ],
+      "blockedBy": [
+        222
+      ],
+      "blocking": [
+        225,
+        231
+      ],
+      "tracker": "VERIFIED_COMPLETED",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checked": 1,
+      "unchecked": 0,
+      "finalLabels": [
+        "completed"
+      ],
+      "completionComment": "https://github.com/quocthai912/Whistle-EPL/issues/223#issuecomment-7655624850",
+      "commentCount": 1,
+      "finalUpdatedAt": "2026-12-12T16:32:14Z",
+      "finalBodySha256": "c93c27fe1b96dd14234ac52fe6722b7aabfb98ec2b057d75cbc374c496111548",
+      "outOfSectionPreserved": true,
+      "titleAssigneesDependenciesPreserved": true,
+      "finalLiveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed"
+    },
+    {
+      "taskId": "T014",
+      "number": 224,
+      "title": "[PHASE 5][T014] Specify frontend report retention and session behavior",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/224",
+      "initialState": "OPEN",
+      "initialLabels": [
+        "ready-for-agent"
+      ],
+      "assignees": [],
+      "initialBodySha256": "1c26a91752f7c7f65ed32bbec162c9b3160c32918e38af83f2e7289d8c125b3d",
+      "acceptanceSection": "\r\n- [ ] Write frontend state/retention/dirty/role/date tests in `frontend/tests/phase-5-report-editor.test.tsx` against the fixed UI/REST contracts, including current session epoch and non-color-only status.\r\n\r\n",
+      "normalizedAcceptanceSection": "\r\n- [ ] Write frontend state/retention/dirty/role/date tests in `frontend/tests/phase-5-report-editor.test.tsx` against the fixed UI/REST contracts, including current session epoch and non-color-only status.\r\n\r\n",
+      "criteria": [
+        {
+          "index": 1,
+          "text": "- [ ] Write frontend state/retention/dirty/role/date tests in `frontend/tests/phase-5-report-editor.test.tsx` against the fixed UI/REST contracts, including current session epoch and non-color-only status.",
+          "supported": true,
+          "source": [
+            "frontend/tests/phase-5-report-editor.test.tsx",
+            "frontend/src/features/results/results-model.ts",
+            "frontend/src/features/results/results-access.ts"
+          ],
+          "tests": [
+            "frontend/tests/phase-5-report-editor.test.tsx"
+          ],
+          "proof": "Six passing public model/client/access/editor-state cases cover retention/dirty/conflict/unknown/success receipt/refresh behavior, explicit epoch rejection, role/delegation, Vietnamese date display and textual statuses. User confirmed this contract seam; rendered T020/T021 work is separate."
+        }
+      ],
+      "blockedBy": [
+        222,
+        212
+      ],
+      "blocking": [
+        230,
+        231
+      ],
+      "tracker": "VERIFIED_COMPLETED",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checked": 1,
+      "unchecked": 0,
+      "finalLabels": [
+        "completed"
+      ],
+      "completionComment": "https://github.com/quocthai912/Whistle-EPL/issues/224#issuecomment-7655630017",
+      "commentCount": 1,
+      "finalUpdatedAt": "2026-12-12T16:32:34Z",
+      "finalBodySha256": "9250a257a7b541492c2344279b6a593b1a0aa7a22374d1c30efdacfee9358973",
+      "outOfSectionPreserved": true,
+      "titleAssigneesDependenciesPreserved": true,
+      "finalLiveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed"
+    },
+    {
+      "taskId": "T015",
+      "number": 225,
+      "title": "[PHASE 5][T015] Implement report version validation, save and submission",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/225",
+      "initialState": "OPEN",
+      "initialLabels": [
+        "ready-for-agent"
+      ],
+      "assignees": [],
+      "initialBodySha256": "d99cfd38b5221eedf59b5d4bf54796d1feb2946fdbd1edbbf48b18f6afaabe86",
+      "acceptanceSection": "\r\n- [ ] Implement report/version/child validation and save/submit/successor handling in `backend/src/match-results/report-validation.ts` and `backend/src/match-results/match-reports.service.ts`; bind saved/source revisions and return full paged findings; ordinary PATCH never mutates actual Match facts.\r\n\r\n",
+      "normalizedAcceptanceSection": "\r\n- [ ] Implement report/version/child validation and save/submit/successor handling in `backend/src/match-results/report-validation.ts` and `backend/src/match-results/match-reports.service.ts`; bind saved/source revisions and return full paged findings; ordinary PATCH never mutates actual Match facts.\r\n\r\n",
+      "criteria": [
+        {
+          "index": 1,
+          "text": "- [ ] Implement report/version/child validation and save/submit/successor handling in `backend/src/match-results/report-validation.ts` and `backend/src/match-results/match-reports.service.ts`; bind saved/source revisions and return full paged findings; ordinary PATCH never mutates actual Match facts.",
+          "supported": true,
+          "source": [
+            "backend/src/match-results/report-validation.ts",
+            "backend/src/match-results/match-reports.service.ts",
+            "backend/src/match-results/report-content.ts"
+          ],
+          "tests": [
+            "backend/tests/integration/phase-5-reports.spec.ts",
+            "backend/tests/integration/phase-5-report-commands.spec.ts"
+          ],
+          "proof": "Final HTTP tests prove sparse Save, exact replay, full/global versus filtered counts, stale proof rejection, immutable pending content, terminal successor ancestry and server-generated separate child IDs. Ordinary Save leaves Match actual fields/state unchanged."
+        }
+      ],
+      "blockedBy": [
+        223
+      ],
+      "blocking": [
+        226,
+        231
+      ],
+      "tracker": "VERIFIED_COMPLETED",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checked": 1,
+      "unchecked": 0,
+      "finalLabels": [
+        "completed"
+      ],
+      "completionComment": "https://github.com/quocthai912/Whistle-EPL/issues/225#issuecomment-7655651381",
+      "commentCount": 1,
+      "finalUpdatedAt": "2026-12-12T16:33:57Z",
+      "finalBodySha256": "5e4e55d8466d59fe41f901c19e59be12b57d7b876fcb66d9146bc82a03592828",
+      "outOfSectionPreserved": true,
+      "titleAssigneesDependenciesPreserved": true,
+      "finalLiveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed"
+    },
+    {
+      "taskId": "T016",
+      "number": 226,
+      "title": "[PHASE 5][T016] Implement explicit actual start, end and time correction",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/226",
+      "initialState": "OPEN",
+      "initialLabels": [
+        "ready-for-agent"
+      ],
+      "assignees": [],
+      "initialBodySha256": "068463097667a48c6eb93d5cbf15aa3223c10045484db63b23fd8d0cea13966d",
+      "acceptanceSection": "\r\n- [ ] Implement explicit start/end/record-completed/correct-times in `backend/src/match-results/match-progression.service.ts`; apply same-row current facts and before/after history atomically, with Postponed/Closed/current-time/source gates and discrepancy triggers.\r\n- [ ] C05: \"Preserve published Match identity/round/pairing and the four states NOT_STARTED, POSTPONED, IN_PROGRESS, ENDED; UC14 cannot edit actual progression or bypass the approved Postponed return.\"\r\n- [ ] C06: \"Current Match facts are null/null in NOT_STARTED or POSTPONED, kickoff-only in IN_PROGRESS and kickoff/end in ENDED; actual end is strictly after kickoff and newly recorded actual instants are not future.\"\r\n- [ ] C07: \"Only explicit actual recording, approved factual reversal or valid UC19 changes Match actual facts; ordinary Draft save, submit, return and withdrawal do not, and every fact change records typed before/after history atomically.\"\r\n- [ ] C14: \"Keep same-Match reviewed schedule basis and triggered discrepancy evidence in immutable submitted content; reconciliation requests additionally bind the proved historical basis and erroneous reviewed current revision.\"\r\n\r\n",
+      "normalizedAcceptanceSection": "\r\n- [ ] Implement explicit start/end/record-completed/correct-times in `backend/src/match-results/match-progression.service.ts`; apply same-row current facts and before/after history atomically, with Postponed/Closed/current-time/source gates and discrepancy triggers.\r\n- [ ] C05: \"Preserve published Match identity/round/pairing and the four states NOT_STARTED, POSTPONED, IN_PROGRESS, ENDED; UC14 cannot edit actual progression or bypass the approved Postponed return.\"\r\n- [ ] C06: \"Current Match facts are null/null in NOT_STARTED or POSTPONED, kickoff-only in IN_PROGRESS and kickoff/end in ENDED; actual end is strictly after kickoff and newly recorded actual instants are not future.\"\r\n- [ ] C07: \"Only explicit actual recording, approved factual reversal or valid UC19 changes Match actual facts; ordinary Draft save, submit, return and withdrawal do not, and every fact change records typed before/after history atomically.\"\r\n- [ ] C14: \"Keep same-Match reviewed schedule basis and triggered discrepancy evidence in immutable submitted content; reconciliation requests additionally bind the proved historical basis and erroneous reviewed current revision.\"\r\n\r\n",
+      "criteria": [
+        {
+          "index": 1,
+          "text": "- [ ] Implement explicit start/end/record-completed/correct-times in `backend/src/match-results/match-progression.service.ts`; apply same-row current facts and before/after history atomically, with Postponed/Closed/current-time/source gates and discrepancy triggers.",
+          "supported": true,
+          "source": [
+            "backend/src/match-results/match-progression.service.ts"
+          ],
+          "tests": [
+            "backend/tests/integration/phase-5-reports.spec.ts",
+            "backend/tests/integration/phase-5-report-commands.spec.ts"
+          ],
+          "proof": "All four explicit commands are exercised. Same-row facts, editable candidates, before/after audit and receipts share the caller transaction; future/state/source/season/reversal gates remain active."
+        },
+        {
+          "index": 2,
+          "text": "- [ ] C05: \"Preserve published Match identity/round/pairing and the four states NOT_STARTED, POSTPONED, IN_PROGRESS, ENDED; UC14 cannot edit actual progression or bypass the approved Postponed return.\"",
+          "supported": true,
+          "source": [
+            "backend/src/match-results/match-progression.service.ts",
+            "backend/src/scheduling/schedule-changes.service.ts",
+            "backend/src/match-results/results-dependency-facts.ts"
+          ],
+          "tests": [
+            "backend/tests/integration/phase-5-reports.spec.ts",
+            "backend/tests/integration/phase-4-security.spec.ts",
+            "backend/tests/integration/phase-4-postponement.spec.ts"
+          ],
+          "proof": "C05: explicit transition predicates retain the four existing states; Results target facts preserve UC14 eligibility and approved Postponed return. Published identity/round/pairing schema and all 32 migration contents are unchanged; all selected prior-Phase cases have passing evidence including unchanged-deadline retries."
+        },
+        {
+          "index": 3,
+          "text": "- [ ] C06: \"Current Match facts are null/null in NOT_STARTED or POSTPONED, kickoff-only in IN_PROGRESS and kickoff/end in ENDED; actual end is strictly after kickoff and newly recorded actual instants are not future.\"",
+          "supported": true,
+          "source": [
+            "backend/src/match-results/match-progression.service.ts",
+            "backend/prisma/schema.prisma"
+          ],
+          "tests": [
+            "backend/tests/integration/phase-5-reports.spec.ts",
+            "backend/tests/integration/phase-5-report-commands.spec.ts"
+          ],
+          "proof": "C06: initial null/null, kickoff-only start, ended ordered instants, nonfuture recording and state-preserving correction are verified through HTTP/command tests and retained database guards."
+        },
+        {
+          "index": 4,
+          "text": "- [ ] C07: \"Only explicit actual recording, approved factual reversal or valid UC19 changes Match actual facts; ordinary Draft save, submit, return and withdrawal do not, and every fact change records typed before/after history atomically.\"",
+          "supported": true,
+          "source": [
+            "backend/src/match-results/match-progression.service.ts",
+            "backend/src/match-results/match-reports.service.ts",
+            "backend/src/match-results/result-decisions.service.ts",
+            "backend/src/match-results/progression-corrections.service.ts"
+          ],
+          "tests": [
+            "backend/tests/integration/phase-5-reports.spec.ts",
+            "backend/tests/integration/phase-5-report-commands.spec.ts"
+          ],
+          "proof": "C07: Save/submit/return/withdraw retain actual facts; only explicit progression, independently approved reversal or valid UC19 owner orchestration changes them with atomic typed before/after history. Existing command tests cover UC19 and reversal without claiming later HTTP workflow completion."
+        },
+        {
+          "index": 5,
+          "text": "- [ ] C14: \"Keep same-Match reviewed schedule basis and triggered discrepancy evidence in immutable submitted content; reconciliation requests additionally bind the proved historical basis and erroneous reviewed current revision.\"",
+          "supported": true,
+          "source": [
+            "backend/src/match-results/match-reports.service.ts",
+            "backend/src/match-results/report-content.ts",
+            "backend/src/scheduling/schedule-reconciliation.service.ts"
+          ],
+          "tests": [
+            "backend/tests/integration/phase-5-report-commands.spec.ts",
+            "backend/tests/integration/phase-5-reports.spec.ts"
+          ],
+          "proof": "C14: typed same-Match reviewed/historical schedule bases and submitted-content immutability remain guarded. Passing report-command cases cover replacement-schedule evidence, sparse reconciliation requirements, retained historical origin and R1/R2/R3 reconciliation through later UC19; no silent remapping or release authority is added."
+        }
+      ],
+      "blockedBy": [
+        225
+      ],
+      "blocking": [
+        227,
+        230,
+        231
+      ],
+      "tracker": "VERIFIED_COMPLETED",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checked": 5,
+      "unchecked": 0,
+      "finalLabels": [
+        "completed"
+      ],
+      "completionComment": "https://github.com/quocthai912/Whistle-EPL/issues/226#issuecomment-7655656166",
+      "commentCount": 1,
+      "finalUpdatedAt": "2026-12-12T16:34:15Z",
+      "finalBodySha256": "15139de6b06fffb8b1c49326aff2d519d76d07992ecf37e73d8aa085e62ed959",
+      "outOfSectionPreserved": true,
+      "titleAssigneesDependenciesPreserved": true,
+      "finalLiveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed"
+    },
+    {
+      "taskId": "T017",
+      "number": 227,
+      "title": "[PHASE 5][T017] Expose strict report and progression command endpoints",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/227",
+      "initialState": "OPEN",
+      "initialLabels": [
+        "ready-for-agent"
+      ],
+      "assignees": [],
+      "initialBodySha256": "6e52f449bb4162c301cbb25eda956771830f300f64a4327d833874b861271a59",
+      "acceptanceSection": "\r\n- [ ] Implement strict allowlisted report/progression DTO/controller endpoints in `backend/src/match-results/match-reports.dto.ts` and `backend/src/match-results/match-reports.controller.ts`; preserve server-generated child identity, manual-save receipts, safe errors and action capabilities.\r\n\r\n",
+      "normalizedAcceptanceSection": "\r\n- [ ] Implement strict allowlisted report/progression DTO/controller endpoints in `backend/src/match-results/match-reports.dto.ts` and `backend/src/match-results/match-reports.controller.ts`; preserve server-generated child identity, manual-save receipts, safe errors and action capabilities.\r\n\r\n",
+      "criteria": [
+        {
+          "index": 1,
+          "text": "- [ ] Implement strict allowlisted report/progression DTO/controller endpoints in `backend/src/match-results/match-reports.dto.ts` and `backend/src/match-results/match-reports.controller.ts`; preserve server-generated child identity, manual-save receipts, safe errors and action capabilities.",
+          "supported": true,
+          "source": [
+            "backend/src/match-results/match-reports.dto.ts",
+            "backend/src/match-results/match-reports.controller.ts",
+            "backend/src/platform/http-business-execution.ts"
+          ],
+          "tests": [
+            "backend/tests/integration/phase-5-reports.spec.ts"
+          ],
+          "proof": "Nine final HTTP cases prove explicit allowlisted routes, canonical PATCH fields, trusted actors/signature metadata, server child identities, source/revision checks, same-intent receipts, safe injected 500 responses, scoped capability hints, CSRF and direct route/body identity rejection."
+        }
+      ],
+      "blockedBy": [
+        226
+      ],
+      "blocking": [
+        228,
+        230,
+        231
+      ],
+      "tracker": "VERIFIED_COMPLETED",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checked": 1,
+      "unchecked": 0,
+      "finalLabels": [
+        "completed"
+      ],
+      "completionComment": "https://github.com/quocthai912/Whistle-EPL/issues/227#issuecomment-7655661055",
+      "commentCount": 1,
+      "finalUpdatedAt": "2026-12-12T16:34:35Z",
+      "finalBodySha256": "8234d76f64966952a97a3980ba60fef5cd00033f0c0ece44d6aa7c80713cc178",
+      "outOfSectionPreserved": true,
+      "titleAssigneesDependenciesPreserved": true,
+      "finalLiveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed"
+    },
+    {
+      "taskId": "T018",
+      "number": 228,
+      "title": "[PHASE 5][T018] Project authorized report selection, history and findings",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/228",
+      "initialState": "OPEN",
+      "initialLabels": [
+        "ready-for-agent"
+      ],
+      "assignees": [],
+      "initialBodySha256": "a86cbd28be5a2dd42e7f1fd65076ffae1954fab61a2546a5347c519b8c306079",
+      "acceptanceSection": "\r\n- [ ] Implement authorized chooser/report/history/findings projections in `backend/src/match-results/report-projection.ts`; keep official and pending versions distinct, redact evidence/private data and protect all direct read paths.\r\n\r\n",
+      "normalizedAcceptanceSection": "\r\n- [ ] Implement authorized chooser/report/history/findings projections in `backend/src/match-results/report-projection.ts`; keep official and pending versions distinct, redact evidence/private data and protect all direct read paths.\r\n\r\n",
+      "criteria": [
+        {
+          "index": 1,
+          "text": "- [ ] Implement authorized chooser/report/history/findings projections in `backend/src/match-results/report-projection.ts`; keep official and pending versions distinct, redact evidence/private data and protect all direct read paths.",
+          "supported": true,
+          "source": [
+            "backend/src/match-results/report-projection.ts",
+            "backend/src/match-results/results-access.ts"
+          ],
+          "tests": [
+            "backend/tests/integration/phase-5-reports.spec.ts",
+            "backend/tests/integration/phase-5-report-commands.spec.ts"
+          ],
+          "proof": "Authorized chooser/detail/history/findings preserve separate official/pending/draft references and protected current source locks. HTTP concealment covers every direct read and validation path; private time-correction supporting evidence is absent from report/history responses. Official-pointer preservation has existing command evidence."
+        }
+      ],
+      "blockedBy": [
+        227
+      ],
+      "blocking": [
+        231
+      ],
+      "tracker": "VERIFIED_COMPLETED",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checked": 1,
+      "unchecked": 0,
+      "finalLabels": [
+        "completed"
+      ],
+      "completionComment": "https://github.com/quocthai912/Whistle-EPL/issues/228#issuecomment-7655666043",
+      "commentCount": 1,
+      "finalUpdatedAt": "2026-12-12T16:34:55Z",
+      "finalBodySha256": "21721a894aa9aaadcc8b83bc614c502ddb05e2dbe7d95ea044a1e7dfad644730",
+      "outOfSectionPreserved": true,
+      "titleAssigneesDependenciesPreserved": true,
+      "finalLiveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed"
+    },
+    {
+      "taskId": "T019",
+      "number": 229,
+      "title": "[PHASE 5][T019] Add result client models and session preparation capabilities",
+      "url": "https://github.com/quocthai912/Whistle-EPL/issues/229",
+      "initialState": "OPEN",
+      "initialLabels": [
+        "ready-for-agent"
+      ],
+      "assignees": [],
+      "initialBodySha256": "2bc5b7189b461cdb9259db20ddfc205ddeef6abcc3a67eb33d4fe3f73eb70999",
+      "acceptanceSection": "\r\n- [ ] Create result DTO/client/access models in `frontend/src/features/results/results-model.ts` and `frontend/src/features/results/results-access.ts`; extend actual session capability projections in `backend/src/identity-access/session.service.ts` and `frontend/src/shared/http/session-view.ts` for existing delegated result-correction preparation without new grants.\r\n\r\n",
+      "normalizedAcceptanceSection": "\r\n- [ ] Create result DTO/client/access models in `frontend/src/features/results/results-model.ts` and `frontend/src/features/results/results-access.ts`; extend actual session capability projections in `backend/src/identity-access/session.service.ts` and `frontend/src/shared/http/session-view.ts` for existing delegated result-correction preparation without new grants.\r\n\r\n",
+      "criteria": [
+        {
+          "index": 1,
+          "text": "- [ ] Create result DTO/client/access models in `frontend/src/features/results/results-model.ts` and `frontend/src/features/results/results-access.ts`; extend actual session capability projections in `backend/src/identity-access/session.service.ts` and `frontend/src/shared/http/session-view.ts` for existing delegated result-correction preparation without new grants.",
+          "supported": true,
+          "source": [
+            "frontend/src/features/results/results-model.ts",
+            "frontend/src/features/results/results-access.ts",
+            "backend/src/identity-access/session.service.ts",
+            "frontend/src/shared/http/session-view.ts",
+            "frontend/src/shared/http/session-store.ts"
+          ],
+          "tests": [
+            "backend/tests/unit/phase-5-session-capabilities.spec.ts",
+            "backend/tests/integration/auth-session.spec.ts",
+            "backend/tests/integration/delegation-boundaries.spec.ts",
+            "frontend/tests/phase-5-report-editor.test.tsx",
+            "frontend/tests/phase-2-http.spec.tsx"
+          ],
+          "proof": "Existing direct manager/delegated eligible Results Officer preparation is projected with current action/season/time/recipient-role checks, without new grants or approval delegation. Backend capability test, real session/boundary regressions, six frontend contract tests and eleven existing transport cases have passing evidence; regulation preparation remains action-filtered."
+        }
+      ],
+      "blockedBy": [
+        222,
+        212
+      ],
+      "blocking": [
+        230,
+        231,
+        235,
+        248
+      ],
+      "tracker": "VERIFIED_COMPLETED",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checked": 1,
+      "unchecked": 0,
+      "finalLabels": [
+        "completed"
+      ],
+      "completionComment": "https://github.com/quocthai912/Whistle-EPL/issues/229#issuecomment-7655671277",
+      "commentCount": 1,
+      "finalUpdatedAt": "2026-12-12T16:35:15Z",
+      "finalBodySha256": "7ca3ddc26f252dedcc14f3d314ba898ef576a3941ad9aafeb458e3a2a178c34a",
+      "outOfSectionPreserved": true,
+      "titleAssigneesDependenciesPreserved": true,
+      "finalLiveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed"
+    }
+  ],
+  "independentFinalReview": "INCOMPLETE_WORKSPACE_CREDIT_LIMIT_RETAINED",
+  "phaseStatus": "IN_PROGRESS",
+  "laterTasks": "T020-T069_PENDING",
+  "phaseAcceptanceChanged": false,
+  "synchronizationEdits": "LOCAL_UNCOMMITTED",
+  "mutationEvents": [
+    {
+      "number": 223,
+      "taskId": "T013",
+      "action": "ACCEPTANCE_CHECKBOXES_READ_BACK",
+      "observedAt": "2026-12-12T16:29:56.514462+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:32:01Z",
+      "state": "OPEN",
+      "stateReason": "",
+      "labels": [
+        "ready-for-agent"
+      ],
+      "bodySha256": "c93c27fe1b96dd14234ac52fe6722b7aabfb98ec2b057d75cbc374c496111548"
+    },
+    {
+      "number": 223,
+      "taskId": "T013",
+      "action": "COMPLETION_COMMENT_READ_BACK",
+      "observedAt": "2026-12-12T16:30:00.534415+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:32:06Z",
+      "state": "OPEN",
+      "stateReason": "",
+      "labels": [
+        "ready-for-agent"
+      ],
+      "bodySha256": "c93c27fe1b96dd14234ac52fe6722b7aabfb98ec2b057d75cbc374c496111548"
+    },
+    {
+      "number": 223,
+      "taskId": "T013",
+      "action": "COMPLETION_LABELS_READ_BACK",
+      "observedAt": "2026-12-12T16:30:05.081627+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:32:10Z",
+      "state": "OPEN",
+      "stateReason": "",
+      "labels": [
+        "completed"
+      ],
+      "bodySha256": "c93c27fe1b96dd14234ac52fe6722b7aabfb98ec2b057d75cbc374c496111548"
+    },
+    {
+      "number": 223,
+      "taskId": "T013",
+      "action": "CLOSED_COMPLETED_READ_BACK",
+      "observedAt": "2026-12-12T16:30:09.280873+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:32:14Z",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "labels": [
+        "completed"
+      ],
+      "bodySha256": "c93c27fe1b96dd14234ac52fe6722b7aabfb98ec2b057d75cbc374c496111548"
+    },
+    {
+      "number": 224,
+      "taskId": "T014",
+      "action": "ACCEPTANCE_CHECKBOXES_READ_BACK",
+      "observedAt": "2026-12-12T16:30:16.474767+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:32:22Z",
+      "state": "OPEN",
+      "stateReason": "",
+      "labels": [
+        "ready-for-agent"
+      ],
+      "bodySha256": "9250a257a7b541492c2344279b6a593b1a0aa7a22374d1c30efdacfee9358973"
+    },
+    {
+      "number": 224,
+      "taskId": "T014",
+      "action": "COMPLETION_COMMENT_READ_BACK",
+      "observedAt": "2026-12-12T16:30:20.109130+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:32:26Z",
+      "state": "OPEN",
+      "stateReason": "",
+      "labels": [
+        "ready-for-agent"
+      ],
+      "bodySha256": "9250a257a7b541492c2344279b6a593b1a0aa7a22374d1c30efdacfee9358973"
+    },
+    {
+      "number": 224,
+      "taskId": "T014",
+      "action": "COMPLETION_LABELS_READ_BACK",
+      "observedAt": "2026-12-12T16:30:24.291291+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:32:30Z",
+      "state": "OPEN",
+      "stateReason": "",
+      "labels": [
+        "completed"
+      ],
+      "bodySha256": "9250a257a7b541492c2344279b6a593b1a0aa7a22374d1c30efdacfee9358973"
+    },
+    {
+      "number": 224,
+      "taskId": "T014",
+      "action": "CLOSED_COMPLETED_READ_BACK",
+      "observedAt": "2026-12-12T16:30:28.656332+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:32:34Z",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "labels": [
+        "completed"
+      ],
+      "bodySha256": "9250a257a7b541492c2344279b6a593b1a0aa7a22374d1c30efdacfee9358973"
+    },
+    {
+      "number": 223,
+      "taskId": "T013",
+      "action": "ACCEPTANCE_CHECKBOXES_READ_BACK",
+      "observedAt": "2026-12-12T16:31:17.002071+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:32:14Z",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "labels": [
+        "completed"
+      ],
+      "bodySha256": "c93c27fe1b96dd14234ac52fe6722b7aabfb98ec2b057d75cbc374c496111548"
+    },
+    {
+      "number": 223,
+      "taskId": "T013",
+      "action": "COMPLETION_COMMENT_READ_BACK",
+      "observedAt": "2026-12-12T16:31:18.550225+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:32:14Z",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "labels": [
+        "completed"
+      ],
+      "bodySha256": "c93c27fe1b96dd14234ac52fe6722b7aabfb98ec2b057d75cbc374c496111548"
+    },
+    {
+      "number": 223,
+      "taskId": "T013",
+      "action": "COMPLETION_LABELS_READ_BACK",
+      "observedAt": "2026-12-12T16:31:20.127539+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:32:14Z",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "labels": [
+        "completed"
+      ],
+      "bodySha256": "c93c27fe1b96dd14234ac52fe6722b7aabfb98ec2b057d75cbc374c496111548"
+    },
+    {
+      "number": 223,
+      "taskId": "T013",
+      "action": "CLOSED_COMPLETED_READ_BACK",
+      "observedAt": "2026-12-12T16:31:22.013057+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:32:14Z",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "labels": [
+        "completed"
+      ],
+      "bodySha256": "c93c27fe1b96dd14234ac52fe6722b7aabfb98ec2b057d75cbc374c496111548"
+    },
+    {
+      "number": 224,
+      "taskId": "T014",
+      "action": "ACCEPTANCE_CHECKBOXES_READ_BACK",
+      "observedAt": "2026-12-12T16:31:26.654360+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:32:34Z",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "labels": [
+        "completed"
+      ],
+      "bodySha256": "9250a257a7b541492c2344279b6a593b1a0aa7a22374d1c30efdacfee9358973"
+    },
+    {
+      "number": 224,
+      "taskId": "T014",
+      "action": "COMPLETION_COMMENT_READ_BACK",
+      "observedAt": "2026-12-12T16:31:28.336733+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:32:34Z",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "labels": [
+        "completed"
+      ],
+      "bodySha256": "9250a257a7b541492c2344279b6a593b1a0aa7a22374d1c30efdacfee9358973"
+    },
+    {
+      "number": 224,
+      "taskId": "T014",
+      "action": "COMPLETION_LABELS_READ_BACK",
+      "observedAt": "2026-12-12T16:31:29.797082+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:32:34Z",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "labels": [
+        "completed"
+      ],
+      "bodySha256": "9250a257a7b541492c2344279b6a593b1a0aa7a22374d1c30efdacfee9358973"
+    },
+    {
+      "number": 224,
+      "taskId": "T014",
+      "action": "CLOSED_COMPLETED_READ_BACK",
+      "observedAt": "2026-12-12T16:31:31.340060+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:32:34Z",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "labels": [
+        "completed"
+      ],
+      "bodySha256": "9250a257a7b541492c2344279b6a593b1a0aa7a22374d1c30efdacfee9358973"
+    },
+    {
+      "number": 225,
+      "taskId": "T015",
+      "action": "ACCEPTANCE_CHECKBOXES_READ_BACK",
+      "observedAt": "2026-12-12T16:31:38.440288+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:33:44Z",
+      "state": "OPEN",
+      "stateReason": "",
+      "labels": [
+        "ready-for-agent"
+      ],
+      "bodySha256": "5e4e55d8466d59fe41f901c19e59be12b57d7b876fcb66d9146bc82a03592828"
+    },
+    {
+      "number": 225,
+      "taskId": "T015",
+      "action": "COMPLETION_COMMENT_READ_BACK",
+      "observedAt": "2026-12-12T16:31:42.778762+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:33:49Z",
+      "state": "OPEN",
+      "stateReason": "",
+      "labels": [
+        "ready-for-agent"
+      ],
+      "bodySha256": "5e4e55d8466d59fe41f901c19e59be12b57d7b876fcb66d9146bc82a03592828"
+    },
+    {
+      "number": 225,
+      "taskId": "T015",
+      "action": "COMPLETION_LABELS_READ_BACK",
+      "observedAt": "2026-12-12T16:31:46.863658+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:33:53Z",
+      "state": "OPEN",
+      "stateReason": "",
+      "labels": [
+        "completed"
+      ],
+      "bodySha256": "5e4e55d8466d59fe41f901c19e59be12b57d7b876fcb66d9146bc82a03592828"
+    },
+    {
+      "number": 225,
+      "taskId": "T015",
+      "action": "CLOSED_COMPLETED_READ_BACK",
+      "observedAt": "2026-12-12T16:31:51.150840+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:33:57Z",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "labels": [
+        "completed"
+      ],
+      "bodySha256": "5e4e55d8466d59fe41f901c19e59be12b57d7b876fcb66d9146bc82a03592828"
+    },
+    {
+      "number": 226,
+      "taskId": "T016",
+      "action": "ACCEPTANCE_CHECKBOXES_READ_BACK",
+      "observedAt": "2026-12-12T16:31:57.713519+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:34:04Z",
+      "state": "OPEN",
+      "stateReason": "",
+      "labels": [
+        "ready-for-agent"
+      ],
+      "bodySha256": "15139de6b06fffb8b1c49326aff2d519d76d07992ecf37e73d8aa085e62ed959"
+    },
+    {
+      "number": 226,
+      "taskId": "T016",
+      "action": "COMPLETION_COMMENT_READ_BACK",
+      "observedAt": "2026-12-12T16:32:01.434481+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:34:07Z",
+      "state": "OPEN",
+      "stateReason": "",
+      "labels": [
+        "ready-for-agent"
+      ],
+      "bodySha256": "15139de6b06fffb8b1c49326aff2d519d76d07992ecf37e73d8aa085e62ed959"
+    },
+    {
+      "number": 226,
+      "taskId": "T016",
+      "action": "COMPLETION_LABELS_READ_BACK",
+      "observedAt": "2026-12-12T16:32:05.813411+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:34:11Z",
+      "state": "OPEN",
+      "stateReason": "",
+      "labels": [
+        "completed"
+      ],
+      "bodySha256": "15139de6b06fffb8b1c49326aff2d519d76d07992ecf37e73d8aa085e62ed959"
+    },
+    {
+      "number": 226,
+      "taskId": "T016",
+      "action": "CLOSED_COMPLETED_READ_BACK",
+      "observedAt": "2026-12-12T16:32:09.963718+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:34:15Z",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "labels": [
+        "completed"
+      ],
+      "bodySha256": "15139de6b06fffb8b1c49326aff2d519d76d07992ecf37e73d8aa085e62ed959"
+    },
+    {
+      "number": 227,
+      "taskId": "T017",
+      "action": "ACCEPTANCE_CHECKBOXES_READ_BACK",
+      "observedAt": "2026-12-12T16:32:17.013452+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:34:23Z",
+      "state": "OPEN",
+      "stateReason": "",
+      "labels": [
+        "ready-for-agent"
+      ],
+      "bodySha256": "8234d76f64966952a97a3980ba60fef5cd00033f0c0ece44d6aa7c80713cc178"
+    },
+    {
+      "number": 227,
+      "taskId": "T017",
+      "action": "COMPLETION_COMMENT_READ_BACK",
+      "observedAt": "2026-12-12T16:32:20.518602+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:34:26Z",
+      "state": "OPEN",
+      "stateReason": "",
+      "labels": [
+        "ready-for-agent"
+      ],
+      "bodySha256": "8234d76f64966952a97a3980ba60fef5cd00033f0c0ece44d6aa7c80713cc178"
+    },
+    {
+      "number": 227,
+      "taskId": "T017",
+      "action": "COMPLETION_LABELS_READ_BACK",
+      "observedAt": "2026-12-12T16:32:25.262615+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:34:31Z",
+      "state": "OPEN",
+      "stateReason": "",
+      "labels": [
+        "completed"
+      ],
+      "bodySha256": "8234d76f64966952a97a3980ba60fef5cd00033f0c0ece44d6aa7c80713cc178"
+    },
+    {
+      "number": 227,
+      "taskId": "T017",
+      "action": "CLOSED_COMPLETED_READ_BACK",
+      "observedAt": "2026-12-12T16:32:29.725124+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:34:35Z",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "labels": [
+        "completed"
+      ],
+      "bodySha256": "8234d76f64966952a97a3980ba60fef5cd00033f0c0ece44d6aa7c80713cc178"
+    },
+    {
+      "number": 228,
+      "taskId": "T018",
+      "action": "ACCEPTANCE_CHECKBOXES_READ_BACK",
+      "observedAt": "2026-12-12T16:32:36.698052+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:34:43Z",
+      "state": "OPEN",
+      "stateReason": "",
+      "labels": [
+        "ready-for-agent"
+      ],
+      "bodySha256": "21721a894aa9aaadcc8b83bc614c502ddb05e2dbe7d95ea044a1e7dfad644730"
+    },
+    {
+      "number": 228,
+      "taskId": "T018",
+      "action": "COMPLETION_COMMENT_READ_BACK",
+      "observedAt": "2026-12-12T16:32:40.261763+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:34:46Z",
+      "state": "OPEN",
+      "stateReason": "",
+      "labels": [
+        "ready-for-agent"
+      ],
+      "bodySha256": "21721a894aa9aaadcc8b83bc614c502ddb05e2dbe7d95ea044a1e7dfad644730"
+    },
+    {
+      "number": 228,
+      "taskId": "T018",
+      "action": "COMPLETION_LABELS_READ_BACK",
+      "observedAt": "2026-12-12T16:32:45.760805+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:34:51Z",
+      "state": "OPEN",
+      "stateReason": "",
+      "labels": [
+        "completed"
+      ],
+      "bodySha256": "21721a894aa9aaadcc8b83bc614c502ddb05e2dbe7d95ea044a1e7dfad644730"
+    },
+    {
+      "number": 228,
+      "taskId": "T018",
+      "action": "CLOSED_COMPLETED_READ_BACK",
+      "observedAt": "2026-12-12T16:32:50.192095+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:34:55Z",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "labels": [
+        "completed"
+      ],
+      "bodySha256": "21721a894aa9aaadcc8b83bc614c502ddb05e2dbe7d95ea044a1e7dfad644730"
+    },
+    {
+      "number": 229,
+      "taskId": "T019",
+      "action": "ACCEPTANCE_CHECKBOXES_READ_BACK",
+      "observedAt": "2026-12-12T16:32:57.196503+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:35:03Z",
+      "state": "OPEN",
+      "stateReason": "",
+      "labels": [
+        "ready-for-agent"
+      ],
+      "bodySha256": "7ca3ddc26f252dedcc14f3d314ba898ef576a3941ad9aafeb458e3a2a178c34a"
+    },
+    {
+      "number": 229,
+      "taskId": "T019",
+      "action": "COMPLETION_COMMENT_READ_BACK",
+      "observedAt": "2026-12-12T16:33:01.029965+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:35:07Z",
+      "state": "OPEN",
+      "stateReason": "",
+      "labels": [
+        "ready-for-agent"
+      ],
+      "bodySha256": "7ca3ddc26f252dedcc14f3d314ba898ef576a3941ad9aafeb458e3a2a178c34a"
+    },
+    {
+      "number": 229,
+      "taskId": "T019",
+      "action": "COMPLETION_LABELS_READ_BACK",
+      "observedAt": "2026-12-12T16:33:05.709273+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:35:11Z",
+      "state": "OPEN",
+      "stateReason": "",
+      "labels": [
+        "completed"
+      ],
+      "bodySha256": "7ca3ddc26f252dedcc14f3d314ba898ef576a3941ad9aafeb458e3a2a178c34a"
+    },
+    {
+      "number": 229,
+      "taskId": "T019",
+      "action": "CLOSED_COMPLETED_READ_BACK",
+      "observedAt": "2026-12-12T16:33:09.995592+00:00",
+      "liveSha": "7f63ecc5ef77a2bf283e8a72f4d7c1950d10d5ed",
+      "updatedAt": "2026-12-12T16:35:15Z",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "labels": [
+        "completed"
+      ],
+      "bodySha256": "7ca3ddc26f252dedcc14f3d314ba898ef576a3941ad9aafeb458e3a2a178c34a"
+    }
+  ],
+  "phaseIssueTotals": {
+    "OPEN": 50,
+    "CLOSED": 19
+  },
+  "finalReadBackAt": "2026-12-12T16:33:38.535543+00:00",
+  "synchronizedOwners": [
+    "context/README.md",
+    "context/progress-checker.md",
+    "context/phase-5-readiness.md",
+    "specs/005-phase-5-results-statistics/tasks.md",
+    "specs/005-phase-5-results-statistics/approval.md",
+    "specs/005-phase-5-results-statistics/verification.md",
+    "specs/005-phase-5-results-statistics/quickstart.md",
+    "specs/005-phase-5-results-statistics/contracts/rest.md",
+    "docs/verification/phase-5/t013-t019.md",
+    "docs/verification/phase-5/t013-t019-evidence.json",
+    "docs/verification/phase-5/t013-t019-publication.md",
+    "docs/verification/phase-5/t013-t019-publication.json"
+  ],
+  "validation": {
+    "addedLocalMarkdownLinks": 12,
+    "testedSourceHashes": 23,
+    "migrationHashes": 32,
+    "sourceMigrationLogAndCheckEvidencePreserved": true,
+    "taskDefinitionsAndChecksPreserved": true,
+    "phaseChecklistsPreserved": true,
+    "documentationOnlyFiles": 12,
+    "gitDiffCheck": "PASS"
+  }
+}

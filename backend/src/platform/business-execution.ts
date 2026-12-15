@@ -23,6 +23,15 @@ export type BusinessExecutionScope = {
   discover?: (db: Prisma.TransactionClient) => Promise<LockResource[]>;
 };
 
+/** Bind caller-owned admission descriptors before asynchronous discovery or lock waits. */
+export function snapshotBusinessScope(scope: BusinessExecutionScope): BusinessExecutionScope {
+  return Object.freeze({
+    ...scope,
+    principal: Object.freeze({ ...scope.principal }),
+    locks: Object.freeze(scope.locks.map((lock) => Object.freeze({ ...lock }))),
+  });
+}
+
 /** Application-facing transaction seam; business collaborators share its context. */
 export class BusinessExecutionService {
   constructor(

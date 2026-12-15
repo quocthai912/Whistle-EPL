@@ -53,13 +53,16 @@ function normalizedDbIdentity(target) {
   };
 }
 
-function validateTargets() {
+function validateTargets(profile, existingSeasonId) {
   const url = new URL(process.env.TEST_DATABASE_URL || '');
   const operational = process.env.DATABASE_URL ? new URL(process.env.DATABASE_URL) : null;
   const sameTarget =
     operational &&
     JSON.stringify(normalizedDbIdentity(operational)) === JSON.stringify(normalizedDbIdentity(url));
-  const destination = process.env.PHASE4_SCHEDULING_FIXTURE;
+  const destination =
+    profile === 'results'
+      ? process.env.PHASE5_SEASON_FIXTURE
+      : process.env.PHASE4_SCHEDULING_FIXTURE;
   const mediaRoot = process.env.MEDIA_ROOT;
   const mediaProfile = process.env.MEDIA_STORAGE_PROFILE;
 
@@ -68,7 +71,10 @@ function validateTargets() {
     !['postgres:', 'postgresql:'].includes(url.protocol) ||
     !url.port ||
     !['localhost', '127.0.0.1'].includes(url.hostname) ||
-    url.pathname !== '/whistle_test_phase4_scheduling' ||
+    url.pathname !==
+      (profile === 'results'
+        ? '/whistle_test_phase5_results'
+        : '/whistle_test_phase4_scheduling') ||
     url.search ||
     url.hash ||
     !destination ||
@@ -124,7 +130,8 @@ function validateTargets() {
   const existingMedia = readdirSync(resolvedMedia).filter(
     (name) => name.endsWith('.webp') || name.startsWith('.cleanup-'),
   );
-  if (existingMedia.length > 0) {
+  const warmup = profile === 'results' && existingSeasonId;
+  if (warmup ? readdirSync(resolvedMedia).length !== TOTAL_CLUBS : existingMedia.length > 0) {
     throw new Error('Prepare only an empty isolated MEDIA_ROOT.');
   }
 
@@ -143,8 +150,23 @@ async function generateSyntheticLogoWebp(index) {
   return { bytes, width: 128, height: 128, checksum: mediaChecksum(bytes) };
 }
 
-async function prepare() {
-  const { url, destination, mediaRoot } = validateTargets();
+// Two isolated fixture adapters reuse the same full-season Registry/Scheduling basis.
+async function prepare({
+  profile = 'scheduling',
+  namespace = '',
+  existingSeasonId,
+  decorate,
+} = {}) {
+  if (
+    !['scheduling', 'results'].includes(profile) ||
+    (profile === 'results' &&
+      (!['measured', 'warmup'].includes(namespace) ||
+        process.env.PHASE5_RESET_ACK !== 'RESET_ISOLATED_PHASE5_RESULTS'))
+  )
+    throw new Error('Explicit isolated fixture profile required.');
+  const { url, destination, mediaRoot } = validateTargets(profile, existingSeasonId);
+  const prefix = profile === 'results' ? `P5_${namespace.toUpperCase()}` : 'P4';
+  const seasonCode = profile === 'results' ? `P5_${namespace.toUpperCase()}` : 'EPL-TEST-2026';
   const db = new DatabaseService(url.href);
   const storage = new LocalMediaStore(mediaRoot, 'local');
   const createdFiles = [];
@@ -180,15 +202,43 @@ async function prepare() {
       db.client.nationality.count(),
     ]);
     if (
-      accountCount ||
-      seasonCount ||
-      clubCount ||
-      stadiumCount ||
-      playerCount ||
-      matchCount ||
-      mediaCount
+      !existingSeasonId &&
+      (accountCount ||
+        seasonCount ||
+        clubCount ||
+        stadiumCount ||
+        playerCount ||
+        matchCount ||
+        mediaCount)
     ) {
       throw new Error('Prepare only an empty dedicated Phase 4 scheduling database.');
+    }
+    if (
+      existingSeasonId &&
+      (profile !== 'results' ||
+        namespace !== 'warmup' ||
+        seasonCount !== 1 ||
+        !(await db.client.season.findFirst({
+          where: { id: existingSeasonId, code: 'P5_MEASURED' },
+        })))
+    )
+      throw new Error('Warm-up requires exactly its previously prepared measured fixture.');
+    if (existingSeasonId) {
+      const applications = await db.client.clubApplication.findMany({
+        where: { seasonId: existingSeasonId },
+        select: { club: { select: { currentLogo: true } } },
+      });
+      const assets = applications.map((application) => application.club.currentLogo);
+      const names = readdirSync(mediaRoot);
+      if (
+        assets.length !== TOTAL_CLUBS ||
+        assets.some((asset) => !asset || asset.provider !== 'LOCAL' || asset.contentDeletedAt) ||
+        new Set(assets.map((asset) => asset?.objectKey)).size !== TOTAL_CLUBS ||
+        names.some((name) => !assets.some((asset) => asset.objectKey === name))
+      )
+        throw new Error('Warm-up requires its measured season managed logos.');
+      for (const asset of assets)
+        await storage.read(asset.objectKey, asset.byteSize, asset.checksum);
     }
     if (positionCount < 13 || nationalityCount < 253) {
       throw new Error('Approved reference catalogs must be migrated before seeding.');
@@ -207,8 +257,10 @@ async function prepare() {
 
     const accounts = Array.from({ length: 20 }, (_, index) => ({
       id: randomUUID(),
-      username: 'p4.load.' + String(index + 1).padStart(2, '0'),
-      personnelCode: 'P4_LD_' + String(index + 1).padStart(2, '0'),
+      username:
+        (profile === 'results' ? `p5.${namespace}.` : 'p4.load.') +
+        String(index + 1).padStart(2, '0'),
+      personnelCode: prefix + '_LD_' + String(index + 1).padStart(2, '0'),
       fullName: 'Nhân viên kiểm thử tải Lịch P4 ' + String(index + 1).padStart(2, '0'),
       passwordHash,
       mustChangePassword: false,
@@ -221,7 +273,7 @@ async function prepare() {
       const num = String(index + 1).padStart(2, '0');
       return {
         id: randomUUID(),
-        code: `P4_CLB_${num}`,
+        code: `${prefix}_CLB_${num}`,
         name: index === 0 ? 'Câu lạc bộ Đà Nẵng Scale' : `Câu lạc bộ Ngoại hạng P4 ${num}`,
         abbreviation: index === 0 ? 'DN01' : `C${num}`,
       };
@@ -231,7 +283,7 @@ async function prepare() {
       const num = String(index + 1).padStart(2, '0');
       return {
         id: randomUUID(),
-        code: `P4_STD_${num}`,
+        code: `${prefix}_STD_${num}`,
         name: index === 0 ? 'Sân vận động Hòa Xuân 01' : `Sân vận động Ngoại hạng P4 ${num}`,
         location: index === 0 ? 'Đà Nẵng' : `Thành phố ${num}`,
       };
@@ -272,7 +324,7 @@ async function prepare() {
         const isU21 = !isHomegrown && !isNonHomegrown;
         players.push({
           id: randomUUID(),
-          code: `P4_PLR_${num}`,
+          code: `${prefix}_PLR_${num}`,
           fullName: idx === 0 ? 'Nguyễn Hoàng Đà Nẵng 001' : `Cầu thủ D090 P4 ${num}`,
           birthDate: isU21
             ? new Date('2006-04-20T00:00:00.000Z')
@@ -325,7 +377,9 @@ async function prepare() {
       const homeStadium = stadiumByClubId.get(fx.homeClubId);
       const slotInRound = idx % 10;
       const scheduledAt = new Date(
-        baseKickoffMs + (fx.roundNumber - 1) * 7 * 86_400_000 + slotInRound * 4 * 3_600_000,
+        baseKickoffMs +
+          (fx.roundNumber - 1) * (profile === 'results' ? 2 : 7) * 86_400_000 +
+          slotInRound * 4 * 3_600_000,
       );
       const draftItemId = randomUUID();
       const matchId = randomUUID();
@@ -500,7 +554,7 @@ async function prepare() {
           await tx.season.create({
             data: {
               id: seasonId,
-              code: 'EPL-TEST-2026',
+              code: seasonCode,
               name: 'Giải Ngoại hạng Kiểm thử Quy mô Lịch 2026',
               competitionName: 'English Premier League (Test)',
               startDate: new Date('2026-08-01T00:00:00.000Z'),
@@ -1104,12 +1158,15 @@ async function prepare() {
             take: 40,
           });
 
+          const extra = decorate
+            ? await decorate(tx, { seasonId, regVersionId, accounts, clubs, matches, password })
+            : {};
           writeFileSync(
             reservation,
             JSON.stringify({
               evidenceKind: 'ISOLATED_TEST_FIXTURE',
               seasonId,
-              seasonCode: 'EPL-TEST-2026',
+              seasonCode,
               scheduleVersionId,
               targetClubId: clubs[0].id,
               targetChangeCaseId: changeCases[0].id,
@@ -1130,6 +1187,7 @@ async function prepare() {
               },
               matchSampleIds: orderedMatches.map((m) => m.id),
               draftItemSampleIds: orderedDraftItems.map((d) => d.id),
+              ...extra,
             }),
           );
           fsyncSync(reservation);
@@ -1146,7 +1204,7 @@ async function prepare() {
           }
           manifestPrepared = true;
         },
-        { timeout: 60_000 },
+        { timeout: profile === 'results' ? 180_000 : 60_000 },
       );
     } catch (txError) {
       if (manifestPrepared) {
@@ -1181,7 +1239,7 @@ async function prepare() {
       );
     }
     process.stdout.write(
-      `Prepared 20 synthetic users, 1 season (EPL-TEST-2026), ${TOTAL_CLUBS} clubs + ${logoAssets.length} logos, ${TOTAL_PLAYERS} players/registrations, ${TOTAL_FIXTURES} official matches and ${TOTAL_CHANGE_REQUESTS} adjustment requests.\n`,
+      `Prepared 20 synthetic users, 1 season (${seasonCode}), ${TOTAL_CLUBS} clubs + ${logoAssets.length} logos, ${TOTAL_PLAYERS} players/registrations, ${TOTAL_FIXTURES} published matches and ${TOTAL_CHANGE_REQUESTS} adjustment requests.\n`,
     );
   } finally {
     try {
@@ -1219,20 +1277,22 @@ async function prepare() {
   }
 }
 
-prepare().catch((error) => {
-  const shutdownMessage =
-    'Database shutdown failed; the complete Phase 4 scheduling manifest is retained.';
-  const retained =
-    error instanceof Error &&
-    (error.message === shutdownMessage ||
-      error.code === 'PHASE4_COMMIT_PERSISTED' ||
-      error.code === 'PHASE4_COMMIT_UNCERTAIN');
-  process.stderr.write(
-    'Phase 4 scheduling fixture preparation failed. ' +
-      (retained
-        ? `${error.message} `
-        : 'Incomplete output and media created by this run are removed; existing output is preserved. ') +
-      'Check protected configuration, empty target database and isolated MEDIA_ROOT.\n',
-  );
-  process.exitCode = 1;
-});
+module.exports = { prepare };
+if (require.main === module)
+  prepare().catch((error) => {
+    const shutdownMessage =
+      'Database shutdown failed; the complete Phase 4 scheduling manifest is retained.';
+    const retained =
+      error instanceof Error &&
+      (error.message === shutdownMessage ||
+        error.code === 'PHASE4_COMMIT_PERSISTED' ||
+        error.code === 'PHASE4_COMMIT_UNCERTAIN');
+    process.stderr.write(
+      'Phase 4 scheduling fixture preparation failed. ' +
+        (retained
+          ? `${error.message} `
+          : 'Incomplete output and media created by this run are removed; existing output is preserved. ') +
+        'Check protected configuration, empty target database and isolated MEDIA_ROOT.\n',
+    );
+    process.exitCode = 1;
+  });

@@ -1,0 +1,116 @@
+{
+  "verifiedAtUtc": "2026-12-14T07:48:19.183Z",
+  "repository": "quocthai912/Whistle-EPL",
+  "branch": "refs/heads/feat/phase-5-t048-t054",
+  "publishedSha": "5f0d26972d07c0cecca305e325599b2046e74d13",
+  "taskCommits": [
+    "ee05836",
+    "01a1867",
+    "c2fb3ac",
+    "d82e9b7",
+    "8284b82",
+    "eb37c60",
+    "b8b4f50",
+    "5f0d269"
+  ],
+  "reviewBase": "6cc897f",
+  "blobsVerified": "25/25",
+  "migrationsUnchanged": "33/33",
+  "hostedCiRunsQueried": 0,
+  "phase5TaskTotals": {
+    "completedAndPublished": 54,
+    "open": 15,
+    "total": 69
+  },
+  "phase5IssueCounts": {
+    "total": 69,
+    "closed": 54,
+    "open": 15
+  },
+  "issues": [
+    {
+      "number": 258,
+      "task": "T048",
+      "title": "[PHASE 5][T048] Implement Scheduling-owned reconciliation and release",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checkedCriteria": 3,
+      "uncheckedCriteria": 0,
+      "labels": ["completed"],
+      "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/258#issuecomment-7691447154",
+      "closedAt": "2026-12-14T07:49:08Z"
+    },
+    {
+      "number": 259,
+      "task": "T049",
+      "title": "[PHASE 5][T049] Integrate chronology evidence into result decisions",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checkedCriteria": 4,
+      "uncheckedCriteria": 0,
+      "labels": ["completed"],
+      "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/259#issuecomment-7691451380",
+      "closedAt": "2026-12-14T07:49:20Z"
+    },
+    {
+      "number": 260,
+      "task": "T050",
+      "title": "[PHASE 5][T050] Fix UC14 target-Match gating and prove scheduling regression",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checkedCriteria": 1,
+      "uncheckedCriteria": 0,
+      "labels": ["completed"],
+      "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/260#issuecomment-7691455376",
+      "closedAt": "2026-12-14T07:49:32Z"
+    },
+    {
+      "number": 261,
+      "task": "T051",
+      "title": "[PHASE 5][T051] Build embedded chronology reconciliation review",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checkedCriteria": 1,
+      "uncheckedCriteria": 0,
+      "labels": ["completed"],
+      "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/261#issuecomment-7691459137",
+      "closedAt": "2026-12-14T07:49:42Z"
+    },
+    {
+      "number": 262,
+      "task": "T052",
+      "title": "[PHASE 5][T052] Verify reconciliation lineage and later official correction",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checkedCriteria": 1,
+      "uncheckedCriteria": 0,
+      "labels": ["completed"],
+      "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/262#issuecomment-7691462836",
+      "closedAt": "2026-12-14T07:49:54Z"
+    },
+    {
+      "number": 263,
+      "task": "T053",
+      "title": "[PHASE 5][T053] Specify genuine eligibility causes, reviews and holds",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checkedCriteria": 1,
+      "uncheckedCriteria": 0,
+      "labels": ["completed"],
+      "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/263#issuecomment-7691466932",
+      "closedAt": "2026-12-14T07:50:05Z"
+    },
+    {
+      "number": 264,
+      "task": "T054",
+      "title": "[PHASE 5][T054] Integrate Player correction provenance and impact discovery",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checkedCriteria": 4,
+      "uncheckedCriteria": 0,
+      "labels": ["completed"],
+      "commentUrl": "https://github.com/quocthai912/Whistle-EPL/issues/264#issuecomment-7691471851",
+      "closedAt": "2026-12-14T07:50:18Z"
+    }
+  ]
+}

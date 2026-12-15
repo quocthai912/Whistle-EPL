@@ -92,7 +92,7 @@ describe('PHASE 4 real ScheduleFreeze and Season integration', () => {
           candidateVersionId: f.regulationVersionId,
         }),
       ),
-    ).toMatchObject({ status: 'VERIFIED_NOT_INTRODUCED' });
+    ).toMatchObject({ status: 'KNOWN', basis: { registeredWriters: ['match-results'] } });
   }, 90000);
 
   it('resolves real due rules before commitment and requires a successor to review the new approved planning basis', async () => {

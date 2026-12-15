@@ -10,7 +10,7 @@ Task: **T040** (Issue `#188`). Trace: `SC-001`–`SC-011`.
 > [!IMPORTANT]
 > **Human Phase Acceptance Gate: APPROVED — 2026-12-09 (Asia/Bangkok).**
 > On 2026-12-09 (Asia/Bangkok), the Team Leader explicitly confirmed in this chat: “Chính thức phê duyệt nghiệm thu PHASE 4 theo phạm vi trên”. Acceptance covers candidate `d1616b1` and the verified PHASE 4 scope, retaining the T037 local-demo waiver, two historical Windows `verify:commands` timeouts, live five-human TD-01, operational inputs and later-Phase/PHASE 10 obligations. It does not grant main merge or deployment.
-> PHASE 4 is `COMPLETED` for this accepted scope. Its eight Progress Checklist items are checked in [context/progress-checker.md](../../../context/progress-checker.md). Task closure and CI are supporting evidence; the explicit human confirmation above grants Phase acceptance. Finalization edits remain local until committed/pushed and merged through development.
+> PHASE 4 is `COMPLETED` for this accepted scope. Its eight Progress Checklist items are checked in [context/progress-checker.md](../../../context/progress-checker.md). Task closure and CI are supporting evidence; the explicit human confirmation above grants Phase acceptance. At this historical acceptance snapshot, finalization edits were still local. **Publication/merge verification, 2026-12-10:** PR #208 published finalization records through development; PR #209 integrated them into main at `1d6d558538e49069694478b339f738db87ea96d1`, with four successful main CI gates. See [baseline evidence](../../../context/phase-5-readiness.md#baseline-and-evidence-limits). This resolves publication/main integration only, not deployment or the retained operational gates.
 
 ---
 

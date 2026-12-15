@@ -365,25 +365,6 @@ export async function loadCompetitionAndClubIntervals(
     ? { id: { notIn: [...params.excludeRegistrationIds] } }
     : {};
 
-  const select = {
-    id: true,
-    seasonId: true,
-    clubId: true,
-    playerId: true,
-    currentValidatedVersion: {
-      select: {
-        id: true,
-        state: true,
-        shirtNumber: true,
-        playingStart: true,
-        playingEnd: true,
-        u21Finding: true,
-        homegrownFinding: true,
-        playingDisposition: true,
-      },
-    },
-  } as const;
-
   const [playerRows, clubRows] = await Promise.all([
     db.playerRegistration.findMany({
       where: {
@@ -391,7 +372,7 @@ export async function loadCompetitionAndClubIntervals(
         currentValidatedVersionId: { not: null },
         ...excludeFilter,
       },
-      select,
+      select: intervalSelect,
       orderBy: { id: 'asc' },
     }),
     db.playerRegistration.findMany({
@@ -401,35 +382,56 @@ export async function loadCompetitionAndClubIntervals(
         currentValidatedVersionId: { not: null },
         ...excludeFilter,
       },
-      select,
+      select: intervalSelect,
       orderBy: { id: 'asc' },
     }),
   ]);
 
-  const mapRows = (rows: typeof playerRows): ExistingRegistrationInterval[] => {
-    const mapped: ExistingRegistrationInterval[] = [];
-    for (const row of rows) {
-      const version = row.currentValidatedVersion;
-      if (!version || version.state !== 'VALID' || !version.playingStart) continue;
-      mapped.push({
-        registrationId: row.id,
-        versionId: version.id,
-        seasonId: row.seasonId,
-        clubId: row.clubId,
-        playerId: row.playerId,
-        shirtNumber: version.shirtNumber,
-        playingStart: version.playingStart,
-        playingEnd: version.playingEnd,
-        u21Finding: version.u21Finding,
-        homegrownFinding: version.homegrownFinding,
-        playingDisposition: version.playingDisposition,
-      });
-    }
-    return mapped;
-  };
-
   return {
-    existingPlayerIntervals: mapRows(playerRows),
-    existingClubSeasonIntervals: mapRows(clubRows),
+    existingPlayerIntervals: mapIntervalRows(playerRows),
+    existingClubSeasonIntervals: mapIntervalRows(clubRows),
   };
 }
+
+export const intervalSelect = {
+  id: true,
+  seasonId: true,
+  clubId: true,
+  playerId: true,
+  currentValidatedVersion: {
+    select: {
+      id: true,
+      state: true,
+      shirtNumber: true,
+      playingStart: true,
+      playingEnd: true,
+      u21Finding: true,
+      homegrownFinding: true,
+      playingDisposition: true,
+    },
+  },
+} as const;
+
+export const mapIntervalRows = (
+  rows: Prisma.PlayerRegistrationGetPayload<{ select: typeof intervalSelect }>[],
+): ExistingRegistrationInterval[] => {
+  const mapped: ExistingRegistrationInterval[] = [];
+  for (const row of rows) {
+    const version = row.currentValidatedVersion;
+    if (!version || version.state !== 'VALID' || !version.playingStart) continue;
+    mapped.push({
+      registrationId: row.id,
+      versionId: version.id,
+      seasonId: row.seasonId,
+      clubId: row.clubId,
+      playerId: row.playerId,
+      shirtNumber: version.shirtNumber,
+      playingStart: version.playingStart,
+      playingEnd: version.playingEnd,
+      u21Finding: version.u21Finding,
+      homegrownFinding: version.homegrownFinding,
+      playingDisposition: version.playingDisposition,
+    });
+  }
+  return mapped;
+};

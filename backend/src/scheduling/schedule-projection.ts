@@ -177,9 +177,9 @@ export function projectPublicMatch(
   const homeClub = withCurrentLogo(descriptors.homeClub, homeLogo);
   const awayClub = withCurrentLogo(descriptors.awayClub, awayLogo);
   const instant = row.scheduledAt?.toISOString() ?? null;
-  const postponed = row.state === 'POSTPONED' || row.allocationState === 'RELEASED';
+  const postponed = row.state === 'POSTPONED';
 
-  if (postponed) {
+  if (postponed || row.allocationState === 'RELEASED') {
     return {
       id: row.id,
       roundNumber: row.roundNumber,
@@ -188,7 +188,9 @@ export function projectPublicMatch(
       stadium: null,
       homeClub,
       awayClub,
-      scheduleStatusText: 'Hoãn thi đấu — chưa xác định lịch mới',
+      scheduleStatusText: postponed
+        ? 'Hoãn thi đấu — chưa xác định lịch mới'
+        : 'Đã thi đấu — lịch đã được đối soát',
       previousSchedule: {
         scheduledAt: instant,
         stadium: descriptors.stadium,
@@ -209,6 +211,196 @@ export function projectPublicMatch(
     awayClub,
     scheduleStatusText: null,
     previousSchedule: null,
+  };
+}
+
+export type ScheduleRevisionOrigin = 'INITIAL' | 'CHANGE' | 'RECONCILIATION';
+
+export type ScheduleRevisionSummary = {
+  id: string;
+  number: number;
+  origin: ScheduleRevisionOrigin;
+  scheduledAt: string | null;
+  allocationState: string;
+  stadiumName: string | null;
+  createdAt: string;
+  decidedAt: string | null;
+};
+
+export type ScheduleRevisionHistoryItem = ScheduleRevisionSummary & {
+  reconciliation: {
+    id: string;
+    historicalScheduleRevisionId: string;
+    erroneousScheduleRevisionId: string;
+    authorizingReportVersionId: string;
+    reconciledAt: string;
+  } | null;
+};
+
+export type ScheduleReconciliationReviewProjection = {
+  status: 'REQUESTED' | 'RECONCILED';
+  historicalScheduleRevisionId: string | null;
+  historicalSchedule: ScheduleRevisionSummary | null;
+  erroneousScheduleRevisionId: string | null;
+  erroneousSchedule: ScheduleRevisionSummary | null;
+  noPlayEvidenceSummary: string | null;
+  noPlayEvidenceReference: string | null;
+  noPlayEvidenceCheckedAt: string | null;
+  discrepancyReason: string | null;
+  reconciliationId: string | null;
+  reconciledAt: string | null;
+  authorizingReportVersionId: string | null;
+  authorizingReportVersionNumber: number | null;
+  consequence: string;
+};
+
+export function scheduleRevisionOrigin(row: {
+  initialVersionId: string | null;
+  changeVersionId: string | null;
+  reconciliationId: string | null;
+}): ScheduleRevisionOrigin {
+  if (row.reconciliationId) return 'RECONCILIATION';
+  if (row.changeVersionId) return 'CHANGE';
+  return 'INITIAL';
+}
+
+export function projectScheduleRevisionSummary(
+  row: {
+    id: string;
+    number: number;
+    scheduledAt: Date | null;
+    allocationState: string;
+    createdAt: Date;
+    officialSnapshot: unknown;
+    initialVersionId: string | null;
+    changeVersionId: string | null;
+    reconciliationId: string | null;
+  },
+  decidedAt: Date | null = null,
+): ScheduleRevisionSummary {
+  return {
+    id: row.id,
+    number: row.number,
+    origin: scheduleRevisionOrigin(row),
+    scheduledAt: row.scheduledAt?.toISOString() ?? null,
+    allocationState: row.allocationState,
+    stadiumName: readOfficialSnapshotDescriptors(row.officialSnapshot).stadium?.name ?? null,
+    createdAt: row.createdAt.toISOString(),
+    decidedAt: decidedAt?.toISOString() ?? null,
+  };
+}
+
+/** Projects three-origin MatchScheduleRevision lineage without exposing private review evidence. */
+export function projectScheduleRevisionHistory(
+  revisions: readonly {
+    id: string;
+    number: number;
+    scheduledAt: Date | null;
+    allocationState: string;
+    createdAt: Date;
+    officialSnapshot: unknown;
+    initialVersionId: string | null;
+    changeVersionId: string | null;
+    reconciliationId: string | null;
+  }[],
+  reconciliations: readonly {
+    id: string;
+    historicalScheduleRevisionId: string;
+    erroneousScheduleRevisionId: string;
+    authorizingReportVersionId: string;
+    createdAt: Date;
+  }[],
+): ScheduleRevisionHistoryItem[] {
+  const byId = new Map(reconciliations.map((row) => [row.id, row]));
+  return revisions.map((row) => {
+    const rec = row.reconciliationId ? (byId.get(row.reconciliationId) ?? null) : null;
+    return {
+      ...projectScheduleRevisionSummary(row, rec?.createdAt ?? null),
+      reconciliation: rec
+        ? {
+            id: rec.id,
+            historicalScheduleRevisionId: rec.historicalScheduleRevisionId,
+            erroneousScheduleRevisionId: rec.erroneousScheduleRevisionId,
+            authorizingReportVersionId: rec.authorizingReportVersionId,
+            reconciledAt: rec.createdAt.toISOString(),
+          }
+        : null,
+    };
+  });
+}
+
+/** Scheduling-owned allowlisted reviewer projection for D109 schedule anomaly reconciliation. */
+export function projectScheduleReconciliationReview(input: {
+  reconciliationRequested: boolean;
+  discrepancyReason: string | null;
+  historical: {
+    id: string;
+    number: number;
+    scheduledAt: Date | null;
+    allocationState: string;
+    createdAt: Date;
+    officialSnapshot: unknown;
+    initialVersionId: string | null;
+    changeVersionId: string | null;
+    reconciliationId: string | null;
+  } | null;
+  historicalApproval: Date | null;
+  erroneous: {
+    id: string;
+    number: number;
+    scheduledAt: Date | null;
+    allocationState: string;
+    createdAt: Date;
+    officialSnapshot: unknown;
+    initialVersionId: string | null;
+    changeVersionId: string | null;
+    reconciliationId: string | null;
+  } | null;
+  erroneousDecidedAt: Date | null;
+  evidence: {
+    summary: string;
+    reference: string | null;
+    checkedAt: Date;
+  } | null;
+  retained: {
+    id: string;
+    historicalScheduleRevisionId: string;
+    erroneousScheduleRevisionId: string;
+    authorizingReportVersionId: string;
+    reason: string;
+    supportingBasis: string;
+    createdAt: Date;
+  } | null;
+  authorizingReportVersionNumber: number | null;
+  isCorrection?: boolean;
+}): ScheduleReconciliationReviewProjection | null {
+  if (!input.reconciliationRequested && !input.retained) return null;
+  const reconciled = !!input.retained;
+  return {
+    status: reconciled ? 'RECONCILED' : 'REQUESTED',
+    historicalScheduleRevisionId:
+      input.historical?.id ?? input.retained?.historicalScheduleRevisionId ?? null,
+    historicalSchedule: input.historical
+      ? projectScheduleRevisionSummary(input.historical, input.historicalApproval)
+      : null,
+    erroneousScheduleRevisionId:
+      input.erroneous?.id ?? input.retained?.erroneousScheduleRevisionId ?? null,
+    erroneousSchedule: input.erroneous
+      ? projectScheduleRevisionSummary(input.erroneous, input.erroneousDecidedAt)
+      : null,
+    noPlayEvidenceSummary: input.evidence?.summary ?? input.retained?.supportingBasis ?? null,
+    noPlayEvidenceReference: input.evidence?.reference ?? null,
+    noPlayEvidenceCheckedAt: input.evidence?.checkedAt.toISOString() ?? null,
+    discrepancyReason: input.discrepancyReason ?? input.retained?.reason ?? null,
+    reconciliationId: input.retained?.id ?? null,
+    reconciledAt: input.retained?.createdAt.toISOString() ?? null,
+    authorizingReportVersionId: input.retained?.authorizingReportVersionId ?? null,
+    authorizingReportVersionNumber: input.authorizingReportVersionNumber,
+    consequence: reconciled
+      ? input.isCorrection
+        ? 'Lịch ghi nhầm sau trận đã được đối soát và giải phóng theo biên bản gốc đã xác nhận. Phiên bản điều chỉnh này xem xét căn cứ lịch hiện hành và giữ nguyên nguồn gốc đối soát lịch sử.'
+        : 'Lịch ghi nhầm sau trận đã được đối soát và giải phóng theo biên bản này; toàn bộ lịch sử điều chỉnh trước đó được giữ nguyên.'
+      : 'Phê duyệt biên bản này sẽ đồng thời ghi nhận kết quả chính thức và tạo bản ghi đối soát lịch ở thời điểm hiện tại (trạng thái giải phóng cam kết) cho phân bổ tương lai ghi nhầm, giữ nguyên toàn bộ các bản lịch và quyết định trước đó.',
   };
 }
 

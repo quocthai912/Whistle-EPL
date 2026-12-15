@@ -252,8 +252,8 @@ test('session view exposes only approved current hints and preserves account-epo
     sharedGrants: [{ masterKind: 'CLUB_MASTER', id: 'must-not-be-retained' }],
     preparationCapabilities: {
       direct: [
-        { seasonId: 'season-1', actionCode: 'PREPARE_REGULATION_CHANGE' },
         { seasonId: 'season-1', actionCode: 'PREPARE_OFFICIAL_RESULT_CORRECTION' },
+        { seasonId: 'season-1', actionCode: 'PREPARE_REGULATION_CHANGE' },
       ],
       delegated: [{ seasonId: 'season-2', actionCode: 'PREPARE_REGULATION_CHANGE' }],
       approvals: [{ seasonId: 'season-2', actionCode: 'APPROVE_SCHEDULE_ADJUSTMENT' }],
@@ -276,7 +276,10 @@ test('session view exposes only approved current hints and preserves account-epo
     seasonManagerIds: ['season-1'],
     sharedMasterKinds: ['CLUB_MASTER'],
     preparationCapabilities: {
-      direct: [{ seasonId: 'season-1', actionCode: 'PREPARE_REGULATION_CHANGE' }],
+      direct: [
+        { seasonId: 'season-1', actionCode: 'PREPARE_OFFICIAL_RESULT_CORRECTION' },
+        { seasonId: 'season-1', actionCode: 'PREPARE_REGULATION_CHANGE' },
+      ],
       delegated: [{ seasonId: 'season-2', actionCode: 'PREPARE_REGULATION_CHANGE' }],
     },
   });

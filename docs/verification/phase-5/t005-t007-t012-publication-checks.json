@@ -1,0 +1,1141 @@
+{
+  "date": "2026-12-11",
+  "timeZone": "Asia/Bangkok",
+  "repository": "quocthai912/Whistle-EPL",
+  "remoteRef": "refs/heads/feat/phase-5-results-foundation",
+  "publicationCommit": "b2610527cf64ea6169c573926faca0ccdc1cd357",
+  "liveRefSha": "b2610527cf64ea6169c573926faca0ccdc1cd357",
+  "reviewBase": "7140c9be79a3c8943c38427d24839db624895a50",
+  "implementationCommits": [
+    "c78de2a2083c4122ae665841b54475d09dea17f4",
+    "968da876e9924e0fe278abb8b34ebd858b60c4d6",
+    "79c01a53fc123ffdbdfcf41ac53bfcd510b1e3fc",
+    "16e56f67265743f557a781d660329ff928fe9aa9",
+    "6a2acf7ecb91c28b888fd069098a3fc854467b66",
+    "4c0d46cef810072e52533c1a04e95ff5fa5e2b08",
+    "b2610527cf64ea6169c573926faca0ccdc1cd357"
+  ],
+  "changedBlobCount": 45,
+  "testedSourceCount": 45,
+  "operationalScriptCount": 1,
+  "preservedPublishedMigrationCount": 22,
+  "newMigrationCount": 3,
+  "sources": [
+    {
+      "path": "backend/prisma/migrations/202612110001_review_source_freshness/migration.sql",
+      "sha256": "2a962d4e3e2f414f53e74987f8a5cbb26ec1e8663cdc766e3419364fb6bb99b9",
+      "testedWorktreeSha256": "2a962d4e3e2f414f53e74987f8a5cbb26ec1e8663cdc766e3419364fb6bb99b9",
+      "liveBlob": "ffd72954e25291bcc0fae5624b48126eab63ef75",
+      "liveGitSha256": "9d0062ea0e323e38649d7fa5b1c4ba328161a894d9468c015bedab54739df31e",
+      "bytesEqualToTestedWorktree": false
+    },
+    {
+      "path": "backend/prisma/migrations/202612110002_eligibility_basis_digest/migration.sql",
+      "sha256": "4ec0e3d0231c5a666fcb9515904200126cbbdb9ea6a859ee99539454615251a6",
+      "testedWorktreeSha256": "4ec0e3d0231c5a666fcb9515904200126cbbdb9ea6a859ee99539454615251a6",
+      "liveBlob": "94adccafd22543263ec3b30fb9a430817b7d637e",
+      "liveGitSha256": "4ec0e3d0231c5a666fcb9515904200126cbbdb9ea6a859ee99539454615251a6",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/prisma/migrations/202612110003_legacy_review_readiness/migration.sql",
+      "sha256": "68dd6cf6c45efd961726a8f35f66ab0f0ffe5f519696baf854f204f1461aa2e4",
+      "testedWorktreeSha256": "68dd6cf6c45efd961726a8f35f66ab0f0ffe5f519696baf854f204f1461aa2e4",
+      "liveBlob": "0dc0935cc9e3126180e928effaa5092e040ee44a",
+      "liveGitSha256": "68dd6cf6c45efd961726a8f35f66ab0f0ffe5f519696baf854f204f1461aa2e4",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/prisma/schema.prisma",
+      "sha256": "da9ec0ff4bd77f4e90e40bdf6b63ea701cf64450fb563b9d02eac7819a0b57a1",
+      "testedWorktreeSha256": "da9ec0ff4bd77f4e90e40bdf6b63ea701cf64450fb563b9d02eac7819a0b57a1",
+      "liveBlob": "ae1d786486df85b78d44d8913ab188dcec534a4d",
+      "liveGitSha256": "da9ec0ff4bd77f4e90e40bdf6b63ea701cf64450fb563b9d02eac7819a0b57a1",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/app.module.ts",
+      "sha256": "722bcfb5d458ff3449f0c24a66a3df2cf2fb4c37184cc57ee9e1352fab384678",
+      "testedWorktreeSha256": "722bcfb5d458ff3449f0c24a66a3df2cf2fb4c37184cc57ee9e1352fab384678",
+      "liveBlob": "936658f68f86cbf9be47e3ddf21b01f1c222a45b",
+      "liveGitSha256": "722bcfb5d458ff3449f0c24a66a3df2cf2fb4c37184cc57ee9e1352fab384678",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/audit/audit-payload.policy.ts",
+      "sha256": "f675eedbac6e8ac2062c73e530851749b07be00d19313445ab19c2f7f38cb71f",
+      "testedWorktreeSha256": "f675eedbac6e8ac2062c73e530851749b07be00d19313445ab19c2f7f38cb71f",
+      "liveBlob": "34a6c93c2139b7a8a744763313b6aa490b4eacc2",
+      "liveGitSha256": "f675eedbac6e8ac2062c73e530851749b07be00d19313445ab19c2f7f38cb71f",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/audit/results-audit.policy.ts",
+      "sha256": "745d1d21e1bde703cedc787bef4731505d475ad3a413869e4479869563c37398",
+      "testedWorktreeSha256": "745d1d21e1bde703cedc787bef4731505d475ad3a413869e4479869563c37398",
+      "liveBlob": "33cd7298d82c1617a41db49e3702474988a94460",
+      "liveGitSha256": "745d1d21e1bde703cedc787bef4731505d475ad3a413869e4479869563c37398",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/match-results/eligibility-reviews.service.ts",
+      "sha256": "2e17f9006460d90ab19dad62c855ad46ab7438994082a6f00bc8a8414532e173",
+      "testedWorktreeSha256": "2e17f9006460d90ab19dad62c855ad46ab7438994082a6f00bc8a8414532e173",
+      "liveBlob": "ab4b609afac0862e48feb87703701a08598193cf",
+      "liveGitSha256": "2e17f9006460d90ab19dad62c855ad46ab7438994082a6f00bc8a8414532e173",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/match-results/match-progression.service.ts",
+      "sha256": "7384f09ee917778971399e110bcaff6c8f4a1f70e545a5d071d75de43b9ebba0",
+      "testedWorktreeSha256": "7384f09ee917778971399e110bcaff6c8f4a1f70e545a5d071d75de43b9ebba0",
+      "liveBlob": "bd91d6714811784dadcc42a01dd87ae85e10542f",
+      "liveGitSha256": "7384f09ee917778971399e110bcaff6c8f4a1f70e545a5d071d75de43b9ebba0",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/match-results/match-reports.service.ts",
+      "sha256": "7dd05baa47f789f8b32e67de5edddfad9b17fcf5bfc2b55ca0e5d03677039db5",
+      "testedWorktreeSha256": "7dd05baa47f789f8b32e67de5edddfad9b17fcf5bfc2b55ca0e5d03677039db5",
+      "liveBlob": "d1bbdc65f7af9cd48fc070307a2504cace584c86",
+      "liveGitSha256": "7dd05baa47f789f8b32e67de5edddfad9b17fcf5bfc2b55ca0e5d03677039db5",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/match-results/progression-corrections.service.ts",
+      "sha256": "e26c97f0d0ccac93134586f25926f2e6ed78a68bf4c28c8af4126ef810bed4d2",
+      "testedWorktreeSha256": "e26c97f0d0ccac93134586f25926f2e6ed78a68bf4c28c8af4126ef810bed4d2",
+      "liveBlob": "75b711103b473b8e147d58496cb3a6801332830a",
+      "liveGitSha256": "e26c97f0d0ccac93134586f25926f2e6ed78a68bf4c28c8af4126ef810bed4d2",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/match-results/report-content.ts",
+      "sha256": "8683b7ffabeba6c98cb5c5781a26b11785027d8d67e854ad005060e6f83d2bb5",
+      "testedWorktreeSha256": "8683b7ffabeba6c98cb5c5781a26b11785027d8d67e854ad005060e6f83d2bb5",
+      "liveBlob": "d55ded99307c00d5d34a9817ea36dae0895733d7",
+      "liveGitSha256": "8683b7ffabeba6c98cb5c5781a26b11785027d8d67e854ad005060e6f83d2bb5",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/match-results/report-validation.ts",
+      "sha256": "75f4397e13f86a7ad390246516676b0a7f4efe16fc18ca0d5ae31a5f211335b8",
+      "testedWorktreeSha256": "75f4397e13f86a7ad390246516676b0a7f4efe16fc18ca0d5ae31a5f211335b8",
+      "liveBlob": "53cf49353d91cf7de66aeac163c7afb3593018c3",
+      "liveGitSha256": "75f4397e13f86a7ad390246516676b0a7f4efe16fc18ca0d5ae31a5f211335b8",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/match-results/result-decisions.service.ts",
+      "sha256": "97f8dd3c8611abe196bf1080805d8130c3dd9268e939bbca0614d583a2e20383",
+      "testedWorktreeSha256": "97f8dd3c8611abe196bf1080805d8130c3dd9268e939bbca0614d583a2e20383",
+      "liveBlob": "208b50fb932b0057959a8bcb7b4c05b7a17428ad",
+      "liveGitSha256": "97f8dd3c8611abe196bf1080805d8130c3dd9268e939bbca0614d583a2e20383",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/match-results/result-impact.service.ts",
+      "sha256": "c9423145cba7fff1daadcf6db4b16ae5fd1ec1fd19236f61bf8fe2cbfb1772cb",
+      "testedWorktreeSha256": "c9423145cba7fff1daadcf6db4b16ae5fd1ec1fd19236f61bf8fe2cbfb1772cb",
+      "liveBlob": "57bb6c2608d26a624a83eda60624fd3e039ee1fb",
+      "liveGitSha256": "c9423145cba7fff1daadcf6db4b16ae5fd1ec1fd19236f61bf8fe2cbfb1772cb",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/match-results/results-access.ts",
+      "sha256": "97c05ab649de01bb74117e07cbaeb2d7079465f6b919625c2ee7d232662b4943",
+      "testedWorktreeSha256": "97c05ab649de01bb74117e07cbaeb2d7079465f6b919625c2ee7d232662b4943",
+      "liveBlob": "9f2d4617cc656bb3110c8bb710f4800a052427c6",
+      "liveGitSha256": "97c05ab649de01bb74117e07cbaeb2d7079465f6b919625c2ee7d232662b4943",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/match-results/results-dependency-facts.ts",
+      "sha256": "c44a0bef848769cd4ead3e02cd482d6f435dc0a1b3f76ac3069e1695ba950640",
+      "testedWorktreeSha256": "c44a0bef848769cd4ead3e02cd482d6f435dc0a1b3f76ac3069e1695ba950640",
+      "liveBlob": "7919b3f471701eb520d97d8b0eba529f496c1b36",
+      "liveGitSha256": "c44a0bef848769cd4ead3e02cd482d6f435dc0a1b3f76ac3069e1695ba950640",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/match-results/results-execution.ts",
+      "sha256": "28f0bbc86cdc9e9ee42d203afe229fcab02dd55170b4dea31ccb0a07b44b4cd3",
+      "testedWorktreeSha256": "28f0bbc86cdc9e9ee42d203afe229fcab02dd55170b4dea31ccb0a07b44b4cd3",
+      "liveBlob": "a07f4f37fe12df429bad6debfbd4bce0f2a3226d",
+      "liveGitSha256": "28f0bbc86cdc9e9ee42d203afe229fcab02dd55170b4dea31ccb0a07b44b4cd3",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/platform/business-execution.ts",
+      "sha256": "ba3ee7ba1b7ea220160c576a125f7c7228b7453452269da1f5d577a9d8328f65",
+      "testedWorktreeSha256": "ba3ee7ba1b7ea220160c576a125f7c7228b7453452269da1f5d577a9d8328f65",
+      "liveBlob": "bd6ad614db95769efba398f26d9a5ae69d26a8d5",
+      "liveGitSha256": "ba3ee7ba1b7ea220160c576a125f7c7228b7453452269da1f5d577a9d8328f65",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/platform/command-receipt.service.ts",
+      "sha256": "b6a72c9b08a0ed975266d65705ba6a97f3567d59d0882820d8238b2b5fdbfce3",
+      "testedWorktreeSha256": "b6a72c9b08a0ed975266d65705ba6a97f3567d59d0882820d8238b2b5fdbfce3",
+      "liveBlob": "9023250357e3dd0405db7531681ccd83e5a64b17",
+      "liveGitSha256": "b6a72c9b08a0ed975266d65705ba6a97f3567d59d0882820d8238b2b5fdbfce3",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/platform/content-digest.ts",
+      "sha256": "d9675024de2385109b3d51fdbd13a9390fe12d3fb0c73c1a5b8b5dfc31cc0fd0",
+      "testedWorktreeSha256": "d9675024de2385109b3d51fdbd13a9390fe12d3fb0c73c1a5b8b5dfc31cc0fd0",
+      "liveBlob": "28eb892bfbf17d28dc128095eeb86bcfa43bd5c6",
+      "liveGitSha256": "d9675024de2385109b3d51fdbd13a9390fe12d3fb0c73c1a5b8b5dfc31cc0fd0",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/platform/database.service.ts",
+      "sha256": "e675aee566ef7d7fff06cd41e5d4fa97a301a21c5e3ea7a4f5a7455f64deb468",
+      "testedWorktreeSha256": "e675aee566ef7d7fff06cd41e5d4fa97a301a21c5e3ea7a4f5a7455f64deb468",
+      "liveBlob": "674425dcf1da50891586c87880c11e1c24dd63f9",
+      "liveGitSha256": "e675aee566ef7d7fff06cd41e5d4fa97a301a21c5e3ea7a4f5a7455f64deb468",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/platform/transaction-context.ts",
+      "sha256": "12f6a3de31ae49f965e349cb1fa22d41e464a5d09d0d865bf4fa40eacd44744b",
+      "testedWorktreeSha256": "12f6a3de31ae49f965e349cb1fa22d41e464a5d09d0d865bf4fa40eacd44744b",
+      "liveBlob": "f093ae4514e37b931b76c31379320332ca53fb36",
+      "liveGitSha256": "12f6a3de31ae49f965e349cb1fa22d41e464a5d09d0d865bf4fa40eacd44744b",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/platform/utc-instant.ts",
+      "sha256": "9a7c2ee5142c352c1a95b00a2ecde4fe1bd74adb76ad11db7fa72d949b463aae",
+      "testedWorktreeSha256": "9a7c2ee5142c352c1a95b00a2ecde4fe1bd74adb76ad11db7fa72d949b463aae",
+      "liveBlob": "5035801e4e8d1fe0c9c959db6d38021f5099ee61",
+      "liveGitSha256": "9a7c2ee5142c352c1a95b00a2ecde4fe1bd74adb76ad11db7fa72d949b463aae",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/registry-registration/player-correction-provenance.ts",
+      "sha256": "36fdb5773649e9230b2df36e9fc0dd519a6539155d0a34d585a31f6f75a5d3a9",
+      "testedWorktreeSha256": "36fdb5773649e9230b2df36e9fc0dd519a6539155d0a34d585a31f6f75a5d3a9",
+      "liveBlob": "104a93a86ae5e0ebbf6e2466523b48a550cd1e52",
+      "liveGitSha256": "36fdb5773649e9230b2df36e9fc0dd519a6539155d0a34d585a31f6f75a5d3a9",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/registry-registration/player-registrations.service.ts",
+      "sha256": "c1f1648d348bb0006cb531c30d8bf6131736e7c66822cab09fe4718d21125ea7",
+      "testedWorktreeSha256": "c1f1648d348bb0006cb531c30d8bf6131736e7c66822cab09fe4718d21125ea7",
+      "liveBlob": "fd795b9d7cc2c5632b3f76cb184f70ed848a5df6",
+      "liveGitSha256": "c1f1648d348bb0006cb531c30d8bf6131736e7c66822cab09fe4718d21125ea7",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/registry-registration/players.service.ts",
+      "sha256": "e6f7401ce8ae2f76a236d5294a750c486110f85d81b2d75fd5f86b7e108fe49b",
+      "testedWorktreeSha256": "e6f7401ce8ae2f76a236d5294a750c486110f85d81b2d75fd5f86b7e108fe49b",
+      "liveBlob": "8c75b71d8b250221e7177e1a8f40734a8a95e699",
+      "liveGitSha256": "e6f7401ce8ae2f76a236d5294a750c486110f85d81b2d75fd5f86b7e108fe49b",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/registry-registration/registration-corrections.service.ts",
+      "sha256": "d1314f5e95a800a230ce18cc0bcbe63aeeb74c5fcd6022fc1bb64ef5826865f7",
+      "testedWorktreeSha256": "d1314f5e95a800a230ce18cc0bcbe63aeeb74c5fcd6022fc1bb64ef5826865f7",
+      "liveBlob": "53700d85a7d882a4b4f50072db7d424162cfdba0",
+      "liveGitSha256": "d1314f5e95a800a230ce18cc0bcbe63aeeb74c5fcd6022fc1bb64ef5826865f7",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/registry-registration/registration-plans.service.ts",
+      "sha256": "7d5d5cd0b54331ffd9576be1a8a85d8e14be60824d34e0c3b76141d1a0bb6d43",
+      "testedWorktreeSha256": "7d5d5cd0b54331ffd9576be1a8a85d8e14be60824d34e0c3b76141d1a0bb6d43",
+      "liveBlob": "acfc34e2245f977ae710c921cabebf9c19aa10c8",
+      "liveGitSha256": "7d5d5cd0b54331ffd9576be1a8a85d8e14be60824d34e0c3b76141d1a0bb6d43",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/registry-registration/registration-results-eligibility.ts",
+      "sha256": "777aa502f014ef90e71f1c2676400cd0c30b3415bb9b82cc612fcc230bca2b47",
+      "testedWorktreeSha256": "777aa502f014ef90e71f1c2676400cd0c30b3415bb9b82cc612fcc230bca2b47",
+      "liveBlob": "25e1d9bab0d0a7f42222612bc89d7ee418f1fabf",
+      "liveGitSha256": "777aa502f014ef90e71f1c2676400cd0c30b3415bb9b82cc612fcc230bca2b47",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/scheduling/schedule-reconciliation.service.ts",
+      "sha256": "9264ed38d23931cb53ca35737028f61c5957574747430bee7fef6981a2c8bf93",
+      "testedWorktreeSha256": "9264ed38d23931cb53ca35737028f61c5957574747430bee7fef6981a2c8bf93",
+      "liveBlob": "e568d1ae590b21758807f217ea9bf60f2af5e8bf",
+      "liveGitSha256": "9264ed38d23931cb53ca35737028f61c5957574747430bee7fef6981a2c8bf93",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/scheduling/schedule-validation.ts",
+      "sha256": "c3b0cc9d853f138edd5422d0adc819addc87dfe3e67c55b28f1bceb8173dcd75",
+      "testedWorktreeSha256": "c3b0cc9d853f138edd5422d0adc819addc87dfe3e67c55b28f1bceb8173dcd75",
+      "liveBlob": "abea6a7e541d698321d616426192f7ab171eb28f",
+      "liveGitSha256": "c3b0cc9d853f138edd5422d0adc819addc87dfe3e67c55b28f1bceb8173dcd75",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/season-regulations/results-schema-catalog.ts",
+      "sha256": "347788931163757a73945ff3d67ad4faa4ee93353677a4e4ceaa56ae85ed3fdd",
+      "testedWorktreeSha256": "347788931163757a73945ff3d67ad4faa4ee93353677a4e4ceaa56ae85ed3fdd",
+      "liveBlob": "c836cd44cb7df48585e1b4445d0d508ab595b14f",
+      "liveGitSha256": "347788931163757a73945ff3d67ad4faa4ee93353677a4e4ceaa56ae85ed3fdd",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/season-regulations/season-dependencies.service.ts",
+      "sha256": "1e217eb00de6b2332ff01c47f778e66b4468238c25fd4457835b2231faa92cf6",
+      "testedWorktreeSha256": "1e217eb00de6b2332ff01c47f778e66b4468238c25fd4457835b2231faa92cf6",
+      "liveBlob": "76cffa34985e95b8074881bdb7c5d750e38923ed",
+      "liveGitSha256": "1e217eb00de6b2332ff01c47f778e66b4468238c25fd4457835b2231faa92cf6",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/statistics-reporting/achievement-calculation.ts",
+      "sha256": "fd73133b36da62e8fffd05becc9b259175b7ca558ca91b81450c821d848fe25a",
+      "testedWorktreeSha256": "fd73133b36da62e8fffd05becc9b259175b7ca558ca91b81450c821d848fe25a",
+      "liveBlob": "e343b427faaf09b7e59c947ebaf59153dfae2848",
+      "liveGitSha256": "fd73133b36da62e8fffd05becc9b259175b7ca558ca91b81450c821d848fe25a",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/statistics-reporting/season-statistics.service.ts",
+      "sha256": "916dd03eb8f8716fd98088d6eb2c97b7206e0925d5913eab7871ae0df85bccaa",
+      "testedWorktreeSha256": "916dd03eb8f8716fd98088d6eb2c97b7206e0925d5913eab7871ae0df85bccaa",
+      "liveBlob": "947bff295d4ea9ee087dc8cfbc19752cec7d2fae",
+      "liveGitSha256": "916dd03eb8f8716fd98088d6eb2c97b7206e0925d5913eab7871ae0df85bccaa",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/statistics-reporting/standings-calculation.ts",
+      "sha256": "4dc14232640ca2624caf5c10f7fe8940f5cde7dcbc5a9f3bcb9788b2b6868105",
+      "testedWorktreeSha256": "4dc14232640ca2624caf5c10f7fe8940f5cde7dcbc5a9f3bcb9788b2b6868105",
+      "liveBlob": "aee14a534c7d1d2bf99d8f1a785212d4bb8a5841",
+      "liveGitSha256": "4dc14232640ca2624caf5c10f7fe8940f5cde7dcbc5a9f3bcb9788b2b6868105",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/src/statistics-reporting/summary-eligibility.service.ts",
+      "sha256": "bccf82ac853dec06b87f1ce2a1f5a69d82e9047ec65d3e17cd8b19f8917f7870",
+      "testedWorktreeSha256": "bccf82ac853dec06b87f1ce2a1f5a69d82e9047ec65d3e17cd8b19f8917f7870",
+      "liveBlob": "c2a40f0856e9c11c86d333f8b768b1a44b47a2a2",
+      "liveGitSha256": "bccf82ac853dec06b87f1ce2a1f5a69d82e9047ec65d3e17cd8b19f8917f7870",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/tests/fixtures/phase-5-results.ts",
+      "sha256": "ccd246a2eb8e28beff81a5ff8147af64161fc60f5e62dae72f4a2dbb9fc9a53e",
+      "testedWorktreeSha256": "ccd246a2eb8e28beff81a5ff8147af64161fc60f5e62dae72f4a2dbb9fc9a53e",
+      "liveBlob": "2510d3b8f5697df4f731468c725e9c76bc77c20d",
+      "liveGitSha256": "ccd246a2eb8e28beff81a5ff8147af64161fc60f5e62dae72f4a2dbb9fc9a53e",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/tests/fixtures/phase-5-schema.ts",
+      "sha256": "df6f9ae3d49c08b2d5fcb3d10b81836cd905abb95c523f4b662b585471266c38",
+      "testedWorktreeSha256": "df6f9ae3d49c08b2d5fcb3d10b81836cd905abb95c523f4b662b585471266c38",
+      "liveBlob": "990a4a52428eaac2cf42a57d091b5526916cafdd",
+      "liveGitSha256": "df6f9ae3d49c08b2d5fcb3d10b81836cd905abb95c523f4b662b585471266c38",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/tests/integration/phase-5-report-commands.spec.ts",
+      "sha256": "f14535615e029954a5b08bdf615bec7539770ea946e37c8f23623181efd2b9b4",
+      "testedWorktreeSha256": "f14535615e029954a5b08bdf615bec7539770ea946e37c8f23623181efd2b9b4",
+      "liveBlob": "80a620a13a6cfcaa7d354a668af191bb5fbb1036",
+      "liveGitSha256": "f14535615e029954a5b08bdf615bec7539770ea946e37c8f23623181efd2b9b4",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/tests/integration/phase-5-schema.spec.ts",
+      "sha256": "e8ebf72b66e277a4d4f9e0cb1bd3eeeff85558cc0907d6848c477f50f099b421",
+      "testedWorktreeSha256": "e8ebf72b66e277a4d4f9e0cb1bd3eeeff85558cc0907d6848c477f50f099b421",
+      "liveBlob": "c51011d1cf05a8b7329a080fda4d28238553bb49",
+      "liveGitSha256": "e8ebf72b66e277a4d4f9e0cb1bd3eeeff85558cc0907d6848c477f50f099b421",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/tests/integration/phase-5-source-reviews.spec.ts",
+      "sha256": "efd36829026daede06754623458175fc301d5c11b0dd424f82a15fefc93ee2fd",
+      "testedWorktreeSha256": "efd36829026daede06754623458175fc301d5c11b0dd424f82a15fefc93ee2fd",
+      "liveBlob": "e5afc00d4b31cac4d081fbcf5657b75f6ab1604a",
+      "liveGitSha256": "efd36829026daede06754623458175fc301d5c11b0dd424f82a15fefc93ee2fd",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/tests/unit/phase-5-achievements.spec.ts",
+      "sha256": "dac7eeb04158f30a1ae6b2890e5d0874f6937deae27de899f4dfd868db9c6e15",
+      "testedWorktreeSha256": "dac7eeb04158f30a1ae6b2890e5d0874f6937deae27de899f4dfd868db9c6e15",
+      "liveBlob": "35ed090a600cf6335b5d0185fd20546d4756fed7",
+      "liveGitSha256": "dac7eeb04158f30a1ae6b2890e5d0874f6937deae27de899f4dfd868db9c6e15",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "backend/tests/unit/phase-5-standings.spec.ts",
+      "sha256": "beedc9d17afde71da3cbdc4434bd6bfa5172de49dfea232db2b667bb93d9f78a",
+      "testedWorktreeSha256": "beedc9d17afde71da3cbdc4434bd6bfa5172de49dfea232db2b667bb93d9f78a",
+      "liveBlob": "c1f8127e0bbba3f9e8048e24df3d33c03f56a2b3",
+      "liveGitSha256": "beedc9d17afde71da3cbdc4434bd6bfa5172de49dfea232db2b667bb93d9f78a",
+      "bytesEqualToTestedWorktree": true
+    },
+    {
+      "path": "docs/verification/phase-5/t005-t007-t012-restore.cjs",
+      "sha256": "c395429f72af221e3a6c3b02c068c81fd1c05462fe4e4c4d21a169147ab7cbeb",
+      "execution": "PASS",
+      "syntaxCheck": "PASS",
+      "independentSafetyReviewFindings": 0,
+      "testedWorktreeSha256": "c395429f72af221e3a6c3b02c068c81fd1c05462fe4e4c4d21a169147ab7cbeb",
+      "liveBlob": "b2771c20f183b05dc059ad8895f9b41ba459aa2f",
+      "liveGitSha256": "c395429f72af221e3a6c3b02c068c81fd1c05462fe4e4c4d21a169147ab7cbeb",
+      "bytesEqualToTestedWorktree": true
+    }
+  ],
+  "issues": [
+    {
+      "number": 215,
+      "task": "T005",
+      "criterionCount": 24,
+      "criteriaSha256": "aa03547783b0ca1d2f3aa4b59f57fe6fdd5db6fdc64f5611639d98edbcd5c3e6",
+      "criteria": [
+        {
+          "text": "Add Match actual fields, report case/version/editor/schedule-basis and appearance/event models in `backend/prisma/schema.prisma` and `backend/prisma/migrations/202612100001_phase5_results_foundation/migration.sql`; include field/null/milestone and protected metadata constraints below.",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C01: \"Use UUID-v4 identities, UTC instants, protected server actors/times and the declared integer/boolean/date types; revisions and version numbers are not client-assigned business facts.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C02: \"Apply D092 NFC/text normalization, names 1–200, references 1–500 and required reasons/evidence/rationale 1–2000 Unicode code points; required text is nonblank and optional missing text remains null.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C03: \"Require positive aggregate/version revisions and case-unique positive version numbers; enforce typed parent, predecessor and pointer context with scoped keys/FKs rather than UUID existence alone.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C04: \"Keep submitted/decided version content and children immutable, permit only authorized processing transitions with state-consistent submit/decision metadata and required return/reject reasons, preserve successor ancestry and every actual/inherited editor, and exclude all proposal contributors from independent approval.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C05: \"Preserve published Match identity/round/pairing and the four states NOT_STARTED, POSTPONED, IN_PROGRESS, ENDED; UC14 cannot edit actual progression or bypass the approved Postponed return.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C06: \"Current Match facts are null/null in NOT_STARTED or POSTPONED, kickoff-only in IN_PROGRESS and kickoff/end in ENDED; actual end is strictly after kickoff and newly recorded actual instants are not future.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C07: \"Only explicit actual recording, approved factual reversal or valid UC19 changes Match actual facts; ordinary Draft save, submit, return and withdrawal do not, and every fact change records typed before/after history atomically.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C08: \"Create at most one MatchReportCase per Match, same-context case/version pointers and at most one PENDING report version; the selected Draft and current Official Result are distinct references.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C09: \"Report states are DRAFT, PENDING, CONFIRMED, RETURNED, WITHDRAWN or REJECTED; corrected resubmission creates a successor and historical CONFIRMED versions do not become current by state alone.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C10: \"Allow incomplete Draft scalars or absent children, but validate every stored child and require complete ended-report content plus agreement with recorded Match facts at initial submit/confirm; UC19 applies changed facts only at approval.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C11: \"Bind report event catalogs to the same-season approved regulation effective at actual kickoff and revalidate corrected kickoff without automatic event remapping or deletion.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C12: \"Match officialReportVersionId references its own CONFIRMED report version; UC18 targets the exact current PENDING version with no prior official result and UC19 checks the exact same-case current official baseline.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C13: \"Initial versions have no correction baseline/reason; UC19 submission requires immutable baseOfficialReportVersionId and nonblank correctionReason, and a changed baseline yields BASIS_CHANGED without silent rebasing.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C14: \"Keep same-Match reviewed schedule basis and triggered discrepancy evidence in immutable submitted content; reconciliation requests additionally bind the proved historical basis and erroneous reviewed current revision.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C15: \"Each Appearance has one report/player identity unique per report version, belongs to one of the Match's two clubs and has exact same-player/club/season registration context.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C16: \"Assess corrected registration eligibility at actual kickoff using validated half-open playing intervals; later transfer/current membership cannot reattribute historical appearances or replace their retained basis.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C17: \"Use the applicable registration shirt in 1–99 and the approved match-position catalog; require a nonempty list and exactly one report-position goalkeeper per team at submit/confirm without extra lineup/substitution rules.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C18: \"Goal/card events reference an Appearance in the exact same report version and a type in its applicable catalog; credited club and personal-goal treatment derive from Appearance and immutable type meaning.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C19: \"Event mainMinute is an integer 1–90 and addedMinute a nonnegative integer, positive only at mainMinute 45 or 90; 45+added sorts before minute 46 with no invented added-time cap.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C20: \"Retain independent UUID identities for legitimate equal-looking events, impose no player/minute/type uniqueness, and update/replay an identified event without creating another event.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C21: \"Entered scores are nonnegative and equal valid goal-derived totals before submit/confirm; own goals benefit the opponent and never the scorer's personal total.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C22: \"Require referee name, original-report reference and protected signature-check actor/time before submission; preserve their basis in confirmed history without mandatory scan/digital signature.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C23: \"Validate fixed schema-versioned selective snapshots, preserve historical descriptors and typed source references, and populate protected confirmation metadata without rewriting submitted content or using JSON in place of core FKs.\"",
+          "status": "SATISFIED"
+        }
+      ],
+      "stateBefore": "OPEN",
+      "labelsBefore": [
+        "ready-for-agent"
+      ],
+      "assigneesBefore": [],
+      "blockedBy": [
+        214
+      ],
+      "blocking": [
+        216
+      ],
+      "title": "[PHASE 5][T005] Add Match facts and typed report, appearance and event models"
+    },
+    {
+      "number": 216,
+      "task": "T006",
+      "criterionCount": 9,
+      "criteriaSha256": "29d95bfb74d0718f2ef7e1056a25c3bfc6946528e1c907b33a49ede5c6cb9072",
+      "criteria": [
+        {
+          "text": "Add immutable freeze, club/player projections, separate review revision and progression-correction/return-link models in `backend/prisma/schema.prisma` and the same foundation migration; keep distinct pending slots and signed configured points.",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C24: \"Keep one progression-correction case and at most one PENDING reversal per Match, separate from the report pending slot; bind exact reviewed Match/report/schedule facts and require reason/evidence at submission.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C25: \"Progression correction uses DRAFT/PENDING/APPROVED/RETURNED/REJECTED/WITHDRAWN and independent authorized approval only before an Official Result for proved false end/start reversal, never real interruption, cancellation or official invalidation.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C26: \"A PENDING reversal blocks UC18/new report submission/reviewed-fact mutation; approval atomically returns a pending initial report with one same-Match correction link and unchanged content, while rejection/withdrawal changes no facts/content.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C27: \"Create one immutable same-season SeasonResultFreeze from the first confirmed report/time and exact ranking regulation; corrections/reopening cannot reset its points/ranking/Q/R basis.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C28: \"Historical confirmed references retain the first freeze report, while statistical input includes only each Match's current official version and excludes Drafts, pending proposals, superseded history and playoff outcomes.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C29: \"Club projection keys are season/club, cover approved participants and carry one sourceRevision; counts/goals are nonnegative, played equals wins+draws+losses, goalDifference equals goalsFor−goalsAgainst, and points/difference remain signed.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C30: \"Player projection keys are season/player with nonnegative goals/cleanSheets and sourceRevision, include official appearances, exclude own goals from personal scoring and credit the report goalkeeper once per clean-sheet Match without currentClubId.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C31: \"Advance nonnegative statisticsRevision once per successful official change and atomically commit current facts/pointer, full-season projections/sourceRevision, required freeze/reconciliation/review/history/audit and receipt effects; failure leaves the prior complete state.\"",
+          "status": "SATISFIED"
+        }
+      ],
+      "stateBefore": "OPEN",
+      "labelsBefore": [
+        "ready-for-agent"
+      ],
+      "assigneesBefore": [],
+      "blockedBy": [
+        215
+      ],
+      "blocking": [
+        217
+      ],
+      "title": "[PHASE 5][T006] Add freeze, statistics and progression-correction models"
+    },
+    {
+      "number": 217,
+      "task": "T007",
+      "criterionCount": 9,
+      "criteriaSha256": "81fcb9929dc646e998a87e3e91404b77cece210be574378b56dc6a26286bb362",
+      "criteria": [
+        {
+          "text": "Add third-origin reconciliation, typed player-correction provenance, persistent causes, review/editor/registration-basis and summary-hold models in `backend/prisma/schema.prisma` and the foundation migration; distinguish a decided proposal from a resolved cause.",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C32: \"A schedule revision has exactly one initial/change/reconciliation origin; D109 creates one linked current-time RELEASED reconciliation revision with same-Match historical/erroneous/report references and preserves prior approvals without backdating or silent old-pointer restoration.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C33: \"Reconciliation keeps its immutable independently approved authorizing report after later corrections; a new UC19 reviews the current schedule basis and never repoints provenance or counts the historical authorizing report as current input.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C34: \"Persist immutable typed player-correction provenance with unique player/source revision or exact registration-correction provenance, preserve fixed before/after facts and use exactly one typed cause branch with coherent player/club/season/report references.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C35: \"Deduplicate each genuine Match/affected-report/source cause within its typed branch while preserving distinct causes and the original impact independently of review proposals or later official replacement.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C36: \"Review versions use DRAFT/PENDING/APPROVED/RETURNED/REJECTED/WITHDRAWN with exact assessed report/source/registration basis and independent contributors-excluded decision; APPROVED disposition is VERIFIED_NO_IMPACT, UC19_REQUIRED or UNRESOLVED_OUT_OF_SCOPE.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C37: \"Resolve only a truthful fresh same-cause no-impact assessment; UC19_REQUIRED persists through valid correction until reassessment, unresolved scope stays held, and return/reject/withdraw cannot waive eligibility or erase a cause.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C38: \"Advance nonnegative resultReviewRevision for readiness-changing cause/decision/hold effects independently of statisticsRevision, coordinate genuine causes even without summary rows, and recheck source/review freshness and Open-state resolution without auto-reopening Closed seasons.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C39: \"Keep same-season per-summary/per-cause hold history and release only the exact verified-no-impact hold; restore eligibility only when every hold/gate passes and the exact regulation/report/resolution/statistical basis is unchanged, without snapshot edits or clearing unrelated reconfirmation.\"",
+          "status": "SATISFIED"
+        }
+      ],
+      "stateBefore": "OPEN",
+      "labelsBefore": [
+        "ready-for-agent"
+      ],
+      "assigneesBefore": [],
+      "blockedBy": [
+        216
+      ],
+      "blocking": [
+        218
+      ],
+      "title": "[PHASE 5][T007] Add reconciliation, eligibility provenance and review models"
+    },
+    {
+      "number": 222,
+      "task": "T012",
+      "criterionCount": 5,
+      "criteriaSha256": "46a8861516ad10605758eeeb3cfd1ad4093f667ebc872c4e513577e3349436b5",
+      "criteria": [
+        {
+          "text": "Implement pure calculators and transaction-context full rebuild in `backend/src/statistics-reporting/standings-calculation.ts`, `backend/src/statistics-reporting/achievement-calculation.ts` and `backend/src/statistics-reporting/season-statistics.service.ts`; use only current official pointers, all approved club rows and correct player row domain; pass the independent tests.",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C28: \"Historical confirmed references retain the first freeze report, while statistical input includes only each Match's current official version and excludes Drafts, pending proposals, superseded history and playoff outcomes.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C29: \"Club projection keys are season/club, cover approved participants and carry one sourceRevision; counts/goals are nonnegative, played equals wins+draws+losses, goalDifference equals goalsFor−goalsAgainst, and points/difference remain signed.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C30: \"Player projection keys are season/player with nonnegative goals/cleanSheets and sourceRevision, include official appearances, exclude own goals from personal scoring and credit the report goalkeeper once per clean-sheet Match without currentClubId.\"",
+          "status": "SATISFIED"
+        },
+        {
+          "text": "C31: \"Advance nonnegative statisticsRevision once per successful official change and atomically commit current facts/pointer, full-season projections/sourceRevision, required freeze/reconciliation/review/history/audit and receipt effects; failure leaves the prior complete state.\"",
+          "status": "SATISFIED"
+        }
+      ],
+      "stateBefore": "OPEN",
+      "labelsBefore": [
+        "ready-for-agent"
+      ],
+      "assigneesBefore": [],
+      "blockedBy": [
+        221
+      ],
+      "blocking": [
+        223,
+        224,
+        229
+      ],
+      "title": "[PHASE 5][T012] Implement pure calculators and atomic full-season rebuild"
+    }
+  ],
+  "hostedRuns": [],
+  "trackerSynchronization": "VERIFIED_CLOSED_COMPLETED",
+  "phase": "IN_PROGRESS",
+  "taskCount": 69,
+  "completeTasks": 12,
+  "laterTasks": "T013–T069",
+  "synchronizationEdits": "LOCAL_UNCOMMITTED",
+  "changedBlobs": [
+    {
+      "path": "backend/prisma/migrations/202612110001_review_source_freshness/migration.sql",
+      "blob": "ffd72954e25291bcc0fae5624b48126eab63ef75"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110002_eligibility_basis_digest/migration.sql",
+      "blob": "94adccafd22543263ec3b30fb9a430817b7d637e"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110003_legacy_review_readiness/migration.sql",
+      "blob": "0dc0935cc9e3126180e928effaa5092e040ee44a"
+    },
+    {
+      "path": "backend/prisma/schema.prisma",
+      "blob": "ae1d786486df85b78d44d8913ab188dcec534a4d"
+    },
+    {
+      "path": "backend/src/app.module.ts",
+      "blob": "936658f68f86cbf9be47e3ddf21b01f1c222a45b"
+    },
+    {
+      "path": "backend/src/audit/audit-payload.policy.ts",
+      "blob": "34a6c93c2139b7a8a744763313b6aa490b4eacc2"
+    },
+    {
+      "path": "backend/src/audit/results-audit.policy.ts",
+      "blob": "33cd7298d82c1617a41db49e3702474988a94460"
+    },
+    {
+      "path": "backend/src/match-results/eligibility-reviews.service.ts",
+      "blob": "ab4b609afac0862e48feb87703701a08598193cf"
+    },
+    {
+      "path": "backend/src/match-results/match-progression.service.ts",
+      "blob": "bd91d6714811784dadcc42a01dd87ae85e10542f"
+    },
+    {
+      "path": "backend/src/match-results/match-reports.service.ts",
+      "blob": "d1bbdc65f7af9cd48fc070307a2504cace584c86"
+    },
+    {
+      "path": "backend/src/match-results/progression-corrections.service.ts",
+      "blob": "75b711103b473b8e147d58496cb3a6801332830a"
+    },
+    {
+      "path": "backend/src/match-results/report-content.ts",
+      "blob": "d55ded99307c00d5d34a9817ea36dae0895733d7"
+    },
+    {
+      "path": "backend/src/match-results/report-validation.ts",
+      "blob": "53cf49353d91cf7de66aeac163c7afb3593018c3"
+    },
+    {
+      "path": "backend/src/match-results/result-decisions.service.ts",
+      "blob": "208b50fb932b0057959a8bcb7b4c05b7a17428ad"
+    },
+    {
+      "path": "backend/src/match-results/result-impact.service.ts",
+      "blob": "57bb6c2608d26a624a83eda60624fd3e039ee1fb"
+    },
+    {
+      "path": "backend/src/match-results/results-access.ts",
+      "blob": "9f2d4617cc656bb3110c8bb710f4800a052427c6"
+    },
+    {
+      "path": "backend/src/match-results/results-dependency-facts.ts",
+      "blob": "7919b3f471701eb520d97d8b0eba529f496c1b36"
+    },
+    {
+      "path": "backend/src/platform/business-execution.ts",
+      "blob": "bd6ad614db95769efba398f26d9a5ae69d26a8d5"
+    },
+    {
+      "path": "backend/src/platform/command-receipt.service.ts",
+      "blob": "9023250357e3dd0405db7531681ccd83e5a64b17"
+    },
+    {
+      "path": "backend/src/platform/content-digest.ts",
+      "blob": "28eb892bfbf17d28dc128095eeb86bcfa43bd5c6"
+    },
+    {
+      "path": "backend/src/platform/utc-instant.ts",
+      "blob": "5035801e4e8d1fe0c9c959db6d38021f5099ee61"
+    },
+    {
+      "path": "backend/src/registry-registration/player-correction-provenance.ts",
+      "blob": "104a93a86ae5e0ebbf6e2466523b48a550cd1e52"
+    },
+    {
+      "path": "backend/src/registry-registration/player-registrations.service.ts",
+      "blob": "fd795b9d7cc2c5632b3f76cb184f70ed848a5df6"
+    },
+    {
+      "path": "backend/src/registry-registration/players.service.ts",
+      "blob": "8c75b71d8b250221e7177e1a8f40734a8a95e699"
+    },
+    {
+      "path": "backend/src/registry-registration/registration-corrections.service.ts",
+      "blob": "53700d85a7d882a4b4f50072db7d424162cfdba0"
+    },
+    {
+      "path": "backend/src/registry-registration/registration-plans.service.ts",
+      "blob": "acfc34e2245f977ae710c921cabebf9c19aa10c8"
+    },
+    {
+      "path": "backend/src/registry-registration/registration-results-eligibility.ts",
+      "blob": "25e1d9bab0d0a7f42222612bc89d7ee418f1fabf"
+    },
+    {
+      "path": "backend/src/scheduling/schedule-reconciliation.service.ts",
+      "blob": "e568d1ae590b21758807f217ea9bf60f2af5e8bf"
+    },
+    {
+      "path": "backend/src/scheduling/schedule-validation.ts",
+      "blob": "abea6a7e541d698321d616426192f7ab171eb28f"
+    },
+    {
+      "path": "backend/src/season-regulations/results-schema-catalog.ts",
+      "blob": "c836cd44cb7df48585e1b4445d0d508ab595b14f"
+    },
+    {
+      "path": "backend/src/season-regulations/season-dependencies.service.ts",
+      "blob": "76cffa34985e95b8074881bdb7c5d750e38923ed"
+    },
+    {
+      "path": "backend/src/statistics-reporting/summary-eligibility.service.ts",
+      "blob": "c2a40f0856e9c11c86d333f8b768b1a44b47a2a2"
+    },
+    {
+      "path": "backend/tests/fixtures/phase-5-schema.ts",
+      "blob": "990a4a52428eaac2cf42a57d091b5526916cafdd"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-report-commands.spec.ts",
+      "blob": "80a620a13a6cfcaa7d354a668af191bb5fbb1036"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-schema.spec.ts",
+      "blob": "c51011d1cf05a8b7329a080fda4d28238553bb49"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-source-reviews.spec.ts",
+      "blob": "e5afc00d4b31cac4d081fbcf5657b75f6ab1604a"
+    },
+    {
+      "path": "context/README.md",
+      "blob": "44959b208699f52fc807ed0c27f620a8fa343df0"
+    },
+    {
+      "path": "context/phase-5-readiness.md",
+      "blob": "7f47a079fa100d278963c9b40ec3adbd5cfae433"
+    },
+    {
+      "path": "context/progress-checker.md",
+      "blob": "672abbf062f5d273a6855fc5e19cb213ece371fb"
+    },
+    {
+      "path": "docs/verification/phase-5/t005-t007-t012-completion-checks.json",
+      "blob": "07ebc7017c7efb5a5da5caa42a4b0d5ff5ce5494"
+    },
+    {
+      "path": "docs/verification/phase-5/t005-t007-t012-completion-identities.json",
+      "blob": "079572ec4d761d78f0da16c75052c864caf39a65"
+    },
+    {
+      "path": "docs/verification/phase-5/t005-t007-t012-completion.md",
+      "blob": "e5088076e9e5b00403427acb7397f741e7ed9878"
+    },
+    {
+      "path": "docs/verification/phase-5/t005-t007-t012-restore.cjs",
+      "blob": "b2771c20f183b05dc059ad8895f9b41ba459aa2f"
+    },
+    {
+      "path": "specs/005-phase-5-results-statistics/data-model.md",
+      "blob": "0808d3cbaf86e489fb59807a61d0b78d6e8debe8"
+    },
+    {
+      "path": "specs/005-phase-5-results-statistics/tasks.md",
+      "blob": "237fe308206e803edcc2716d438458df02f482bd"
+    }
+  ],
+  "publishedMigrations": [
+    {
+      "path": "backend/prisma/migrations/202610280001_identity_security/migration.sql",
+      "sha256": "378beb4460e493d87b06f97e0285186010dc9bf3e5c1f01555f06032fce3c152",
+      "committedSha256": "378beb4460e493d87b06f97e0285186010dc9bf3e5c1f01555f06032fce3c152",
+      "contentUnchanged": true,
+      "bytesEqualToGit": true,
+      "preexistingLineEndingMapping": false
+    },
+    {
+      "path": "backend/prisma/migrations/202610280002_authority/migration.sql",
+      "sha256": "e962c6228838b6a1e3ca1276e0172f9c28c9c1eacee0b9185dade5e90fb95778",
+      "committedSha256": "e962c6228838b6a1e3ca1276e0172f9c28c9c1eacee0b9185dade5e90fb95778",
+      "contentUnchanged": true,
+      "bytesEqualToGit": true,
+      "preexistingLineEndingMapping": false
+    },
+    {
+      "path": "backend/prisma/migrations/202610280003_delegation/migration.sql",
+      "sha256": "cb2f3b1874a189c0ab576245d25dce12dc74f626f997f4d5161ccd696283164e",
+      "committedSha256": "cb2f3b1874a189c0ab576245d25dce12dc74f626f997f4d5161ccd696283164e",
+      "contentUnchanged": true,
+      "bytesEqualToGit": true,
+      "preexistingLineEndingMapping": false
+    },
+    {
+      "path": "backend/prisma/migrations/202610280004_audit_operations/migration.sql",
+      "sha256": "dacf1b10571dd114821f131c2a3fea1466ce74e481d4e171ad92e5ca5425eb28",
+      "committedSha256": "dacf1b10571dd114821f131c2a3fea1466ce74e481d4e171ad92e5ca5425eb28",
+      "contentUnchanged": true,
+      "bytesEqualToGit": true,
+      "preexistingLineEndingMapping": false
+    },
+    {
+      "path": "backend/prisma/migrations/202610290001_delegation_history/migration.sql",
+      "sha256": "c999561d47d43988b3521bb15b4695edcff4dd22118027d528f8f7f7f088d65c",
+      "committedSha256": "c999561d47d43988b3521bb15b4695edcff4dd22118027d528f8f7f7f088d65c",
+      "contentUnchanged": true,
+      "bytesEqualToGit": true,
+      "preexistingLineEndingMapping": false
+    },
+    {
+      "path": "backend/prisma/migrations/202610290002_login_failure_sequence/migration.sql",
+      "sha256": "303b589c692f8dd8d10f041ca4c24e64bb757a06795fe8c747aeb08c07ef4ab1",
+      "committedSha256": "303b589c692f8dd8d10f041ca4c24e64bb757a06795fe8c747aeb08c07ef4ab1",
+      "contentUnchanged": true,
+      "bytesEqualToGit": true,
+      "preexistingLineEndingMapping": false
+    },
+    {
+      "path": "backend/prisma/migrations/202611050001_delegation_version_recipient/migration.sql",
+      "sha256": "773324686cd9d3bb0173a08f591194122105bedb0ea57b94eca5aab3db764e8e",
+      "committedSha256": "773324686cd9d3bb0173a08f591194122105bedb0ea57b94eca5aab3db764e8e",
+      "contentUnchanged": true,
+      "bytesEqualToGit": true,
+      "preexistingLineEndingMapping": false
+    },
+    {
+      "path": "backend/prisma/migrations/202611150001_season_foundation_expansion/migration.sql",
+      "sha256": "7a42f5d79c9371b167b7dd5d90d3af815092bcd781fecd174e25c342e17b6ae8",
+      "committedSha256": "7a42f5d79c9371b167b7dd5d90d3af815092bcd781fecd174e25c342e17b6ae8",
+      "contentUnchanged": true,
+      "bytesEqualToGit": true,
+      "preexistingLineEndingMapping": false
+    },
+    {
+      "path": "backend/prisma/migrations/202611150002_phase2_relational_schema/migration.sql",
+      "sha256": "742a96e89c560be23768c2b96dd764652c77f8d7bcd049bb9abe830069b68cf1",
+      "committedSha256": "742a96e89c560be23768c2b96dd764652c77f8d7bcd049bb9abe830069b68cf1",
+      "contentUnchanged": true,
+      "bytesEqualToGit": true,
+      "preexistingLineEndingMapping": false
+    },
+    {
+      "path": "backend/prisma/migrations/202611150003_club_stadium_media_asset/migration.sql",
+      "sha256": "1c8f2eea9ae3debce0900be506d368c566fc91690eb16534c12d37120feea70a",
+      "committedSha256": "1c8f2eea9ae3debce0900be506d368c566fc91690eb16534c12d37120feea70a",
+      "contentUnchanged": true,
+      "bytesEqualToGit": true,
+      "preexistingLineEndingMapping": false
+    },
+    {
+      "path": "backend/prisma/migrations/202611170001_regulation_ranking_and_logo_lifecycle/migration.sql",
+      "sha256": "372e13e70850bd4d6071b7ba65444df76b0c52f4c0e8c399eaa00c85f54225f7",
+      "committedSha256": "372e13e70850bd4d6071b7ba65444df76b0c52f4c0e8c399eaa00c85f54225f7",
+      "contentUnchanged": true,
+      "bytesEqualToGit": true,
+      "preexistingLineEndingMapping": false
+    },
+    {
+      "path": "backend/prisma/migrations/202611170002_lifecycle_readiness_basis/migration.sql",
+      "sha256": "5e6c304294611469d8d4d8df2e3639748e24bde2a2cc2f02f429265b36deb31b",
+      "committedSha256": "5e6c304294611469d8d4d8df2e3639748e24bde2a2cc2f02f429265b36deb31b",
+      "contentUnchanged": true,
+      "bytesEqualToGit": true,
+      "preexistingLineEndingMapping": false
+    },
+    {
+      "path": "backend/prisma/migrations/202611200001_phase3_registry_registration/migration.sql",
+      "sha256": "494d63b46c10aa5cafdf100e029ee3e855bea094508f4e7e65f32f6c50fa44cd",
+      "committedSha256": "494d63b46c10aa5cafdf100e029ee3e855bea094508f4e7e65f32f6c50fa44cd",
+      "contentUnchanged": true,
+      "bytesEqualToGit": true,
+      "preexistingLineEndingMapping": false
+    },
+    {
+      "path": "backend/prisma/migrations/202611220001_phase3_registration_decision_findings/migration.sql",
+      "sha256": "314e6e038be3c58420208861f9feb11270a0e74b2a997761990159878b07bc36",
+      "committedSha256": "314e6e038be3c58420208861f9feb11270a0e74b2a997761990159878b07bc36",
+      "contentUnchanged": true,
+      "bytesEqualToGit": true,
+      "preexistingLineEndingMapping": false
+    },
+    {
+      "path": "backend/prisma/migrations/202611220002_phase3_registration_affiliation_basis/migration.sql",
+      "sha256": "5f4624f8ddc0416343e8d4d3cef3a78f0d4841086c51bf66b18266da31ec46bb",
+      "committedSha256": "5f4624f8ddc0416343e8d4d3cef3a78f0d4841086c51bf66b18266da31ec46bb",
+      "contentUnchanged": true,
+      "bytesEqualToGit": true,
+      "preexistingLineEndingMapping": false
+    },
+    {
+      "path": "backend/prisma/migrations/202611240001_phase3_correction_segment_nullable_regulation/migration.sql",
+      "sha256": "d6aeaa12b0e42b2a5ff0abaa5438362d8bfaa0e018919aa71cb0431acb61f4f9",
+      "committedSha256": "d6aeaa12b0e42b2a5ff0abaa5438362d8bfaa0e018919aa71cb0431acb61f4f9",
+      "contentUnchanged": true,
+      "bytesEqualToGit": true,
+      "preexistingLineEndingMapping": false
+    },
+    {
+      "path": "backend/prisma/migrations/202611300001_phase4_initial_schedule/migration.sql",
+      "sha256": "c11927843ae41dfdffe689915dc9b0f4f77b4d0cb0c263d638b1b6f7a4ca5f1f",
+      "committedSha256": "c11927843ae41dfdffe689915dc9b0f4f77b4d0cb0c263d638b1b6f7a4ca5f1f",
+      "contentUnchanged": true,
+      "bytesEqualToGit": true,
+      "preexistingLineEndingMapping": false
+    },
+    {
+      "path": "backend/prisma/migrations/202611300002_phase4_match_changes/migration.sql",
+      "sha256": "b29d32f4a5a596e028dc643b22f491206720413587cd284136dfdd95f36d79f8",
+      "committedSha256": "b29d32f4a5a596e028dc643b22f491206720413587cd284136dfdd95f36d79f8",
+      "contentUnchanged": true,
+      "bytesEqualToGit": true,
+      "preexistingLineEndingMapping": false
+    },
+    {
+      "path": "backend/prisma/migrations/202612010001_phase4_foundation_integrity/migration.sql",
+      "sha256": "4f26fd2963b08b396957bf4bf34000c0b6d365c62b6f4265a469edb0d4adce39",
+      "committedSha256": "4f26fd2963b08b396957bf4bf34000c0b6d365c62b6f4265a469edb0d4adce39",
+      "contentUnchanged": true,
+      "bytesEqualToGit": true,
+      "preexistingLineEndingMapping": false
+    },
+    {
+      "path": "backend/prisma/migrations/202612070001_phase4_restore_search_path/migration.sql",
+      "sha256": "27e853fa68c1f93a4d814b95753251ff96c81e382ffbe237a6783ad4e590c8f0",
+      "committedSha256": "27e853fa68c1f93a4d814b95753251ff96c81e382ffbe237a6783ad4e590c8f0",
+      "contentUnchanged": true,
+      "bytesEqualToGit": true,
+      "preexistingLineEndingMapping": false
+    },
+    {
+      "path": "backend/prisma/migrations/202612100001_phase5_results_foundation/migration.sql",
+      "sha256": "07a0be16be0eb2c2ab0fc900ee277250eaf480ab7c221124ed9114ff8328a93b",
+      "committedSha256": "d2fd0c00d86a2fdbcea77287edb9ff8b4920d7273833b0aa8ddb49974eaa0b9c",
+      "contentUnchanged": true,
+      "bytesEqualToGit": false,
+      "preexistingLineEndingMapping": true
+    },
+    {
+      "path": "backend/prisma/migrations/202612100002_phase5_results_integrity/migration.sql",
+      "sha256": "3eb73d60c093c0417eeda30aad51cc64c78d6cda13e109655399a1efdb22abfa",
+      "committedSha256": "448500f5d56fb9a7c5f8ef86818a5bb3c4a9ea34afe4fd516f67900c0653ceac",
+      "contentUnchanged": true,
+      "bytesEqualToGit": false,
+      "preexistingLineEndingMapping": true
+    }
+  ],
+  "finalReadBack": {
+    "verifiedAt": "2026-12-11T13:11:17.313Z",
+    "liveRefSha": "b2610527cf64ea6169c573926faca0ccdc1cd357",
+    "trackerSynchronization": "VERIFIED_CLOSED_COMPLETED",
+    "coordinatedEditWindow": "User explicitly confirmed no other person or agent would edit #215/#216/#217/#222 until completion.",
+    "issues": [
+      {
+        "number": 215,
+        "task": "T005",
+        "url": "https://github.com/quocthai912/Whistle-EPL/issues/215",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checkedCriteria": 24,
+        "uncheckedCriteria": 0,
+        "labels": [
+          "completed"
+        ],
+        "comment": "https://github.com/quocthai912/Whistle-EPL/issues/215#issuecomment-7621521271",
+        "evidenceCommentCount": 1,
+        "titleAndOutOfSectionBodyPreserved": true,
+        "assigneesPreserved": true,
+        "nativeDependenciesPreserved": true,
+        "criteriaSha256": "aa03547783b0ca1d2f3aa4b59f57fe6fdd5db6fdc64f5611639d98edbcd5c3e6"
+      },
+      {
+        "number": 216,
+        "task": "T006",
+        "url": "https://github.com/quocthai912/Whistle-EPL/issues/216",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checkedCriteria": 9,
+        "uncheckedCriteria": 0,
+        "labels": [
+          "completed"
+        ],
+        "comment": "https://github.com/quocthai912/Whistle-EPL/issues/216#issuecomment-7621535055",
+        "evidenceCommentCount": 1,
+        "titleAndOutOfSectionBodyPreserved": true,
+        "assigneesPreserved": true,
+        "nativeDependenciesPreserved": true,
+        "criteriaSha256": "29d95bfb74d0718f2ef7e1056a25c3bfc6946528e1c907b33a49ede5c6cb9072"
+      },
+      {
+        "number": 217,
+        "task": "T007",
+        "url": "https://github.com/quocthai912/Whistle-EPL/issues/217",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checkedCriteria": 9,
+        "uncheckedCriteria": 0,
+        "labels": [
+          "completed"
+        ],
+        "comment": "https://github.com/quocthai912/Whistle-EPL/issues/217#issuecomment-7621561383",
+        "evidenceCommentCount": 1,
+        "titleAndOutOfSectionBodyPreserved": true,
+        "assigneesPreserved": true,
+        "nativeDependenciesPreserved": true,
+        "criteriaSha256": "81fcb9929dc646e998a87e3e91404b77cece210be574378b56dc6a26286bb362"
+      },
+      {
+        "number": 222,
+        "task": "T012",
+        "url": "https://github.com/quocthai912/Whistle-EPL/issues/222",
+        "state": "CLOSED",
+        "stateReason": "COMPLETED",
+        "checkedCriteria": 5,
+        "uncheckedCriteria": 0,
+        "labels": [
+          "completed"
+        ],
+        "comment": "https://github.com/quocthai912/Whistle-EPL/issues/222#issuecomment-7621584845",
+        "evidenceCommentCount": 1,
+        "titleAndOutOfSectionBodyPreserved": true,
+        "assigneesPreserved": true,
+        "nativeDependenciesPreserved": true,
+        "criteriaSha256": "46a8861516ad10605758eeeb3cfd1ad4093f667ebc872c4e513577e3349436b5"
+      }
+    ],
+    "checkedCriteria": 47,
+    "phaseIssueTotals": {
+      "total": 69,
+      "closed": 12,
+      "open": 57
+    }
+  },
+  "localVerificationResultsReused": true,
+  "applicationRegressionRerunRequired": false,
+  "documentationValidation": {
+    "changedFiles": 12,
+    "localMarkdownLinksVerified": 479,
+    "originalTestedSourceAndMigrationHashesPreserved": true,
+    "taskMarkers": {
+      "complete": 12,
+      "open": 57
+    },
+    "phaseChecklistMarkersPreserved": 8,
+    "uncheckedSoftwareAcceptanceMarkersPreserved": 5,
+    "formatter": {
+      "command": "node node_modules/prettier/bin/prettier.cjs --check <three changed JSON manifests>",
+      "status": "PASS",
+      "initialPnpmWrapper": "Could not start with desktop runtime Node/pnpm versions; repository-installed CLI was used directly without dependency changes."
+    },
+    "diffCheck": "PASS",
+    "applicationRegression": "Not rerun; unchanged published implementation evidence reused"
+  }
+}

@@ -37,12 +37,13 @@ The match report is saved in a status appropriate to the process; creating it al
 1. The user selects the match.
 2. The system checks that the match has a valid schedule.
 3. The system displays match information and related registered players.
-4. The user enters both teams' appearance lists.
-5. Check club-season registration at actual kickoff and report-position goalkeeper completeness under [D064](results.md#d064---kickoff-based-appearance-eligibility-and-report-defined-goalkeepers).
-6. The user records goals, goal types, regulation/stoppage-time minutes, yellow/red cards, and related players/clubs.
-7. The system checks event completeness and consistency.
-8. The user saves the match report.
-9. The system records report status and reports the result.
+4. When recording that actual play has begun or ended, the Results Officer uses the explicit progression action and actual times under [D104](#d104---explicit-recording-of-actual-match-progression), including after-match entry. Preparing an incomplete report does not require asserting that play has occurred; ordinary draft saving does not infer progression.
+5. The user enters both teams' appearance lists.
+6. Check club-season registration at actual kickoff and report-position goalkeeper completeness under [D064](results.md#d064---kickoff-based-appearance-eligibility-and-report-defined-goalkeepers).
+7. The user records goals, goal types, regulation/stoppage-time minutes, yellow/red cards, and related players/clubs.
+8. The system checks event completeness and consistency.
+9. The user saves the match report.
+10. The system records report status and reports the result.
 
 **Alternative flow:**
 
@@ -58,6 +59,8 @@ An unfinished report can continue to be updated before proceeding to confirmatio
 ## UC17
 
 **Update a match result**
+
+Actual progression recording also remains available within UC17 under [D104](#d104---explicit-recording-of-actual-match-progression), separately from ordinary result edits or submission. Neither saving unofficial content nor submitting it is an implicit progression command.
 
 Source: §2.4.1.17, pp.112-114 (description, specification table, and analysis figures). See [PDF cross-check guidance](../sources.md#pdf).
 
@@ -329,6 +332,59 @@ The rules below are the authoritative current policy for this domain. The UC flo
 
 - **Corrections/consistency:** The current official result remains public and feeds statistics pending UC19 approval. Return/rejection/withdrawal of a correction does not invalidate it. Successful confirmation/correction consistently updates result, statistics and history under UC18-UC20 and [D083](#d083---stored-official-statistics-with-full-season-recalculation); failure must not leave partial official/statistical updates.
 
+### D104 - Explicit recording of actual Match progression
+
+**Status:** CONFIRMED by the Team Leader on 2026-12-10 (Asia/Bangkok), Q112-A. [Approval, alternatives and rationale](../../docs/adr/0013-match-report-and-official-result-lifecycles.md#q112---explicit-actual-match-progression). This refines D063 after Q98; it does not replace the separate report/result lifecycles.
+
+- **Recording authority and intent:** The assigned Results Officer explicitly records that the Match has actually begun or ended within UC16/UC17, together with the corresponding actual times. Saving ordinary draft content or submitting a report is not itself this progression command. No new role, separate kickoff-approval workflow, Live Score capability or timer-based inference is introduced.
+- **Late entry and atomicity:** Staff may record start then end after the Match in one transaction. Record the report basis, Match state/revision and required audit consistently; failure leaves none of those effects partially applied. Existing D084/D096 authorization, revision and ordered-lock contracts remain applicable.
+- **Report lifecycle independence:** Return or withdrawal of a report does not automatically undo recorded actual progression or assert that the Match never took place. Initial report progression does not create an Official Result or statistical contribution. Existing Postponed/approved-return and Closed-season gates remain effective.
+- **Correction/discrepancy boundary:** [D106](#d106---correction-of-mistakenly-recorded-match-progression) owns mistaken-fact correction authority, [D107](#d107---actual-time-and-approved-schedule-discrepancy-evidence) owns discrepancy evidence, and [D108](#d108---pending-progression-correction-and-report-disposition) owns pending-report effects. [D109](scheduling.md#d109---result-approved-reconciliation-of-erroneous-later-schedules) permits only its explicit, independently approved scheduling reconciliation. No generic reverse-state operation or override of immutable submitted/official content is authorized. Post-official actual-time changes still use UC19 under D048/D049/D063.
+- **Verification allocation:** PHASE 5 verifies explicit versus ordinary-save/submit behavior, atomic late entry, unchanged state after report return/withdrawal and revision-based races with UC14. PHASE 4 regression retains its target-Match eligibility checks; PHASE 10 verifies integrated lifecycle behavior.
+
+### D106 - Correction of mistakenly recorded Match progression
+
+**Status:** CONFIRMED by the Team Leader on 2026-12-10 (Asia/Bangkok), Q114-A. [Approval, alternatives and rationale](../../docs/adr/0013-match-report-and-official-result-lifecycles.md#q114---mistaken-progression-correction-authority).
+
+- **Two distinct changes:** Before an Official Result, correcting timestamps while preserving the already recorded start/end facts retains existing report-preparation rights and exact-version gates. A correction that reverses recorded progression requires a reasoned, evidence-backed proposal by the assigned Results Officer and approval by an assigned Season Manager who is not any preparer/editor of that proposal. This approval requirement is a new explicit refinement; it is not an inferred extension of D005 to ordinary progression recording.
+- **Permitted factual correction:** Ended may return to In progress if the end was mistakenly recorded and the Match had not ended. In progress or Ended may return to Not started only if the Match had actually not begun. The approved correction repairs erroneous recording; it must not undo a real occurrence, model an interruption/cancellation or directly change a published schedule.
+- **Official and seasonal boundaries:** The path is available only before an Official Result and remains subject to Open-season, current authority and reviewed-basis checks. Actual-time changes after official recognition use UC19; this policy does not authorize invalidating an Official Result or resetting an officially recognized Match to unplayed.
+- **Version/history protection:** Preserve reason, evidence and before/after history; do not edit immutable submitted report content. Report return/withdrawal alone still does not reverse progression. [D108](#d108---pending-progression-correction-and-report-disposition) defines proposal/report coexistence, blocking and atomic return after approval.
+- **Verification implications:** Exercise mistaken end versus mistaken start, authorized independent approval, editor/self-approval rejection, Closed-season and post-official rejection, stale basis and complete rollback. Preserve D064/D065 eligibility/event checks whenever corrected actual times affect their basis.
+
+### D108 - Pending progression correction and report disposition
+
+**Status:** CONFIRMED by the Team Leader on 2026-12-10 (Asia/Bangkok), Q116-A. [Approval, alternatives and rationale](../../docs/adr/0013-match-report-and-official-result-lifecycles.md#q116---pending-progression-correction-and-report-disposition).
+
+- **Separate pending limits:** At most one submitted pending D106 progression-correction proposal exists per Match. It may coexist with the one pending initial report permitted by D063; these are distinct typed workflows, not a shared pending-version constraint. A draft correction proposal does not block ordinary work.
+- **Pending gate:** Once the correction proposal is submitted, block initial UC18 confirmation, new report submission and changes to the recorded progression facts forming its reviewed basis. Allow withdrawal, return and rejection under their owning authority; pending alone does not reverse the Match or change official statistics.
+- **Successful approval:** In the same transaction, apply the independently approved factual correction and return any pending initial report for supplementation. Record the linked correction decision as the processing reason, preserve submitted content/history, advance affected revisions and audit consistently. A successor must be prepared and revalidated before resubmission. Draft report content is retained for comparison and revalidation, without automatic event deletion or submission.
+- **Other outcomes:** Rejection or withdrawal of the correction proposal does not change recorded progression or report content. Subsequent report work still requires current authorization, exact state/revision and validation. If an Official Result was committed before a valid correction submission, the pre-official correction path is no longer available; use the existing UC19 boundary.
+- **Execution/verification:** Submission, UC18 and correction approval synchronize under D084/D096. Verify draft-versus-pending gates, coexistence limits, automatic return without content mutation, successor validation, concurrent submission/confirmation, rollback and same-key replay without duplicate return effects.
+
+### D107 - Actual-time and approved-schedule discrepancy evidence
+
+**Status:** CONFIRMED by the Team Leader on 2026-12-10 (Asia/Bangkok), Q115-A. [Approval, alternatives and rationale](../../docs/adr/0013-match-report-and-official-result-lifecycles.md#q115---actual-time-discrepancy-evidence-and-review).
+
+- **Actual versus planned:** Do not require actual kickoff to equal scheduled kickoff or invent a numerical tolerance. Record actual times as sporting facts distinct from approved planning. Preserve the reviewed approved schedule basis and all schedule history; do not silently select a historical revision, overwrite the current schedule or manufacture a retroactive UC14 change.
+- **Additional evidence triggers:** Require a discrepancy reason and original-report basis when actual kickoff is earlier than scheduled, is on a different local date under D024, or a later approved schedule revision contradicts reported actual play. A later kickoff on the same local date needs the existing scheduled/actual display and report evidence, without an additional reason for every minute of delay.
+- **Independent confirmation review:** The existing independent UC18 confirmer must review the discrepancy and its source evidence. Block official confirmation while a validity conflict remains unresolved or a valid scheduled Match cannot be established. This is review within UC18, not a separate kickoff-approval workflow.
+- **Retained exclusions:** No direct Postponed-to-In-progress transition, retroactive UC14, automatic schedule overwrite, new actual-venue field, forfeit or interruption/cancellation capability is introduced. D067 still requires approved return from Postponed.
+- **Approved disposition:** [D109](scheduling.md#d109---result-approved-reconciliation-of-erroneous-later-schedules) now governs the narrowly evidenced reconciliation of a contradictory later amendment and its active allocation. D107 alone remains an evidence/review rule, not a generic release or schedule-rewrite authority.
+- **Verification implications:** Cover earlier kickoff, different local date, same-day delay, later contradictory approval, missing evidence, unresolved validity, wrong Match identity and Postponed bypass attempts; preserve source/history under failure and concurrent changes.
+
+### D111 - Evidence-backed eligibility-impact review disposition
+
+**Status:** CONFIRMED by the Team Leader on 2026-12-10 (Asia/Bangkok), Q119-A. [Approval, alternatives and rationale](../../docs/adr/0013-match-report-and-official-result-lifecycles.md#q119---eligibility-impact-review-authority-and-outcomes).
+
+- **Preparation and independent decision:** The assigned Results Officer prepares the review with exact affected report/source basis, evidence and rationale. An assigned Season Manager who is not any preparer/editor of that review decides its disposition. No new role, implicit System Administrator business right or delegation beyond D019 is introduced. Registry & Registration retains ownership of source eligibility decisions; Match Results reviews their sporting impact.
+- **Verified no impact:** Resolve the review hold only on evidence that corrected source facts do not make the assessed report/appearance or sporting facts invalid. This is not an eligibility waiver or permission to disregard an actual violation. Bind the exact current assessed report and corrected source basis; changed basis requires fresh review under D084/D096.
+- **UC19 required:** Keep the hold until an independently approved, valid UC19 correction has completed and the review is reassessed on the resulting basis. A successful request or projection rebuild alone does not resolve review. The reassessment must establish an evidenced valid disposition rather than silently close the issue.
+- **Unresolved/out of scope:** Keep the hold when the factual issue has no valid remedy in approved first-version scope. Do not invent forfeiture, sanctions, eligibility exceptions or deletion of a real appearance/event. A defined unresolved case is an operational exception blocking that season's finalization, not automatically a global Specification blocker.
+- **Proposal versus impact:** Return, rejection or withdrawal of a review proposal does not resolve the underlying impact. Preserve proposals, evidence, decisions, before/after status and current unresolved causes; do not use a generic RESOLVED toggle or overwrite history.
+- **Seasonal boundary:** Seasonal review resolution requires Open state or successful approved reopening under D074. A permitted shared-master correction may discover/flag impacts involving a Closed season, but does not automatically reopen it or alter official outcomes/summary snapshots. Internal review facts remain subject to D033/D094 visibility and current authorization.
+- **Atomicity and verification:** Coordinate disposition and applicable D110/D112 holds/readiness/audit under the caller's ordered season transaction. Verify self/editor approval denial, truthful no-impact evidence, UC19-required persistence, unresolved scope, rejected/withdrawn proposals, stale sources, Closed-season gates, rollback and concurrent finalization.
+
 ### D064 - Kickoff-based appearance eligibility and report-defined goalkeepers
 
 **Confirmed policy.** [Approval, source and rationale](../../docs/adr/0013-match-report-and-official-result-lifecycles.md#d064-english-evidence).
@@ -395,14 +451,19 @@ This table derives routes/input groups from approved D001-D085 and this document
 
 All mutations validate their operation-specific allowlist; editable aggregates use expectedRevision, approval targets identify submittedVersionId as appropriate, and critical commands carry Idempotency-Key under D084. JSON replies follow D085; file bytes are the documented exception. The response-envelope requestId identifies an HTTP attempt, distinct from UC19's correction-version path parameter and the command's Idempotency-Key. These names elaborate the approved contract without adding business permissions or exposing CLI bootstrap/recovery over HTTP.
 
+[D104](#d104---explicit-recording-of-actual-match-progression) additionally requires explicit start/end recording commands within UC16/UC17, distinct from PATCH/save/submit and protected by reviewed Match/schedule basis and the shared execution contract. [D106](#d106---correction-of-mistakenly-recorded-match-progression) adds independently approved mistaken-fact correction and [D107](#d107---actual-time-and-approved-schedule-discrepancy-evidence) adds discrepancy evidence/review. Exact route/DTO mapping remains technical elaboration; a generic state PATCH is not authorized. D108 governs proposal/report coexistence and D109 governs explicit Scheduling reconciliation; their exact route/DTO mapping remains engineering elaboration, rather than a generic writable state API.
+
 ## D096 execution authority and transaction matrix
 
 Read this with the existing route/DTO map and [shared D096 contract](../design/architecture.md#d096---api-execution-synchronized-csrf-and-transaction-contracts). The rows derive existing rights, not new grants. Each handler binds its exact action/version/revision, field allowlist and safe response to these gates. R denotes a critical D084 receipt-bearing command; ordinary draft edits still use expectedRevision. System Administrator is not implicit business authority; Season Manager means the assigned-season role.
 
 | UC | Authority and permitted action family | Final state/scope checks and atomic effects |
 |---|---|---|
-| UC16 | Assigned Results Officer prepares unofficial match report/appearances under D012 | Version/revision/season/match-state checks; D064 kickoff-based registration and separate report position. D095 same-version child relationships; no implicit official score/statistics write. |
-| UC17 | Assigned Results Officer records report goal/card events | D065 actual catalog/minute/appearance/own-goal/score checks; event IDs/revision avoid replay without content-based merging. Submitted versions are immutable. |
+| UC16 | Assigned Results Officer prepares unofficial match report/appearances under D012 and explicitly records actual progression under D104 | Version/revision/season/match-state checks; D064 kickoff-based registration and separate report position. D095 same-version child relationships; D104 report/Match/audit recording is atomic, without an implicit official score/statistics write. |
+| UC17 | Assigned Results Officer records report goal/card events and explicitly records actual progression under D104 | D065 actual catalog/minute/appearance/own-goal/score checks; event IDs/revision avoid replay without content-based merging. D104 report/Match/audit recording remains atomic and separate from ordinary edits/submission. Submitted versions are immutable. |
 | UC18 | Independent assigned Season Manager confirms initial Official Result | R. Exact submitted complete ended-match report; exclude all preparers/editors. Final authority/version/eligibility/score/referee checks; official pointer, full-season projections/revisions, review markers and audit commit together. |
 | UC19 | Assigned Season Manager or valid D019 delegated Results Officer prepares correction; independent assigned Season Manager approves | R for correction approval. D019 delegation only prepares/edits, never approves. Bind the exact proposed report version, immutable correctionReason and same-match baseOfficialReportVersionId under D095; preserve old current Official Result while pending. Validate corrected kickoff/catalog/events and require the current official pointer to equal that baseline; otherwise return BASIS_CHANGED. Apply D083/D071/D073/audit effects atomically. |
 | UC20 | Internal Statistics & Reporting operation invoked by UC18/UC19 orchestration | No public/manual statistics-edit endpoint or independent user permission. Use caller transaction/season lock and only current official sources; update both projections with sourceRevision, preserving history and own-goal/clean-sheet attribution. |
+| UC16/UC17 supporting D106/D108 correction | Assigned Results Officer prepares; independent assigned Season Manager decides exact submitted mistaken-progression proposal | R for approval. Before Official Result/Open only; exclude all proposal preparers/editors. Submitted pending proposal gates UC18/new submission/reviewed facts. Approval and pending-report return/history/audit commit together; no edit of submitted report content. |
+| UC18/UC19 D109 reconciliation | Existing independent result approver reviews exact proposed evidence; Scheduling executes the approved internal effect | R within result approval. Same-Match historical/current schedule bases, immutable typed origin, full resource locks and atomic release/result/statistics/history/audit. No ordinary discrepancy auto-release or Postponed bypass. |
+| Affected-result review under D111 | Assigned Results Officer prepares; independent assigned Season Manager decides | R for disposition. Exact report/source basis, all-editor exclusion, Open-season gate, D111 outcomes and D110/D112 readiness effects. Return/reject/withdraw does not resolve the impact; no new delegated approval or generic RESOLVED action. |

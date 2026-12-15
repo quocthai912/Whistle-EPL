@@ -1,0 +1,381 @@
+{
+  "schemaVersion": 1,
+  "recordedAtUtc": "2026-12-12T13:54:42.821178+00:00",
+  "dateTimezone": "Asia/Bangkok",
+  "scope": "PHASE 5 T004-T012 remediation; not full feature/Phase acceptance",
+  "branch": "codex/phase5-t004-t012-remediation",
+  "workingTreeIsUncommitted": true,
+  "captureStage": "Before commit/push; this describes verification capture, not subsequent publication status",
+  "reviewBase": "d0463816e8721a5aa7bf6fa3a147c027023fd91f",
+  "startingHead": "67068fd4a1d15741099c84ea75f4b6946a30ed5c",
+  "importedBotCommit": "b78312265428eaecc4564ae57626361a6328cbed",
+  "pr288Head": "0ab86147e3ffcb78bc0c62e73cfed0e681f33af2",
+  "toolchain": {
+    "node": "24.14.0",
+    "pnpm": "10.33.2",
+    "postgresql": "17.11",
+    "platform": "Windows local; Linux operations verifier"
+  },
+  "tasks": [
+    {
+      "task": "T004",
+      "issue": 214,
+      "issueStateReadBack": "CLOSED",
+      "acceptanceCriteria": 1
+    },
+    {
+      "task": "T005",
+      "issue": 215,
+      "issueStateReadBack": "CLOSED",
+      "acceptanceCriteria": 24
+    },
+    {
+      "task": "T006",
+      "issue": 216,
+      "issueStateReadBack": "CLOSED",
+      "acceptanceCriteria": 9
+    },
+    {
+      "task": "T007",
+      "issue": 217,
+      "issueStateReadBack": "CLOSED",
+      "acceptanceCriteria": 9
+    },
+    {
+      "task": "T008",
+      "issue": 218,
+      "issueStateReadBack": "CLOSED",
+      "acceptanceCriteria": 4
+    },
+    {
+      "task": "T009",
+      "issue": 219,
+      "issueStateReadBack": "CLOSED",
+      "acceptanceCriteria": 1
+    },
+    {
+      "task": "T010",
+      "issue": 220,
+      "issueStateReadBack": "CLOSED",
+      "acceptanceCriteria": 2
+    },
+    {
+      "task": "T011",
+      "issue": 221,
+      "issueStateReadBack": "CLOSED",
+      "acceptanceCriteria": 1
+    },
+    {
+      "task": "T012",
+      "issue": 222,
+      "issueStateReadBack": "CLOSED",
+      "acceptanceCriteria": 5
+    }
+  ],
+  "taskDefinitionsAndCheckboxesPreserved": true,
+  "requirementsChecklist": {
+    "checked": 16,
+    "total": 16
+  },
+  "hooks": "No .specify/extensions.yml",
+  "reviewInventory": {
+    "inlineMajor": 11,
+    "reviewAndOverflowMinor": 22,
+    "trivial": 4,
+    "outsideDiff": 3,
+    "total": 40
+  },
+  "review": {
+    "standardsActionable": 0,
+    "specActionable": 0,
+    "historicalLimitation": "Published005 redundant legacy readiness increments are preserved; no changed-only upgrade guarantee."
+  },
+  "scopedConvergence": {
+    "tasks": 9,
+    "constraintClauses": 42,
+    "functionalRequirementReferences": 63,
+    "successCriterionReferences": 12,
+    "planDecisions": 6,
+    "constitutionPrinciples": 5,
+    "tasksAppended": 0,
+    "wholeFeatureConverged": false,
+    "laterTasksRemainOpen": "T013-T069"
+  },
+  "hostedCiForChangedTree": "NOT_RUN; local work not published",
+  "verification": {
+    "postgresqlIntegration": {
+      "success": true,
+      "numTotalTestSuites": 63,
+      "numPassedTestSuites": 63,
+      "numFailedTestSuites": 0,
+      "numTotalTests": 565,
+      "numPassedTests": 565,
+      "numFailedTests": 0,
+      "numPendingTests": 0
+    },
+    "matchedRestore": {
+      "status": "PASS",
+      "postgres": "17.11 (Debian 17.11-1.pgdg12+2)",
+      "appliedMigrations": 32,
+      "publicTables": 91,
+      "rows": 361,
+      "schema": {
+        "sha256": "a882f663771a68ff0f63f03b4b4f3fb294d582090f7fc828276d581750191ba6",
+        "constraints": 708,
+        "triggers": 124,
+        "functions": 270,
+        "indexes": 442
+      },
+      "restoredRowsEqual": true,
+      "restoredSchemaEqual": true,
+      "checkExpressionComparison": "PostgreSQL parse/deparse with constraint flags retained",
+      "staleProjectionRejected": true,
+      "rebuildEquivalent": true,
+      "allProtectedTablesUnchanged": true,
+      "officialSeasons": 1,
+      "officialReports": 1,
+      "matchedMediaBackupRestore": true,
+      "mediaObjects": 2
+    },
+    "restoreScopeNote": "Restore used the unchanged32-migration/statistics/dependency/ops sources. Later changes only tightened audit before-state validation and added safe preview labels; those are covered by final integration/build checks.",
+    "operations": {
+      "status": "PASS",
+      "tests": 28,
+      "environment": "Pinned Linux verifier container; complete Python operations suite"
+    },
+    "visual": {
+      "scope": "Rendered current App with synthetic transport fixtures; backend scope verified separately",
+      "evidence": [
+        {
+          "viewport": {
+            "width": 1366,
+            "height": 768
+          },
+          "state": "populated",
+          "overflow": {
+            "scroll": 718,
+            "client": 718
+          }
+        },
+        {
+          "viewport": {
+            "width": 1366,
+            "height": 768
+          },
+          "state": "empty"
+        },
+        {
+          "viewport": {
+            "width": 1366,
+            "height": 768
+          },
+          "state": "error"
+        },
+        {
+          "viewport": {
+            "width": 1600,
+            "height": 1000
+          },
+          "state": "populated",
+          "overflow": {
+            "scroll": 718,
+            "client": 718
+          }
+        },
+        {
+          "viewport": {
+            "width": 1600,
+            "height": 1000
+          },
+          "state": "empty"
+        },
+        {
+          "viewport": {
+            "width": 1600,
+            "height": 1000
+          },
+          "state": "error"
+        }
+      ]
+    },
+    "source-gate-exit": {
+      "format": 0,
+      "lint": 0
+    },
+    "quality-exit": {
+      "schema": 0,
+      "native": 0,
+      "workspaceTypecheck": 0,
+      "e2eTypecheck": 0,
+      "build": 0,
+      "generatedClient": 0,
+      "databaseStatus": 0,
+      "schemaDrift": 0
+    },
+    "unit-exit": {
+      "workspaceUnit": 0,
+      "clientRegeneration": "Skipped during integration; generated client separately verified"
+    },
+    "schema-final-exit": {
+      "schemaAndReportCommands": 0
+    },
+    "finalChangedRegressionSuites": {
+      "success": true,
+      "numTotalTestSuites": 2,
+      "numPassedTestSuites": 2,
+      "numFailedTestSuites": 0,
+      "numTotalTests": 110,
+      "numPassedTests": 110,
+      "numFailedTests": 0,
+      "numPendingTests": 0
+    },
+    "unitSummaryLines": [
+      "backend test:unit: Test Suites: 22 passed, 22 total",
+      "backend test:unit: Tests:       170 passed, 170 total",
+      "frontend test:unit:  Test Files  25 passed (25)",
+      "frontend test:unit:       Tests  246 passed (246)"
+    ]
+  },
+  "sourceSha256": {
+    "backend/prisma/migrations/202612100001_phase5_results_foundation/migration.sql": "d2fd0c00d86a2fdbcea77287edb9ff8b4920d7273833b0aa8ddb49974eaa0b9c",
+    "backend/prisma/migrations/202612100001a_progression_preflight/migration.sql": "f6ae724dc12c634bfbe9bb50171be3a2876193b9071bf45202eb62920e116551",
+    "backend/prisma/migrations/202612100002_phase5_results_integrity/migration.sql": "448500f5d56fb9a7c5f8ef86818a5bb3c4a9ea34afe4fd516f67900c0653ceac",
+    "backend/prisma/migrations/202612110001_review_source_freshness/migration.sql": "9d0062ea0e323e38649d7fa5b1c4ba328161a894d9468c015bedab54739df31e",
+    "backend/prisma/migrations/202612110002_eligibility_basis_digest/migration.sql": "4ec0e3d0231c5a666fcb9515904200126cbbdb9ea6a859ee99539454615251a6",
+    "backend/prisma/migrations/202612110003_legacy_review_readiness/migration.sql": "68dd6cf6c45efd961726a8f35f66ab0f0ffe5f519696baf854f204f1461aa2e4",
+    "backend/prisma/migrations/202612110004_results_review_remediation/migration.sql": "755d8299a2cdb68b05d6f8aa0f99d936dea963b117d8ebbb0d39c1eebdd906a2",
+    "backend/prisma/migrations/202612110005_results_integrity_remediation/migration.sql": "33ddd79345cb5572c3739351bbf755a567fd903d9b58659ead3b1b06b19cb75d",
+    "backend/prisma/migrations/202612120000_results_ancestry_preflight/migration.sql": "0eba823247e1a699f99553103e25e4dd3e9647482c3dd0ab92f6c378084348a0",
+    "backend/prisma/migrations/202612120001_results_review_followup/migration.sql": "31df50482fdf0b902ff19339429181e9121b13345003c7ffd11512fffd696b04",
+    "backend/prisma/migrations/202612120002_player_eligibility_revision/migration.sql": "3d250a2c05197cd3ee5ef35fc26aab5a046b0e2c82db38f7b478d43c2bcf369e",
+    "backend/prisma/migrations/202612120003_results_completion_guards/migration.sql": "2123a0f39534e86586822fbf424641e39533a107888b4646f05b4a30d0bd808b",
+    "backend/prisma/schema.prisma": "2b2968edb7b93a6619289d925cc80549f8f7f12b2159fc606db39cda05db2762",
+    "backend/scripts/phase5-migration-recovery.cjs": "4cf8f8a8ab763e79a2ba8c888820a16b94037b6bf1923af324eca2ca8508d216",
+    "backend/scripts/phase5-migration-recovery.d.cts": "0dce99ca13d643931509c599403be5e8d7152fd9c8bd49cfd03b79dfd85b496a",
+    "backend/scripts/reconcile-phase4-progression.sql": "c6e3b33ce0ad74cd9db1d81f34f546cb11070bd744f316a7e60a74bdccb0833f",
+    "backend/src/app.module.ts": "6949b17521080395d48a3ef88a9f97bb2fb8635dd9071f9bb166f7320d34fe9a",
+    "backend/src/audit/audit-payload.policy.ts": "ce18a6e2a397d989cbf77b2fe36d739a88b58c96c9a32d24c2bdd2b2496444a2",
+    "backend/src/audit/business-history.service.ts": "30a51826a8853da15c133a4056a8c6e971969be8b64c438c97911182bd444d2d",
+    "backend/src/audit/results-audit.policy.ts": "cd81c4db2bbc4604333ecaf2c33465ce9b267d681b56efc3ea6b959ac45c34d0",
+    "backend/src/cli/maintenance.ts": "18555a9480f076267800539731c41016fb8d5da07ffd5b5d82bb6e2974366b2c",
+    "backend/src/match-results/eligibility-reviews.service.ts": "625c481bf771a2b067317abed865999f928b2970ca64e3d79ca2cfdfbae8c8a6",
+    "backend/src/match-results/match-progression.service.ts": "7f63f0bb05d7308349bb1341244d2ec16e47876540578a360acfe89708efc457",
+    "backend/src/match-results/match-reports.service.ts": "a78fe46437722657da823a12d8f115eacda1ab5148400881393ff1fcd87451e1",
+    "backend/src/match-results/progression-corrections.service.ts": "9afa2c232ff40859001b2021558ae370247935f854d47dddfef3919388bbd892",
+    "backend/src/match-results/report-content.ts": "0b04b1c634f6cbaaad31f0049f3abdba3dcbee5940035bc68fc1964e6c856c16",
+    "backend/src/match-results/report-validation.ts": "8a2ec01617f71eb398579979faeee166c0cf0397f41046ae9f91058c79bf1aef",
+    "backend/src/match-results/result-decisions.service.ts": "97f8dd3c8611abe196bf1080805d8130c3dd9268e939bbca0614d583a2e20383",
+    "backend/src/match-results/result-impact.service.ts": "27e19dc8440067cd511ce1321cc13012c151b28dfd3ac52bd3c5164a1a0d8c4b",
+    "backend/src/match-results/results-access.ts": "c0c3a6b767fbbd27ee1b99827a298297a6f32a94bc96ec1798f5d9ae0f7aa9cd",
+    "backend/src/match-results/results-dependency-facts.ts": "90eb021756684afc225d1f91438d226529c0e6c77942c0fcedd6b11db272b485",
+    "backend/src/match-results/results-execution.ts": "253f2fafbc66a798eab0fd517157a8b187f1ea145a28c6e86bf67978c5933cc4",
+    "backend/src/operations/maintenance.service.ts": "60c372e48f1d01d778dce89e9183d292f0167320bc29ea8a00f48ab3f0aec2f3",
+    "backend/src/platform/business-execution.ts": "ba3ee7ba1b7ea220160c576a125f7c7228b7453452269da1f5d577a9d8328f65",
+    "backend/src/platform/command-receipt.service.ts": "40c4652320268c42717e3e24c0843922cca13a6402bb5ae910adfbffc130c6c5",
+    "backend/src/platform/content-digest.ts": "d9675024de2385109b3d51fdbd13a9390fe12d3fb0c73c1a5b8b5dfc31cc0fd0",
+    "backend/src/platform/transaction-context.ts": "7d279e91f48d0c4bba38d59e0fa07fd1933e7aeacb42d1906440565066fe6c70",
+    "backend/src/platform/utc-instant.ts": "9a7c2ee5142c352c1a95b00a2ecde4fe1bd74adb76ad11db7fa72d949b463aae",
+    "backend/src/registry-registration/club-applications.service.ts": "8677369b169ff9d724f33fae5b0913a1ae59d36278c44457f2e54d41b89cff5c",
+    "backend/src/registry-registration/player-correction-provenance.ts": "36fdb5773649e9230b2df36e9fc0dd519a6539155d0a34d585a31f6f75a5d3a9",
+    "backend/src/registry-registration/player-portraits.service.ts": "1c8e05c21dc83f23cf0b92f02fe2cca7e9d6636aea57503aa7848688bab9c549",
+    "backend/src/registry-registration/player-registrations.service.ts": "544545692f9acc010054d883e6e5504f05d5b5756c6c92709360fec76986ac54",
+    "backend/src/registry-registration/players.service.ts": "2ed5265022b2d672d04abaf32db3c1a3c627a9621a7b3bd49b8c4cc1065d838b",
+    "backend/src/registry-registration/registration-corrections.service.ts": "ccf362361ab74fe6218ab376d6e0024b5f6bb92ae4e3c3a7e960080c8b9516eb",
+    "backend/src/registry-registration/registration-dependency-facts.ts": "71d6a03196545cd984b8f7a1a32a429ff9d22fee7c129b6fd17697db7d604957",
+    "backend/src/registry-registration/registration-eligibility.ts": "5b3e456fb1e61ff0b740c3952577ae00a83c8b9df986fccebcd4b4ffa4f55140",
+    "backend/src/registry-registration/registration-intervals.ts": "b7cb18e9bf0764c830b00a9a42bab28ad611bf0ad27fdc7806ffdff742a84c07",
+    "backend/src/registry-registration/registration-plans.service.ts": "3a18927508534763a722a9c17594586576a25fca2dac9775bf2017afff9f22dd",
+    "backend/src/registry-registration/registration-results-eligibility.ts": "b2014f35e836a406f57945c65f2953e4dd4b960b13b69cfb85df13729d1ff012",
+    "backend/src/registry-registration/registration-verification-basis.ts": "7767d91fab8e3d477dec6f22f4da2b78ebdf7afc24c27b8da96196b0353636db",
+    "backend/src/scheduling/schedule-changes.service.ts": "dd7f49b6a83ea8faa6a6aaef0517c13ecf35816a0fc64ac1dace835da5e0f9aa",
+    "backend/src/scheduling/schedule-projection.ts": "dea10ea334f4f9008b6f61d101c137ab4725da34cbac1980e6f2d711fa57fd04",
+    "backend/src/scheduling/schedule-reconciliation.service.ts": "d453a2b20d32744fd50db20b6fba56f0f401a19f8e7e59669df737b0124e9f1c",
+    "backend/src/scheduling/schedule-validation.ts": "c3b0cc9d853f138edd5422d0adc819addc87dfe3e67c55b28f1bceb8173dcd75",
+    "backend/src/season-regulations/regulation-activation.service.ts": "c263a671538df0c1b10607fae1bc418d6df8f3c010ac0af233eefd97e9647c31",
+    "backend/src/season-regulations/results-schema-catalog.ts": "333d928a04111fed18d0c2d61df4d2a2fb290b48f18a5acbd6fb5074b0085f26",
+    "backend/src/season-regulations/season-dependencies.port.ts": "b093cebb26b3fea3911964a7499429ff1b11a634c924cab82b894c24a3bcf97b",
+    "backend/src/season-regulations/season-dependencies.service.ts": "3d631405ecf450af47c9267f3fb8d597cdf153f5486ba3d8e797629ad8e57f6f",
+    "backend/src/statistics-reporting/achievement-calculation.ts": "fd73133b36da62e8fffd05becc9b259175b7ca558ca91b81450c821d848fe25a",
+    "backend/src/statistics-reporting/season-statistics.service.ts": "e61c16ef9c03ca9a12e7d83b20242358f6a52f4373933a352edd8de87d4f43cf",
+    "backend/src/statistics-reporting/standings-calculation.ts": "289e467ebafdde358ea4f54de48ccebcf0def1a63580f37e75c0d335a695190d",
+    "backend/src/statistics-reporting/statistics-dependency-facts.ts": "404e70d61e665aed4795dc3c4f127e97ac92e36bb7f7e920644352447de32043",
+    "backend/src/statistics-reporting/summary-eligibility.service.ts": "038e1f3ca33cbed7c397f450c72d11ff3dd6e850404d073119fa87e39573bf9f",
+    "backend/tests/fixtures/phase-1-fixtures.ts": "e8aad504749318948a08288e36ecfdec37887de5fec3645a7c04422bc7e923e6",
+    "backend/tests/fixtures/phase-5-schema.ts": "c694df7475bc5f90783f021791d737e336b5592da060ac640bfb8eaddc7e9280",
+    "backend/tests/integration/maintenance.spec.ts": "bad2b00ce1558cd90f508af8225696e14101ecf11461e58b9fd8266d0f8d8782",
+    "backend/tests/integration/phase-2-masters.spec.ts": "0d8c907b46dae75f9eee22da1b9f2b751e90f835a942cf672a28dc33d2a1f493",
+    "backend/tests/integration/phase-2-seasons.spec.ts": "31d0a6b2591481df3ec8b218f5de72d88e7809e2f61ea9da1fac9b5e845837dc",
+    "backend/tests/integration/phase-2-security.spec.ts": "eaedf9f0c4e0d7aa7fc9daf5ea6cdcf905d6caca6b2368b4305e3ffa110421bb",
+    "backend/tests/integration/phase-3-execution.spec.ts": "f459a26cabd3fc6c4bdb420d1c06957759ce09e09c99bc86ff9e412a58d57a16",
+    "backend/tests/integration/phase-3-phase-2-contracts.spec.ts": "1b30b0759b667bfa1922efefb897d9576eb2ad5e5c0c926e0918681d2d99f4ba",
+    "backend/tests/integration/phase-3-transfers.spec.ts": "4066e9460eecb71486179c5dc1f1414b7ba5476eec34b0b24e1fc56d684054a3",
+    "backend/tests/integration/phase-4-adjustments.spec.ts": "0d04acc249ab2c7557d39d2e2b8f05638300643e7c1d62f1368900feb0805cf2",
+    "backend/tests/integration/phase-4-dependency-facts.spec.ts": "dd240d2006f876860ab9c454fee8f91d65fa13bb6874d1ad47db3dd822517c9f",
+    "backend/tests/integration/phase-4-postponement.spec.ts": "b2ac124b37ae5b38bef1fa7a2609b10e27d0dc0e6d171b1b3640677e011aeaa3",
+    "backend/tests/integration/phase-4-registration-integration.spec.ts": "447d348459ae78f1093e7419be9fbbe54aec59194cc87855b6fbd108823b753f",
+    "backend/tests/integration/phase-4-season-integration.spec.ts": "a84ffa13236886d9d8c3376039703ac3a3b055a380defdaa53862b6713d2afd8",
+    "backend/tests/integration/phase-4-source-availability.spec.ts": "fb80b159ce6f7cc180f6a0f719f6f70064dcc8f121720b72c077a1d1e2ff9f75",
+    "backend/tests/integration/phase-5-dependencies.spec.ts": "721299fe7a2abd74df3f3d4a728a2d03209b822ebf9c035415723fba6069518f",
+    "backend/tests/integration/phase-5-execution.spec.ts": "ac03db2e7f515136b89b07f60ad78508a70ddbe9d33d1abfff4a01d2c5b7aba4",
+    "backend/tests/integration/phase-5-migration-recovery.spec.ts": "7f46e6b7d1fac68dc45fcc9f7a7d20a5d29984cf90faa29d9f18138835d67320",
+    "backend/tests/integration/phase-5-participation.spec.ts": "76b5a280aff31f9e8caa7f2227c19a244df4f9042c526e892a5d0a34a7d0f75c",
+    "backend/tests/integration/phase-5-registry-proof.spec.ts": "a4bb3aaa1d038398961a8a9e31ee5e7471597796acbf22b9dbe55bc18eb3d0a9",
+    "backend/tests/integration/phase-5-report-commands.spec.ts": "dcbc0b0212aa58864cdf4d27f538bd78d455144bdafbdb16d57089109bb9471c",
+    "backend/tests/integration/phase-5-schema.spec.ts": "d7aa1dacfb6e25cfe087c6dfdb260ae85e4c9954afba607ef2636f742d9b45bc",
+    "backend/tests/integration/phase-5-source-reviews.spec.ts": "31a7b572b92e944b08d0862c2eda04ef0e0ab4d7c9bbea88a53fbb3cf84761e0",
+    "backend/tests/integration/phase-5-statistics.spec.ts": "99119efe5881eec6d63540d1b5c4359c43775afce78359a852e7a0985292b0fb",
+    "backend/tests/unit/audit-payload.spec.ts": "8e88f41be73229a747cb873b1e77f399f82c82f6bb1704db274ab7ffc4d8e782",
+    "backend/tests/unit/phase-2-ports.spec.ts": "a92b1a6d4d9247687b3ca1f4281d47b2ebc184a2153ff41bb08b61d5a8071ec4",
+    "backend/tests/unit/phase-3-eligibility.spec.ts": "2329ae07de5afcef5185d67d4d63f3020035d1da89ad82408a14295dc27a3fa3",
+    "backend/tests/unit/phase-4-public-projection.spec.ts": "0fa0280b04c736515ddbfb519830e715c236238df84f981e94546ce4d24d0917",
+    "backend/tests/unit/phase-5-achievements.spec.ts": "dac7eeb04158f30a1ae6b2890e5d0874f6937deae27de899f4dfd868db9c6e15",
+    "backend/tests/unit/phase-5-restore-guards.spec.ts": "22bd082ba053542dbef3191bcfd3a7277aa168fc876df992ae17320e49c498df",
+    "backend/tests/unit/phase-5-schema-cleanup.spec.ts": "09b1ca33b7a92f62c4b09f2e6ad3e92ca970c01cd663fb35a35eb808c05e1195",
+    "backend/tests/unit/phase-5-standings.spec.ts": "ce15b981123c6e27ead2b218f6a07df2f220e94f610887a731eb2774cc53cd4e",
+    "backend/tests/unit/results-receipt-validation.spec.ts": "d891f1f0f9ab22dc56c2214224ee5fd215c78b3fd7e0df6ab9030a1b71ab0c66",
+    "frontend/src/features/players/PlayersPage.tsx": "05c01e05895dc4e71ecd1f91dcc88d2a46b303a8f709144af629e13a9fb14713",
+    "ops/backup/backup.sh": "6bf53faed1c9fdff7573c29ff1cecd306ab9e0ab7e14334901e844d0a8a053f0",
+    "ops/backup/build-pre005-recovery.cjs": "d2e3c02a38a74b34ee1b233ecff3901c5c180e19384b529c0d484721ec614e1d",
+    "ops/backup/common.sh": "1e7b1854e53e61f5b613753fcb008ba9dee4296fa772c5828ca9b3a0ad586929",
+    "ops/backup/maintenance.sh": "c683a71123b4f7894eaf6ce511a2b1a7f5deb8cace136c8dbd967bd41a77c5dc",
+    "ops/backup/restore.sh": "de1ccd2c60306140388c56b636cea75560b38dc4370cc7e9df87ad1f4cb81bb0",
+    "ops/backup/results-scoped-keys.json": "7600b397997c07b8160f6c45a5a4b755ced388ca3becb5cf51d4a5cd7cc04d8b",
+    "ops/backup/set-format.py": "aa90b0e5da3bee94c5c7002fa6931862ab5b0440033d13d4b5052c2cf9da6899",
+    "ops/backup/tests/Dockerfile.phase5-recovery": "68303133f1c5accae9bb39d559f2a84da83a106d1e5a20baec4d375afaa85f37",
+    "ops/backup/tests/phase-5-recovery.cjs": "25a6e779e38cff032fb0d8e557140ca836d232d336415e0bbfb5d9070c145ebe",
+    "ops/backup/tests/test_phase_3_portraits.py": "dea8d07b22fb45ea40525085d55a4a2d6dee2773671a925c36d7f20322bd7e74",
+    "ops/backup/tests/test_phase_4_recovery.py": "1bdde613b5ecee5809624011305f64c688e8fec4d86e356d3f4707759e11e4db",
+    "ops/backup/tests/test_phase_5_profile.py": "132540df12ab317230762509487f905340a1c96d4b37fd1bddb6133c48929fbd",
+    "ops/backup/tests/test_phase_5_shell_config.py": "318c23ec3faa36cf317f2871392f5ff0a581f1dfeb3e3da511f25a4370678c4c",
+    "ops/backup/verify-results.cjs": "d9ca98a02ed8afd0f2367797202a7ff38a7b43fe0174d5f2bbd5b0b338115ce6"
+  },
+  "scopeBoundaries": [
+    "No new Results HTTP routes or Results screen family",
+    "No PHASE 1-4 acceptance changes",
+    "No T013+ or PHASE5 acceptance advancement",
+    "No GitHub/Issue/PR mutation or merge",
+    "No published migration byte changes"
+  ],
+  "publishedMigrationChangesAgainstBotHead": [],
+  "newForwardMigration": "202612120003_results_completion_guards",
+  "reviewPartition": {
+    "corePaths": 92,
+    "recoveryEvidencePaths": 55,
+    "base": "d0463816e8721a5aa7bf6fa3a147c027023fd91f",
+    "bothUnder100": true
+  },
+  "privateLogSha256": {
+    "integration-complete.log": "2e19761b90ce7cadeb08387050d47a123ce0ce9e20a077824fe8755e7f292ce3",
+    "restore-final.log": "95cd19d37051a33a77d30f25f0e8438b05d19bafa9da59e6605bbcc4c29e93e4",
+    "ops-final.log": "c36b1849fd4ccce2218f7693ea076cce81e0fedd2f93bdb9e8c4abd1411f3dbc",
+    "visual-results.json": "543bc4cc4b1448b67bd695c42d952e1dfbe42a53e8c27e6ea96bdd890b361813",
+    "real-confirmation.log": "9f3e586a0b33f211bf9bb9b824b37b89162497ab609fec4ea1d65947a00c02e2",
+    "review-coverage.log": "9cb290d95ea7e4216e9c2f3edf4dc3fe3565bae2bcedfaac1f94a09064666e10",
+    "lint-verified.log": "6dbd4dc07d69c56775d1c1d92f4730a5662aa8b535227c22b0754a9e845d82d8",
+    "format-verified.log": "82beca0823ba8b94188abab54312bd731c739f3d1494784da6aa9b8e5031fd1d",
+    "quality-verified.log": "a2f5c300c8d8c80c503571619aa6b33ecad9071b1c198e1bc10beb264a0c1488",
+    "unit-verified.log": "cfed3ac0ddaa89a584bbd2002f8fc6643ac72dc17b65e0f459294eb0c55ccb5a",
+    "regressions-final.log": "7b9b3f58b37341ef79639072f9f924a150f2040df4925e8f2898217f233d1013",
+    "regressions-final.json": "e4fa00ddae68a49b2c01e2292352140b23d7c3f649554ae4c4689634fc5bed95"
+  }
+}

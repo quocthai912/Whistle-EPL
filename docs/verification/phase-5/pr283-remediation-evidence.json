@@ -1,0 +1,638 @@
+{
+  "status": "REMEDIATED_WITH_RELEASE_CONSTRAINTS",
+  "reviewedCommit": "d4619603ca980b44dc3c18981918902de16358c9",
+  "branch": "feat/phase-5-results-foundation",
+  "recordedAtUtc": "2026-12-11T16:37:59.157Z",
+  "toolchain": {
+    "node": "24.14.0",
+    "pnpm": "10.33.2",
+    "postgres": "17.11"
+  },
+  "findings": {
+    "total": 44,
+    "implementedAndVerified": 41,
+    "intrinsicPublishedUpgradeConflicts": [
+      15,
+      20,
+      22
+    ]
+  },
+  "quality": {
+    "rootLint": {
+      "command": "pnpm lint",
+      "exit": 0
+    },
+    "rootTypecheck": {
+      "command": "pnpm typecheck",
+      "exit": 0
+    },
+    "rootFormat": {
+      "command": "pnpm format:check",
+      "exit": 0
+    },
+    "rootBuild": {
+      "command": "pnpm build",
+      "exit": 0
+    },
+    "finalBackend": {
+      "commands": [
+        "pnpm --filter @whistle-epl/backend lint",
+        "pnpm --filter @whistle-epl/backend typecheck",
+        "pnpm --filter @whistle-epl/backend build"
+      ],
+      "exits": [
+        0,
+        0,
+        0
+      ]
+    },
+    "finalOpsLint": {
+      "command": "pnpm exec eslint ops/backup/verify-results.cjs ops/backup/tests/phase-5-recovery.cjs",
+      "exit": 0
+    },
+    "deliveredRecheck": {
+      "commands": [
+        "pnpm --filter @whistle-epl/backend lint",
+        "pnpm --filter @whistle-epl/backend typecheck"
+      ],
+      "exits": [
+        0,
+        0
+      ]
+    }
+  },
+  "postgresTests": {
+    "phase5Broad": {
+      "suites": 7,
+      "total": 116,
+      "passed": 115,
+      "failed": 1,
+      "exit": 1,
+      "reason": "New orthogonal wrong-season fixture omitted a VALID playing interval; corrected.",
+      "command": "pnpm --filter @whistle-epl/backend test:integration \"--runTestsByPath\" \"tests/integration/phase-5-schema.spec.ts\" \"tests/integration/phase-5-report-commands.spec.ts\" \"tests/integration/phase-5-source-reviews.spec.ts\" \"tests/integration/phase-5-statistics.spec.ts\" \"tests/integration/phase-5-dependencies.spec.ts\" \"tests/integration/phase-5-execution.spec.ts\" \"tests/integration/phase-5-registry-proof.spec.ts\""
+    },
+    "affectedBroad": {
+      "suites": 12,
+      "total": 144,
+      "passed": 141,
+      "failed": 3,
+      "exit": 1,
+      "phase5SchemaPassed": 43,
+      "reason": "Old clock-injection capability, started/ended validation response regression and one timeout. Capability/response fixed; unchanged deadlines.",
+      "command": "pnpm --filter @whistle-epl/backend test:integration \"--runTestsByPath\" \"tests/integration/phase-5-schema.spec.ts\" \"tests/integration/phase-2-regulations.spec.ts\" \"tests/integration/phase-3-bm1-corrections.spec.ts\" \"tests/integration/phase-3-registration-corrections.spec.ts\" \"tests/integration/phase-3-transfers.spec.ts\" \"tests/integration/phase-3-portraits.spec.ts\" \"tests/integration/phase-3-portrait-recovery.spec.ts\" \"tests/integration/phase-3-portrait-races.spec.ts\" \"tests/integration/phase-4-adjustments.spec.ts\" \"tests/integration/phase-4-postponement.spec.ts\" \"tests/integration/phase-4-source-availability.spec.ts\" \"tests/integration/phase-4-registration-integration.spec.ts\""
+    },
+    "finalFocused": {
+      "suites": 3,
+      "passed": 6,
+      "skipped": 59,
+      "exit": 0,
+      "command": "pnpm --filter @whistle-epl/backend test:integration --runTestsByPath tests/integration/phase-4-adjustments.spec.ts tests/integration/phase-4-postponement.spec.ts tests/integration/phase-5-source-reviews.spec.ts --testNamePattern 'waiting regulation becomes due|returns immutable submitted content|rejects postponement and adjustment|validates UC14'"
+    },
+    "strengthenedUc14": {
+      "passed": 1,
+      "skipped": 24,
+      "exit": 0,
+      "command": "pnpm --filter @whistle-epl/backend test:integration --runTestsByPath tests/integration/phase-5-source-reviews.spec.ts --testNamePattern 'validates UC14'",
+      "assertions": [
+        "unstarted target200 and isValid=true",
+        "actual official target409 BASIS_CHANGED"
+      ]
+    },
+    "combinedUnique": {
+      "suites": 18,
+      "phase5": 116,
+      "earlierPhases": 101,
+      "total": 217,
+      "status": "PASS across broad and corrected/focused reruns; not a single all-green broad invocation"
+    }
+  },
+  "unitTests": {
+    "rootCommand": "pnpm test:unit",
+    "rootExit": 1,
+    "backend": {
+      "suites": 22,
+      "passed": 158,
+      "total": 158
+    },
+    "frontendInitial": {
+      "files": 25,
+      "passed": 235,
+      "failed": 11,
+      "total": 246
+    },
+    "frontendRetry": {
+      "command": "pnpm --filter @whistle-epl/frontend test:unit tests/phase-4-schedule-drafts.spec.tsx tests/phase-4-postponement.spec.tsx tests/phase-4-pr197-review.spec.tsx --reporter=default --reporter=json --outputFile=../.verification/pr283/frontend-retry.json",
+      "files": 3,
+      "passed": 46,
+      "failed": 0,
+      "exit": 0
+    },
+    "frontendUnchanged": true,
+    "assertionsAndDeadlinesUnchanged": true,
+    "combinedUniqueFrontend": 246,
+    "qualification": "Initial root unit command failed while sharing CPU with PostgreSQL; all11 failing tests pass in isolated46-case rerun. No frontend changes. Root command itself is not relabeled PASS."
+  },
+  "opsTests": {
+    "command": "pnpm test:ops",
+    "total": 26,
+    "exit": 0
+  },
+  "prisma": {
+    "validateExit": 0,
+    "statusExit": 0,
+    "installedMigrations": 27,
+    "diffExit": 0,
+    "diff": "No difference detected."
+  },
+  "recovery": {
+    "command": "node docs/verification/phase-5/t005-t007-t012-restore.cjs",
+    "exit": 0,
+    "status": "PASS",
+    "postgres": "17.11 (Debian 17.11-1.pgdg12+2)",
+    "appliedMigrations": 27,
+    "publicTables": 90,
+    "rows": 355,
+    "schema": {
+      "sha256": "f569ea39dcbaa5c208675560476e13db65354b79431db98c197e942b5c372b75",
+      "constraints": 692,
+      "triggers": 120,
+      "functions": 267,
+      "indexes": 438
+    },
+    "restoredRowsEqual": true,
+    "restoredSchemaEqual": true,
+    "checkExpressionComparison": "PostgreSQL parse/deparse with constraint flags retained",
+    "staleProjectionRejected": true,
+    "rebuildEquivalent": true,
+    "allProtectedTablesUnchanged": true,
+    "officialSeasons": 1,
+    "officialReports": 1,
+    "matchedMediaBackupRestore": true,
+    "mediaObjects": 2,
+    "linuxMatchedOperatorDrill": {
+      "status": "PASS",
+      "profile": "available-phase-5",
+      "media": 2,
+      "migrations": 27,
+      "tables": 90,
+      "officialReports": 1,
+      "negativeGuards": [
+        "weakened Pending index",
+        "disabled Results trigger",
+        "missing scoped FK",
+        "missing simple FK",
+        "stale projection"
+      ],
+      "matchedBackupRestore": true
+    },
+    "launcherCoverage": "Windows native migration/deploy/restore; real Linux matched backup/restore; Windows/POSIX unit process-boundary tests. Full native POSIX pnpm migration helper unavailable: installed verifier image lacks pnpm/Prisma CLI.",
+    "cleanup": {
+      "remainingOwnedRecoveryDatabases": 0
+    }
+  },
+  "publishedMigrationsUnchanged": [
+    {
+      "path": "backend/prisma/migrations/202610280001_identity_security/migration.sql",
+      "sha256Lf": "378beb4460e493d87b06f97e0285186010dc9bf3e5c1f01555f06032fce3c152"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280002_authority/migration.sql",
+      "sha256Lf": "e962c6228838b6a1e3ca1276e0172f9c28c9c1eacee0b9185dade5e90fb95778"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280003_delegation/migration.sql",
+      "sha256Lf": "cb2f3b1874a189c0ab576245d25dce12dc74f626f997f4d5161ccd696283164e"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280004_audit_operations/migration.sql",
+      "sha256Lf": "dacf1b10571dd114821f131c2a3fea1466ce74e481d4e171ad92e5ca5425eb28"
+    },
+    {
+      "path": "backend/prisma/migrations/202610290001_delegation_history/migration.sql",
+      "sha256Lf": "c999561d47d43988b3521bb15b4695edcff4dd22118027d528f8f7f7f088d65c"
+    },
+    {
+      "path": "backend/prisma/migrations/202610290002_login_failure_sequence/migration.sql",
+      "sha256Lf": "303b589c692f8dd8d10f041ca4c24e64bb757a06795fe8c747aeb08c07ef4ab1"
+    },
+    {
+      "path": "backend/prisma/migrations/202611050001_delegation_version_recipient/migration.sql",
+      "sha256Lf": "773324686cd9d3bb0173a08f591194122105bedb0ea57b94eca5aab3db764e8e"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150001_season_foundation_expansion/migration.sql",
+      "sha256Lf": "7a42f5d79c9371b167b7dd5d90d3af815092bcd781fecd174e25c342e17b6ae8"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150002_phase2_relational_schema/migration.sql",
+      "sha256Lf": "742a96e89c560be23768c2b96dd764652c77f8d7bcd049bb9abe830069b68cf1"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150003_club_stadium_media_asset/migration.sql",
+      "sha256Lf": "1c8f2eea9ae3debce0900be506d368c566fc91690eb16534c12d37120feea70a"
+    },
+    {
+      "path": "backend/prisma/migrations/202611170001_regulation_ranking_and_logo_lifecycle/migration.sql",
+      "sha256Lf": "372e13e70850bd4d6071b7ba65444df76b0c52f4c0e8c399eaa00c85f54225f7"
+    },
+    {
+      "path": "backend/prisma/migrations/202611170002_lifecycle_readiness_basis/migration.sql",
+      "sha256Lf": "5e6c304294611469d8d4d8df2e3639748e24bde2a2cc2f02f429265b36deb31b"
+    },
+    {
+      "path": "backend/prisma/migrations/202611200001_phase3_registry_registration/migration.sql",
+      "sha256Lf": "494d63b46c10aa5cafdf100e029ee3e855bea094508f4e7e65f32f6c50fa44cd"
+    },
+    {
+      "path": "backend/prisma/migrations/202611220001_phase3_registration_decision_findings/migration.sql",
+      "sha256Lf": "314e6e038be3c58420208861f9feb11270a0e74b2a997761990159878b07bc36"
+    },
+    {
+      "path": "backend/prisma/migrations/202611220002_phase3_registration_affiliation_basis/migration.sql",
+      "sha256Lf": "5f4624f8ddc0416343e8d4d3cef3a78f0d4841086c51bf66b18266da31ec46bb"
+    },
+    {
+      "path": "backend/prisma/migrations/202611240001_phase3_correction_segment_nullable_regulation/migration.sql",
+      "sha256Lf": "d6aeaa12b0e42b2a5ff0abaa5438362d8bfaa0e018919aa71cb0431acb61f4f9"
+    },
+    {
+      "path": "backend/prisma/migrations/202611300001_phase4_initial_schedule/migration.sql",
+      "sha256Lf": "c11927843ae41dfdffe689915dc9b0f4f77b4d0cb0c263d638b1b6f7a4ca5f1f"
+    },
+    {
+      "path": "backend/prisma/migrations/202611300002_phase4_match_changes/migration.sql",
+      "sha256Lf": "b29d32f4a5a596e028dc643b22f491206720413587cd284136dfdd95f36d79f8"
+    },
+    {
+      "path": "backend/prisma/migrations/202612010001_phase4_foundation_integrity/migration.sql",
+      "sha256Lf": "4f26fd2963b08b396957bf4bf34000c0b6d365c62b6f4265a469edb0d4adce39"
+    },
+    {
+      "path": "backend/prisma/migrations/202612070001_phase4_restore_search_path/migration.sql",
+      "sha256Lf": "27e853fa68c1f93a4d814b95753251ff96c81e382ffbe237a6783ad4e590c8f0"
+    },
+    {
+      "path": "backend/prisma/migrations/202612100001_phase5_results_foundation/migration.sql",
+      "sha256Lf": "d2fd0c00d86a2fdbcea77287edb9ff8b4920d7273833b0aa8ddb49974eaa0b9c"
+    },
+    {
+      "path": "backend/prisma/migrations/202612100002_phase5_results_integrity/migration.sql",
+      "sha256Lf": "448500f5d56fb9a7c5f8ef86818a5bb3c4a9ea34afe4fd516f67900c0653ceac"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110001_review_source_freshness/migration.sql",
+      "sha256Lf": "9d0062ea0e323e38649d7fa5b1c4ba328161a894d9468c015bedab54739df31e"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110002_eligibility_basis_digest/migration.sql",
+      "sha256Lf": "4ec0e3d0231c5a666fcb9515904200126cbbdb9ea6a859ee99539454615251a6"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110003_legacy_review_readiness/migration.sql",
+      "sha256Lf": "68dd6cf6c45efd961726a8f35f66ab0f0ffe5f519696baf854f204f1461aa2e4"
+    }
+  ],
+  "checklists": {
+    "allProgressCheckboxLinesUnchanged": true,
+    "phase5Count": 8,
+    "phase5Unchecked": 5,
+    "taskLedgerUnchanged": true,
+    "phaseStatus": "IN_PROGRESS"
+  },
+  "review": {
+    "Standards": {
+      "open": 0
+    },
+    "Spec": {
+      "open": 0
+    }
+  },
+  "sourceFiles": [
+    {
+      "path": "backend/prisma/schema.prisma",
+      "sha256Lf": "583bce78767f72972c293b03933fd8805fda7aea97a60843465cecbfdd1ee005"
+    },
+    {
+      "path": "backend/src/app.module.ts",
+      "sha256Lf": "587fa36fd8dad1ca7430ecda897419eeba66f56e51e63dfb38fcc41e6d92897b"
+    },
+    {
+      "path": "backend/src/match-results/eligibility-reviews.service.ts",
+      "sha256Lf": "a213d93096197ac598bc8d88efab03fe0d7f021dcb7d8a959a5cefcbf4c931f2"
+    },
+    {
+      "path": "backend/src/match-results/match-progression.service.ts",
+      "sha256Lf": "c4027beb8dc9a2f86b8418956b4ad97bc21eccfc73dd3eff3e20be6835c1ece3"
+    },
+    {
+      "path": "backend/src/match-results/match-reports.service.ts",
+      "sha256Lf": "0272a9e7f0973ed8ad9664491d6572f143ba6dd38697287073c39182b6116a7a"
+    },
+    {
+      "path": "backend/src/match-results/progression-corrections.service.ts",
+      "sha256Lf": "ef9aeda63265cc2cda7eacbf52e89fdb0bdc85cc35e33ebc66d90cabecb324cc"
+    },
+    {
+      "path": "backend/src/match-results/report-content.ts",
+      "sha256Lf": "0b04b1c634f6cbaaad31f0049f3abdba3dcbee5940035bc68fc1964e6c856c16"
+    },
+    {
+      "path": "backend/src/match-results/results-access.ts",
+      "sha256Lf": "da8e352e198b9a4a10b5876e192ca46645dbc46ce9e05846309f25b67e3ddfc3"
+    },
+    {
+      "path": "backend/src/match-results/results-dependency-facts.ts",
+      "sha256Lf": "ba8511268d6a5cb210c14fa1fd26c382bc129a4cccd8a5f1e040f5a91cad6fa3"
+    },
+    {
+      "path": "backend/src/match-results/results-execution.ts",
+      "sha256Lf": "9e08e10e62d4b75649edbe9d375fec821db2f5761c4f7d08632913d5809ac40c"
+    },
+    {
+      "path": "backend/src/platform/command-receipt.service.ts",
+      "sha256Lf": "963577d5c75d52c0a51b72f57886bfd665c6a30d1efc886baac6f9d47a7cd52d"
+    },
+    {
+      "path": "backend/src/registry-registration/player-portraits.service.ts",
+      "sha256Lf": "eaf4834e0240d8301ca500d9a6541b9d6d6a855cf6fe6bfd08a0b5ad6bbcb9ee"
+    },
+    {
+      "path": "backend/src/registry-registration/registration-corrections.service.ts",
+      "sha256Lf": "cf96e81edf99a55d9a77dcabe8bc07f9d557de62c536da45fc51bca0e521bbf8"
+    },
+    {
+      "path": "backend/src/registry-registration/registration-plans.service.ts",
+      "sha256Lf": "058836503c0ba638d294533a3a32a493ae0af472023fe34e99878a5d6d73b395"
+    },
+    {
+      "path": "backend/src/registry-registration/registration-results-eligibility.ts",
+      "sha256Lf": "fcf38359619c3cd3082b948c5e29975bfec2b778f213c0923eca454d08b457c1"
+    },
+    {
+      "path": "backend/src/scheduling/schedule-changes.service.ts",
+      "sha256Lf": "1798fdbad2c24e1c8514f6e2a8e89170a4385bb32de6431b37b818592542cbbc"
+    },
+    {
+      "path": "backend/src/scheduling/schedule-reconciliation.service.ts",
+      "sha256Lf": "d453a2b20d32744fd50db20b6fba56f0f401a19f8e7e59669df737b0124e9f1c"
+    },
+    {
+      "path": "backend/src/season-regulations/regulation-activation.service.ts",
+      "sha256Lf": "77c5f64a8a956d9f452e3fe549d52d1d1017ef5de4e5b33d81bf42e232306e11"
+    },
+    {
+      "path": "backend/src/season-regulations/results-schema-catalog.ts",
+      "sha256Lf": "51b04f960be6967b67334a429a0698621a1d76527b824ea44db6804b4d2a6a7e"
+    },
+    {
+      "path": "backend/src/season-regulations/season-dependencies.port.ts",
+      "sha256Lf": "85c4efe15cb36332e650fd869dbda2e22b0965d7da6efbf796937ab94438f637"
+    },
+    {
+      "path": "backend/src/season-regulations/season-dependencies.service.ts",
+      "sha256Lf": "1a3f4bf912a86594f4b7cbf6042c4185c791a441f945c63ea2a2ef3320963395"
+    },
+    {
+      "path": "backend/src/statistics-reporting/season-statistics.service.ts",
+      "sha256Lf": "836e76e8752617075953427be4a95dbb6ce9eaefb457fd22ad47819069b40587"
+    },
+    {
+      "path": "backend/src/statistics-reporting/standings-calculation.ts",
+      "sha256Lf": "289e467ebafdde358ea4f54de48ccebcf0def1a63580f37e75c0d335a695190d"
+    },
+    {
+      "path": "backend/src/statistics-reporting/summary-eligibility.service.ts",
+      "sha256Lf": "038e1f3ca33cbed7c397f450c72d11ff3dd6e850404d073119fa87e39573bf9f"
+    },
+    {
+      "path": "backend/tests/fixtures/phase-5-schema.ts",
+      "sha256Lf": "fe108b7f2567e9e2b73c365ad41417c0e09ce28a2aeefc0d3f401693279fcbf9"
+    },
+    {
+      "path": "backend/tests/integration/phase-3-transfers.spec.ts",
+      "sha256Lf": "5568a443d5d47c46138546739394c83de6bece0dd39dab15416d6360e611f0ba"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-adjustments.spec.ts",
+      "sha256Lf": "15273f3b90498aaf7cfd81c8500a711f52c1f42fe505b23601b95eb499194d7f"
+    },
+    {
+      "path": "backend/tests/integration/phase-4-postponement.spec.ts",
+      "sha256Lf": "b2ac124b37ae5b38bef1fa7a2609b10e27d0dc0e6d171b1b3640677e011aeaa3"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-dependencies.spec.ts",
+      "sha256Lf": "6ded5c56abff960065c0908e55fbe9bf8c8e5bc011c3adf279026d739ef381f6"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-report-commands.spec.ts",
+      "sha256Lf": "0e4b11cb127580601525ea819658c70715daedef1e039bc2af0995b41a82d2d8"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-schema.spec.ts",
+      "sha256Lf": "954e62c9b33f7660cad46be6f37ace560e78db6ae7daaaa6d20aa898b4c0834a"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-source-reviews.spec.ts",
+      "sha256Lf": "a1d9760f98b0b29d7df74f0810d8252d19ba1f973f5327955f9fd9c61f1b2003"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-statistics.spec.ts",
+      "sha256Lf": "dc4408796d9b486b53461b90b9c139204f00c581be9404900b88d3c4219af7ce"
+    },
+    {
+      "path": "backend/tests/unit/phase-5-standings.spec.ts",
+      "sha256Lf": "ce15b981123c6e27ead2b218f6a07df2f220e94f610887a731eb2774cc53cd4e"
+    },
+    {
+      "path": "context/README.md",
+      "sha256Lf": "5f8f9b94379f449457ce89ba6c048b9ae1ace724234df46e655ad4b384ff8a52"
+    },
+    {
+      "path": "context/progress-checker.md",
+      "sha256Lf": "a1da03fa34b1644b2d8244a603731525ae7090e9fac074073c6c35b8bfb3dedc"
+    },
+    {
+      "path": "docs/operations/media-recovery.md",
+      "sha256Lf": "534945c7392bde59c77c3c28f1000e902367675aaf9fe535a813113158172e12"
+    },
+    {
+      "path": "docs/verification/phase-5/t005-t007-t012-restore.cjs",
+      "sha256Lf": "99e37469338344b9db2d6207129def079a44a0686b5d79708ea16d37d9b2dd08"
+    },
+    {
+      "path": "ops/backup/backup.sh",
+      "sha256Lf": "6bf53faed1c9fdff7573c29ff1cecd306ab9e0ab7e14334901e844d0a8a053f0"
+    },
+    {
+      "path": "ops/backup/set-format.py",
+      "sha256Lf": "4b9f214f9531f86f7623fa84e1b18d4742ddbbc753a8498ed956eab47ea90624"
+    },
+    {
+      "path": "ops/backup/tests/test_phase_3_portraits.py",
+      "sha256Lf": "5f16422f7e65fc46417145a62b899ff74f9459b19e1749603e4dc1847a3d2e6d"
+    },
+    {
+      "path": "ops/backup/tests/test_phase_4_recovery.py",
+      "sha256Lf": "1bdde613b5ecee5809624011305f64c688e8fec4d86e356d3f4707759e11e4db"
+    },
+    {
+      "path": "specs/005-phase-5-results-statistics/data-model.md",
+      "sha256Lf": "303b1994ac8f458ff50ef6c6335275384fcc066559c116550bdc7691eac6e692"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110004_results_review_remediation/migration.sql",
+      "sha256Lf": "755d8299a2cdb68b05d6f8aa0f99d936dea963b117d8ebbb0d39c1eebdd906a2"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110005_results_integrity_remediation/migration.sql",
+      "sha256Lf": "33ddd79345cb5572c3739351bbf755a567fd903d9b58659ead3b1b06b19cb75d"
+    },
+    {
+      "path": "backend/src/registry-registration/registration-verification-basis.ts",
+      "sha256Lf": "0fb5dcff5839797cb3dafb7a7f67e4beeaf733db642788e23ec12f13a9d881e9"
+    },
+    {
+      "path": "backend/tests/integration/phase-5-registry-proof.spec.ts",
+      "sha256Lf": "8112bcc1fd2bd50fa617707cc44ea31256bcfc0cf32f461fa1812f3c3720fe75"
+    },
+    {
+      "path": "backend/tests/unit/phase-5-restore-guards.spec.ts",
+      "sha256Lf": "4b3ff196c175c26a4a59d9c1d07814fe2496a95fc1f1fb00911120199af1a52d"
+    },
+    {
+      "path": "backend/tests/unit/phase-5-schema-cleanup.spec.ts",
+      "sha256Lf": "7cedbe9dd4a49de85667d95e58ce061ff5e4a0995afb93b1a306dc313137c738"
+    },
+    {
+      "path": "backend/tests/unit/results-receipt-validation.spec.ts",
+      "sha256Lf": "d891f1f0f9ab22dc56c2214224ee5fd215c78b3fd7e0df6ab9030a1b71ab0c66"
+    },
+    {
+      "path": "docs/verification/phase-5/pr283-media-drill.sh",
+      "sha256Lf": "014fe061fba7ec7f2cb5552a6990d0713b83901c45557b694558ba2c5258ef1f"
+    },
+    {
+      "path": "ops/backup/results-scoped-keys.json",
+      "sha256Lf": "d199b40680ab710c1295624d8abdfe1022b1fb1e09ed7a74b3fc954a46a2709b"
+    },
+    {
+      "path": "ops/backup/tests/phase-5-recovery.cjs",
+      "sha256Lf": "2fc5a7726ab38e802214748b87f97e0afe73b93a61e07cbde59340d6f9f0bec3"
+    },
+    {
+      "path": "ops/backup/tests/test_phase_5_profile.py",
+      "sha256Lf": "72f6cf173e45d23d606c451f47b4dcdedd632f00ac254bf7d618805d124f9ca2"
+    },
+    {
+      "path": "ops/backup/verify-results.cjs",
+      "sha256Lf": "fe0a0242670a14d0554802dd34ea40330f1c05bad2d9011d2cfd5dddd2c78481"
+    }
+  ],
+  "rawLogHashes": [
+    {
+      "path": ".verification/pr283/phase5-final.log",
+      "sha256": "2f345a4eb1a3121f619cd22338ed30d1759f19e5768e2d320c1004d3fbe87bc5"
+    },
+    {
+      "path": ".verification/pr283/affected-final.log",
+      "sha256": "ee41f1173feb9f4a67a2463f7e099f953f7530cc64e58a4b2bce992c5bfa54e5"
+    },
+    {
+      "path": ".verification/pr283/scheduling-final.log",
+      "sha256": "3f5bba06540d88b5338e6d3c41ed88fde4ee9412a129ac926df35cdcd75d96ad"
+    },
+    {
+      "path": ".verification/pr283/uc14-final.log",
+      "sha256": "20630b3f3adb0189cffd50492ba1f9eccd975f09764693943f603f82587789fa"
+    },
+    {
+      "path": ".verification/pr283/root-lint.log",
+      "sha256": "6dbd4dc07d69c56775d1c1d92f4730a5662aa8b535227c22b0754a9e845d82d8"
+    },
+    {
+      "path": ".verification/pr283/root-typecheck.log",
+      "sha256": "0661bc7ed093e1e89cf4edb8769cc16b7fc3a6e1c7995da4c34dc1f7fed60fef"
+    },
+    {
+      "path": ".verification/pr283/root-format-check.log",
+      "sha256": "82beca0823ba8b94188abab54312bd731c739f3d1494784da6aa9b8e5031fd1d"
+    },
+    {
+      "path": ".verification/pr283/root-build.log",
+      "sha256": "3089de5b8265de75cb3bc1546eb344ccaa0d3f119876848bc33c980f80c2013b"
+    },
+    {
+      "path": ".verification/pr283/root-test-unit.log",
+      "sha256": "a266ef0083d2e5edf15f86f69a5225ac0957bfdb53e616e4597ecbd19f5d9fe6"
+    },
+    {
+      "path": ".verification/pr283/root-test-ops.log",
+      "sha256": "c057adba688f5f1fc8578a4ee0bb8f2b518d18fc44842be3d2713240458eb29b"
+    },
+    {
+      "path": ".verification/pr283/frontend-retry.log",
+      "sha256": "ed4aefce2c17a39adf50f5831516fe8c20954015fd6815a69fe115d63c880f9e"
+    },
+    {
+      "path": ".verification/pr283/backend-last-lint.log",
+      "sha256": "65c4753e181075f2a6d019c9e79ff080eda9419e81739001b7b63db16955f275"
+    },
+    {
+      "path": ".verification/pr283/backend-last-typecheck.log",
+      "sha256": "a890d7b404a84e62ea9fd0ed1d854bc1549e9428e62781b048cbc5467c88e4bf"
+    },
+    {
+      "path": ".verification/pr283/backend-last-build.log",
+      "sha256": "7562ad6cb0a054a9e5d7262380e2db505d4d0478d61e8ad792760b969c91385c"
+    },
+    {
+      "path": ".verification/pr283/ops-lint-final.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "path": ".verification/pr283/prisma-validate-final.log",
+      "sha256": "ad291b29727999f592705fbd579afa4b41974163e9900d3fb7e1dbc85ab13612"
+    },
+    {
+      "path": ".verification/pr283/prisma-status-final.log",
+      "sha256": "49ed2c52fe121c2b0922f0a785bf3a1b22e1cafcb1c73b336bea099b98ff2ed4"
+    },
+    {
+      "path": ".verification/pr283/prisma-diff-final.log",
+      "sha256": "b4af7e0dcc9bca5b3a2d632614b55daa5b3d47f7abb58b85bef3d7091d5980d5"
+    },
+    {
+      "path": ".verification/pr283/restore-final.log",
+      "sha256": "a5a76e793e68a4075c37c08013b78a9b6c6c373989acb971bd38925e194077a0"
+    },
+    {
+      "path": ".verification/pr283/restore/media-drill.log",
+      "sha256": "787b05b526fbdc8a98a251aa92b9237fe8520062d3ef9df0589869a398e09f0c"
+    },
+    {
+      "path": ".verification/pr283/backend-delivered-lint.log",
+      "sha256": "65c4753e181075f2a6d019c9e79ff080eda9419e81739001b7b63db16955f275"
+    },
+    {
+      "path": ".verification/pr283/backend-delivered-typecheck.log",
+      "sha256": "a890d7b404a84e62ea9fd0ed1d854bc1549e9428e62781b048cbc5467c88e4bf"
+    },
+    {
+      "path": ".verification/pr283/format-final.log",
+      "sha256": "82beca0823ba8b94188abab54312bd731c739f3d1494784da6aa9b8e5031fd1d"
+    },
+    {
+      "path": ".verification/pr283/recovery-cleanup.json",
+      "sha256": "b415a0f7925593ff22ff59c2d11a24134c74213c459d9206403ba0c63754dfbb"
+    }
+  ],
+  "actions": {
+    "committed": false,
+    "pushed": false,
+    "merged": false,
+    "githubThreadsResolved": false,
+    "issuesMutated": false,
+    "t013PlusImplemented": false
+  }
+}

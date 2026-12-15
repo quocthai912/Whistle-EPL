@@ -334,11 +334,35 @@ The rules below are the authoritative current policy for this domain. The UC flo
 - **Case and workflow:** One summary case per season contains historical versions, with Draft -> Pending confirmation -> Confirmed and at most one pending version. Submitted content is immutable; withdraw/return it before preparing and submitting a new version.
 - **Authority:** One authorized Season Manager prepares/submits; a different authorized Season Manager confirms. A preparer/editor cannot confirm that version. Confirmation and reconfirmation are nondelegable in the first version.
 - **Readiness:** Every regular-season scheduled match has an Official Result, consequential rankings are resolved under D070-D072, and no official-result or ranking-resolution correction proposal remains pending in the season. Recheck these conditions, current rights and source versions at confirmation.
+
+  [D110](#d110---unresolved-eligibility-impact-review-and-finalization-readiness)
+  additionally gates finalization on unresolved historical eligibility-impact review,
+  including review with no pending UC19 proposal.
 - **Source snapshot:** Derive and retain BM5.3's rank/leading-club information, champion, R relegated clubs, shared top-scorer/Golden Glove recipients and total goals from system records, with regulation/result/resolution basis. No manual aggregate override is allowed. D066's positive-achievement rules still apply.
 - **Shared podium ranks:** Present runner-up/third according to established ranks, including multiple clubs sharing a rank. A skipped rank, e.g. no rank 3 in 1, 2, 2, 4, is stated explicitly rather than forcing three distinct club names or adding a playoff solely for podium presentation.
 - **Preservation/revision:** Do not directly edit/delete a confirmed version. Revising a summary creates a successor with a reason and history, under the same independent confirmation rules. A pending proposal does not replace an existing still-valid confirmed summary.
 - **Changed official basis:** If a valid official source change alters summary content or basis, mark the current summary Needs reconfirmation. Preserve its snapshot for history and clearly label it outdated, rather than presenting it as the current confirmed summary. Reaggregate into a new version for preparation and confirmation; do not silently rewrite the confirmed snapshot.
 - **Season boundary:** Confirming a summary does not itself close the season or prohibit UC19. Season closure/reopening follows [D074](registration.md#d074---independently-approved-season-closure-and-reopening), consistent with approved correction workflows.
+
+### D110 - Unresolved eligibility-impact review and finalization readiness
+
+**Status:** CONFIRMED by the Team Leader on 2026-12-10 (Asia/Bangkok), Q118-A. [Approval, alternatives and rationale](../../docs/adr/0013-match-report-and-official-result-lifecycles.md#q118---eligibility-impact-review-finalization-gate).
+
+- **Additional readiness gate:** An unresolved historical eligibility-impact review blocks new season-summary confirmation/reconfirmation and season closure even if no UC19 proposal is pending. D036/D057 source correction can create such a review without changing the current Official Result.
+- **Preservation:** Keep current Official Results/statistics unchanged until a valid owning correction changes them. Preserve an existing confirmed summary snapshot but mark it as requiring review; it cannot establish closure readiness while the hold is unresolved. A review hold does not authorize editing the snapshot or manually changing statistics.
+- **Owning contributions:** Match Results supplies genuine affected-result review facts; Statistics & Reporting incorporates them into summary readiness; Season & Regulations enforces the same gate at final closure. Review freshness must be represented independently of statistical freshness; an unchanged statistics revision is not proof that no review hold exists.
+- **Disposition and restoration:** [D111](results.md#d111---evidence-backed-eligibility-impact-review-disposition) owns independent review authority and evidence-backed outcomes; [D112](#d112---restoring-unchanged-summary-eligibility-after-no-impact-review) owns narrow restoration after verified no impact. No generic RESOLVED flag, eligibility waiver, forfeiture or removal of a real appearance/event is approved by this gate.
+- **Verification implications:** Exercise unresolved review without pending UC19, concurrent review creation versus summary/closure, preserved official projections, retained summary snapshots and current final readiness checks. Phase implementation/acceptance remains unchanged.
+
+### D112 - Restoring unchanged summary eligibility after no-impact review
+
+**Status:** CONFIRMED by the Team Leader on 2026-12-10 (Asia/Bangkok), Q120-A. [Approval, alternatives and rationale](../../docs/adr/0013-match-report-and-official-result-lifecycles.md#q120---unchanged-summary-eligibility-after-no-impact-review).
+
+- **Narrow restoration:** After a valid independently decided D111 verified-no-impact outcome, clear only the corresponding review hold with audit. An existing confirmed summary may again establish readiness only if every review hold is resolved, its exact regulation/current-official-report/ranking-resolution/statistics-revision basis is unchanged and every other D073/D074 gate holds.
+- **Immutable snapshot and other holds:** Do not edit the confirmed snapshot, create a fictitious new confirmation or clear an unrelated Needs reconfirmation condition. Preserve the review/hold and restoration history. Restoring eligibility does not close the season or bypass the separate independent closure approval.
+- **Changed basis:** Any changed official basis still requires a successor summary and independent reconfirmation under D073, even if totals happen to be identical. Replacing report V1 with V2 is a basis change; comparing only points/goals or a subset of fields is insufficient.
+- **Current final checks:** Recheck source identity/revisions, remaining holds and current authority/state in the synchronized readiness transaction. A concurrent new review/source change must not be hidden by a stale no-impact result. Statistical source revision is not incremented merely to clear review metadata.
+- **Verification implications:** Cover exact unchanged-basis restoration, another open hold, an unrelated reconfirmation marker, equal totals with changed official references, concurrent hold creation, immutable snapshots and rollback. This decision governs future behavior, not executed summary or closure acceptance.
 
 ### D077 - Season-scoped versioned news publication
 
