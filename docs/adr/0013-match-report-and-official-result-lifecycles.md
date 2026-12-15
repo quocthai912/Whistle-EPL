@@ -218,3 +218,9 @@ authority and the remaining verification obligations stay binding.
 The exception belongs to PHASE 5 and is not inherited from PHASE 4. It does not
 assert an HQ-02 source PASS, operational readiness, publication/Issue closure or
 explicit Team Leader Phase acceptance of the eventual evidence package.
+
+
+**Subsequent acceptance, 2026-12-15 (Asia/Bangkok):** the Team Leader separately
+accepted the PHASE 5 lecturer-demo package with the above exceptions. The
+[exact statement and accepted scope](../verification/phase-5/acceptance.md#team-leader-acceptance---2026-12-15)
+record that later milestone; original HQ-02 failure and other retained gates remain.

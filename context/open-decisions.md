@@ -53,7 +53,9 @@ The original operational HQ-02 timing evidence remains outstanding after the
 PHASE 5 lecturer-demo exception; retain it within O13. The
 [D105 exception owner](quality.md#phase-5-lecturer-demo-execution-exception--2026-12-14)
 and [actual campaign evidence](../docs/verification/phase-5/performance.md) distinguish
-the approved demo scope from an original-threshold performance PASS.
+the approved demo scope from an original-threshold performance PASS. PHASE 5
+lecturer-demo acceptance on 2026-12-15 does not close this O13 operational gate
+or the remaining real-human/deployment/later-Phase work.
 
 ## Later external-media gate
 

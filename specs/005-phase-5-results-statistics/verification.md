@@ -1,5 +1,28 @@
 # PHASE 5 Verification Design
 
+<!-- phase5-t068-t069-publication-status -->
+**T068–T069 publication and PHASE 5 demo acceptance verified, 2026-12-15 (Asia/Bangkok):**
+Implementation/evidence is published at [`de319582`](https://github.com/quocthai912/Whistle-EPL/commit/de319582f1a23e0735c3667a8d7db8b25363fa3a)
+on live `refs/heads/feat/phase-5-t068-t069`; original review base `faf56a6e0a500b62df25ea18483354cfbe5b8d48` is retained.
+[Publication and criterion reconciliation](../../docs/verification/phase-5/t068-t069-publication.md)
+verifies all **14 changed blobs, 79 tested sources and 33 unchanged migration files**.
+All **69/69 Tasks are complete and published**. The Team Leader explicitly accepted
+PHASE 5 for the lecturer demo on 2026-12-15, retaining the separately approved D105
+host/timing exception and operational/later-Phase limits. Original HQ-02 timing remains
+FAIL, not PASS. [Acceptance and exact approval](../../docs/verification/phase-5/acceptance.md#team-leader-acceptance---2026-12-15)
+own the final scope. **PHASE 5 is `COMPLETED` for the accepted lecturer-demo scope**;
+its five software/acceptance checkboxes are evidenced and checked. PHASE 1–4 acceptance,
+UC22, operational inputs and PHASE 6–10 statuses remain unchanged.
+**Tracker synchronization: VERIFIED** — #278/#279 are CLOSED/COMPLETED,
+all **2/2 criteria** checked, `completed` present and `ready-for-agent` absent,
+with exactly one commit-pinned evidence comment each. Bodies, titles, assignees,
+other labels and native dependencies are preserved. PHASE 5 Task Issues:
+**69 CLOSED / 0 OPEN**. This publication/acceptance/tracker synchronization metadata
+is local until separately committed/pushed; published implementation is already verified.
+No merge, deployment or hosted CI PASS is inferred. Earlier dated milestones retain
+their historical scope.
+<!-- /phase5-t068-t069-publication-status -->
+
 <!-- phase5-t062-t067-publication-status -->
 **T062–T067 publication verified, 2026-12-14 (Asia/Bangkok):**
 Implementation/evidence is published at `026be5d329a940b5e018fdc0dc012c385b37c210`

@@ -186,7 +186,9 @@ failure against the original HQ-02 remains a timing failure in the raw result;
 the demo exception does not relabel it PASS or weaken business/security checks.
 The original source HQ-02 criterion above and its operational/later acceptance
 remain unchanged and unfulfilled until separately demonstrated. No other quality
-threshold or Phase acceptance is supplied by this exception.
+threshold or Phase acceptance is supplied by this exception. The Team Leader subsequently
+accepted the PHASE 5 lecturer-demo package separately on 2026-12-15; see the
+[exact acceptance record](../docs/verification/phase-5/acceptance.md#team-leader-acceptance---2026-12-15).
 
 ## Root source-quality verification contract
 

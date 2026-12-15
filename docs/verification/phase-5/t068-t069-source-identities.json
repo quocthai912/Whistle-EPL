@@ -319,5 +319,24 @@
       "sha256": "b9beba65d44050965e30f0718f7b0e58eb01f53a103130e739d5a8c4575a5007"
     }
   ],
-  "baselineRunnerSha256": "dc212f55ede48dec93d036e1ce9ba9cca1fea4ad2235cb9f219dcaeab5337c0f"
+  "baselineRunnerSha256": "dc212f55ede48dec93d036e1ce9ba9cca1fea4ad2235cb9f219dcaeab5337c0f",
+  "publication": {
+    "repository": "quocthai912/Whistle-EPL",
+    "implementationCommit": "de319582f1a23e0735c3667a8d7db8b25363fa3a",
+    "verifiedLiveRef": "refs/heads/feat/phase-5-t068-t069",
+    "verifiedLiveSha": "de319582f1a23e0735c3667a8d7db8b25363fa3a",
+    "verifiedOn": "2026-12-15",
+    "testedSourceCount": 79,
+    "changedBlobCount": 14,
+    "preservedMigrationCount": 33,
+    "metadataStatus": "LOCAL synchronization edits; tested file hashes unchanged"
+  },
+  "phaseAcceptance": {
+    "date": "2026-12-15",
+    "scope": "Lecturer demo with separately approved D105 host/timing exception",
+    "record": "acceptance.md#team-leader-acceptance---2026-12-15",
+    "originalOperationalHq02": "NOT_PASSED",
+    "trackerSynchronization": "VERIFIED",
+    "closedTaskIssueCount": 69
+  }
 }

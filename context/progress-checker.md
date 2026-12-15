@@ -1,21 +1,27 @@
 # Progress Checker - Phase development and acceptance
 
-<!-- phase5-t068-t069-local-completion -->
-**T068–T069 local completion, 2026-12-14 (Asia/Bangkok):**
-All **69/69 Tasks are complete locally**; T001–T067 retain their published evidence.
-[Acceptance reconciliation](../docs/verification/phase-5/acceptance.md) maps
-66 FRs, 14 SCs, 43 story scenarios and 12 edge cases.
-[Actual campaigns](../docs/verification/phase-5/performance.md) record two
-selected groups with **300/300 correct measured updates each**, complete 60-second
-warm-up/600-second measured windows, exact source/oracle checks and retained failures.
-The direct Team Leader lecturer-demo exception is recorded by the D105 owner;
-original operational HQ-02 timing remains open, not PASS.
-**PHASE 5 remains `IN_PROGRESS` pending explicit Team Leader acceptance** of this
-concrete demo package; all five Phase acceptance checkboxes and other Phases are
-unchanged. Changes are local/unpublished. #278/#279 remain unchanged pending
-authorized publication/verified tracker synchronization; no GitHub mutation or
-new hosted CI result is claimed. Earlier dated milestones retain their scope.
-<!-- /phase5-t068-t069-local-completion -->
+<!-- phase5-t068-t069-publication-status -->
+**T068–T069 publication and PHASE 5 demo acceptance verified, 2026-12-15 (Asia/Bangkok):**
+Implementation/evidence is published at [`de319582`](https://github.com/quocthai912/Whistle-EPL/commit/de319582f1a23e0735c3667a8d7db8b25363fa3a)
+on live `refs/heads/feat/phase-5-t068-t069`; original review base `faf56a6e0a500b62df25ea18483354cfbe5b8d48` is retained.
+[Publication and criterion reconciliation](../docs/verification/phase-5/t068-t069-publication.md)
+verifies all **14 changed blobs, 79 tested sources and 33 unchanged migration files**.
+All **69/69 Tasks are complete and published**. The Team Leader explicitly accepted
+PHASE 5 for the lecturer demo on 2026-12-15, retaining the separately approved D105
+host/timing exception and operational/later-Phase limits. Original HQ-02 timing remains
+FAIL, not PASS. [Acceptance and exact approval](../docs/verification/phase-5/acceptance.md#team-leader-acceptance---2026-12-15)
+own the final scope. **PHASE 5 is `COMPLETED` for the accepted lecturer-demo scope**;
+its five software/acceptance checkboxes are evidenced and checked. PHASE 1–4 acceptance,
+UC22, operational inputs and PHASE 6–10 statuses remain unchanged.
+**Tracker synchronization: VERIFIED** — #278/#279 are CLOSED/COMPLETED,
+all **2/2 criteria** checked, `completed` present and `ready-for-agent` absent,
+with exactly one commit-pinned evidence comment each. Bodies, titles, assignees,
+other labels and native dependencies are preserved. PHASE 5 Task Issues:
+**69 CLOSED / 0 OPEN**. This publication/acceptance/tracker synchronization metadata
+is local until separately committed/pushed; published implementation is already verified.
+No merge, deployment or hosted CI PASS is inferred. Earlier dated milestones retain
+their historical scope.
+<!-- /phase5-t068-t069-publication-status -->
 
 
 <!-- phase5-t062-t067-publication-status -->
@@ -131,7 +137,7 @@ and PHASE 1–4 acceptance are unchanged. Follow the
 [two-part review guide](../docs/verification/phase-5/pr286-288-split-guide.md)
 before merging corrected replacements into development.
 
-**Current PHASE 5 status, 2026-12-12 (Asia/Bangkok):** `IN_PROGRESS`. T001–T012 are published (12/69), with verified Task Issue closure recorded in the PHASE 5 ledger below; T013–T069 remain open. The [PR #283 second-round reconciliation](../docs/verification/phase-5/pr283-round-2.md) records all15 latest findings against `c8774c9`, including the unresolved published005 revision-churn limitation. Earlier PASS/publication milestones do not establish this changed working tree. All five software/acceptance checklist items remain unchecked. PHASE 1–4 acceptance and PHASE 6–10 statuses are unchanged.
+**Historical PHASE 5 status, 2026-12-12 (Asia/Bangkok):** `IN_PROGRESS`. T001–T012 are published (12/69), with verified Task Issue closure recorded in the PHASE 5 ledger below; T013–T069 remain open. The [PR #283 second-round reconciliation](../docs/verification/phase-5/pr283-round-2.md) records all15 latest findings against `c8774c9`, including the unresolved published005 revision-churn limitation. Earlier PASS/publication milestones do not establish this changed working tree. All five software/acceptance checklist items remain unchecked. PHASE 1–4 acceptance and PHASE 6–10 statuses are unchanged.
 
 **Historical PHASE 5 T004 publication, 2026-12-10 (Asia/Bangkok):** The schema test-first authoring Task is published at [`0ca104824cf96c7dba9901662140f495d1bb133c`](https://github.com/quocthai912/Whistle-EPL/commit/0ca104824cf96c7dba9901662140f495d1bb133c) on live `refs/heads/feat/phase-5-results-foundation-t004`. All three implementation blobs and 20 unchanged migration identities match the live tree; the tested source SHA-256 is preserved. [Publication and criterion evidence](../docs/verification/phase-5/t004-publication.md) maps the one criterion to 32 PostgreSQL tests (22 expected RED, 10 PASS), static checks, 4/4 guard tests and independent Standards/Spec rechecks with zero open findings. T001–T004 are published and complete as preparation/test authoring (4/69); T005–T069 remain open. #214 is verified CLOSED/COMPLETED, 1/1 criterion checked, `completed` present and `ready-for-agent` absent, with [one evidence comment](https://github.com/quocthai912/Whistle-EPL/issues/214#issuecomment-7592990378). PHASE 5 business software stays `NOT_STARTED`; its five software/acceptance checkboxes and later-Phase gates are unchanged. These documentation synchronization edits are local until separately committed/pushed.
 
@@ -187,7 +193,7 @@ After G0, select a Phase with satisfied dependencies → Specification against a
 | PHASE 2 - Seasons, catalogs, and regulations | Seasons, club master records, stadiums, seasonal regulations | PHASE 1 | `COMPLETED` |
 | PHASE 3 - Profiles and player registration | Player profiles, seasonal club applications, registration and validation | PHASE 1, PHASE 2 | `COMPLETED` |
 | PHASE 4 - Schedule creation and adjustment | Double round-robin schedules, conflict checks, approval, adjustment | PHASE 2, PHASE 3 | `COMPLETED` |
-| PHASE 5 - Official results and statistics | Match reports, results, confirmation/correction, automatic standings/statistics | PHASE 1, PHASE 2, PHASE 3, PHASE 4 | `IN_PROGRESS` |
+| PHASE 5 - Official results and statistics | Match reports, results, confirmation/correction, automatic standings/statistics | PHASE 1, PHASE 2, PHASE 3, PHASE 4 | `COMPLETED` |
 | PHASE 6 - Competition information lookup | BM4.1-4.4, schedules, matches, clubs/players, public standings/statistics | PHASE 2, PHASE 3, PHASE 4, PHASE 5 | `NOT_STARTED` |
 | PHASE 7 - Reports and season summary | Preview/generate/export BM5.1-5.3 | PHASE 1, PHASE 2, PHASE 5 | `NOT_STARTED` |
 | PHASE 8 - News and announcements | Manage/publish/view news | PHASE 1, PHASE 2; season association under O15 | `NOT_STARTED` |
@@ -633,7 +639,7 @@ the current snapshot above supersedes their Task totals and publication status.
 
 **Confirmed media/API scope:** Appropriate result/report screens consume managed media/fallbacks without automatic changes from external data. See [media policy](design/media.md) and [INT-01](design/integrations.md). This adds scope/evidence requirements, not progress.
 
-**Implementation Status:** `IN_PROGRESS`.
+**Implementation Status:** `COMPLETED` (2026-12-15, Asia/Bangkok), following explicit Team Leader lecturer-demo acceptance with the recorded D105 host/timing exception. See [the acceptance record](../docs/verification/phase-5/acceptance.md#team-leader-acceptance---2026-12-15). Original operational HQ-02 and later/human inputs remain open.
 
 **Historical T005/T006/T007/T012 publication milestone, 2026-12-11 (Asia/Bangkok):** Implementation and completion evidence are published at [`b2610527`](https://github.com/quocthai912/Whistle-EPL/commit/b2610527cf64ea6169c573926faca0ccdc1cd357) on `refs/heads/feat/phase-5-results-foundation`, against review base `7140c9be79a3c8943c38427d24839db624895a50`. The live tree preserves all 45 tested source files, the delivered restore script, all 45 changed blobs and the contents of 22 previously published migrations; three new additive migrations bring the total to 25. [Publication and criterion reconciliation](../docs/verification/phase-5/t005-t007-t012-publication.md) maps all **47/47 criteria** (T005: 24, T006: 9, T007: 9, T012: 5) to the [completion evidence](../docs/verification/phase-5/t005-t007-t012-completion.md): 181 PostgreSQL + 148 backend unit + 246 frontend unit tests PASS, root quality/build and actual restore/rebuild PASS, Standards/Spec zero open findings. **T001–T012 are complete and published (12/69)**. GitHub #215/#216/#217/#222 are verified CLOSED/COMPLETED, all 47/47 criteria checked, with one pinned evidence comment each, `completed` present and `ready-for-agent` absent. Titles, criterion wording, other body sections, assignees and native dependencies are preserved. Overall PHASE 5 Task Issues: **12 CLOSED / 57 OPEN**. No hosted CI run was returned for this branch. T013–T069 and the five software/acceptance checkboxes remain open; PHASE 5 stays `IN_PROGRESS`. No new Results HTTP/UI, merge/deployment or Phase acceptance is inferred. These new publication/tracker synchronization edits are local until separately committed/pushed.
 
@@ -672,11 +678,18 @@ the current snapshot above supersedes their Task totals and publication status.
 - [x] The BM3, confirmation/correction, and statistics Specification is approved.
 - [x] The result/dependent-data update Implementation Plan is completed.
 - [x] Tasks and dependencies are approved and linked to Issues under the conventions.
-- [ ] UC16/UC17 record unofficial reports/results and validate players, goals/stoppage time/cards, and scores.
-- [ ] UC18/UC19 confirm/correct with valid permissions, statuses, reasons, and history.
-- [ ] UC20 automatically calculates standings, goals, and clean sheets under the regulations, matching manual calculations.
-- [ ] Own-goal, repeated-confirmation, concurrent-edit, mid-process-failure, and two-season tests pass.
-- [ ] HQ-02 measurements, dependent-data integration/regression tests, and all acceptance criteria pass with evidence.
+- [x] UC16/UC17 record unofficial reports/results and validate players, goals/stoppage time/cards, and scores.
+- [x] UC18/UC19 confirm/correct with valid permissions, statuses, reasons, and history.
+- [x] UC20 automatically calculates standings, goals, and clean sheets under the regulations, matching manual calculations.
+- [x] Own-goal, repeated-confirmation, concurrent-edit, mid-process-failure, and two-season tests pass.
+- [x] HQ-02 measurements, dependent-data integration/regression tests, and all acceptance criteria pass with evidence.
+
+**Scope of the checked software/acceptance items:** completed for the lecturer-demo
+package explicitly accepted on 2026-12-15. The HQ-02 item is accepted under the
+[new PHASE 5 D105 exception](quality.md#phase-5-lecturer-demo-execution-exception--2026-12-14);
+the original two-second source target remains FAIL and retained in O13. All
+correctness/security/atomicity and complete-workload obligations remain evidenced.
+This is separate from the earlier PHASE 4 waiver and starts no later Phase.
 
 **Acceptance Criteria:** All five UCs' flows/exceptions pass. Only validly scheduled matches; players belong to the two clubs and have valid registrations; A/B/C/D goals, regulation+stoppage-time minutes, and yellow/red cards belong to the match. Scores match goals; own goals count for the opponent, not individual scoring. Confirm only after completion; results are not official before UC18; UC17 cannot edit official results. UC18/19 automatically trigger UC20 to calculate matches/wins/draws/losses/BT/BB/HS/points/rank, goals, and clean sheets under effective regulations; defaults are 3-1-0, HS=BT−BB, and QĐ5.3 criteria. Shared top-scorer awards retain QĐ5.4; goalkeeper handling retains QĐ5.7 without adding substitutions. Repeated confirmations do not double-count; missing regulations are not borrowed from another season. Authorized/reasoned corrections save before/after history and recalculate every affected statistic/report; cancellation/conflict/save failures cause no partial updates. HQ-02: ≥95% of valid updates within 2 seconds.
 

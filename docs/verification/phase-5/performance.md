@@ -1,5 +1,13 @@
 # T068 — D105 execution and retained tooling evidence
 
+Published implementation: [`de319582`](https://github.com/quocthai912/Whistle-EPL/commit/de319582f1a23e0735c3667a8d7db8b25363fa3a)
+on `refs/heads/feat/phase-5-t068-t069`. Publication was verified on 2026-12-15 against the live tree.
+The Team Leader separately accepted PHASE 5 for the lecturer demo on that date;
+[exact approval and limits](acceptance.md#team-leader-acceptance---2026-12-15) and
+[criterion/Issue reconciliation](t068-t069-publication.md) retain the scope.
+The original execution results and review base below are unchanged. This new
+publication/acceptance/tracker synchronization metadata is local until committed/pushed.
+
 Current execution, 2026-12-14 (Asia/Bangkok): **both selected campaigns COMPLETE
 and correct for the approved lecturer-demo scope**. The Team Leader approved this concrete Docker/WSL profile
 and then explicitly waived the two-second threshold for the lecturer demo under

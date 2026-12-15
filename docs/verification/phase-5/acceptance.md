@@ -1,12 +1,28 @@
 # PHASE 5 — Acceptance reconciliation (T069)
 
-Date: 2026-12-14 (Asia/Bangkok). **Status: READY FOR TEAM LEADER ACCEPTANCE — lecturer-demo scope only.**
+Date: 2026-12-14 (Asia/Bangkok). **Status: ACCEPTED by the Team Leader on 2026-12-15 — lecturer-demo scope only.**
 User-confirmed review base: `faf56a6e0a500b62df25ea18483354cfbe5b8d48`.
-This is a local evidence assessment for T068–T069, not a publication or a new
-rerun of all historical checks. T001–T067 retain their published completion;
-T068–T069 are complete locally (69/69 Tasks); publication/Issue synchronization
-and explicit Team Leader Phase acceptance remain separate.
-All five PHASE 5 acceptance checkboxes and the `IN_PROGRESS` status are preserved.
+The implementation/evidence is published at `de319582f1a23e0735c3667a8d7db8b25363fa3a` on live
+`refs/heads/feat/phase-5-t068-t069`, verified against all 14 changed blobs and 79 tested source identities.
+All 69 Tasks are complete and published. The Team Leader's separate acceptance is
+recorded below. PHASE 5 is `COMPLETED` for this lecturer-demo scope, with all five
+software/acceptance boxes checked. Tracker synchronization is VERIFIED: #278/#279 CLOSED/COMPLETED, 2/2 criteria checked;
+the new acceptance/publication/tracker metadata remains local until a later commit/push.
+No new application regression, hosted CI PASS, merge or deployment is claimed.
+
+## Team Leader acceptance - 2026-12-15
+
+The Team Leader explicitly approved this concrete package in the current chat:
+
+> Được, tôi chính thức phê duyệt nghiệm thu PHASE 5 cho bản demo với các ngoại lệ đã thống nhất. Giờ hãy cho tôi commit message trước đã
+
+Approval covers PHASE 5 for the lecturer demo with the previously disclosed and
+approved Docker Desktop/WSL2/Debian profile and waived two-second timing gate.
+It accepts neither original operational HQ-02 timing as PASS nor later-Phase,
+production, real-human usability or deployment inputs. The five PHASE 5 checklist
+items are complete within that recorded scope. PHASE 1–4 and PHASE 6–10 remain unchanged.
+[Publication/criterion reconciliation](t068-t069-publication.md) records the live
+tree proof and the actual tracker outcome; that new synchronization report is local.
 
 The [approved Specification](../../../specs/005-phase-5-results-statistics/spec.md),
 [Plan](../../../specs/005-phase-5-results-statistics/plan.md),
@@ -277,7 +293,7 @@ legacy runner lacks the new completed-actor counter; its 40 completed iterations
 completed warm-up actors. This is recorded as derived evidence, not a fabricated
 raw counter.
 
-## Current increment checks and source identity
+## Retained implementation checks and source identity
 
 Root `format:check`, `lint`, `typecheck`, backend units (24 suites / 185 tests),
 and root `build`/`verify:client` passed in this session. The source optimizations
@@ -324,7 +340,7 @@ No new buildable gap remains for the approved lecturer-demo scope. No duplicate
 Convergence task or empty phase is appended. This is qualified demo convergence,
 not an assertion that original operational HQ-02 passed.
 
-The prerequisite resolver was run after implementation. `tasks.md` SHA-256 before
+Historical convergence on 2026-12-14 ran after implementation. `tasks.md` SHA-256 before
 and after the read-only convergence assessment is identical:
 `b8aa68f3dbd49d6dd9576ea088c7f09f36afbcf16e3b13d2100ddcef15f766d2`.
 All 69 Task checkboxes are checked; no task or phase was appended or rewritten
@@ -351,7 +367,7 @@ These infrastructure/control outcomes are not silently relabelled successful run
 The initial callback tests exposed the two warm-up defects; the final ten-case run
 passes with the complete real rerun separately recorded.
 
-## Retained limits and acceptance request
+## Retained limits and accepted scope
 
 Operational inputs O01/O02/O03/O05/O08/O09/O11/O12/O13/O14 and their owning Phase
 scopes remain in [open-decisions](../../../context/open-decisions.md). Fixture
@@ -366,13 +382,16 @@ PHASE 7 reporting/XLSX and later deployment/integration remain deferred. Readine
 adapter tests and summary-consumer fixtures do not install those workflows.
 Live Score/external football APIs and unapproved sporting remedies stay excluded.
 
-T068/T069 Issues #278/#279 were read back OPEN at task start. No Issue body, label,
-comment or state is changed here; T069 permits synchronization only after separately
-authorized publication and verified evidence. No commit/push/merge/deployment or
-hosted CI run is claimed. Source-document approval is not Phase acceptance.
+T068/T069 Issues #278/#279 were read back OPEN before the authorized closure
+operation. Their criteria are fully mapped to published evidence and the actual
+human acceptance above. **Tracker synchronization: VERIFIED** — #278/#279 are CLOSED/COMPLETED, 2/2 criteria
+checked, `completed` added, `ready-for-agent` removed, one pinned comment each and
+all unrelated metadata/dependencies preserved. All 69 PHASE 5 Task Issues are closed.
+These outcomes were freshly read from GitHub, not inferred from document edits. The [publication report](t068-t069-publication.md) owns the
+current observed tracker result and preserved dependency/metadata checks.
 
-Both selected groups now satisfy complete/correct workload checks under the direct
-demo exception. **Explicit acceptance requested:** approve PHASE 5 for the lecturer
-demo with the stated D105 exception and retained operational/later-Phase limits.
-Until the Team Leader accepts this concrete package, PHASE 5 stays `IN_PROGRESS`
-and all five acceptance checkboxes remain unchanged.
+Both selected groups satisfy complete/correct workload checks under the direct
+demo exception. The Team Leader has explicitly accepted this concrete package;
+**PHASE 5 is `COMPLETED` for the lecturer demo**. Original operational HQ-02 and
+the stated human/operational/later-Phase gates remain open. These acceptance and
+tracker synchronization edits are local until separately committed and pushed.
