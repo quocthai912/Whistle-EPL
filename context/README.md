@@ -1,5 +1,23 @@
 # Whistle-EPL Context Package
 
+<!-- phase5-t068-t069-local-completion -->
+**T068–T069 local completion, 2026-12-14 (Asia/Bangkok):**
+All **69/69 Tasks are complete locally**; T001–T067 retain their published evidence.
+[Acceptance reconciliation](../docs/verification/phase-5/acceptance.md) maps
+66 FRs, 14 SCs, 43 story scenarios and 12 edge cases.
+[Actual campaigns](../docs/verification/phase-5/performance.md) record two
+selected groups with **300/300 correct measured updates each**, complete 60-second
+warm-up/600-second measured windows, exact source/oracle checks and retained failures.
+The direct Team Leader lecturer-demo exception is recorded by the D105 owner;
+original operational HQ-02 timing remains open, not PASS.
+**PHASE 5 remains `IN_PROGRESS` pending explicit Team Leader acceptance** of this
+concrete demo package; all five Phase acceptance checkboxes and other Phases are
+unchanged. Changes are local/unpublished. #278/#279 remain unchanged pending
+authorized publication/verified tracker synchronization; no GitHub mutation or
+new hosted CI result is claimed. Earlier dated milestones retain their scope.
+<!-- /phase5-t068-t069-local-completion -->
+
+
 <!-- phase5-t062-t067-publication-status -->
 **T062–T067 publication verified, 2026-12-14 (Asia/Bangkok):**
 Implementation/evidence is published at `026be5d329a940b5e018fdc0dc012c385b37c210`

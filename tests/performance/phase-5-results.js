@@ -81,11 +81,12 @@ const launchLag = new Trend('p5_wave_launch_lag_ms', true);
 const helperLatency = new Trend('p5_helper_ms', true);
 const warmupLaunched = new Counter('p5_warmup_launched');
 const warmupCorrect = new Counter('p5_warmup_correct');
+const warmupCompleted = new Counter('p5_warmup_completed');
 
 export const options = {
   hosts: { localhost: '127.0.0.1' },
   noCookiesReset: true,
-  setupTimeout: '120s',
+  setupTimeout: '240s',
   teardownTimeout: '120s',
   scenarios: {
     warmup: {
@@ -117,6 +118,7 @@ export const options = {
     p5_helper_failures: ['count==0'],
     p5_warmup_launched: ['count==60'],
     p5_warmup_correct: ['count==60'],
+    p5_warmup_completed: ['count==20'],
   },
 };
 
@@ -207,6 +209,7 @@ export function setup() {
     outcomes,
     warmupLaunched,
     warmupCorrect,
+    warmupCompleted,
   ])
     metric.add(0);
   // No resets, seeds, request retries or receipt reconciliation are performed by this runner.
@@ -219,8 +222,18 @@ export function setup() {
     firstMeasured: data.measured.map((_, actor) =>
       proposal(fixture, data.measured, actor, 0, campaign === 'confirmation'),
     ),
-    firstWarmup: data.warmup.map((_, actor) =>
-      proposal(fixture.warmup, data.warmup, actor, 0, campaign === 'confirmation'),
+    preparedWarmup: Array.from({ length: 3 }, (_, wave) =>
+      data.warmup.map((_, actor) =>
+        proposal(
+          fixture.warmup,
+          data.warmup,
+          actor,
+          wave,
+          campaign === 'confirmation',
+          Infinity,
+          wave * 20 + actor,
+        ),
+      ),
     ),
   };
 }
@@ -236,9 +249,17 @@ function reviewBody(detail) {
       : {}),
   };
 }
-function proposal(seed, sessions, actor, wave, initial, deadline = Infinity) {
+function proposal(
+  seed,
+  sessions,
+  actor,
+  wave,
+  initial,
+  deadline = Infinity,
+  correctionIndex = actor,
+) {
   if (Date.now() >= deadline) return null;
-  const intent = seed.intents[initial ? 80 + wave * 20 + actor : actor];
+  const intent = seed.intents[initial ? 80 + wave * 20 + actor : correctionIndex];
   const decider = sessions[actor],
     preparer = sessions[(actor + 1) % 20];
   let id = intent.reportVersionId;
@@ -313,9 +334,10 @@ function execute(data, measure) {
       break;
     }
     // Wave zero correction helpers finish in setup/preparation time; later helpers run in disclosed gaps.
-    const prepared =
-      wave === 0
-        ? (measure ? data.firstMeasured : data.firstWarmup)[actor]
+    const prepared = !measure
+      ? data.preparedWarmup[wave][actor]
+      : wave === 0
+        ? data.firstMeasured[actor]
         : proposal(seed, sessions, actor, wave, campaign === 'confirmation', end);
     if (prepared && prepared.readyAt > start + wave * interval) helperFailures.add(1);
     pauseUntil(start + wave * interval);
@@ -407,6 +429,7 @@ function execute(data, measure) {
     );
   }
   pauseUntil(end);
+  if (!measure) warmupCompleted.add(1);
   if (measure) {
     fullWindow.add(1);
     // k6 VU state is isolated. Each actor proves its own final acknowledgements;
@@ -485,7 +508,8 @@ export function handleSummary(data) {
     count('p5_oracle_failures') === 0 &&
     count('p5_helper_failures') === 0 &&
     count('p5_warmup_launched') === 60 &&
-    count('p5_warmup_correct') === 60;
+    count('p5_warmup_correct') === 60 &&
+    count('p5_warmup_completed') === 20;
   const evidence = {
     campaign,
     status: pass ? 'PASS' : 'INCOMPLETE_OR_FAILED',
@@ -503,6 +527,7 @@ export function handleSummary(data) {
       planned: 60,
       launched: count('p5_warmup_launched'),
       correct: count('p5_warmup_correct'),
+      completedActors: count('p5_warmup_completed'),
     },
     protocol: fixture.measured,
     density: fixture.density,

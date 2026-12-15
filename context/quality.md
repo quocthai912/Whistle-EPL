@@ -170,6 +170,24 @@ Retain the three TT-02 viewports, TD-01 representative-user trials, TT-03 valid-
 - **Outcome accounting:** Report successful valid updates, conflicts and failures separately, with counts and latency distributions; conflicts/failures must not be used to hide the valid-update success ratio. Preserve accuracy/no-partial-state checks. A fast failed/rejected request is not a successful HQ-02 update.
 - **Architecture and acceptance boundary:** Retain D083 full-season transactional recalculation and D096 concurrency/retry rules. This decision supplies a measurement protocol, not a performance PASS, a new operational default or a waiver. PHASE 4's HQ-01 local-demo waiver does not apply. HQ-04 and applicable historical/multi-season acceptance remain unchanged.
 
+### PHASE 5 lecturer-demo execution exception — 2026-12-14
+
+The Team Leader separately approved the Docker Desktop/WSL2/Debian execution
+profile for T068, using the declared 4-vCPU/8-GiB server cgroups and SSD, and then
+explicitly waived the two-second response threshold for this lecturer demo.
+[The exact instructions and rationale](../docs/adr/0013-match-report-and-official-result-lifecycles.md#phase-5-lecturer-demo-execution-exception--2026-12-14)
+retain this new PHASE 5 approval separately from the inapplicable PHASE 4 waiver.
+
+For this demo acceptance only, report actual timing without inventing another
+numerical limit. Still execute both declared groups and retain all planned,
+launched, completed, timely, failed/helper/oracle counts, full measured windows,
+correctness, independent decisions, atomicity and regression evidence. A timing
+failure against the original HQ-02 remains a timing failure in the raw result;
+the demo exception does not relabel it PASS or weaken business/security checks.
+The original source HQ-02 criterion above and its operational/later acceptance
+remain unchanged and unfulfilled until separately demonstrated. No other quality
+threshold or Phase acceptance is supplied by this exception.
+
 ## Root source-quality verification contract
 
 PHASE 5/PHASE 10 verify [D108](use-cases/results.md#d108---pending-progression-correction-and-report-disposition)
