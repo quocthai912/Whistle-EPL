@@ -1,4 +1,103 @@
-# T063–T064 — D105 fixture and executable campaign
+# T068 — D105 execution and retained tooling evidence
+
+Published implementation: [`de319582`](https://github.com/quocthai912/Whistle-EPL/commit/de319582f1a23e0735c3667a8d7db8b25363fa3a)
+on `refs/heads/feat/phase-5-t068-t069`. Publication was verified on 2026-12-15 against the live tree.
+The Team Leader separately accepted PHASE 5 for the lecturer demo on that date;
+[exact approval and limits](acceptance.md#team-leader-acceptance---2026-12-15) and
+[criterion/Issue reconciliation](t068-t069-publication.md) retain the scope.
+The original execution results and review base below are unchanged. This new
+publication/acceptance/tracker synchronization metadata is local until committed/pushed.
+
+Current execution, 2026-12-14 (Asia/Bangkok): **both selected campaigns COMPLETE
+and correct for the approved lecturer-demo scope**. The Team Leader approved this concrete Docker/WSL profile
+and then explicitly waived the two-second threshold for the lecturer demo under
+the [D105 exception](../../../context/quality.md#phase-5-lecturer-demo-execution-exception--2026-12-14).
+No measured request is reset, replaced or replayed. Both groups use the unchanged
+application sources at `faf56a6e0a500b62df25ea18483354cfbe5b8d48`.
+
+Confirmation raw outcome: **300 planned / 300 launched / 300 correctly completed**,
+60 timely-correct at ≤2 seconds, median 4,243.5 ms, p95 9,343.65 ms,
+maximum 12,812 ms. Helper failures 0, oracle failures 0, all 20 final actor/source
+proofs present; the entire 600-second decision window completed. Independent
+post-campaign trusted-HTTPS reads also match the exact complete-season oracle.
+The [safe raw ledger/counts/environment/oracle result](t068-confirmation.json)
+retains all fifteen waves and the original k6 `INCOMPLETE_OR_FAILED` / exit 99
+timing outcome. The demo exception does not relabel that original-threshold FAIL.
+
+The [first correction attempt](t068-correction.json) also completed all 300 measured
+writes correctly (73/300 ≤2 seconds; p95 9,143.65 ms; 20 final source proofs; no
+measured valid/oracle failures), but its warm-up launched only 58/60 and verified
+57/60, with one interrupted actor and 60 helper/pacing failures. That attempt is
+**INCOMPLETE independently of the timing waiver** and is not selected for demo
+completion. Its raw ledger, complete measured window, failure counts and exact
+post-campaign oracle remain available; no sample is erased or replaced inside it.
+
+The new runner prepares all three warm-up waves on 60 distinct already-official
+Matches before the warm-up clock, using the same 20 decision users and independent
+partners. This removes correction preparation from the 20-second warm-up gaps.
+Measured corrections still use the same 20 target Matches with fresh baselines in
+all 15 waves. Setup has a disclosed 240-second allowance outside all timing samples;
+the actual warm-up and measured windows remain 60/600 seconds. A new counter
+requires all 20 warm-up actors to finish, alongside all 60 correct decisions.
+Both defects were reproduced RED through the public k6 callbacks before the fix;
+all **10/10** callback/accounting tests now PASS, including all earlier accounting,
+deadline, classification and source-proof cases. Native k6 inspection also PASS.
+The corrected run uses a new database/volume. Its final result is **300 planned /
+300 launched / 300 correctly completed**, with 66/300 within two seconds;
+median 4,005 ms, p95 9,260.25 ms, maximum 12,059 ms. Warm-up completed **60/60**
+correct decisions and **20/20** actors; measured window and final source proofs
+each cover **20/20** actors. Helper, valid-update and oracle failures are all zero.
+Independent post-campaign trusted-HTTPS reads match the exact 380-source/20-club/
+20-goalkeeper oracle. The [safe corrected-run evidence](t068-correction-warmup-fixed.json)
+includes all fifteen waves, actual settings/density, actor assignments, outcomes,
+source identities, environment and latency distributions. Its original k6 timing
+status remains `INCOMPLETE_OR_FAILED` / exit 99; a separate `demoAssessment`
+records complete/correct workload under the direct time-threshold exception.
+
+| Selected group | Planned/launched/completed correct | ≤2 seconds | Warm-up correct/actors | Helper/valid/oracle failures | Final source actors |
+|---|---|---|---|---|---|
+| Confirmation | 300/300/300 | 60/300 | 60/20 | 0/0/0 | 20 |
+| Corrected correction | 300/300/300 | 66/300 | 60/20 | 0/0/0 | 20 |
+
+Both full 600-second measured windows complete; all 20 actor IDs are unique in
+every wave and in the final proof. Initial confirmation uses 300 distinct Matches;
+correction uses 20 target Matches and 300 distinct reviewed successor versions.
+All partner assignments remain within the same 20 users and exclude the deciding
+actor. No failed valid update, receipt replay, alternate target or incomplete wave
+is substituted into the selected groups. Raw first-attempt failure remains separate.
+The [source manifest](t068-t069-source-identities.json) distinguishes the baseline
+runner used by confirmation/failed correction from the corrected warm-up runner.
+The application's backend/frontend/schema/migrations remain unchanged.
+
+Actual environment: Windows, Docker Desktop 29.9.3 engine, WSL2
+`6.18.58.1-microsoft-standard-WSL2`, Debian containers; 8 VM CPUs,
+8,329,527,296 usable memory bytes after the nominal `memory=8GB` setting.
+Physical disk: SATA3 240GB SSD, 240,057,409,536 bytes. Server cgroup limits total
+exactly 4 vCPU / 8 GiB: PostgreSQL 2 vCPU/4 GiB, backend 1.5 vCPU/3 GiB,
+HTTPS proxy 0.5 vCPU/1 GiB. k6 is outside those server cgroups. The cgroup sum is
+a nominal allocation; kernel overhead and the load generator share VM resources.
+This is not a claim that the machine is Ubuntu Server 24.04 LTS as named by D097;
+the Team Leader explicitly approved this disclosed host difference for T068.
+
+The measured and warm-up seasons each have 20 clubs, 600 valid registrations,
+38 rounds, 380 Matches and 20 synthetic logos, with two appearances (the two
+goalkeepers), zero goals/cards per report. The density deliberately exercises the
+approved minimal report, not a typical eleven-player Match. Expected final outputs
+are 380 unique current reports, every club at MP38/W0/D38/L0/GF0/GA0/GD0/P38,
+and twenty report-defined goalkeepers at goals0/cleanSheets38.
+
+Two possible source optimizations were explored, then entirely reverted after the
+demo exception: batch Registry assessments and narrower Statistics reads. Neither
+is delivered, and no measured campaign used them. The final application diff is
+empty against the review base. Final authority, both complete assessments,
+due-rule resolution, ordered locks, receipt semantics and full-season synchronous
+rebuild remain unchanged. The refreshed baseline build precedes correction.
+
+See [the acceptance reconciliation](acceptance.md) for all 66 FRs, 14 SCs and
+43 story scenarios. Task completion, publication, Issues and human Phase acceptance
+remain separate; the PHASE 4 waiver does not apply.
+
+## T063–T064 — Historical fixture and executable campaign evidence
 
 Published implementation: [`026be5d3`](https://github.com/quocthai912/Whistle-EPL/commit/026be5d329a940b5e018fdc0dc012c385b37c210) on `refs/heads/feat/phase-5-t062-t067`. [Publication/Issue reconciliation](t062-t067-publication.md) owns the verified publication and tracker outcome; original local test results and review base remain below. The synchronization edits in this checkout are local until separately committed/pushed.
 

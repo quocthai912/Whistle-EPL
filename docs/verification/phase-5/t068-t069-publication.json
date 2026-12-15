@@ -1,0 +1,1167 @@
+{
+  "repository": "quocthai912/Whistle-EPL",
+  "reviewBase": "faf56a6e0a500b62df25ea18483354cfbe5b8d48",
+  "implementationCommit": "de319582f1a23e0735c3667a8d7db8b25363fa3a",
+  "liveRef": "refs/heads/feat/phase-5-t068-t069",
+  "verifiedLiveSha": "de319582f1a23e0735c3667a8d7db8b25363fa3a",
+  "date": "2026-12-15",
+  "timezone": "Asia/Bangkok",
+  "publication": "VERIFIED",
+  "trackerSynchronization": "VERIFIED",
+  "humanAcceptance": {
+    "date": "2026-12-15",
+    "scope": "PHASE 5 lecturer demo with explicitly approved D105 host and timing exceptions",
+    "quote": "Được, tôi chính thức phê duyệt nghiệm thu PHASE 5 cho bản demo với các ngoại lệ đã thống nhất. Giờ hãy cho tôi commit message trước đã"
+  },
+  "coordinatedEditWindow": {
+    "scope": [
+      278,
+      279
+    ],
+    "quote": "Xác nhận, tạm ngừng sửa #278 và #279 đến khi hoàn tất",
+    "protection": "User-confirmed coordinated edit window; no API compare-and-swap enforcement claimed",
+    "outcome": "Mutation stage complete; edit window ends with final completion notice"
+  },
+  "testedSources": [
+    {
+      "path": "backend/Dockerfile",
+      "testedSha256": "d4adbe86bc2038593ac41091ff5fc4f12708d45ee50e4bdad377e3124e4e4d38",
+      "liveBlob": "2d80510fd7069fbfe42a778fec92f4018a00b6b2",
+      "liveSha256": "d4adbe86bc2038593ac41091ff5fc4f12708d45ee50e4bdad377e3124e4e4d38",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280001_identity_security/migration.sql",
+      "testedSha256": "378beb4460e493d87b06f97e0285186010dc9bf3e5c1f01555f06032fce3c152",
+      "liveBlob": "5e83e531e5fa9c7cec6fa83cc82bc9643fe66883",
+      "liveSha256": "378beb4460e493d87b06f97e0285186010dc9bf3e5c1f01555f06032fce3c152",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280002_authority/migration.sql",
+      "testedSha256": "e962c6228838b6a1e3ca1276e0172f9c28c9c1eacee0b9185dade5e90fb95778",
+      "liveBlob": "0eeb6a8c171ae4723ff431cf846c35221f635210",
+      "liveSha256": "e962c6228838b6a1e3ca1276e0172f9c28c9c1eacee0b9185dade5e90fb95778",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280003_delegation/migration.sql",
+      "testedSha256": "cb2f3b1874a189c0ab576245d25dce12dc74f626f997f4d5161ccd696283164e",
+      "liveBlob": "64c9a8747fda7a2f38ce799fe60e8a71aefe52e2",
+      "liveSha256": "cb2f3b1874a189c0ab576245d25dce12dc74f626f997f4d5161ccd696283164e",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280004_audit_operations/migration.sql",
+      "testedSha256": "dacf1b10571dd114821f131c2a3fea1466ce74e481d4e171ad92e5ca5425eb28",
+      "liveBlob": "06fc4a73707f2eab54b0e0800a0393e7e8a87a1d",
+      "liveSha256": "dacf1b10571dd114821f131c2a3fea1466ce74e481d4e171ad92e5ca5425eb28",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202610290001_delegation_history/migration.sql",
+      "testedSha256": "c999561d47d43988b3521bb15b4695edcff4dd22118027d528f8f7f7f088d65c",
+      "liveBlob": "8f4a34856ea955847765d03c03c78d515a87cfbe",
+      "liveSha256": "c999561d47d43988b3521bb15b4695edcff4dd22118027d528f8f7f7f088d65c",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202610290002_login_failure_sequence/migration.sql",
+      "testedSha256": "303b589c692f8dd8d10f041ca4c24e64bb757a06795fe8c747aeb08c07ef4ab1",
+      "liveBlob": "47517e8186fa87615b438f8b8aa9c86d1182dd50",
+      "liveSha256": "303b589c692f8dd8d10f041ca4c24e64bb757a06795fe8c747aeb08c07ef4ab1",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202611050001_delegation_version_recipient/migration.sql",
+      "testedSha256": "773324686cd9d3bb0173a08f591194122105bedb0ea57b94eca5aab3db764e8e",
+      "liveBlob": "4157d2dfe6d1e88b7722ac4d369dc3f109dbfc6f",
+      "liveSha256": "773324686cd9d3bb0173a08f591194122105bedb0ea57b94eca5aab3db764e8e",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150001_season_foundation_expansion/migration.sql",
+      "testedSha256": "7a42f5d79c9371b167b7dd5d90d3af815092bcd781fecd174e25c342e17b6ae8",
+      "liveBlob": "2afb7483f3d66ede20d0d42f9a5a73864462c2c0",
+      "liveSha256": "7a42f5d79c9371b167b7dd5d90d3af815092bcd781fecd174e25c342e17b6ae8",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150002_phase2_relational_schema/migration.sql",
+      "testedSha256": "742a96e89c560be23768c2b96dd764652c77f8d7bcd049bb9abe830069b68cf1",
+      "liveBlob": "70c058aec59c588881b0f51a619c28eec52ea71b",
+      "liveSha256": "742a96e89c560be23768c2b96dd764652c77f8d7bcd049bb9abe830069b68cf1",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150003_club_stadium_media_asset/migration.sql",
+      "testedSha256": "1c8f2eea9ae3debce0900be506d368c566fc91690eb16534c12d37120feea70a",
+      "liveBlob": "f294d86c2181b894bba648458d823b28e59ef5ac",
+      "liveSha256": "1c8f2eea9ae3debce0900be506d368c566fc91690eb16534c12d37120feea70a",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202611170001_regulation_ranking_and_logo_lifecycle/migration.sql",
+      "testedSha256": "372e13e70850bd4d6071b7ba65444df76b0c52f4c0e8c399eaa00c85f54225f7",
+      "liveBlob": "a29e3d710e23eea0b911d1589923d1f66dcf769c",
+      "liveSha256": "372e13e70850bd4d6071b7ba65444df76b0c52f4c0e8c399eaa00c85f54225f7",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202611170002_lifecycle_readiness_basis/migration.sql",
+      "testedSha256": "5e6c304294611469d8d4d8df2e3639748e24bde2a2cc2f02f429265b36deb31b",
+      "liveBlob": "7fda3e17576bb81c128349f2708a2643d2f5b72b",
+      "liveSha256": "5e6c304294611469d8d4d8df2e3639748e24bde2a2cc2f02f429265b36deb31b",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202611200001_phase3_registry_registration/migration.sql",
+      "testedSha256": "494d63b46c10aa5cafdf100e029ee3e855bea094508f4e7e65f32f6c50fa44cd",
+      "liveBlob": "f919ef70ab76bcc17b7a932ca9d6ce556b452284",
+      "liveSha256": "494d63b46c10aa5cafdf100e029ee3e855bea094508f4e7e65f32f6c50fa44cd",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202611220001_phase3_registration_decision_findings/migration.sql",
+      "testedSha256": "314e6e038be3c58420208861f9feb11270a0e74b2a997761990159878b07bc36",
+      "liveBlob": "047aadde9a4d679daf59b9976a1fb88471b38bb7",
+      "liveSha256": "314e6e038be3c58420208861f9feb11270a0e74b2a997761990159878b07bc36",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202611220002_phase3_registration_affiliation_basis/migration.sql",
+      "testedSha256": "5f4624f8ddc0416343e8d4d3cef3a78f0d4841086c51bf66b18266da31ec46bb",
+      "liveBlob": "c775b5729619257331ced2df49740c1f0360dc73",
+      "liveSha256": "5f4624f8ddc0416343e8d4d3cef3a78f0d4841086c51bf66b18266da31ec46bb",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202611240001_phase3_correction_segment_nullable_regulation/migration.sql",
+      "testedSha256": "d6aeaa12b0e42b2a5ff0abaa5438362d8bfaa0e018919aa71cb0431acb61f4f9",
+      "liveBlob": "977f40afa1f4c44cea51ff3dadc68bcd3c777959",
+      "liveSha256": "d6aeaa12b0e42b2a5ff0abaa5438362d8bfaa0e018919aa71cb0431acb61f4f9",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202611300001_phase4_initial_schedule/migration.sql",
+      "testedSha256": "c11927843ae41dfdffe689915dc9b0f4f77b4d0cb0c263d638b1b6f7a4ca5f1f",
+      "liveBlob": "5edf38f061badafaea9385216644ae418bd31afc",
+      "liveSha256": "c11927843ae41dfdffe689915dc9b0f4f77b4d0cb0c263d638b1b6f7a4ca5f1f",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202611300002_phase4_match_changes/migration.sql",
+      "testedSha256": "b29d32f4a5a596e028dc643b22f491206720413587cd284136dfdd95f36d79f8",
+      "liveBlob": "a459e8a88ff2419adb6619cefd52ce7e5a9cbd6b",
+      "liveSha256": "b29d32f4a5a596e028dc643b22f491206720413587cd284136dfdd95f36d79f8",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202612010001_phase4_foundation_integrity/migration.sql",
+      "testedSha256": "4f26fd2963b08b396957bf4bf34000c0b6d365c62b6f4265a469edb0d4adce39",
+      "liveBlob": "ecf8fd0394faac0058d4e711b3f0b4460d59cf25",
+      "liveSha256": "4f26fd2963b08b396957bf4bf34000c0b6d365c62b6f4265a469edb0d4adce39",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202612070001_phase4_restore_search_path/migration.sql",
+      "testedSha256": "27e853fa68c1f93a4d814b95753251ff96c81e382ffbe237a6783ad4e590c8f0",
+      "liveBlob": "7cd62b02857ae2d2108d03ab7cdaf8c9d0779f6d",
+      "liveSha256": "27e853fa68c1f93a4d814b95753251ff96c81e382ffbe237a6783ad4e590c8f0",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202612100001_phase5_results_foundation/migration.sql",
+      "testedSha256": "d2fd0c00d86a2fdbcea77287edb9ff8b4920d7273833b0aa8ddb49974eaa0b9c",
+      "liveBlob": "ae88e9a673f47dc73ef1b5fd794ac7139621d7bf",
+      "liveSha256": "d2fd0c00d86a2fdbcea77287edb9ff8b4920d7273833b0aa8ddb49974eaa0b9c",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202612100001a_progression_preflight/migration.sql",
+      "testedSha256": "f6ae724dc12c634bfbe9bb50171be3a2876193b9071bf45202eb62920e116551",
+      "liveBlob": "12d9b3dc6869deb7eb4169c7bf61860370fb2ce0",
+      "liveSha256": "f6ae724dc12c634bfbe9bb50171be3a2876193b9071bf45202eb62920e116551",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202612100002_phase5_results_integrity/migration.sql",
+      "testedSha256": "448500f5d56fb9a7c5f8ef86818a5bb3c4a9ea34afe4fd516f67900c0653ceac",
+      "liveBlob": "d3e729f6ca2da27551dfa603fcee3bd463fb60a0",
+      "liveSha256": "448500f5d56fb9a7c5f8ef86818a5bb3c4a9ea34afe4fd516f67900c0653ceac",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110001_review_source_freshness/migration.sql",
+      "testedSha256": "9d0062ea0e323e38649d7fa5b1c4ba328161a894d9468c015bedab54739df31e",
+      "liveBlob": "ffd72954e25291bcc0fae5624b48126eab63ef75",
+      "liveSha256": "9d0062ea0e323e38649d7fa5b1c4ba328161a894d9468c015bedab54739df31e",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110002_eligibility_basis_digest/migration.sql",
+      "testedSha256": "4ec0e3d0231c5a666fcb9515904200126cbbdb9ea6a859ee99539454615251a6",
+      "liveBlob": "94adccafd22543263ec3b30fb9a430817b7d637e",
+      "liveSha256": "4ec0e3d0231c5a666fcb9515904200126cbbdb9ea6a859ee99539454615251a6",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110003_legacy_review_readiness/migration.sql",
+      "testedSha256": "68dd6cf6c45efd961726a8f35f66ab0f0ffe5f519696baf854f204f1461aa2e4",
+      "liveBlob": "0dc0935cc9e3126180e928effaa5092e040ee44a",
+      "liveSha256": "68dd6cf6c45efd961726a8f35f66ab0f0ffe5f519696baf854f204f1461aa2e4",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110004_results_review_remediation/migration.sql",
+      "testedSha256": "755d8299a2cdb68b05d6f8aa0f99d936dea963b117d8ebbb0d39c1eebdd906a2",
+      "liveBlob": "3f168c6ae923eeb39fa4a2b47472cee5f1e2c5ea",
+      "liveSha256": "755d8299a2cdb68b05d6f8aa0f99d936dea963b117d8ebbb0d39c1eebdd906a2",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110005_results_integrity_remediation/migration.sql",
+      "testedSha256": "33ddd79345cb5572c3739351bbf755a567fd903d9b58659ead3b1b06b19cb75d",
+      "liveBlob": "2808a2bc46d6f0ced1ee5a4b3f7c16e341a7571c",
+      "liveSha256": "33ddd79345cb5572c3739351bbf755a567fd903d9b58659ead3b1b06b19cb75d",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120000_results_ancestry_preflight/migration.sql",
+      "testedSha256": "0eba823247e1a699f99553103e25e4dd3e9647482c3dd0ab92f6c378084348a0",
+      "liveBlob": "f3ee525d55092df727869dd40f452aa717580b04",
+      "liveSha256": "0eba823247e1a699f99553103e25e4dd3e9647482c3dd0ab92f6c378084348a0",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120001_results_review_followup/migration.sql",
+      "testedSha256": "31df50482fdf0b902ff19339429181e9121b13345003c7ffd11512fffd696b04",
+      "liveBlob": "1ee91d873a163e2999e57eef9f2c83b798948f31",
+      "liveSha256": "31df50482fdf0b902ff19339429181e9121b13345003c7ffd11512fffd696b04",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120002_player_eligibility_revision/migration.sql",
+      "testedSha256": "3d250a2c05197cd3ee5ef35fc26aab5a046b0e2c82db38f7b478d43c2bcf369e",
+      "liveBlob": "77280d0d4d692b9657d7cebb52791ca56cfb2c67",
+      "liveSha256": "3d250a2c05197cd3ee5ef35fc26aab5a046b0e2c82db38f7b478d43c2bcf369e",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120003_results_completion_guards/migration.sql",
+      "testedSha256": "2123a0f39534e86586822fbf424641e39533a107888b4646f05b4a30d0bd808b",
+      "liveBlob": "dbccbfab42c471db7f1de5421ae40e7fb61c55ef",
+      "liveSha256": "2123a0f39534e86586822fbf424641e39533a107888b4646f05b4a30d0bd808b",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/migrations/migration_lock.toml",
+      "testedSha256": "1db17a8d051aa136110736752c5e1f8b7ed92b6ea8e803112fbbe2497047c210",
+      "liveBlob": "2fe25d87cc30b78fc25be5e171a4876951691252",
+      "liveSha256": "1db17a8d051aa136110736752c5e1f8b7ed92b6ea8e803112fbbe2497047c210",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/prisma/schema.prisma",
+      "testedSha256": "2b2968edb7b93a6619289d925cc80549f8f7f12b2159fc606db39cda05db2762",
+      "liveBlob": "23d96a2756f8b1143119385d78f33f0e08e502fa",
+      "liveSha256": "2b2968edb7b93a6619289d925cc80549f8f7f12b2159fc606db39cda05db2762",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/scripts/prepare-phase4-scheduling.cjs",
+      "testedSha256": "44e8825d8190326bcc5f2a14b68516224471c1360718581a60969026c980252c",
+      "liveBlob": "54b4f81803eb9327c8599e2759dfd53be7919ea1",
+      "liveSha256": "44e8825d8190326bcc5f2a14b68516224471c1360718581a60969026c980252c",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/scripts/prepare-phase5-results.cjs",
+      "testedSha256": "52c070919d1c0f538c9282fdb93706c9976530b0a46fff85f88ce9be2b58db5b",
+      "liveBlob": "09eb83045835d203cf3d70207020e6f7812efa99",
+      "liveSha256": "52c070919d1c0f538c9282fdb93706c9976530b0a46fff85f88ce9be2b58db5b",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/src/match-results/eligibility-reviews.service.ts",
+      "testedSha256": "47fc0ef663bcacd31ad4e36ffea92c0226f8fc784b39eb46a52ffe8f523c25c5",
+      "liveBlob": "844ed76db454dc1bee328f18b31b84ab7686bd3d",
+      "liveSha256": "47fc0ef663bcacd31ad4e36ffea92c0226f8fc784b39eb46a52ffe8f523c25c5",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/src/match-results/match-progression.service.ts",
+      "testedSha256": "7f755cfdfd94a6956d6d495008e71e62809f4dd14ed541f5ed78063c891ee1f0",
+      "liveBlob": "6a0d3106e47511723f5815ce622618e141173c45",
+      "liveSha256": "7f755cfdfd94a6956d6d495008e71e62809f4dd14ed541f5ed78063c891ee1f0",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/src/match-results/match-reports.controller.ts",
+      "testedSha256": "862564bef7ff819de8e2ce519ec12d9444e775d866242fb5830a4bee2e0dbeb3",
+      "liveBlob": "8a686284ac52ddc8c24842071b60527c670111b7",
+      "liveSha256": "862564bef7ff819de8e2ce519ec12d9444e775d866242fb5830a4bee2e0dbeb3",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/src/match-results/match-reports.dto.ts",
+      "testedSha256": "e414179f7112232b9fdb823a8b6dac88f3ba8822a5bd10be6db37788af79520b",
+      "liveBlob": "ec43ec702f0806718a877f602099bdb1b83b82a5",
+      "liveSha256": "e414179f7112232b9fdb823a8b6dac88f3ba8822a5bd10be6db37788af79520b",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/src/match-results/match-reports.service.ts",
+      "testedSha256": "0d721b8f77cfe66535a6b86f0e4295c5348f70c64249a7c2303999da66dfe84f",
+      "liveBlob": "a7ab09b8b9b50d3a8f7d2f12667683eec6978b45",
+      "liveSha256": "0d721b8f77cfe66535a6b86f0e4295c5348f70c64249a7c2303999da66dfe84f",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/src/match-results/progression-corrections.service.ts",
+      "testedSha256": "2009423084d5c8aab1d2652914a10e24556dedbabdd0bb49e92314255a13035f",
+      "liveBlob": "4594cc7edbc05ab29fc27deb2adb5e96c087c2e9",
+      "liveSha256": "2009423084d5c8aab1d2652914a10e24556dedbabdd0bb49e92314255a13035f",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/src/match-results/report-content.ts",
+      "testedSha256": "29342bdcaae3673714e22ead96c9c230cb358910fa93c3ea5681bb31968f56d1",
+      "liveBlob": "50a48b7470c03bf638cfa740b0a8137365e7c647",
+      "liveSha256": "29342bdcaae3673714e22ead96c9c230cb358910fa93c3ea5681bb31968f56d1",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/src/match-results/report-projection.ts",
+      "testedSha256": "e1b40497bb0aa821090d377ac73ebeab2b93065cd0b8670aa710ede28cbba507",
+      "liveBlob": "8bc19cd99b5fafc57a66595ecd881e818ace1aeb",
+      "liveSha256": "e1b40497bb0aa821090d377ac73ebeab2b93065cd0b8670aa710ede28cbba507",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/src/match-results/report-validation.ts",
+      "testedSha256": "e698c9624d53a7d5d612c31b93b812c8e3638597bf2ad53744b23cbb46a34234",
+      "liveBlob": "268edc3548ea9a4b182f4fac66b6c96787a7331b",
+      "liveSha256": "e698c9624d53a7d5d612c31b93b812c8e3638597bf2ad53744b23cbb46a34234",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/src/match-results/result-decisions.service.ts",
+      "testedSha256": "5bf4b65aaef5f2c103174d46ccaa61f7417ae441e3b02023f75310b216d76842",
+      "liveBlob": "78f140cf026d2290a35ecc6c680c2bd839ddec7e",
+      "liveSha256": "5bf4b65aaef5f2c103174d46ccaa61f7417ae441e3b02023f75310b216d76842",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/src/match-results/result-impact.service.ts",
+      "testedSha256": "e2f4690b4ba87a2ccbe646b388e54b9055b13cbb54b3573783a9c0551b46416e",
+      "liveBlob": "c27e05129638b3bcea79625fde6bbf08f2b9cc46",
+      "liveSha256": "e2f4690b4ba87a2ccbe646b388e54b9055b13cbb54b3573783a9c0551b46416e",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/src/match-results/results-access.ts",
+      "testedSha256": "89d3e3bbacb69eade51b5ef71ba329f63936c1f62403b38d85cd88c64a96fcb1",
+      "liveBlob": "684270c43e219b307aa3e0cc0d7a357048e93fa5",
+      "liveSha256": "89d3e3bbacb69eade51b5ef71ba329f63936c1f62403b38d85cd88c64a96fcb1",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/src/match-results/results-dependency-facts.ts",
+      "testedSha256": "c5c2d9db40af4a2ebea396dc662ded553ae2fb5dc796c4f97de2c5ceafc9b040",
+      "liveBlob": "f981450620e62ed3736a60ea1bac9019f373f3c3",
+      "liveSha256": "c5c2d9db40af4a2ebea396dc662ded553ae2fb5dc796c4f97de2c5ceafc9b040",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/src/match-results/results-execution.ts",
+      "testedSha256": "9a032fca25b7345d2a8cc92c73c4c5db1be972210a38faef31e88525f39d4e2b",
+      "liveBlob": "2de2e17e6bd437e36de9814bdd13ab0a88aeda65",
+      "liveSha256": "9a032fca25b7345d2a8cc92c73c4c5db1be972210a38faef31e88525f39d4e2b",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/src/statistics-reporting/achievement-calculation.ts",
+      "testedSha256": "fd73133b36da62e8fffd05becc9b259175b7ca558ca91b81450c821d848fe25a",
+      "liveBlob": "e343b427faaf09b7e59c947ebaf59153dfae2848",
+      "liveSha256": "fd73133b36da62e8fffd05becc9b259175b7ca558ca91b81450c821d848fe25a",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/src/statistics-reporting/projection-integrity.service.ts",
+      "testedSha256": "5c3413a0a27c227b65ab8e3a9b23fc1f8aabbbc0ef9a1c8cf6b383d09202c841",
+      "liveBlob": "4517bcf5d64eeaee68a948f962569626e25f3b0f",
+      "liveSha256": "5c3413a0a27c227b65ab8e3a9b23fc1f8aabbbc0ef9a1c8cf6b383d09202c841",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/src/statistics-reporting/season-statistics.service.ts",
+      "testedSha256": "d3a5b969db5b6b234b4bc0bca911b01ec0838aa4204b0fa558df834ee5de3ee4",
+      "liveBlob": "e8b6868bbd4f209b4edc8400dd927c4a39877509",
+      "liveSha256": "d3a5b969db5b6b234b4bc0bca911b01ec0838aa4204b0fa558df834ee5de3ee4",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/src/statistics-reporting/standings-calculation.ts",
+      "testedSha256": "42c35ed6c8dc8d1c3ee2e4d2703611e969ddac767bd37c091cd7054ffb05494e",
+      "liveBlob": "11df1ae64c9340dbf563b1715c5997ef3cda74ec",
+      "liveSha256": "42c35ed6c8dc8d1c3ee2e4d2703611e969ddac767bd37c091cd7054ffb05494e",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/src/statistics-reporting/statistics-dependency-facts.ts",
+      "testedSha256": "21e794e8deeb592b7f63ed13c71420015ea75b0bcbc535fe7f6d19311955567e",
+      "liveBlob": "1e87cd3276f89467387b415e6d632f72b48f5c9c",
+      "liveSha256": "21e794e8deeb592b7f63ed13c71420015ea75b0bcbc535fe7f6d19311955567e",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/src/statistics-reporting/statistics-query.service.ts",
+      "testedSha256": "fc343ab036c788aabd531c71ea72b49eb65001e62e4ffb0c5db3dfc886e75de6",
+      "liveBlob": "c776845aa47378f74f85acba782fd4f70944b28d",
+      "liveSha256": "fc343ab036c788aabd531c71ea72b49eb65001e62e4ffb0c5db3dfc886e75de6",
+      "comparison": "exact"
+    },
+    {
+      "path": "backend/src/statistics-reporting/summary-eligibility.service.ts",
+      "testedSha256": "7161fbb2145bf61d7b657f1f112e0612cdeb0582fd31001f58f036afb0ab1ce1",
+      "liveBlob": "b359b39ade670530dd5ec21c38efb25bff0556b2",
+      "liveSha256": "7161fbb2145bf61d7b657f1f112e0612cdeb0582fd31001f58f036afb0ab1ce1",
+      "comparison": "exact"
+    },
+    {
+      "path": "frontend/src/features/results/ActualProgressionDialog.tsx",
+      "testedSha256": "20651b7faece68b44cde91a8f6a24c2ac11b3a59343d10d945ed42d0fe0fc704",
+      "liveBlob": "1dc8cefe7a7fde9c365bce8379f5cedaad1dc4a5",
+      "liveSha256": "20651b7faece68b44cde91a8f6a24c2ac11b3a59343d10d945ed42d0fe0fc704",
+      "comparison": "exact"
+    },
+    {
+      "path": "frontend/src/features/results/EligibilityReview.tsx",
+      "testedSha256": "9cae999e7f23f203981b6296acecbda1952bd4972b7d147fe19f99ac668519af",
+      "liveBlob": "6ef5200372726008ba574bff5ea6faa34414fea4",
+      "liveSha256": "9cae999e7f23f203981b6296acecbda1952bd4972b7d147fe19f99ac668519af",
+      "comparison": "exact"
+    },
+    {
+      "path": "frontend/src/features/results/MatchReportEditor.tsx",
+      "testedSha256": "c09add3e334b21af566b14dae193d1df82046e299bfb50829d1032efbf593c61",
+      "liveBlob": "79208888fbd404e7da6390e8602f40299f8c4d82",
+      "liveSha256": "c09add3e334b21af566b14dae193d1df82046e299bfb50829d1032efbf593c61",
+      "comparison": "exact"
+    },
+    {
+      "path": "frontend/src/features/results/MatchReportReview.tsx",
+      "testedSha256": "f289d81261c429820137fdf2882b41e165694cf5fabadf012f205b4d8fd69640",
+      "liveBlob": "89835f8457b0ef4a027ddb405d4a5530e7959ad5",
+      "liveSha256": "f289d81261c429820137fdf2882b41e165694cf5fabadf012f205b4d8fd69640",
+      "comparison": "exact"
+    },
+    {
+      "path": "frontend/src/features/results/OfficialCorrectionEditor.tsx",
+      "testedSha256": "ae4354c67aaa8498cb7d4f0d79b8a7f811e6dd28626c2fad1651508103541c60",
+      "liveBlob": "6664a8440f9e18fdf97e89ce513ebc460d0ececc",
+      "liveSha256": "ae4354c67aaa8498cb7d4f0d79b8a7f811e6dd28626c2fad1651508103541c60",
+      "comparison": "exact"
+    },
+    {
+      "path": "frontend/src/features/results/OfficialCorrectionReview.tsx",
+      "testedSha256": "350c3a6aa14b52d43bfc312e4cb68787905340164bbc3eca53d77005e9220ed0",
+      "liveBlob": "62c394d2cee2fb8d90fe0277423c22bf1ce160b5",
+      "liveSha256": "350c3a6aa14b52d43bfc312e4cb68787905340164bbc3eca53d77005e9220ed0",
+      "comparison": "exact"
+    },
+    {
+      "path": "frontend/src/features/results/OfficialStatisticsPanel.tsx",
+      "testedSha256": "e300ba06340987da147d85af3e14f99ef3a17e4f1d4807327c21be8697c9dbde",
+      "liveBlob": "6a55a90424af5b4f7190af0bcf13ba2f4c650877",
+      "liveSha256": "e300ba06340987da147d85af3e14f99ef3a17e4f1d4807327c21be8697c9dbde",
+      "comparison": "exact"
+    },
+    {
+      "path": "frontend/src/features/results/ProgressionCorrectionReview.tsx",
+      "testedSha256": "e987b490295ba74478df2cd7e8b048a726974f31cb9d0f538e5e72b80df6c5b4",
+      "liveBlob": "dc31f79bf99462677e9ccca3647057ea26c1cf1a",
+      "liveSha256": "e987b490295ba74478df2cd7e8b048a726974f31cb9d0f538e5e72b80df6c5b4",
+      "comparison": "exact"
+    },
+    {
+      "path": "frontend/src/features/results/ReportParticipants.tsx",
+      "testedSha256": "2e6b39e6e09620e3b7eac0fe804c4178671b94aea070cd51a5fa3acad4d98cf3",
+      "liveBlob": "1e7212a57d398b6d3fd299e9b6b60b2e93dacf20",
+      "liveSha256": "2e6b39e6e09620e3b7eac0fe804c4178671b94aea070cd51a5fa3acad4d98cf3",
+      "comparison": "exact"
+    },
+    {
+      "path": "frontend/src/features/results/ReportSubmission.tsx",
+      "testedSha256": "2553e2356819a2f59732bdbec90560ef28c66b2a2b265ae116d1dc2838bb6ffc",
+      "liveBlob": "1b724ab88ff15a19821829d2f46d13d9e7e48ffc",
+      "liveSha256": "2553e2356819a2f59732bdbec90560ef28c66b2a2b265ae116d1dc2838bb6ffc",
+      "comparison": "exact"
+    },
+    {
+      "path": "frontend/src/features/results/ResultDecisionRecovery.tsx",
+      "testedSha256": "5f3095d874bb9fa86486cfed9b9771db44d68af9e3a6447407897873273a172d",
+      "liveBlob": "f0940e88367dccd69ef4a40de474577bf68aa254",
+      "liveSha256": "5f3095d874bb9fa86486cfed9b9771db44d68af9e3a6447407897873273a172d",
+      "comparison": "exact"
+    },
+    {
+      "path": "frontend/src/features/results/results-access.ts",
+      "testedSha256": "6a7eac0c35f16a86d4ecbd98d40a90ab0f1b5929336f5132e2fad2630315be5d",
+      "liveBlob": "a34c5e758717ef9a1f2934442a1825c7ba2f037c",
+      "liveSha256": "6a7eac0c35f16a86d4ecbd98d40a90ab0f1b5929336f5132e2fad2630315be5d",
+      "comparison": "exact"
+    },
+    {
+      "path": "frontend/src/features/results/results-model.ts",
+      "testedSha256": "f348ec5a70134eeaefdf51300d3c92d269724e2f917d1889b79c8114b4963719",
+      "liveBlob": "d6de7c2d3f6ca8b2748c8d9245c6a2190cfad6fa",
+      "liveSha256": "f348ec5a70134eeaefdf51300d3c92d269724e2f917d1889b79c8114b4963719",
+      "comparison": "exact"
+    },
+    {
+      "path": "frontend/src/features/results/Results.module.css",
+      "testedSha256": "46663f5e696ff9e886f9f6fe2c6d21dea38a591d9913a2feddcc02b95ff15c59",
+      "liveBlob": "4d07dcc5286508d995d16e264165d81dc804684d",
+      "liveSha256": "46663f5e696ff9e886f9f6fe2c6d21dea38a591d9913a2feddcc02b95ff15c59",
+      "comparison": "exact"
+    },
+    {
+      "path": "frontend/src/features/results/ResultsHistory.tsx",
+      "testedSha256": "04bd0cc10ce4e35c008a9c2e974d3623904f98232ac5ea09b084bb83900f4375",
+      "liveBlob": "eae7659ad4c20ac30c4e855f38e0531aeccd914d",
+      "liveSha256": "04bd0cc10ce4e35c008a9c2e974d3623904f98232ac5ea09b084bb83900f4375",
+      "comparison": "exact"
+    },
+    {
+      "path": "frontend/src/features/results/ResultsWorkspace.tsx",
+      "testedSha256": "1147351d7ac3f70033de1db83459df97a80d31b1d0343ce8cb0ad9acdb9cfc2e",
+      "liveBlob": "a9698ce748d60a7568ed36cf8e3e5fd2290dd38b",
+      "liveSha256": "1147351d7ac3f70033de1db83459df97a80d31b1d0343ce8cb0ad9acdb9cfc2e",
+      "comparison": "exact"
+    },
+    {
+      "path": "frontend/src/features/results/ScheduleReconciliationReview.tsx",
+      "testedSha256": "ec50ddb0260a4965625d22aacf7099b158d920ec9263e29672746e02d302109f",
+      "liveBlob": "05e2eaacbb75ddad6fc9809827156f43f6439c16",
+      "liveSha256": "ec50ddb0260a4965625d22aacf7099b158d920ec9263e29672746e02d302109f",
+      "comparison": "exact"
+    },
+    {
+      "path": "package.json",
+      "testedSha256": "8626c148a9cf3be79d35c911ceb75314cb7885a17f60086c40837fce1bee3d20",
+      "liveBlob": "257ed0d7c3ed6bb224e1b6704ff1b6eeb86f6837",
+      "liveSha256": "8626c148a9cf3be79d35c911ceb75314cb7885a17f60086c40837fce1bee3d20",
+      "comparison": "exact"
+    },
+    {
+      "path": "pnpm-lock.yaml",
+      "testedSha256": "91bcea47dca2dd170074d0cebae012ab55aba62243ad7f266d2bb18f7be7e33c",
+      "liveBlob": "21deee94dcb409549c669ddc0fc04775a71ccecb",
+      "liveSha256": "91bcea47dca2dd170074d0cebae012ab55aba62243ad7f266d2bb18f7be7e33c",
+      "comparison": "exact"
+    },
+    {
+      "path": "tests/performance/phase-5-results.js",
+      "testedSha256": "bea3cd9728c8db93c2097f96622549989efa79154fa718140c724f526655269a",
+      "liveBlob": "eab2260ecdfa6b8c5f6e94931b9b5799b64ea7b0",
+      "liveSha256": "bea3cd9728c8db93c2097f96622549989efa79154fa718140c724f526655269a",
+      "comparison": "exact"
+    },
+    {
+      "path": "tests/performance/phase-5-results.test.mjs",
+      "testedSha256": "b9beba65d44050965e30f0718f7b0e58eb01f53a103130e739d5a8c4575a5007",
+      "liveBlob": "86af3b57c5304033fab7b7d6665d3261c928b623",
+      "liveSha256": "b9beba65d44050965e30f0718f7b0e58eb01f53a103130e739d5a8c4575a5007",
+      "comparison": "exact"
+    }
+  ],
+  "changedBlobs": [
+    {
+      "path": "context/README.md",
+      "publishedBlob": "50fb60a34f581b9a37ea7add7bf8077c4ad3bc02",
+      "liveBlob": "50fb60a34f581b9a37ea7add7bf8077c4ad3bc02"
+    },
+    {
+      "path": "context/open-decisions.md",
+      "publishedBlob": "8bf850f1a94e139447f8b819f84cad08db58c7be",
+      "liveBlob": "8bf850f1a94e139447f8b819f84cad08db58c7be"
+    },
+    {
+      "path": "context/progress-checker.md",
+      "publishedBlob": "6f91e93805b2695d9e5400e9d99dd7a4d98e58cb",
+      "liveBlob": "6f91e93805b2695d9e5400e9d99dd7a4d98e58cb"
+    },
+    {
+      "path": "context/quality.md",
+      "publishedBlob": "8165ce9c8c910921f1a2a61446d96214fcd137c0",
+      "liveBlob": "8165ce9c8c910921f1a2a61446d96214fcd137c0"
+    },
+    {
+      "path": "docs/adr/0013-match-report-and-official-result-lifecycles.md",
+      "publishedBlob": "fdadc6058766d0c6452fd9c33a17e7c5bd6d925b",
+      "liveBlob": "fdadc6058766d0c6452fd9c33a17e7c5bd6d925b"
+    },
+    {
+      "path": "docs/verification/phase-5/acceptance.md",
+      "publishedBlob": "c99ea3c05b30e00fd4a6595aedde53b2de8f4d76",
+      "liveBlob": "c99ea3c05b30e00fd4a6595aedde53b2de8f4d76"
+    },
+    {
+      "path": "docs/verification/phase-5/performance.md",
+      "publishedBlob": "d95775a8514a27428f787b7191121a7ee68aeae2",
+      "liveBlob": "d95775a8514a27428f787b7191121a7ee68aeae2"
+    },
+    {
+      "path": "docs/verification/phase-5/t068-confirmation.json",
+      "publishedBlob": "88a086fbdafd40b78980e1279ea99fca86ca3761",
+      "liveBlob": "88a086fbdafd40b78980e1279ea99fca86ca3761"
+    },
+    {
+      "path": "docs/verification/phase-5/t068-correction-warmup-fixed.json",
+      "publishedBlob": "8a1cb0d534d2f39f4ee8224b82fb88f0ef03f4be",
+      "liveBlob": "8a1cb0d534d2f39f4ee8224b82fb88f0ef03f4be"
+    },
+    {
+      "path": "docs/verification/phase-5/t068-correction.json",
+      "publishedBlob": "395a43e2ddc995f9bdde777b23666bf87ca69b40",
+      "liveBlob": "395a43e2ddc995f9bdde777b23666bf87ca69b40"
+    },
+    {
+      "path": "docs/verification/phase-5/t068-t069-source-identities.json",
+      "publishedBlob": "9206047b8ef594de65b9839960dca2a076e60f0f",
+      "liveBlob": "9206047b8ef594de65b9839960dca2a076e60f0f"
+    },
+    {
+      "path": "specs/005-phase-5-results-statistics/tasks.md",
+      "publishedBlob": "f24f40089d55e778f1bb523d0851802d2e7b09d8",
+      "liveBlob": "f24f40089d55e778f1bb523d0851802d2e7b09d8"
+    },
+    {
+      "path": "tests/performance/phase-5-results.js",
+      "publishedBlob": "eab2260ecdfa6b8c5f6e94931b9b5799b64ea7b0",
+      "liveBlob": "eab2260ecdfa6b8c5f6e94931b9b5799b64ea7b0"
+    },
+    {
+      "path": "tests/performance/phase-5-results.test.mjs",
+      "publishedBlob": "86af3b57c5304033fab7b7d6665d3261c928b623",
+      "liveBlob": "86af3b57c5304033fab7b7d6665d3261c928b623"
+    }
+  ],
+  "preservedMigrations": [
+    {
+      "path": "backend/prisma/migrations/202610280001_identity_security/migration.sql",
+      "baselineBlob": "5e83e531e5fa9c7cec6fa83cc82bc9643fe66883",
+      "liveBlob": "5e83e531e5fa9c7cec6fa83cc82bc9643fe66883"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280002_authority/migration.sql",
+      "baselineBlob": "0eeb6a8c171ae4723ff431cf846c35221f635210",
+      "liveBlob": "0eeb6a8c171ae4723ff431cf846c35221f635210"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280003_delegation/migration.sql",
+      "baselineBlob": "64c9a8747fda7a2f38ce799fe60e8a71aefe52e2",
+      "liveBlob": "64c9a8747fda7a2f38ce799fe60e8a71aefe52e2"
+    },
+    {
+      "path": "backend/prisma/migrations/202610280004_audit_operations/migration.sql",
+      "baselineBlob": "06fc4a73707f2eab54b0e0800a0393e7e8a87a1d",
+      "liveBlob": "06fc4a73707f2eab54b0e0800a0393e7e8a87a1d"
+    },
+    {
+      "path": "backend/prisma/migrations/202610290001_delegation_history/migration.sql",
+      "baselineBlob": "8f4a34856ea955847765d03c03c78d515a87cfbe",
+      "liveBlob": "8f4a34856ea955847765d03c03c78d515a87cfbe"
+    },
+    {
+      "path": "backend/prisma/migrations/202610290002_login_failure_sequence/migration.sql",
+      "baselineBlob": "47517e8186fa87615b438f8b8aa9c86d1182dd50",
+      "liveBlob": "47517e8186fa87615b438f8b8aa9c86d1182dd50"
+    },
+    {
+      "path": "backend/prisma/migrations/202611050001_delegation_version_recipient/migration.sql",
+      "baselineBlob": "4157d2dfe6d1e88b7722ac4d369dc3f109dbfc6f",
+      "liveBlob": "4157d2dfe6d1e88b7722ac4d369dc3f109dbfc6f"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150001_season_foundation_expansion/migration.sql",
+      "baselineBlob": "2afb7483f3d66ede20d0d42f9a5a73864462c2c0",
+      "liveBlob": "2afb7483f3d66ede20d0d42f9a5a73864462c2c0"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150002_phase2_relational_schema/migration.sql",
+      "baselineBlob": "70c058aec59c588881b0f51a619c28eec52ea71b",
+      "liveBlob": "70c058aec59c588881b0f51a619c28eec52ea71b"
+    },
+    {
+      "path": "backend/prisma/migrations/202611150003_club_stadium_media_asset/migration.sql",
+      "baselineBlob": "f294d86c2181b894bba648458d823b28e59ef5ac",
+      "liveBlob": "f294d86c2181b894bba648458d823b28e59ef5ac"
+    },
+    {
+      "path": "backend/prisma/migrations/202611170001_regulation_ranking_and_logo_lifecycle/migration.sql",
+      "baselineBlob": "a29e3d710e23eea0b911d1589923d1f66dcf769c",
+      "liveBlob": "a29e3d710e23eea0b911d1589923d1f66dcf769c"
+    },
+    {
+      "path": "backend/prisma/migrations/202611170002_lifecycle_readiness_basis/migration.sql",
+      "baselineBlob": "7fda3e17576bb81c128349f2708a2643d2f5b72b",
+      "liveBlob": "7fda3e17576bb81c128349f2708a2643d2f5b72b"
+    },
+    {
+      "path": "backend/prisma/migrations/202611200001_phase3_registry_registration/migration.sql",
+      "baselineBlob": "f919ef70ab76bcc17b7a932ca9d6ce556b452284",
+      "liveBlob": "f919ef70ab76bcc17b7a932ca9d6ce556b452284"
+    },
+    {
+      "path": "backend/prisma/migrations/202611220001_phase3_registration_decision_findings/migration.sql",
+      "baselineBlob": "047aadde9a4d679daf59b9976a1fb88471b38bb7",
+      "liveBlob": "047aadde9a4d679daf59b9976a1fb88471b38bb7"
+    },
+    {
+      "path": "backend/prisma/migrations/202611220002_phase3_registration_affiliation_basis/migration.sql",
+      "baselineBlob": "c775b5729619257331ced2df49740c1f0360dc73",
+      "liveBlob": "c775b5729619257331ced2df49740c1f0360dc73"
+    },
+    {
+      "path": "backend/prisma/migrations/202611240001_phase3_correction_segment_nullable_regulation/migration.sql",
+      "baselineBlob": "977f40afa1f4c44cea51ff3dadc68bcd3c777959",
+      "liveBlob": "977f40afa1f4c44cea51ff3dadc68bcd3c777959"
+    },
+    {
+      "path": "backend/prisma/migrations/202611300001_phase4_initial_schedule/migration.sql",
+      "baselineBlob": "5edf38f061badafaea9385216644ae418bd31afc",
+      "liveBlob": "5edf38f061badafaea9385216644ae418bd31afc"
+    },
+    {
+      "path": "backend/prisma/migrations/202611300002_phase4_match_changes/migration.sql",
+      "baselineBlob": "a459e8a88ff2419adb6619cefd52ce7e5a9cbd6b",
+      "liveBlob": "a459e8a88ff2419adb6619cefd52ce7e5a9cbd6b"
+    },
+    {
+      "path": "backend/prisma/migrations/202612010001_phase4_foundation_integrity/migration.sql",
+      "baselineBlob": "ecf8fd0394faac0058d4e711b3f0b4460d59cf25",
+      "liveBlob": "ecf8fd0394faac0058d4e711b3f0b4460d59cf25"
+    },
+    {
+      "path": "backend/prisma/migrations/202612070001_phase4_restore_search_path/migration.sql",
+      "baselineBlob": "7cd62b02857ae2d2108d03ab7cdaf8c9d0779f6d",
+      "liveBlob": "7cd62b02857ae2d2108d03ab7cdaf8c9d0779f6d"
+    },
+    {
+      "path": "backend/prisma/migrations/202612100001_phase5_results_foundation/migration.sql",
+      "baselineBlob": "ae88e9a673f47dc73ef1b5fd794ac7139621d7bf",
+      "liveBlob": "ae88e9a673f47dc73ef1b5fd794ac7139621d7bf"
+    },
+    {
+      "path": "backend/prisma/migrations/202612100001a_progression_preflight/migration.sql",
+      "baselineBlob": "12d9b3dc6869deb7eb4169c7bf61860370fb2ce0",
+      "liveBlob": "12d9b3dc6869deb7eb4169c7bf61860370fb2ce0"
+    },
+    {
+      "path": "backend/prisma/migrations/202612100002_phase5_results_integrity/migration.sql",
+      "baselineBlob": "d3e729f6ca2da27551dfa603fcee3bd463fb60a0",
+      "liveBlob": "d3e729f6ca2da27551dfa603fcee3bd463fb60a0"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110001_review_source_freshness/migration.sql",
+      "baselineBlob": "ffd72954e25291bcc0fae5624b48126eab63ef75",
+      "liveBlob": "ffd72954e25291bcc0fae5624b48126eab63ef75"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110002_eligibility_basis_digest/migration.sql",
+      "baselineBlob": "94adccafd22543263ec3b30fb9a430817b7d637e",
+      "liveBlob": "94adccafd22543263ec3b30fb9a430817b7d637e"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110003_legacy_review_readiness/migration.sql",
+      "baselineBlob": "0dc0935cc9e3126180e928effaa5092e040ee44a",
+      "liveBlob": "0dc0935cc9e3126180e928effaa5092e040ee44a"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110004_results_review_remediation/migration.sql",
+      "baselineBlob": "3f168c6ae923eeb39fa4a2b47472cee5f1e2c5ea",
+      "liveBlob": "3f168c6ae923eeb39fa4a2b47472cee5f1e2c5ea"
+    },
+    {
+      "path": "backend/prisma/migrations/202612110005_results_integrity_remediation/migration.sql",
+      "baselineBlob": "2808a2bc46d6f0ced1ee5a4b3f7c16e341a7571c",
+      "liveBlob": "2808a2bc46d6f0ced1ee5a4b3f7c16e341a7571c"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120000_results_ancestry_preflight/migration.sql",
+      "baselineBlob": "f3ee525d55092df727869dd40f452aa717580b04",
+      "liveBlob": "f3ee525d55092df727869dd40f452aa717580b04"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120001_results_review_followup/migration.sql",
+      "baselineBlob": "1ee91d873a163e2999e57eef9f2c83b798948f31",
+      "liveBlob": "1ee91d873a163e2999e57eef9f2c83b798948f31"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120002_player_eligibility_revision/migration.sql",
+      "baselineBlob": "77280d0d4d692b9657d7cebb52791ca56cfb2c67",
+      "liveBlob": "77280d0d4d692b9657d7cebb52791ca56cfb2c67"
+    },
+    {
+      "path": "backend/prisma/migrations/202612120003_results_completion_guards/migration.sql",
+      "baselineBlob": "dbccbfab42c471db7f1de5421ae40e7fb61c55ef",
+      "liveBlob": "dbccbfab42c471db7f1de5421ae40e7fb61c55ef"
+    },
+    {
+      "path": "backend/prisma/migrations/migration_lock.toml",
+      "baselineBlob": "2fe25d87cc30b78fc25be5e171a4876951691252",
+      "liveBlob": "2fe25d87cc30b78fc25be5e171a4876951691252"
+    }
+  ],
+  "criteria": [
+    {
+      "number": 278,
+      "task": "T068",
+      "title": "[PHASE 5][T068] Execute both reference-host HQ-02 campaigns",
+      "verifiedCriteriaSnapshot": "\r\n- [ ] Execute both declared reference-host result-write campaigns using `tests/performance/phase-5-results.js` and publish safe raw counts/environment/density/latency/failure/oracle comparisons in `docs/verification/phase-5/performance.md`; incomplete/failed groups remain failures and the PHASE 4 waiver is inapplicable.\r\n\r\n",
+      "criteriaCount": 1,
+      "initialState": "OPEN",
+      "initialLabels": [
+        "ready-for-agent"
+      ],
+      "initialBodySha256": "038bc5d3b2b7b7c5abd90bfc5db602ed0c9a01cbbf09e9cbc769f2012d20a8cf",
+      "blockerIds": [
+        277
+      ]
+    },
+    {
+      "number": 279,
+      "task": "T069",
+      "title": "[PHASE 5][T069] Reconcile complete evidence and obtain Phase acceptance",
+      "verifiedCriteriaSnapshot": "\r\n- [ ] Compile complete FR/SC/story/evidence reconciliation and independent review/convergence in `docs/verification/phase-5/acceptance.md`; retain operational/later-Phase limits and request explicit Team Leader acceptance. Synchronize approved Task Issues only after authorized publication with verified evidence; never mark acceptance or Phase checkboxes from document generation.\r\n\r\n",
+      "criteriaCount": 1,
+      "initialState": "OPEN",
+      "initialLabels": [
+        "ready-for-agent"
+      ],
+      "initialBodySha256": "d64acf2b3de6b3fd712c1533a67f8e320324f3e51320a9a5d53786f1e3b9e799",
+      "blockerIds": [
+        278
+      ]
+    }
+  ],
+  "campaigns": [
+    {
+      "path": "docs/verification/phase-5/t068-confirmation.json",
+      "gitBlob": "88a086fbdafd40b78980e1279ea99fca86ca3761",
+      "rawStatus": "INCOMPLETE_OR_FAILED",
+      "exitCode": 99,
+      "planned": 300,
+      "launched": 300,
+      "completed": 300,
+      "timelyCorrect": 60,
+      "helperFailures": 0,
+      "validFailures": 0,
+      "oracleFailures": 0,
+      "finalSourcesVerified": 20,
+      "warmup": {
+        "planned": 60,
+        "launched": 60,
+        "correct": 60
+      },
+      "demoAssessment": {
+        "demoScope": "Team-Leader-approved lecturer demo; D105 time/host exception",
+        "demoOutcome": "COMPLETE_CORRECT_WORKLOAD",
+        "originalHq02Outcome": "INCOMPLETE_OR_FAILED",
+        "completedWarmupActors": 20,
+        "originalTimingRequirementWaivedForDemoOnly": true
+      }
+    },
+    {
+      "path": "docs/verification/phase-5/t068-correction.json",
+      "gitBlob": "395a43e2ddc995f9bdde777b23666bf87ca69b40",
+      "rawStatus": "INCOMPLETE_OR_FAILED",
+      "exitCode": 99,
+      "planned": 300,
+      "launched": 300,
+      "completed": 300,
+      "timelyCorrect": 73,
+      "helperFailures": 60,
+      "validFailures": 0,
+      "oracleFailures": 0,
+      "finalSourcesVerified": 20,
+      "warmup": {
+        "planned": 60,
+        "launched": 58,
+        "correct": 57
+      },
+      "demoAssessment": null
+    },
+    {
+      "path": "docs/verification/phase-5/t068-correction-warmup-fixed.json",
+      "gitBlob": "8a1cb0d534d2f39f4ee8224b82fb88f0ef03f4be",
+      "rawStatus": "INCOMPLETE_OR_FAILED",
+      "exitCode": 99,
+      "planned": 300,
+      "launched": 300,
+      "completed": 300,
+      "timelyCorrect": 66,
+      "helperFailures": 0,
+      "validFailures": 0,
+      "oracleFailures": 0,
+      "finalSourcesVerified": 20,
+      "warmup": {
+        "planned": 60,
+        "launched": 60,
+        "correct": 60,
+        "completedActors": 20
+      },
+      "demoAssessment": {
+        "demoScope": "Team-Leader-approved lecturer demo; D105 time/host exception",
+        "demoOutcome": "COMPLETE_CORRECT_WORKLOAD",
+        "originalHq02Outcome": "INCOMPLETE_OR_FAILED",
+        "completedWarmupActors": 20,
+        "originalTimingRequirementWaivedForDemoOnly": true
+      }
+    }
+  ],
+  "hostedChecks": {
+    "checkRunCount": 0,
+    "statusCount": 0,
+    "combinedStatus": "pending",
+    "claim": "No hosted CI PASS inferred"
+  },
+  "evidenceMapping": {
+    "T068": {
+      "criteriaCount": 1,
+      "sources": [
+        "docs/verification/phase-5/performance.md",
+        "docs/verification/phase-5/t068-confirmation.json",
+        "docs/verification/phase-5/t068-correction.json",
+        "docs/verification/phase-5/t068-correction-warmup-fixed.json",
+        "context/quality.md"
+      ],
+      "outcome": "Both complete/correct declared groups published; original timing failures and interrupted first correction retained under a new explicit PHASE 5 demo exception, not the PHASE 4 waiver."
+    },
+    "T069": {
+      "criteriaCount": 1,
+      "sources": [
+        "docs/verification/phase-5/acceptance.md",
+        "docs/verification/phase-5/t068-t069-source-identities.json"
+      ],
+      "outcome": "66 FR / 14 SC / 43 scenarios / 12 edges / 6 Plan / 5 principles / 69 Tasks reconciled; independent Standards/Spec zero findings, qualified convergence, actual Team Leader acceptance and retained gates."
+    }
+  },
+  "synchronizationEdits": "LOCAL until separately committed and pushed; implementation publication does not imply merge/deployment",
+  "finalIssues": [
+    {
+      "number": 278,
+      "task": "T068",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checkedCriteria": 1,
+      "uncheckedCriteria": 0,
+      "labels": [
+        "completed"
+      ],
+      "completionComment": "https://github.com/quocthai912/Whistle-EPL/issues/278#issuecomment-7718545438",
+      "completionCommentCount": 1,
+      "beforeBodySha256": "038bc5d3b2b7b7c5abd90bfc5db602ed0c9a01cbbf09e9cbc769f2012d20a8cf",
+      "afterBodySha256": "4ba6faab7bd08f5c6a5b79a2697f27a3246fc8e6d579c411d82010316831cf50",
+      "onlyAcceptanceCheckboxesChanged": true,
+      "titleAssigneesOtherLabelsPreserved": true,
+      "nativeBlockerIdsPreserved": [
+        277
+      ],
+      "updatedAt": "2026-12-15T00:20:03Z"
+    },
+    {
+      "number": 279,
+      "task": "T069",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED",
+      "checkedCriteria": 1,
+      "uncheckedCriteria": 0,
+      "labels": [
+        "completed"
+      ],
+      "completionComment": "https://github.com/quocthai912/Whistle-EPL/issues/279#issuecomment-7718553322",
+      "completionCommentCount": 1,
+      "beforeBodySha256": "d64acf2b3de6b3fd712c1533a67f8e320324f3e51320a9a5d53786f1e3b9e799",
+      "afterBodySha256": "6f0add212e11562f630ca271f50db6e7bb0aa727ccc0b92853d94bcf96017ff7",
+      "onlyAcceptanceCheckboxesChanged": true,
+      "titleAssigneesOtherLabelsPreserved": true,
+      "nativeBlockerIdsPreserved": [
+        278
+      ],
+      "updatedAt": "2026-12-15T00:20:24Z"
+    }
+  ],
+  "phase5IssueTotals": {
+    "CLOSED": 69,
+    "OPEN": 0,
+    "COMPLETED": 69
+  },
+  "mutationChecks": [
+    {
+      "issue": 278,
+      "stage": "before-body",
+      "liveSha": "de319582f1a23e0735c3667a8d7db8b25363fa3a",
+      "criteriaVerified": true,
+      "atUtc": "2026-12-15T00:17:37.715775+00:00",
+      "state": "OPEN",
+      "stateReason": ""
+    },
+    {
+      "issue": 278,
+      "stage": "body-readback",
+      "liveSha": "de319582f1a23e0735c3667a8d7db8b25363fa3a",
+      "criteriaVerified": true,
+      "atUtc": "2026-12-15T00:17:41.036711+00:00",
+      "state": "OPEN",
+      "stateReason": ""
+    },
+    {
+      "issue": 278,
+      "stage": "before-comment",
+      "liveSha": "de319582f1a23e0735c3667a8d7db8b25363fa3a",
+      "criteriaVerified": true,
+      "atUtc": "2026-12-15T00:17:42.536446+00:00",
+      "state": "OPEN",
+      "stateReason": ""
+    },
+    {
+      "issue": 278,
+      "stage": "comment-readback",
+      "liveSha": "de319582f1a23e0735c3667a8d7db8b25363fa3a",
+      "criteriaVerified": true,
+      "atUtc": "2026-12-15T00:17:45.412902+00:00",
+      "state": "OPEN",
+      "stateReason": ""
+    },
+    {
+      "issue": 278,
+      "stage": "before-labels",
+      "liveSha": "de319582f1a23e0735c3667a8d7db8b25363fa3a",
+      "criteriaVerified": true,
+      "atUtc": "2026-12-15T00:17:46.911624+00:00",
+      "state": "OPEN",
+      "stateReason": ""
+    },
+    {
+      "issue": 278,
+      "stage": "labels-readback",
+      "liveSha": "de319582f1a23e0735c3667a8d7db8b25363fa3a",
+      "criteriaVerified": true,
+      "atUtc": "2026-12-15T00:17:51.372772+00:00",
+      "state": "OPEN",
+      "stateReason": ""
+    },
+    {
+      "issue": 278,
+      "stage": "before-close",
+      "liveSha": "de319582f1a23e0735c3667a8d7db8b25363fa3a",
+      "criteriaVerified": true,
+      "atUtc": "2026-12-15T00:17:52.694040+00:00",
+      "state": "OPEN",
+      "stateReason": ""
+    },
+    {
+      "issue": 278,
+      "stage": "close-readback",
+      "liveSha": "de319582f1a23e0735c3667a8d7db8b25363fa3a",
+      "criteriaVerified": true,
+      "atUtc": "2026-12-15T00:17:56.280777+00:00",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED"
+    },
+    {
+      "issue": 278,
+      "stage": "final",
+      "liveSha": "de319582f1a23e0735c3667a8d7db8b25363fa3a",
+      "criteriaVerified": true,
+      "atUtc": "2026-12-15T00:17:57.727013+00:00",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED"
+    },
+    {
+      "issue": 279,
+      "stage": "before-body",
+      "liveSha": "de319582f1a23e0735c3667a8d7db8b25363fa3a",
+      "criteriaVerified": true,
+      "atUtc": "2026-12-15T00:18:00.229557+00:00",
+      "state": "OPEN",
+      "stateReason": ""
+    },
+    {
+      "issue": 279,
+      "stage": "body-readback",
+      "liveSha": "de319582f1a23e0735c3667a8d7db8b25363fa3a",
+      "criteriaVerified": true,
+      "atUtc": "2026-12-15T00:18:03.072339+00:00",
+      "state": "OPEN",
+      "stateReason": ""
+    },
+    {
+      "issue": 279,
+      "stage": "before-comment",
+      "liveSha": "de319582f1a23e0735c3667a8d7db8b25363fa3a",
+      "criteriaVerified": true,
+      "atUtc": "2026-12-15T00:18:04.336989+00:00",
+      "state": "OPEN",
+      "stateReason": ""
+    },
+    {
+      "issue": 279,
+      "stage": "comment-readback",
+      "liveSha": "de319582f1a23e0735c3667a8d7db8b25363fa3a",
+      "criteriaVerified": true,
+      "atUtc": "2026-12-15T00:18:07.601899+00:00",
+      "state": "OPEN",
+      "stateReason": ""
+    },
+    {
+      "issue": 279,
+      "stage": "before-labels",
+      "liveSha": "de319582f1a23e0735c3667a8d7db8b25363fa3a",
+      "criteriaVerified": true,
+      "atUtc": "2026-12-15T00:18:09.005093+00:00",
+      "state": "OPEN",
+      "stateReason": ""
+    },
+    {
+      "issue": 279,
+      "stage": "labels-readback",
+      "liveSha": "de319582f1a23e0735c3667a8d7db8b25363fa3a",
+      "criteriaVerified": true,
+      "atUtc": "2026-12-15T00:18:12.274072+00:00",
+      "state": "OPEN",
+      "stateReason": ""
+    },
+    {
+      "issue": 279,
+      "stage": "before-close",
+      "liveSha": "de319582f1a23e0735c3667a8d7db8b25363fa3a",
+      "criteriaVerified": true,
+      "atUtc": "2026-12-15T00:18:13.643742+00:00",
+      "state": "OPEN",
+      "stateReason": ""
+    },
+    {
+      "issue": 279,
+      "stage": "close-readback",
+      "liveSha": "de319582f1a23e0735c3667a8d7db8b25363fa3a",
+      "criteriaVerified": true,
+      "atUtc": "2026-12-15T00:18:17.249731+00:00",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED"
+    },
+    {
+      "issue": 279,
+      "stage": "final",
+      "liveSha": "de319582f1a23e0735c3667a8d7db8b25363fa3a",
+      "criteriaVerified": true,
+      "atUtc": "2026-12-15T00:18:18.485659+00:00",
+      "state": "CLOSED",
+      "stateReason": "COMPLETED"
+    }
+  ]
+}

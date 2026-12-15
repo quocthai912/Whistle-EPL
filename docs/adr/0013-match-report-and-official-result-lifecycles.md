@@ -193,3 +193,34 @@ Current policy owner: [D065](../../context/use-cases/results.md#d065---structure
 **Status:** accepted. **Decision:** D083. The Team Leader selected Q83 option A ("Tôi chọn A."), approving the full common package. Current policy is owned by [D083](../../context/use-cases/results.md#d083---stored-official-statistics-with-full-season-recalculation).
 
 Choose full recalculation of the affected season after each official confirmation/correction instead of incrementally subtracting the old contribution and adding the new one. Persist season/club and season/player projections while keeping current confirmed report versions authoritative. Full recalculation simplifies manual comparison and correction testing, accepting the need to measure the complete transaction against HQ-02 and reporting against HQ-04. Official references, projections, audit and required ranking/summary review flags change atomically; draft/pending versions do not affect them. Historical registration/appearance attribution and shared formula ownership remain binding. No new infrastructure, manual statistics editor or performance acceptance is implied.
+
+## PHASE 5 lecturer-demo execution exception — 2026-12-14
+
+**Status:** explicitly approved by the Team Leader in the T068–T069 implementation
+session (Asia/Bangkok). Current policy owner:
+[D105 demo exception](../../context/quality.md#phase-5-lecturer-demo-execution-exception--2026-12-14).
+
+After disclosure that D097 names Ubuntu Server 24.04 LTS while the available
+machine uses Docker Desktop/WSL2 and Debian containers, the Team Leader selected:
+“Phê duyệt profile Docker/WSL2, giữ nguyên ngưỡng HQ-02”. This approves this concrete
+T068 execution profile; it does not change the general D097 reference deployment.
+Earlier in the same session, the Team Leader selected “Cho phép nâng RAM và khởi
+động lại Docker”, authorizing the WSL 8-GiB setting and temporary container restart.
+
+After the actual confirmation campaign completed with 300/300 correct results but
+60/300 within two seconds (p95 9,343.65 ms), the Team Leader then instructed:
+“Ngưỡng 2s thì không cần đâu, mấy giây cũng được, tại chúng tôi chỉ demo cho giảng
+viên thôi”. This later direct instruction supersedes the preceding two-second
+condition for the lecturer-demo scope only. It supplies no replacement numerical
+SLA. Raw original-threshold failures remain visible; correctness, atomicity,
+authority and the remaining verification obligations stay binding.
+
+The exception belongs to PHASE 5 and is not inherited from PHASE 4. It does not
+assert an HQ-02 source PASS, operational readiness, publication/Issue closure or
+explicit Team Leader Phase acceptance of the eventual evidence package.
+
+
+**Subsequent acceptance, 2026-12-15 (Asia/Bangkok):** the Team Leader separately
+accepted the PHASE 5 lecturer-demo package with the above exceptions. The
+[exact statement and accepted scope](../verification/phase-5/acceptance.md#team-leader-acceptance---2026-12-15)
+record that later milestone; original HQ-02 failure and other retained gates remain.

@@ -1,5 +1,29 @@
 # Tasks: PHASE 5 — Official Results and Statistics
 
+<!-- phase5-t068-t069-publication-status -->
+**T068–T069 publication and PHASE 5 demo acceptance verified, 2026-12-15 (Asia/Bangkok):**
+Implementation/evidence is published at [`de319582`](https://github.com/quocthai912/Whistle-EPL/commit/de319582f1a23e0735c3667a8d7db8b25363fa3a)
+on live `refs/heads/feat/phase-5-t068-t069`; original review base `faf56a6e0a500b62df25ea18483354cfbe5b8d48` is retained.
+[Publication and criterion reconciliation](../../docs/verification/phase-5/t068-t069-publication.md)
+verifies all **14 changed blobs, 79 tested sources and 33 unchanged migration files**.
+All **69/69 Tasks are complete and published**. The Team Leader explicitly accepted
+PHASE 5 for the lecturer demo on 2026-12-15, retaining the separately approved D105
+host/timing exception and operational/later-Phase limits. Original HQ-02 timing remains
+FAIL, not PASS. [Acceptance and exact approval](../../docs/verification/phase-5/acceptance.md#team-leader-acceptance---2026-12-15)
+own the final scope. **PHASE 5 is `COMPLETED` for the accepted lecturer-demo scope**;
+its five software/acceptance checkboxes are evidenced and checked. PHASE 1–4 acceptance,
+UC22, operational inputs and PHASE 6–10 statuses remain unchanged.
+**Tracker synchronization: VERIFIED** — #278/#279 are CLOSED/COMPLETED,
+all **2/2 criteria** checked, `completed` present and `ready-for-agent` absent,
+with exactly one commit-pinned evidence comment each. Bodies, titles, assignees,
+other labels and native dependencies are preserved. PHASE 5 Task Issues:
+**69 CLOSED / 0 OPEN**. This publication/acceptance/tracker synchronization metadata
+is local until separately committed/pushed; published implementation is already verified.
+No merge, deployment or hosted CI PASS is inferred. Earlier dated milestones retain
+their historical scope.
+<!-- /phase5-t068-t069-publication-status -->
+
+
 <!-- phase5-t062-t067-publication-status -->
 **T062–T067 publication verified, 2026-12-14 (Asia/Bangkok):**
 Implementation/evidence is published at `026be5d329a940b5e018fdc0dc012c385b37c210`
@@ -259,8 +283,8 @@ Quoted C01–C42 clauses are reproduced verbatim from data-model.md because fiel
 - [X] T065 Run actual Chrome/Edge full workflow/viewport/accessibility/dirty/unknown-outcome checks in `tests/e2e/phase-5-results.spec.ts` and record revision/environment/results in `docs/verification/phase-5/browser.md`; honor approved capture scope and distinguish retained human-usability evidence. (Depends: T064; Covers: FR-004, FR-033, FR-034, FR-035, FR-060, FR-061, FR-062, FR-063, FR-065, SC-001, SC-007, SC-008, SC-014.) — Issue: [#275](https://github.com/quocthai912/Whistle-EPL/issues/275)
 - [X] T066 Implement and execute the approved isolated Linux recovery profile in `ops/backup/tests/phase-5-recovery.sh`, `ops/backup/tests/phase-5-recovery-preflight.cjs` and `ops/backup/tests/phase-5-recovery.cjs`; verify same-set relationships, current pointers/projections/freeze/reconciliation/review holds and login invalidation, recording safe evidence in `docs/verification/phase-5/recovery.md`. (Depends: T065; Covers: FR-014, FR-025, FR-027, FR-035, FR-044, FR-051, FR-055, FR-056, FR-057, FR-062, FR-065, FR-066, SC-004, SC-009, SC-012, SC-014.) — Issue: [#276](https://github.com/quocthai912/Whistle-EPL/issues/276)
 - [X] T067 Run required root quality/build/unit/PostgreSQL/security/source-introduction/ops and selected PHASE 1–4 regressions per verification.md; record all successes/failures and at least ten denied-access cases in `docs/verification/phase-5/regression.md`, preserving D098 platform gates and original source thresholds. (Depends: T066; Covers: FR-002, FR-003, FR-004, FR-025, FR-033, FR-034, FR-035, FR-058, FR-059, FR-061, FR-062, FR-063, FR-065, SC-004, SC-005, SC-006, SC-007, SC-010, SC-014.) — Issue: [#277](https://github.com/quocthai912/Whistle-EPL/issues/277)
-- [ ] T068 Execute both declared reference-host result-write campaigns using `tests/performance/phase-5-results.js` and publish safe raw counts/environment/density/latency/failure/oracle comparisons in `docs/verification/phase-5/performance.md`; incomplete/failed groups remain failures and the PHASE 4 waiver is inapplicable. (Depends: T067; Covers: FR-036, FR-064, FR-065, FR-066, SC-002, SC-003.) — Issue: [#278](https://github.com/quocthai912/Whistle-EPL/issues/278)
-- [ ] T069 Compile complete FR/SC/story/evidence reconciliation and independent review/convergence in `docs/verification/phase-5/acceptance.md`; retain operational/later-Phase limits and request explicit Team Leader acceptance. Synchronize approved Task Issues only after authorized publication with verified evidence; never mark acceptance or Phase checkboxes from document generation. (Depends: T068; Covers: FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008, FR-009, FR-010, FR-011, FR-012, FR-013, FR-014, FR-015, FR-016, FR-017, FR-018, FR-019, FR-020, FR-021, FR-022, FR-023, FR-024, FR-025, FR-026, FR-027, FR-028, FR-029, FR-030, FR-031, FR-032, FR-033, FR-034, FR-035, FR-036, FR-037, FR-038, FR-039, FR-040, FR-041, FR-042, FR-043, FR-044, FR-045, FR-046, FR-047, FR-048, FR-049, FR-050, FR-051, FR-052, FR-053, FR-054, FR-055, FR-056, FR-057, FR-058, FR-059, FR-060, FR-061, FR-062, FR-063, FR-064, FR-065, FR-066, SC-001, SC-002, SC-003, SC-004, SC-005, SC-006, SC-007, SC-008, SC-009, SC-010, SC-011, SC-012, SC-013, SC-014.) — Issue: [#279](https://github.com/quocthai912/Whistle-EPL/issues/279)
+- [X] T068 Execute both declared reference-host result-write campaigns using `tests/performance/phase-5-results.js` and publish safe raw counts/environment/density/latency/failure/oracle comparisons in `docs/verification/phase-5/performance.md`; incomplete/failed groups remain failures and the PHASE 4 waiver is inapplicable. (Depends: T067; Covers: FR-036, FR-064, FR-065, FR-066, SC-002, SC-003.) — Issue: [#278](https://github.com/quocthai912/Whistle-EPL/issues/278)
+- [X] T069 Compile complete FR/SC/story/evidence reconciliation and independent review/convergence in `docs/verification/phase-5/acceptance.md`; retain operational/later-Phase limits and request explicit Team Leader acceptance. Synchronize approved Task Issues only after authorized publication with verified evidence; never mark acceptance or Phase checkboxes from document generation. (Depends: T068; Covers: FR-001, FR-002, FR-003, FR-004, FR-005, FR-006, FR-007, FR-008, FR-009, FR-010, FR-011, FR-012, FR-013, FR-014, FR-015, FR-016, FR-017, FR-018, FR-019, FR-020, FR-021, FR-022, FR-023, FR-024, FR-025, FR-026, FR-027, FR-028, FR-029, FR-030, FR-031, FR-032, FR-033, FR-034, FR-035, FR-036, FR-037, FR-038, FR-039, FR-040, FR-041, FR-042, FR-043, FR-044, FR-045, FR-046, FR-047, FR-048, FR-049, FR-050, FR-051, FR-052, FR-053, FR-054, FR-055, FR-056, FR-057, FR-058, FR-059, FR-060, FR-061, FR-062, FR-063, FR-064, FR-065, FR-066, SC-001, SC-002, SC-003, SC-004, SC-005, SC-006, SC-007, SC-008, SC-009, SC-010, SC-011, SC-012, SC-013, SC-014.) — Issue: [#279](https://github.com/quocthai912/Whistle-EPL/issues/279)
 
 ## Dependencies and parallel execution
 

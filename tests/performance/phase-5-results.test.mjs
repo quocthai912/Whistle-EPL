@@ -233,6 +233,30 @@ test('decision timing excludes pre-decision ledger I/O and retains its launch de
   assert.equal(host.metrics.get('p5_wave_launch_lag_ms').samples[0].value, 20);
 });
 
+test('all correction warm-up proposals are prepared before its clock starts on sixty distinct Matches', () => {
+  const host = campaignHost({ campaign: 'correction' });
+  const data = host.context.setup();
+  const before = host.requests.length;
+  const warmupPreparations = host.requests
+    .filter((request) => request.method === 'POST' && request.path.endsWith('/result-corrections'))
+    .slice(20);
+  assert.equal(warmupPreparations.length, 60);
+  assert.equal(new Set(warmupPreparations.map((request) => request.path)).size, 60);
+  host.context.warmup(data);
+  assert.deepEqual(
+    host.logs.filter((row) => row.kind === 'PRE_DECISION_INTENT').map((row) => row.matchId),
+    ['m0', 'm20', 'm40'],
+  );
+  assert.equal(host.total('p5_warmup_launched'), 3);
+  assert.equal(host.total('p5_warmup_correct'), 3);
+  assert.equal(
+    host.requests
+      .slice(before)
+      .filter((request) => request.method !== 'GET' && !request.path.endsWith('/approve')).length,
+    0,
+  );
+});
+
 test('final source verification rejects a restored old 0–0 pointer with unchanged totals', () => {
   const host = campaignHost({ campaign: 'correction', revert: true });
   const data = host.context.setup();
@@ -305,6 +329,23 @@ test('missing final actor proofs cannot produce a passing campaign summary', () 
   assert.equal(JSON.parse(summarize({ metrics }).stdout).status, 'INCOMPLETE_OR_FAILED');
 });
 
+test('an interrupted warm-up actor cannot pass even when all sixty decisions committed', () => {
+  const summarize = loadCampaign();
+  const metrics = Object.fromEntries(
+    Object.entries({
+      p5_launched: 300,
+      p5_completed: 300,
+      p5_timely_correct: 300,
+      p5_full_window: 20,
+      p5_final_sources_verified: 20,
+      p5_warmup_launched: 60,
+      p5_warmup_correct: 60,
+      p5_warmup_completed: 19,
+    }).map(([name, count]) => [name, { values: { count } }]),
+  );
+  assert.equal(JSON.parse(summarize({ metrics }).stdout).status, 'INCOMPLETE_OR_FAILED');
+});
+
 test('an incomplete 299-intent campaign cannot pass despite a perfect successful-response rate', () => {
   const summarize = loadCampaign();
   const output = summarize({
@@ -335,6 +376,7 @@ test('the complete 285/300 threshold can pass, while a valid timeout remains in 
     p5_final_sources_verified: { values: { count: 20 } },
     p5_warmup_launched: { values: { count: 60 } },
     p5_warmup_correct: { values: { count: 60 } },
+    p5_warmup_completed: { values: { count: 20 } },
   };
   assert.equal(JSON.parse(summarize({ metrics }).stdout).status, 'PASS');
   metrics.p5_completed.values.count = 299;

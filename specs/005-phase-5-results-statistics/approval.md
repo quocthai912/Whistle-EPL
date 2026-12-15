@@ -242,3 +242,18 @@ The SHA-256 values below identify the exact eleven review artifacts as delivered
 **PASS — 2026-12-10 (Asia/Bangkok).** GitHub Issues [#211](https://github.com/quocthai912/Whistle-EPL/issues/211) through [#279](https://github.com/quocthai912/Whistle-EPL/issues/279) are published and mapped one-to-one to T001–T069 above. Every Task line in tasks.md also carries its own Issue link. The 138 directed blockers were created through GitHub's native dependencies API and read back per Issue, including zero-blocker Tasks. Final remote body/title/label/state reconciliation found zero errors. No full artifact snapshots or comments were uploaded. Intended repository source links remain explicitly PENDING GIT PUBLICATION.
 
 The Specification, Plan and Task/Issue documentation conditions in the PHASE 5 ledger are now checked. All 69 execution Tasks and the five remaining software/verification checklist items are unchecked; implementation remains NOT_STARTED. All approved 80 FR/SC definitions, 69 Task descriptions/dependencies and 42 model clauses remain unchanged. Local file-link validation and git diff --check pass. No application tests, implementation, commit, push, merge or software acceptance was performed by this operation.
+
+
+## PHASE 5 lecturer-demo acceptance and final publication - 2026-12-15
+
+Implementation and retained evidence for all 69 Tasks are published at
+`de319582f1a23e0735c3667a8d7db8b25363fa3a` on live `refs/heads/feat/phase-5-t068-t069`.
+[Publication reconciliation](../../docs/verification/phase-5/t068-t069-publication.md)
+verifies 14 changed blobs, 79 tested sources and 33 unchanged migration files.
+The Team Leader separately accepted PHASE 5 for the lecturer demo on 2026-12-15;
+[the exact acceptance statement](../../docs/verification/phase-5/acceptance.md#team-leader-acceptance---2026-12-15)
+retains the approved D105 host/timing exception and all remaining gates.
+Tracker synchronization for #278/#279 is VERIFIED: CLOSED/COMPLETED, 2/2 criteria
+checked, labels reconciled and one pinned comment each. All 69 Task Issues are closed. These new approval/
+publication/tracker metadata edits are local until separately committed/pushed;
+all earlier artifact approvals and source hashes retain their historical scope.

@@ -49,6 +49,14 @@ PHASE 3's [accepted and published verification](../docs/verification/phase-3/acc
 | O14 | BM-06/BM-07 p.24; TH-06 p.14 | Supply actual deployment domain/certificates/trusted proxy/credentials/off-host destination and provider configuration; run remaining reference-host interrupted-restore/reboot/elapsed-timer/rotation/off-host drills under D087-D089/D094/D097. The [foundation recovery evidence](../docs/verification/phase-1/recovery.md) records completed isolated recovery, including interruption and restart. Production verification applies to the selected deployment. No provider/domain is implicitly purchased or selected. |
 | O16 | Figs.2.27/2.28 p.97; 2.42/2.44/2.45/2.49/2.51 | Chapter 3 writers retain figure/page traceability using their original hash-checked PDF. Current design treats UC11 as UC10 validation and includes source clean sheets; original analysis figures are not implementation APIs/schema. The PDF is intentionally not in this checkout. |
 
+The original operational HQ-02 timing evidence remains outstanding after the
+PHASE 5 lecturer-demo exception; retain it within O13. The
+[D105 exception owner](quality.md#phase-5-lecturer-demo-execution-exception--2026-12-14)
+and [actual campaign evidence](../docs/verification/phase-5/performance.md) distinguish
+the approved demo scope from an original-threshold performance PASS. PHASE 5
+lecturer-demo acceptance on 2026-12-15 does not close this O13 operational gate
+or the remaining real-human/deployment/later-Phase work.
+
 ## Later external-media gate
 
 Authorized asset sources/usage rights, actual fixture contents and optional selected-storage runtime settings must be supplied before their acceptance checks. Football/media-data API provider research and selection remain intentionally deferred under INT-01 until independent core acceptance; Highlightly is preferred and API-FOOTBALL/football-data.org remain references, not approved providers. This later research is not a missing first-version core API dependency. LS-01 is closed/excluded and creates no future implementation commitment.
