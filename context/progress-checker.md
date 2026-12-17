@@ -703,6 +703,18 @@ This is separate from the earlier PHASE 4 waiver and starts no later Phase.
 
 **Scope:** UC15, UC21, UC23, and BM4.1 general information; lookup of schedules, matches, clubs/players, and published statistics/standings. No new UC for BM4.1 and no ownership of statistics algorithms.
 
+**Preparation refinement, 2026-12-15:** Q122-Q124 individually confirm [D113-D115](use-cases/publication.md#d113---public-season-discovery-and-default-selection) on public discovery/defaults, player-season membership/row semantics and staged dashboard news. [D115](use-cases/publication.md#d115---staged-dashboard-news-availability) permits core PHASE 6 acceptance without an implemented PHASE 8 news source once all applicable PHASE 6 criteria pass; the unavailable capability is not successful Empty, and real news preview integration remains PHASE 8/10. This is preparation approval only; dependent decisions/readiness remain open and no status/checklist or executed verification advances.
+
+**Second preparation round:** Q125-Q127 individually confirm [D116/D117](use-cases/publication.md#d116---public-lookup-after-a-registration-is-recorded-in-error) on recorded-in-error membership visibility versus preserved official statistics and changed-source traversal, and [D118](use-cases/scheduling.md#d118---schedule-time-filtering-without-a-current-slot) on current-slot schedule time matching. The next round below resolves descriptor/count choices; implementation status, original quality criteria, checkboxes and acceptance evidence are unchanged.
+
+**Third preparation round:** Q128/Q129 individually confirm [D119/D120](use-cases/publication.md#d119---representative-seasonal-player-descriptors-and-name-search) on representative approved descriptors/name search and distinct seasonal registered-player counts. [Final independent review](phase-6-readiness.md#independent-review-and-convergence) completed after correction/recheck. The subsequent final gate below closes preparation only; no Specification, software implementation or acceptance criterion is marked complete by preparation approval/review.
+
+**Final preparation gate, 2026-12-16:** The Team Leader explicitly confirmed [Q130-A](README.md#q130---phase-6-final-shared-understanding), shared understanding and READY_FOR_SPECIFICATION. The [final report](phase-6-readiness.md) completes architecture/readiness preparation. The user expressly requested no /speckit.specify execution; implementation status, all original Phase checklist items, source thresholds and operational/later-Phase obligations remain unchanged.
+
+**Subsequent draft authoring, 2026-12-16 to 2026-12-17:** A separate explicit five-skill request produced the [draft Specification/Plan/Tasks package](../specs/006-phase-6-competition-lookup/README.md). This is document authoring only: Specification approval, Plan review, Task approval/linked Issues and software verification remain pending. All original checklist items and implementation status remain unchanged; the Q130 no-execution instruction above retains its historical milestone scope.
+
+**Package approval, 2026-12-17:** The Team Leader explicitly approved the repaired Specification, reviewed Plan and all 69 Tasks and requested their Issues. [Actual approval and publication register](../specs/006-phase-6-competition-lookup/approval.md) own the scope/source snapshots/live readback. All three document/Issue gates below are evidenced: 69 OPEN Task Issues, exact bodies/source references, 69 unchecked acceptance criteria and all 249 native dependencies were read back and verified. No software or acceptance gate is advanced.
+
 **References:** BM4.1-4.4, QĐ4.1-4.6 pp.8-9; §2.4.1.15 pp.106-108, §2.4.1.21 pp.123-126, §2.4.1.23 pp.130-133; HQ-01/03, TT-01/02/04/05, BM-05, TH-05, TD-01/04. [UC15](use-cases/scheduling.md), [UC21/23](use-cases/publication.md).
 
 **Dependencies:** PHASE 2-PHASE 5; O04/O08/O09/O13.
@@ -711,9 +723,9 @@ This is separate from the earlier PHASE 4 waiver and starts no later Phase.
 
 ### Progress Checklist
 
-- [ ] The lookup, filters, and public-fields Specification is approved.
-- [ ] The lookup Implementation Plan is completed.
-- [ ] Tasks and dependencies are approved and linked to Issues under the conventions.
+- [x] The lookup, filters, and public-fields Specification is approved.
+- [x] The lookup Implementation Plan is completed.
+- [x] Tasks and dependencies are approved and linked to Issues under the conventions.
 - [ ] BM4.1-4.4 and UC15/UC21/UC23 return correct data/filters, pagination, and seasonal scope.
 - [ ] Draft results and personal data are not exposed without authorization; schedule/result changes are reflected.
 - [ ] Chrome/Edge, the three TT-02 viewports, Vietnamese text, and empty/error flows pass.

@@ -1,5 +1,9 @@
 # Whistle-EPL Context Package
 
+<!-- phase6-package-approval -->
+**PHASE 6 package approved, 2026-12-17 (Asia/Bangkok):** The Team Leader approved the repaired Specification, reviewed Plan and all 69 Tasks and explicitly requested their GitHub Issues. [Approval and Task Issue register](../specs/006-phase-6-competition-lookup/approval.md) retain the exact reply and VERIFIED publication: 69 OPEN Issues and 249 native dependencies. PHASE 6 implementation remains NOT_STARTED; concrete UI-layout approval, implementation, actual verification/operational inputs and acceptance are separate. This approval supersedes earlier draft-stage pending-approval wording, preserving Q130's original preparation-only scope and all dated history.
+<!-- /phase6-package-approval -->
+
 <!-- phase5-t068-t069-publication-status -->
 **T068–T069 publication and PHASE 5 demo acceptance verified, 2026-12-15 (Asia/Bangkok):**
 Implementation/evidence is published at [`de319582`](https://github.com/quocthai912/Whistle-EPL/commit/de319582f1a23e0735c3667a8d7db8b25363fa3a)
@@ -345,6 +349,7 @@ One evolving, English-only Context Package is maintained in this directory for h
 | Quality, acceptance or Phase selection | [Quality](quality.md), [Progress Checker](progress-checker.md) |
 | PHASE 4 preparation review and confirmed interview decisions | [Final readiness report](phase-4-readiness.md) (Q107-Q110 confirmed; final shared understanding confirmed through Q111) |
 | PHASE 5 completed preparation and Specification readiness | [Readiness review](phase-5-readiness.md) (Q112-Q120 and final shared understanding Q121 confirmed; READY FOR SPECIFICATION) |
+| PHASE 6 architecture review and preparation interview | [Final readiness report](phase-6-readiness.md) (Q122-Q129/D113-D120 and Q130 confirmed; READY_FOR_SPECIFICATION; implementation NOT_STARTED; subsequent draft package linked below) |
 | PHASE 5 approved Specification/design/task package | [Specification](../specs/005-phase-5-results-statistics/spec.md), [Plan](../specs/005-phase-5-results-statistics/plan.md), [Tasks](../specs/005-phase-5-results-statistics/tasks.md), [approval and Issue register](../specs/005-phase-5-results-statistics/approval.md) (separately approved on 2026-12-10; implementation/acceptance remain separate) |
 | Current administration/authentication UI and search/filter verification | [UI refinement evidence](../docs/verification/phase-1/ui-refinement.md), [REST contract](../specs/001-phase-1-operational-foundation/contracts/rest.md) |
 | Post-acceptance PHASE 1–2 visual review and local UI refinement | [Final targeted polish](../docs/verification/phase-2/ui-final-polish.md), [final review follow-up](../docs/verification/phase-2/ui-final-review.md), [first refinement evidence](../docs/verification/phase-2/ui-review-refinement.md) |
@@ -470,8 +475,52 @@ The [readiness review](phase-5-readiness.md) records independent verification an
 
 The [final readiness report](phase-5-readiness.md#readiness-and-change-inventory) records **READY FOR SPECIFICATION** for preparation. [ADR 0013](../docs/adr/0013-match-report-and-official-result-lifecycles.md#q121---final-shared-understanding) retains the exact confirmation. This is a human preparation gate, not a new Decision ID, software acceptance or authority to execute Spec Kit. PHASE 5 implementation remains NOT_STARTED; existing Phase statuses and checkboxes are unchanged. Specification/Plan/Tasks/Issues, production changes and commit/push still require their separately authorized workflow.
 
+## PHASE 6 preparation decisions - Q122-Q124
+
+**Individual decisions:** CONFIRMED. **Approver:** Team Leader. **Date:** 2026-12-15 (Asia/Bangkok). The actual reply was: "Tôi đồng ý Q122-A, Q123-A và Q124-A. Hãy cập nhật tài liệu và tiếp tục vòng grilling tiếp theo."
+
+Q122-A approves [D113 public season discovery/default selection](use-cases/publication.md#d113---public-season-discovery-and-default-selection); Q123-A approves [D114 seasonal player memberships/row semantics](use-cases/publication.md#d114---seasonal-player-lookup-membership-and-row-semantics), including confirmed future plans; Q124-A approves [D115 staged dashboard news availability](use-cases/publication.md#d115---staged-dashboard-news-availability). [ADR 0008](../docs/adr/0008-public-information-and-player-birth-dates.md#phase-6-preparation-extension---q122-q124) preserves the exact answer, alternatives, rationale and security/cross-phase implications. These are separately approved extensions after Q98, not retroactive package approval.
+
+At this round the [readiness review](phase-6-readiness.md) remained NOT_READY_FOR_SPECIFICATION pending dependent decisions, final independent review and Team Leader shared understanding. This answer authorized documentation synchronization and continued grilling, not Specification/Plan/Tasks/Issues, implementation, migration, commit/push or software acceptance. The subsequent Q130 record below completes preparation only; PHASE 6 remains NOT_STARTED and Phase statuses/checklists/operational obligations are preserved.
+
+## PHASE 6 preparation decisions - Q125-Q127
+
+**Individual decisions:** CONFIRMED. **Approver:** Team Leader. **Date:** 2026-12-15 (Asia/Bangkok). The actual reply was: "Tôi đồng ý Q125-A, Q126-A và Q127-A. Hãy cập nhật tài liệu và tiếp tục vòng grilling tiếp theo."
+
+Q125-A approves [D116 public lookup after a registration is recorded in error](use-cases/publication.md#d116---public-lookup-after-a-registration-is-recorded-in-error); Q126-A approves [D117 public traversal after source changes](use-cases/publication.md#d117---public-lookup-pagination-after-a-source-change); Q127-A approves [D118 schedule time filtering without a current slot](use-cases/scheduling.md#d118---schedule-time-filtering-without-a-current-slot). [ADR 0008](../docs/adr/0008-public-information-and-player-birth-dates.md#phase-6-preparation-extension---q125-q127) preserves the round and Q125 rationale; [ADR 0023](../docs/adr/0023-shared-rest-contract.md#q126---public-lookup-pagination-after-a-source-change) records Q126's traversal trade-off. D118 is a minor filter elaboration with this exact provenance, not a new standalone ADR.
+
+This separately approved round resolved the membership exception and exposed the next independent descriptor/search and count questions. At that point [readiness](phase-6-readiness.md) remained NOT_READY_FOR_SPECIFICATION pending the remaining interview, final independent review and human shared understanding. The subsequent Q130 record below completes preparation only. No Specification/Plan/Tasks/Issues, implementation, migration, commit/push or software acceptance is authorized; PHASE 6 stays NOT_STARTED and all Phase checklist/status and operational limits remain intact.
+
+## PHASE 6 preparation decisions - Q128-Q129
+
+**Individual decisions:** CONFIRMED. **Approver:** Team Leader. **Date:** 2026-12-15 (Asia/Bangkok). The actual reply was: "Tôi đồng ý Q128-A và Q129-A. Hãy cập nhật tài liệu và tiếp tục vòng grilling tiếp theo."
+
+Q128-A approves [D119 representative seasonal player descriptors/name search](use-cases/publication.md#d119---representative-seasonal-player-descriptors-and-name-search); Q129-A approves [D120 distinct seasonal registered-player count](use-cases/publication.md#d120---distinct-seasonal-registered-player-count). [ADR 0008](../docs/adr/0008-public-information-and-player-birth-dates.md#phase-6-preparation-extension---q128-q129) retains the exact answer, alternatives and consequences. This resolves the eight substantive questions Q122-Q129 as D113-D120, subject to independent final review for newly evidenced gaps; no arbitrary question limit is imposed.
+
+At this round [readiness](phase-6-readiness.md) remained NOT_READY_FOR_SPECIFICATION until final convergence and Team Leader shared understanding. The subsequent Q130 record below closes that preparation gate. No Specification/Plan/Tasks/Issues, source/migration, commit/push or software acceptance follows automatically. PHASE 6 stays NOT_STARTED, with Phase statuses/checklists, original thresholds and operational/later-Phase limits preserved.
+
+## Q130 - PHASE 6 final shared understanding
+
+**Status:** CONFIRMED, Q130-A. **Approver:** Team Leader. **Date:** 2026-12-16 (Asia/Bangkok). **Actual answer:** "Tôi đồng ý Q130-A, xác nhận shared understanding và chốt READY_FOR_SPECIFICATION cho PHASE 6. Hãy cập nhật tài liệu và hoàn tất báo cáo; chưa chạy /speckit.specify."
+
+After the final independent reviews and correction rechecks found no remaining actionable Specification BLOCKER/MAJOR, this reply confirms the complete synchronized PHASE 6 scope, D113-D120, existing public/private/historical/statistical contracts, later-Phase boundaries, unchanged quality thresholds and retained evidence/operational limits. [Final report](phase-6-readiness.md#specification-readiness-checklist-and-verdict) records READY_FOR_SPECIFICATION for preparation; [ADR 0008](../docs/adr/0008-public-information-and-player-birth-dates.md#q130---final-phase-6-shared-understanding) retains the exact final approval and its scope.
+
+Grilling is complete and Q130 introduces no new Decision ID. This is not approval of a generated Specification, Plan, Tasks, source implementation or software acceptance. At the Q130 milestone the user expressly requested that /speckit.specify not be run; it remained unexecuted at that milestone. The subsequent explicit five-skill authoring request is recorded below. PHASE 6 implementation stays NOT_STARTED, all Phase software checkboxes/statuses are preserved, operational/later-Phase obligations remain open, and no commit/push/PR/Issue action is authorized by this approval.
+
 ## Constitution v1.0.0 ratification
 
 **Status:** RATIFIED. **Approver:** Team Leader. **Date:** 2026-10-28 (Asia/Bangkok). After Q104A (risk-based testing), Q105C (agent review permitted, no mandatory human-review merge gate), Q106A (Team Leader amendment authority) and review clarifications for approved CLI/fixture controls and the dynamic decision index, the Team Leader explicitly stated: "tôi chính thức phê duyệt bản hiến chương này". [The Constitution](../.specify/memory/constitution.md) owns the adopted governance; this record establishes separate approval provenance, not a new architecture decision or retroactive Q98 approval.
 
 The Constitution placeholder/ratification blocker is resolved. Future Plans must still execute their own Constitution Check. No Specs, Plans, Tasks, Issues, workflows or application artifacts are created by this approval; Phase implementation statuses, checkboxes, source thresholds and GitHub settings remain unchanged. Commit/push is not authorized by requesting a suggested commit message.
+
+## PHASE 6 draft Specification package - 2026-12-17
+
+After Q130 preparation approval, the Team Leader separately invoked speckit-specify, speckit-clarify, speckit-plan, speckit-tasks and speckit-analyze, requesting: "Bắt đầu xây dựng Specification đầy đủ chi tiết cho PHASE 6." The subsequent "Tiếp tục công việc đang dang dở" continues that authorized document-authoring scope. This supersedes the historical no-spec-execution instruction for drafting only; it does not retroactively change Q130's scope or approve generated artifacts.
+
+The [draft package index](../specs/006-phase-6-competition-lookup/README.md) routes to the [Specification](../specs/006-phase-6-competition-lookup/spec.md), [Plan](../specs/006-phase-6-competition-lookup/plan.md), contracts/model, verification design and [69 draft Tasks](../specs/006-phase-6-competition-lookup/tasks.md). English Context remains the canonical requirements/design source; these feature artifacts elaborate delivery and are not a parallel Context version. Specification approval, Plan review, Task approval/linked Issues, UI layout approval and actual implementation/acceptance evidence remain pending. PHASE 6 stays NOT_STARTED and all Phase statuses/software checkboxes, quality thresholds and operational/later-Phase obligations are preserved. No source/migration, Issue, commit/push/PR or deployment is produced by drafting.
+
+## PHASE 6 package approval and Issue publication - 2026-12-17
+
+**Approver:** Team Leader. **Actual reply:** "Đã phê duyệt, hãy tạo bộ Issues cho PHASE 6 theo quy định của repo."
+
+This explicitly approves the repaired [Specification](../specs/006-phase-6-competition-lookup/spec.md), reviewed [Plan](../specs/006-phase-6-competition-lookup/plan.md) and all 69 canonical [Tasks](../specs/006-phase-6-competition-lookup/tasks.md), following comprehensive review/repair and repeated read-only analyze. It authorizes one Issue per Task, linked back to tasks.md with the canonical dependencies. [Approval/register](../specs/006-phase-6-competition-lookup/approval.md) records source snapshots, the Task/Issue mapping and live verification; publication is now VERIFIED: 69 OPEN Task Issues with all 249 native dependencies and accessible approved snapshots read back. No new D-series decision, implementation, concrete layout approval, source/migration change, Git commit/push/PR or software acceptance follows. PHASE 6 implementation remains NOT_STARTED; operational/later-Phase obligations and original thresholds remain unchanged.
