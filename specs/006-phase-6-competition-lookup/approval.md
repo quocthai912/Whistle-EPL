@@ -3,21 +3,27 @@
 **Approval date:** 2026-12-17 (Asia/Bangkok). **Approver:** Team Leader.
 **Actual reply:** "Đã phê duyệt, hãy tạo bộ Issues cho PHASE 6 theo quy định của repo."
 
-## Approval scope
+## PR #375 and Q131-A amendment - 2026-12-18
+
+The original package and Issue backlinks were pushed through [03635e9](https://github.com/quocthai912/Whistle-EPL/commit/03635e92db280de92058a80b91884bdc99fb91e6) on [PR #375](https://github.com/quocthai912/Whistle-EPL/pull/375). The five initial snapshots on #306 preserve the 2026-12-17 baseline. Use the revised repository files for execution.
+
+[Q131-A](../../context/README.md#q131---public-u21-category) supersedes the original public category and C10 wording. T003 (#308), T007 (#312), T009 (#314), T010 (#315), T031 (#336) and T037 (#342) reflect D121. No dependency, approval gate or completion status changes.
+
+## Approval scope on 2026-12-17
 
 This approves the repaired [Specification](spec.md), reviewed [Plan](plan.md), all 69 [Tasks](tasks.md) and their supporting design/verification artifacts following the [comprehensive review](review.md) (nine findings repaired) and repeated read-only analyze. The approval explicitly authorizes one GitHub Issue per canonical Task under [repository conventions](../../docs/agents/issue-tracker.md). It is later than Q130 and does not retroactively change Q130's preparation-only scope or introduce a new D-series decision.
 
-All 69 task definition lines and dependencies are preserved verbatim. Tasks remain unchecked and Issues initially OPEN with the existing ready-for-agent label, no assignee and no completed label. That label identifies approved scoped work, not satisfied dependencies, authorization to execute this publication operation as implementation, or Phase acceptance. T002's separate concrete UI audit/mockup approval remains required before new/rearranged layouts. Software work, fixture execution, browser/load/regression/restore runs, operational inputs and acceptance remain pending; PHASE 6 implementation stays NOT_STARTED.
+At initial Issue publication all 69 task definition lines and dependencies were preserved verbatim. Tasks remain unchecked and Issues initially OPEN with the existing ready-for-agent label, no assignee and no completed label. That label identifies approved scoped work, not satisfied dependencies, authorization to execute this publication operation as implementation, or Phase acceptance. T002's separate concrete UI audit/mockup approval remains required before new/rearranged layouts. Software work, fixture execution, browser/load/regression/restore runs, operational inputs and acceptance remain pending; PHASE 6 implementation stays NOT_STARTED.
 
 ## Source publication and approved snapshots
 
-The approved package remains local and uncommitted at inspected HEAD `7c83b27c14995c40539039931a10b3d9b03b00b0` on actual branch `chore/phase-6-architecture-setup`. Creating Issues does not authorize Git commit/push/PR/merge/deployment. Approved source snapshots with SHA-256 are published as bounded comments on the first Task Issue so the Specification and Task/Plan source links are accessible without inventing unpublished Git blob URLs. Canonical repository paths and exact Task text remain in every Issue. Snapshot links and the final verified Issue register are listed below.
+At Issue creation on 2026-12-17 the approved package was local and uncommitted at inspected HEAD `7c83b27c14995c40539039931a10b3d9b03b00b0` on actual branch `chore/phase-6-architecture-setup`. Creating Issues does not authorize Git commit/push/PR/merge/deployment. Approved source snapshots with SHA-256 are published as bounded comments on the first Task Issue so the Specification and Task/Plan source links are accessible without inventing unpublished Git blob URLs. Canonical repository paths and exact Task text remain in every Issue. Snapshot links and the final verified Issue register are listed below.
 
 ## Publication state
 
 **VERIFIED, 2026-12-17 (Asia/Bangkok):** 69 canonical Task Issues are OPEN; 0 CLOSED. Every Issue has its exact approved Task, one unchecked acceptance criterion covering the complete Task, actual Specification/Plan/Tasks snapshot links, ready-for-agent and no completed label or assignee. All 249 native blocked-by edges exactly match the expanded canonical dependency lists. Source comments were fetched and their content hashes verified. No extra Task/Epic Issue was created; the first Task Issue hosts the five source snapshot comments.
 
-The existing Issue population was scanned by title and canonical feature path before creation: no PHASE 6 duplicate existed. Publication/checkpoint data is retained in the ignored .verification/phase-6-issue-publication directory. This register and Task backlinks remain local/uncommitted; Git publication is separate. No Task was implemented, checked or closed, and no Phase software acceptance is claimed.
+The existing Issue population was scanned by title and canonical feature path before creation: no PHASE 6 duplicate existed. Publication/checkpoint data is retained in the ignored .verification/phase-6-issue-publication directory. The register and backlinks were uncommitted at Issue creation. No Task was implemented, checked or closed, and no Phase software acceptance is claimed.
 
 ## Accessible approved source snapshots
 

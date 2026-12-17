@@ -2,7 +2,7 @@
 
 **Package approval:** Approved as supporting design with the Specification/Plan/69-Task package on 2026-12-17; see [approval](../approval.md). Historical draft labels below describe the authoring stage; current package approval does not establish implementation, concrete UI layout approval or acceptance.
 
-**Status:** DRAFT FOR REVIEW. This elaborates D032/D041/D092/D113-D120; it adds no business permission. All paths below are under `/api/v1/public`, GET only, same-origin and `Cache-Control: no-store`. No session or internal role is required. Protected routes and the legacy `/api/v1/media/{assetId}` remain protected.
+**Status:** DRAFT FOR REVIEW. This elaborates D032/D041/D092/D113-D121; it adds no business permission. All paths below are under `/api/v1/public`, GET only, same-origin and `Cache-Control: no-store`. No session or internal role is required. Protected routes and the legacy `/api/v1/media/{assetId}` remain protected.
 
 ## Transport and validation
 
@@ -11,6 +11,10 @@ JSON success is `{data, meta, requestId}` using the existing shared envelope. Ad
 All collection endpoints accept `page` (default 1, 1..20000000), `pageSize` (default 20, 1..100), `readBasis` and endpoint-specific `sort`. Unknown, duplicate, malformed or non-scalar query parameters return 400 INVALID_INPUT. Absent optional filters remain open; empty `q` after normalization means no name condition. Names use literal NFC, trim/collapse whitespace, case-insensitive/accent-sensitive matching, maximum 200 Unicode code points. `%` and `_` are literal. Display name order uses Vietnamese accent-sensitive collation with stable UUID ties; record Node/ICU versions in evidence.
 
 `roundNumber` is a positive 32-bit integer. A valid unmatched round or valid nonparticipating club UUID returns Empty in the selected season without probing private master records. A bounded `scheduledFrom`/`scheduledBefore` requires strict increasing UTC instants; start is inclusive and end exclusive. UI whole-day filters convert inclusive Vietnam dates into these bounds. Missing current scheduled time never matches either time bound. Unknown enum/sort values are invalid, not silently defaulted.
+
+### Registration category (D121)
+
+Where a category is returned, `registrationCategory` has exactly one key, `u21` (required boolean). Use the confirmed seasonal value, including false. Omit every homegrown field, assessment indicator and evidence even when null. An otherwise valid U21 membership without a homegrown finding remains in roster, count and detail results.
 
 ## Endpoints and allowed query keys
 

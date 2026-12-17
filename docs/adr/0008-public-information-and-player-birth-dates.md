@@ -190,3 +190,9 @@ These separately accepted refinements extend D114/D116 and the public-informatio
 Following final independent document review, correction and recheck, this confirms the complete synchronized PHASE 6 scope and D113-D120, preserved existing contracts, public/private/source/historical boundaries, unchanged quality requirements and retained operational/later-Phase evidence limits. [Canonical provenance](../../context/README.md#q130---phase-6-final-shared-understanding) and the [final report](../../context/phase-6-readiness.md#specification-readiness-checklist-and-verdict) record READY_FOR_SPECIFICATION for preparation. The frontier is empty and the interview is complete; earlier pending statements in this ADR retain their historical round scope.
 
 This is a human preparation gate, not a new Decision ID or retroactive Q98 approval. It authorizes final documentation/report synchronization only and explicitly requires /speckit.specify to remain unexecuted. It does not approve generated Specification/Plan/Tasks/Issues, implementation/migration, commit/push, Phase completion or software acceptance. PHASE 6 remains NOT_STARTED with original Phase checkboxes/statuses, thresholds and operational/later obligations preserved.
+
+## Q131 - Public U21 category
+
+Accepted 2026-12-18 by the Team Leader under [Q131-A](../../context/README.md#q131---public-u21-category). [D121](../../context/use-cases/publication.md#d121---public-u21-category) refines D032/D114.
+
+The original lookup design grouped homegrown with U21. D054 treats them independently and permits U21 confirmation without a homegrown assessment. Requiring both booleans would reject valid registrations. Publishing even a nullable determination would disclose an internal assessment. The U21-only category satisfies seasonal lookup while keeping the assessment private and preserving the existing registration workflow.

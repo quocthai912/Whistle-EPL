@@ -524,3 +524,11 @@ The [draft package index](../specs/006-phase-6-competition-lookup/README.md) rou
 **Approver:** Team Leader. **Actual reply:** "Đã phê duyệt, hãy tạo bộ Issues cho PHASE 6 theo quy định của repo."
 
 This explicitly approves the repaired [Specification](../specs/006-phase-6-competition-lookup/spec.md), reviewed [Plan](../specs/006-phase-6-competition-lookup/plan.md) and all 69 canonical [Tasks](../specs/006-phase-6-competition-lookup/tasks.md), following comprehensive review/repair and repeated read-only analyze. It authorizes one Issue per Task, linked back to tasks.md with the canonical dependencies. [Approval/register](../specs/006-phase-6-competition-lookup/approval.md) records source snapshots, the Task/Issue mapping and live verification; publication is now VERIFIED: 69 OPEN Task Issues with all 249 native dependencies and accessible approved snapshots read back. No new D-series decision, implementation, concrete layout approval, source/migration change, Git commit/push/PR or software acceptance follows. PHASE 6 implementation remains NOT_STARTED; operational/later-Phase obligations and original thresholds remain unchanged.
+
+## Q131 - Public U21 category
+
+Team Leader, 2026-12-18 (Asia/Bangkok), following PR #375 review:
+
+> Tôi đồng ý Q131-A. Hãy sửa cả 4 vấn đề CodeRabbit đã nêu, đồng bộ tài liệu và các Issues liên quan, chạy analyze lại, sau đó commit và push lên PR #375.
+
+[D121](use-cases/publication.md#d121---public-u21-category) defines the public field boundary. [ADR 0008](../docs/adr/0008-public-information-and-player-birth-dates.md#q131---public-u21-category) records the rationale. This amends the approved PHASE 6 package without changing software status or acceptance.

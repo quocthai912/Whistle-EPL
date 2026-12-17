@@ -14,7 +14,7 @@ One project-Phase acceptance boundary covers BM4.1 Competition Information Looku
 
 Public Viewers include anonymous visitors and signed-in users reading the same public information. Scheduling Officers/Results Officers/Registration Officers and Organizing Committee / Season Managers retain responsibility-based internal work. Login, season assignment or System Administrator status never expands a public view into a private business record.
 
-Canonical owners: [BM4/QĐ4](../../context/business.md), [UC15/D118](../../context/use-cases/scheduling.md), [UC21/UC23/D032-D033/D068/D113-D117/D119-D120](../../context/use-cases/publication.md), [official results/statistics](../../context/use-cases/results.md), [registration](../../context/use-cases/registration.md), [media](../../context/design/media.md), [quality](../../context/quality.md), [glossary](../../context/GLOSSARY.md), [design navigation](../../context/design/README.md) and [Q130 readiness](../../context/phase-6-readiness.md). Source trace: BM4.1-4.4/QĐ4.1-4.6 pp.8-9; UC15 pp.106-108, UC21 pp.123-126, UC23 pp.130-133; HQ-01/HQ-03, TT-01/02/04/05, BM-05, TH-05, TD-01/04. BM-05 is a security code, distinct from form BM5.
+Canonical owners: [BM4/QĐ4](../../context/business.md), [UC15/D118](../../context/use-cases/scheduling.md), [UC21/UC23/D032-D033/D068/D113-D117/D119-D121](../../context/use-cases/publication.md), [official results/statistics](../../context/use-cases/results.md), [registration](../../context/use-cases/registration.md), [media](../../context/design/media.md), [quality](../../context/quality.md), [glossary](../../context/GLOSSARY.md), [design navigation](../../context/design/README.md) and [Q130 readiness](../../context/phase-6-readiness.md). Source trace: BM4.1-4.4/QĐ4.1-4.6 pp.8-9; UC15 pp.106-108, UC21 pp.123-126, UC23 pp.130-133; HQ-01/HQ-03, TT-01/02/04/05, BM-05, TH-05, TD-01/04. BM-05 is a security code, distinct from form BM5.
 
 Baseline: `7c83b27c14995c40539039931a10b3d9b03b00b0` plus approved local Context through Q130. Upstream accepted scopes are dependencies, not proof of PHASE 6 functionality. The original PDF is intentionally absent: fresh direct comparison remains UNVERIFIED; approved English extraction, source pages and explicit refinements remain traceable.
 
@@ -158,7 +158,7 @@ Guests/signed-in viewers navigate detailed lookup from one selected-season overv
 - **FR-002**: Anonymous and signed-in Public Viewers MUST receive the same public projection without requiring an internal role or login.
 - **FR-003**: Existing internal session, role, season and object authority MUST remain enforced; public viewing MUST NOT widen internal rights.
 - **FR-004**: The system MUST enforce public fields on the server, including nested values, search/filter results, counts, pagination and errors; UI hiding alone is insufficient.
-- **FR-005**: Representative/contact details, training/homegrown evidence, review/workflow actors/reasons, drafts, unofficial results and private audit/history MUST remain outside public outputs.
+- **FR-005**: Representative/contact details, homegrown determinations, assessment states, training/homegrown evidence, review/workflow actors/reasons, drafts, unofficial results and private audit/history MUST remain outside public outputs.
 - **FR-006**: Direct references to absent/non-discoverable resources MUST produce safe not-found behavior without revealing protected records or silently switching scope.
 - **FR-007**: Core lookup and managed media MUST operate independently of external football/media APIs and MUST NOT introduce Live Score or mock production football facts.
 - **FR-008**: Successful Empty, legitimate insufficient statistical basis, unavailable capability, source Error, forbidden internal access and missing resource MUST remain distinct through safe response signaling and product feedback where applicable; insufficient basis cannot be inferred from every source failure.
@@ -208,7 +208,7 @@ Guests/signed-in viewers navigate detailed lookup from one selected-season overv
 
 - **FR-041**: Return one entry per distinct selected-season player, including eligible registered players without an official appearance/statistical row.
 - **FR-042**: Memberships MUST use current-approved validated seasonal registrations/corrections, including ended/transferred/future plans and excluding unvalidated/cancelled/recorded-in-error memberships.
-- **FR-043**: Preserve each membership's permitted club, shirt, category, period and temporal context; future plans MUST NOT imply current playing eligibility or expose internal review status.
+- **FR-043**: Under [D121](../../context/use-cases/publication.md#d121---public-u21-category), registration category MUST expose only the confirmed seasonal U21 boolean. A VALID U21 membership with no homegrown assessment MUST remain eligible for lookup and distinct counting. Preserve each membership's permitted club, shirt, category, period and temporal context; future plans MUST NOT imply current playing eligibility or expose internal review status.
 - **FR-044**: Representative name/birth date/nationality/position MUST use included membership effective at sampled read time, otherwise latest begun, otherwise earliest future; corrected half-open intervals/stable ties apply.
 - **FR-045**: Descriptors MUST use current approved membership snapshots, never arbitrary live master, latest bookkeeping timestamp or superseded corrections; missing/inconsistent basis MUST fail truthfully.
 - **FR-046**: Match names across current-approved included memberships of the selected season with literal NFC/whitespace, case-insensitive/accent-sensitive matching; wildcards MUST NOT broaden authority.
@@ -296,7 +296,7 @@ Guests/signed-in viewers navigate detailed lookup from one selected-season overv
 ## Assumptions
 
 - The later Team Leader approval in approval.md approves this repaired package and authorizes the 69 Task Issues; implementation and software acceptance require separate action and evidence. Historical five-command drafting did not itself supply approval.
-- Q130/D113-D120 and English owners are the requirements foundation. Missing operational values/assets or future executable evidence do not reopen settled business decisions.
+- Q130/D113-D120, Q131-A/D121 and English owners are the requirements foundation. Missing operational values/assets or future executable evidence do not reopen settled business decisions.
 - Valid upstream fixtures exist as prerequisites, but anonymous public admission, safe seasonal composition and public screens still need implementation; internal DTOs are not assumed safe.
 - Literal normalized case-insensitive/accent-sensitive search and existing user paging are retained. Exact fields/error signaling/source synchronization/indices/workload tooling belong in design artifacts.
 - Filter conjunction, stable complete no-filter scope, whole Vietnam-day bounds and page reset on changed filters elaborate existing contracts without historical-date/as-of/live-polling/persistent-snapshot features.

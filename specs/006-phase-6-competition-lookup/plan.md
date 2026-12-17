@@ -7,7 +7,9 @@
 
 ## Summary
 
-Deliver UC15, UC21, UC23, BM4.1-BM4.4 and DASHBOARD-01 as anonymous/signed-in read-only selected-season lookup. Six stories contain 86 functional requirements and 14 measurable success criteria. Preserve approved seasonal/official descriptions, current media checks, common statistics, private field boundaries and all D113-D120 refinements. Scope/exclusions remain in the Specification and English Context; final reporting/awards, news authoring/integration, disciplinary/payment workflows, external data/live scores and bulk export are excluded.
+Deliver UC15, UC21, UC23, BM4.1-BM4.4 and DASHBOARD-01 as anonymous/signed-in read-only selected-season lookup. Six stories contain 86 functional requirements and 14 measurable success criteria. Preserve approved seasonal/official descriptions, current media checks, common statistics, private field boundaries and all D113-D121 refinements. Scope/exclusions remain in the Specification and English Context; final reporting/awards, news authoring/integration, disciplinary/payment workflows, external data/live scores and bulk export are excluded.
+
+Under Q131-A/D121 the Registry owner accepts unassessed U21 registrations without coercing null to false. Project only the seasonal U21 flag at the server boundary before composing public responses.
 
 Use the existing modular monolith, public admission with canonical shared locks and narrow owner ports, strict DTOs and a stateless current-basis traversal token. Compose independent dashboard bundles and reuse PHASE 1-2 UI components behind a later layout approval gate. No new sporting entity, schema migration, persistent dataset, cache, external service dependency or calculation engine is selected. [Research](research.md) records decisions R01-R12 and inspected source evidence.
 

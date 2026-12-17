@@ -2,7 +2,7 @@
 
 **Package approval:** Approved as supporting design with the Specification/Plan/69-Task package on 2026-12-17; see [approval](approval.md). Historical draft labels below describe the authoring stage; current package approval does not establish implementation, concrete UI layout approval or acceptance.
 
-**Status**: DRAFT FOR REVIEW; no schema/migration/entity implementation. [Specification](spec.md), [research R01-R07](research.md), [Context dictionary](../../context/design/architecture.md#detailed-relational-dictionary) and D113-D120 own the design basis.
+**Status**: DRAFT FOR REVIEW; no schema/migration/entity implementation. [Specification](spec.md), [research R01-R07](research.md), [Context dictionary](../../context/design/architecture.md#detailed-relational-dictionary) and D113-D121 own the design basis.
 
 ## Persistence and ownership
 
@@ -34,7 +34,7 @@ These exact clauses are implementation/test obligations and are quoted verbatim 
 | C07 | A bounded scheduled range requires scheduledFrom < scheduledBefore; each omitted bound remains open. |
 | C08 | Membership intervals are [playingStart, playingEnd); null playingEnd means no recorded end. |
 | C09 | Only current approved VALID memberships qualify; CANCELLED_BEFORE_EFFECTIVITY and RECORDED_ERRONEOUS never qualify. |
-| C10 | Shirt numbers are integers 1 through 99; confirmed u21 and homegrown classifications are non-null booleans. |
+| C10 | Shirt numbers are integers 1 through 99. Confirmed u21 is a required boolean. A VALID U21 registration may have an unassessed homegrownFinding (null, distinct from false). Keep the finding internal and publish only u21 in registrationCategory. |
 | C11 | Required public names contain 1 through 200 Unicode code points and abbreviations 1 through 20, with non-whitespace content; live-master fallback is forbidden. |
 | C12 | Counts, goals and clean sheets are nonnegative integers; points are signed decimal integer strings. |
 | C13 | Media references are null or exact same-origin application URLs bound to the returned seasonId and assetId. |
@@ -46,7 +46,7 @@ These exact clauses are implementation/test obligations and are quoted verbatim 
 | C19 | Position values reuse GK, LB, CB, RB, CDM, CM, CAM, LW, LM, RW, RM, ST and CF; nationality codes reuse the approved catalog. |
 | C20 | No write endpoint, new sporting entity, persistent lookup snapshot or schema migration is introduced. |
 
-String source limits are D092/D059 values, not new truncation rules. Snapshot parsing rejects malformed required facts; optional images remain nullable. Counts are people/fixtures/rounds, not private case/version counts. U21/homegrown classification values are public registration-category facts; their staff verification/evidence is not public.
+String source limits are D092/D059 values, not new truncation rules. Snapshot parsing rejects malformed required facts; optional images remain nullable. Counts are people/fixtures/rounds, not private case/version counts. D121 permits only the confirmed seasonal U21 flag. Never serialize the homegrown result, its absence, verification state or evidence. Existing owner checks for non-U21 registrations remain in force.
 
 ## Query value objects
 
@@ -81,7 +81,7 @@ Constraints: C01/C11-C13/C15/C16. Club detail can navigate to season+club player
 ### IncludedMembership and PlayerSeasonEntry
 
 - Membership internal source: current validated version with workflow VALID, included disposition, valid corrected interval, same player/club/season relations, non-null approved classification and source snapshot. ENDED_BY_CORRECTION remains eligible historical context unless separately recorded erroneous; do not reuse broad UI REVOKED filtering.
-- Public membership: `club:{id,name,abbreviation}`, `playingStart`, nullable `playingEnd`, temporal `status` (upcoming/active/ended from corrected interval), `shirtNumber`, `registrationCategory:{u21,homegrown}` and contextual approved player descriptors. No case/version/approval/review fields.
+- Public membership: `club:{id,name,abbreviation}`, `playingStart`, nullable `playingEnd`, temporal `status` (upcoming/active/ended from corrected interval), `shirtNumber`, `registrationCategory:{u21:boolean}` and contextual approved player descriptors. No case/version/approval/review fields.
 - Entry: `id` (stable player), representative `{fullName,birthDate,nationality:{code,label},position:{code,label}}`, included `memberships`, safe `matchedNameContexts` when needed, `seasonGoals` and combined `clubContributions` from the verified Statistics owner, nullable `portrait`.
 - Select representative from ALL included memberships before club filtering. Temporal effective → latest begun → earliest future, with exact half-open boundary. Candidate ordering is start descending (future-only ascending), then club UUID, registration UUID and current validated-version UUID ascending; these stable internal tie keys never become public fields. Conflicting overlaps/invalid owning-source intervals fail closed instead of hiding corruption with a tie key. Name match is independent of club predicate; do not discard B name before matching A club. Deduplicate by player before sort/hash/page.
 - For a required successful goals-bearing player view, verify Statistics first; a missing individual row means 0 only on a verified complete source. An empty roster population does not manufacture statistical rows. Required source failure is 503 DEPENDENCY_UNAVAILABLE; positively identified legitimate insufficient statistical basis is 503 STATISTICS_NOT_READY, never null/zero disguised as current success.

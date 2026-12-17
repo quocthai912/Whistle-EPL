@@ -255,7 +255,7 @@ The rules below are the authoritative current policy for this domain. The UC flo
 |---|---|
 | Season | Competition/season name, club count, round count, total matches, start/end dates |
 | Participating club | Name, abbreviation, coach, home ground, valid registered-player count |
-| Player in the season | Full name, date of birth, nationality, position, club, shirt number, registration category |
+| Player in the season | Full name, date of birth, nationality, position, club, shirt number, registration category (U21 only under D121) |
 | Schedule/results | Published schedule: round, clubs, date/time and stadium; score only after official confirmation |
 | Statistics | Standings, goalscorers and clean-sheet statistics from official results |
 | News | Current published title/body/season/publication time under D077 |
@@ -413,7 +413,7 @@ The confirmed component/metric/layout contract is owned by [D068](#d068---public
 
 - **Source and row:** BM4.3, QĐ4.1/QĐ4.3/QĐ4.5/QĐ4.6, UC23, D032/D035/D056/D057/D059/D075/D083. Use one row per distinct player in the selected season, not per version, club or stint. Do not omit an eligible registered player without an official appearance merely because PlayerSeasonStats has no row.
 - **Included memberships:** Use validated seasonal registrations and current approved corrections, including ended/transferred memberships and confirmed future-effective plans. Exclude unvalidated content, plans cancelled before effectivity and registrations established as recorded in error under [D116](#d116---public-lookup-after-a-registration-is-recorded-in-error). Exclusion does not delete internal validation/history evidence. Do not substitute latest master values or unapproved corrections.
-- **Membership context:** Distinguish each included membership's club, shirt, registration category, period and temporal status from its approved seasonal facts. Label future membership as a confirmed future plan, not current playing eligibility. These contextual public facts do not expose workflow actors, contacts/evidence, internal reasons or full version/history payloads.
+- **Membership context:** Distinguish each included membership's club, shirt, registration category (D121), period and temporal status from its approved seasonal facts. Label future membership as a confirmed future plan, not current playing eligibility. These contextual public facts do not expose workflow actors, contacts/evidence, internal reasons or full version/history payloads.
 - **Club filter:** Match included memberships of the selected club/season, including ended/transferred and confirmed future memberships; return each matching player once. Preserve club contexts and distinguish repeated stints without duplicate player rows.
 - **Goals:** Explicitly label the row total as the whole-season official goal total even under a club filter. Separately displayed club contributions use Statistics & Reporting's existing interpretation and explicit club scope. Transfers never reassign old goals. Repeated same-club stints share a combined player/club contribution; do not copy that total into every stint or invent per-stint calculations in PHASE 6.
 - **Visibility/media:** Retain D032-safe descriptive fields and the approved membership context only. D094 public media eligibility follows this seasonal scope, including validated future plans. A cancelled membership alone cannot retain public eligibility; another included membership can independently qualify. No unrestricted master/history access is granted.
@@ -472,6 +472,14 @@ The confirmed component/metric/layout contract is owned by [D068](#d068---public
 - **Consistency:** On the same valid source basis, the count equals UC23's distinct player result total with only season and club selected, before extra name/other narrowing filters. Do not substitute BM1's proposedPlayerCount, number of versions/stints, current quota occupancy or the existence of an official statistical row.
 - **Exclusions/failure:** Unvalidated, cancelled-before-effectivity and recorded-in-error memberships do not supply count eligibility. A player with only retained official statistics and no included club membership does not count. Another included membership can qualify independently. Source unavailability is an error/unavailable state under D113, not a successful zero.
 - **Verification:** Zero versus unavailable, U21, past/current/future/Closed, repeated stints, transfer between two clubs, corrections/cancellation/recorded-in-error, more than25 distinct seasonal players and equivalence with the un-narrowed club-filter result on the same basis. Preserve D117 changed-basis behavior and existing squad/registration constraints. No executed acceptance evidence is implied.
+
+### D121 - Public U21 category
+
+Approved by the Team Leader on 2026-12-18 under [Q131-A](../README.md#q131---public-u21-category). This refines D032 and D114 for PHASE 6.
+
+- For each included membership, publish only the confirmed seasonal U21 boolean as the registration category. Apply the same boundary to representative and matched contexts, list and detail, anonymous and signed-in public reads.
+- Keep the homegrown determination, assessment state and evidence internal. Omit these fields entirely, including null placeholders and derived labels.
+- Under D054, a VALID U21 registration can have no homegrown assessment. Preserve that distinction from a negative determination internally. It does not disqualify membership or change D120 counts. Existing registration validation and squad quotas are unchanged.
 
 ## Derived REST and DTO contract map
 

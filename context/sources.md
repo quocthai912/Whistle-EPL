@@ -254,3 +254,7 @@ Reported editorial issues were verified and corrected: stale pending package app
 Final automated checks passed across 86 Markdown files and 2,034 local links/anchors. The preserved baseline contains D001-D097 and 97 index rows, 25 UC/execution-matrix entries, 34 quality codes, 37 business clauses, 24 ADRs, 253 nationality keys, 13 position codes and 62 base dictionary models. The original UC content, Phase implementation statuses and 79 checkboxes, unrelated files, Git HEAD/history and original PDF provenance were preserved. Current Phase dependencies are maintained in the [Progress Checker](progress-checker.md#phase-selection-and-ordering). No obsolete Context path or duplicate language/version directory remains; git diff --check passed.
 
 Documentation outcome: Whistle-EPL Context Package v2 - APPROVED & COMPLETE. Software/Phase implementation and acceptance remain unverified; actual deployment inputs and executable checks remain downstream work under the approved process.
+
+## PHASE 6 public category clarification - 2026-12-18
+
+[Q131-A](README.md#q131---public-u21-category) clarifies BM4.3 (p.9) and UC23 through [D121](use-cases/publication.md#d121---public-u21-category). This is a subsequent Team Leader decision, separate from the PDF, Q98 and the original 2026-12-17 package approval.
