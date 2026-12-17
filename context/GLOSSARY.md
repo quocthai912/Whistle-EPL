@@ -30,6 +30,16 @@ One business context with a single English-only glossary in the sole current Con
 
 **Seasonal player registration**: A player's registration for a club in a particular season, with a shirt number, registration category, status, and effective period (p.37; UC10 pp.91-94).
 
+**Seasonal player membership**: A club-specific, validated registration context within a player's selected-season lookup, including its recorded period and temporal status ([D114](use-cases/publication.md#d114---seasonal-player-lookup-membership-and-row-semantics)). _Avoid_: equating every membership with current playing eligibility or a separate player identity.
+
+**Registration recorded in error**: A previously validated registration subsequently established through approved correction to have been recorded erroneously, distinct from cancellation of a prospective plan ([D057](use-cases/registration.md#d057---independently-approved-correction-of-validated-registrations); [D116](use-cases/publication.md#d116---public-lookup-after-a-registration-is-recorded-in-error)). _Avoid_: treating retained validation history as valid public membership or an automatic change to an Official Result.
+
+**Player-season lookup entry**: One player's public information in one selected season, bringing together the included club memberships and the explicitly seasonal official goal total ([D114](use-cases/publication.md#d114---seasonal-player-lookup-membership-and-row-semantics)). _Avoid_: treating a club filter as reassignment of the player's whole-season goals to that club.
+
+**Representative seasonal player information**: The approved membership-specific name, birth date, nationality and position used to summarize a player-season lookup entry, while other memberships and Official Results retain their own descriptive context ([D119](use-cases/publication.md#d119---representative-seasonal-player-descriptors-and-name-search)). _Avoid_: a new master identity or a correction of all historical records.
+
+**Seasonal registered-player count**: The number of distinct players with an included registration membership at one club in one season ([D120](use-cases/publication.md#d120---distinct-seasonal-registered-player-count)). _Avoid_: equating this with the current squad, quota occupancy, proposed player list or number of playing stints.
+
 **Official squad list**: The player list subject to default limits of 25 players and 17 players who do not meet the homegrown criteria; eligible U21 players register outside the 25-player limit (QĐ1.2-1.4).
 
 **Player meeting homegrown criteria (Home Grown Player)**: A player satisfying the season’s qualifying training conditions, independent of nationality; source defaults are three seasons or 36 months in the prescribed age period with English/Welsh association clubs (QĐ1.3).

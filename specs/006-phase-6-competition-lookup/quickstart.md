@@ -1,0 +1,64 @@
+# PHASE 6 quickstart validation guide
+
+**Status:** FUTURE EXECUTION GUIDE. No application, fixture, browser or load run was performed while authoring this package. New filenames/options below are planned interfaces to be implemented by [Tasks](tasks.md); do not assume they exist now. This is a validation guide, not implementation code or a production setup seed.
+
+## Prerequisites
+
+Approved Specification, reviewed Plan, approved Tasks and linked Issues precede implementation. New layouts additionally require the build-ui-ux audit/concrete design approval. Use approved Node/pnpm and locked dependencies, PostgreSQL and trusted isolated HTTPS backend/frontend, dedicated test databases/media roots, authorized test assets and declared D097 reference host for qualifying load. Read [verification](verification.md) for guards, manifests, exact thresholds and evidence format; use [REST](contracts/rest.md) rather than internal management APIs for public assertions.
+
+From repository root, dependency/tool checks are existing commands:
+
+```powershell
+node --version
+pnpm --version
+pnpm install --frozen-lockfile
+pnpm db:validate
+pnpm db:generate
+```
+
+Use the established environment-specific test database migration/setup instructions only against the explicitly isolated target. Do not run operational startup seeding. Supply confidential connection/configuration values through the approved environment mechanism, not committed examples, command output or this document.
+
+## Functional fixture and automated tests (after implementation)
+
+Set `NODE_ENV=test` in the fixture/test-driver process. Leave its `DATABASE_URL` unset or set to a distinct operational reference, preserving the existing isolation guard. Set `PHASE6_TEST_DATABASE_URL` and `PHASE6_MEDIA_ROOT` to dedicated test locations, plus `PHASE6_RESET_ACK=RESET_PHASE6_ISOLATED_FIXTURES` only when intentionally resetting that target. The new guarded command will be:
+
+```powershell
+node backend/scripts/prepare-phase6-lookup.cjs --profile functional --reset --manifest .verification/phase-6/functional.json
+pnpm --filter @whistle-epl/backend exec jest --runInBand --testPathPatterns=phase-6
+pnpm --filter @whistle-epl/frontend exec vitest run --maxWorkers=1 --pool=threads phase-6
+pnpm --filter @whistle-epl/backend exec jest --config jest.integration.config.cjs --runInBand --testPathPatterns=phase-6
+```
+
+Before the integration command, bind its separate TEST_DATABASE_URL as specified by the verification runtime table; suites prepare their own functional facts after reset. The manual fixture target is for separate smoke checks. Integration tests additionally use the existing isolated `TEST_DATABASE_URL`/guard/reset conventions with a target separate from browser/performance/restore tests. Expected outcome: safe anonymous reads; exact source/field/set/count/order/temporal/statistical oracles; no writes/repair; direct-access denials; stable full traversal and 409 changed-basis behavior; deterministic race assertions. A successful fixture command alone is not a real-UC workflow result.
+
+For manual contract smoke checks, take season/club/player/Match IDs from the manifest and call the documented public endpoints through trusted HTTPS. Traverse more than 20 players, retaining returned token. Perform the designated approved correction via its real internal UC, then retry a later page: expect BASIS_CHANGED, preserved filters and fresh page 1. Confirm no unofficial score, contact/evidence/report ID, provider URL or unqualified profile/image is exposed. Compare explicit empty/future/Closed seasons and missing targets; test A-club+B-name and transfer time boundaries from independent expectations.
+
+## Real browser journeys
+
+Keep the browser driver in NODE_ENV=test and bind the application process to the same isolated database/media root. Set existing `E2E_BASE_URL`, `E2E_TEST_DATABASE_URL`, `E2E_MEDIA_ROOT` and `E2E_RESET_ACK` according to the protected browser harness. Use a dedicated `whistle_test_browser*` target, trusted HTTPS, actual installed Chrome/Edge and no shared integration target. Phase 6 E2E fixture preparation must occur after global foundation reset, not before this command. The implementation task adds the missing Phase 6 testMatch glob.
+
+```powershell
+pnpm exec tsc -p tests/e2e/tsconfig.json
+pnpm exec playwright test tests/e2e/phase-6-lookup.spec.ts tests/e2e/phase-6-security.spec.ts --project=chrome --project=edge
+```
+
+Use the in-run post-reset manifest from phase-6-fixture.ts, not IDs from a previous manual fixture command. The tests explicitly iterate 360×800, 768×1024 and 1366×768. Validate six journeys, all feedback/capability states, keyboard/labels/overflow, anonymous/signed-in equality, real correction/publication effects and U01-U12. Four navigation tasks record <=30 seconds/<=3 actions; retain final five-human PHASE 10 gate as pending. Do not replace actual browsers with bundled Chromium or publish secret-bearing DOM captures.
+
+## Full-season and historical load
+
+Use separate dedicated guarded performance target/media root. Prepare `--profile full` then `--profile historical` in separate identified campaigns; intentional reset acknowledgement is required. Each command writes a manifest used by the load runner. Set PHASE6_TEST_DATABASE_URL to the dedicated load target and bind the application process DATABASE_URL/media root to that target (driver DATABASE_URL stays distinct/unset). Set PHASE6_BASE_URL to its trusted isolated HTTPS origin. Keep NODE_ENV=test and the reset acknowledgement in the fixture driver. The following planned commands explicitly select each campaign/manifest:
+
+```powershell
+node backend/scripts/prepare-phase6-lookup.cjs --profile full --reset --manifest .verification/phase-6/full.json
+k6 run -e PHASE6_CAMPAIGN=hq01 -e PHASE6_MANIFEST=.verification/phase-6/full.json tests/performance/phase-6-lookups.js
+node backend/scripts/prepare-phase6-lookup.cjs --profile historical --reset --manifest .verification/phase-6/historical.json
+k6 run -e PHASE6_CAMPAIGN=hq03 -e PHASE6_MANIFEST=.verification/phase-6/historical.json tests/performance/phase-6-lookups.js
+```
+
+Validate each manifest against actual served season IDs before measuring and follow verification.md's fixed 20-entry request cycle; all measured failures/recovery requests stay in group denominators. Expected qualifying result is each named group's >=95% correct-and-<=2s measured requests, 20 total VUs, one-minute warm-up + ten measured minutes on the reference host. Historical data is >=10 seasons/3,800 fixtures with meaningful related data. Record dashboard/media and browser/source timing separately, actual versions/manifests/failures. Root `pnpm test:load` currently runs authentication.js and does not execute this Phase 6 campaign.
+
+## Regression and review
+
+Run required D097/D098 checks and applicable PHASE 1-5 regressions, with safe environment configured: `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, `pnpm test:unit`, `pnpm build`, `pnpm test:integration` and the required browser/ops suites. Store reviewed, sanitized evidence under the future `docs/verification/phase-6/` index. Failed/interrupted runs remain visible. Update project acceptance/status only after actual implementation, required verification and explicit acceptance; generated drafts and green documentation checks do not close PHASE 6.
+
+**Subsequent package approval / Issue publication, 2026-12-17:** [Actual approval and verified Task Issue register](approval.md) record the Team Leader's later approval and 69 OPEN Issues with 249 native dependencies. Earlier draft/review-stage pending-approval statements retain their historical scope. No implementation, concrete UI-layout approval, executed software verification or acceptance is implied.
