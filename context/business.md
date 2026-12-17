@@ -182,6 +182,8 @@ The rules below are the authoritative current policy for this domain. The UC flo
 
 - **Seasonal lookup:** Use season-recorded information, including approved corrections, rather than automatically reading all latest master values. [D032](use-cases/publication.md#d032---public-information-boundary-including-player-dates-of-birth)/[D033](use-cases/publication.md#d033---internal-viewing-follows-business-responsibility) public/internal boundaries still apply.
 
+- **PHASE 6 player lookup:** [D114](use-cases/publication.md#d114---seasonal-player-lookup-membership-and-row-semantics) owns player-season rows/membership/filter/goals; [D116](use-cases/publication.md#d116---public-lookup-after-a-registration-is-recorded-in-error) excludes recorded-in-error memberships; [D119](use-cases/publication.md#d119---representative-seasonal-player-descriptors-and-name-search) selects the representative approved seasonal descriptor/name-search scope; [D120](use-cases/publication.md#d120---distinct-seasonal-registered-player-count) defines the distinct seasonal club count. These separately approved lookup refinements preserve source snapshots, internal boundaries and existing squad quotas.
+
 - **Media exceptions:** [LOGO-01](design/media.md#logo-01---approved-logo-design) owns the current-logo exception; [D069](design/media.md#d069---managed-player-portraits-with-current-image-display) owns the separately approved current-portrait exception to seasonal descriptive lookup. Other snapshot rules remain unchanged.
 
 ### D078 - XLSX create-only import and controlled export

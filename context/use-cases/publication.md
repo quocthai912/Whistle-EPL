@@ -41,7 +41,7 @@ Display data matching search conditions without modifying business data.
 
 **Alternative flow:**
 
-No detailed conditions: display data within the default scope.
+No detailed conditions: display data within the default scope. Season discovery and default selection follow [D113](#d113---public-season-discovery-and-default-selection); explicit season selection is retained.
 
 **Exceptions:**
 
@@ -139,7 +139,7 @@ Display information/statistics according to search conditions and access rights.
 
 **Alternative flow:**
 
-No detailed filters: display statistics within the default scope.
+No detailed filters: display statistics within the default scope. Season defaults follow [D113](#d113---public-season-discovery-and-default-selection); seasonal player membership, club-filter scope and row semantics follow [D114](#d114---seasonal-player-lookup-membership-and-row-semantics).
 
 **Exceptions:**
 
@@ -266,6 +266,8 @@ The rules below are the authoritative current policy for this domain. The UC flo
 
 - **Delivery boundary:** The backend must enforce the public scope consistently for public UI/API data and any files intended for public use. This does not itself authorize a public file-export feature. D033/D094 own internal/history access and D078/D091/D096 own controlled export/execution; public viewing alone does not grant bulk export.
 
+- **PHASE 6 refinements:** [D113](#d113---public-season-discovery-and-default-selection) owns public season discovery/defaults; [D114](#d114---seasonal-player-lookup-membership-and-row-semantics) owns seasonal player membership and row scope, including validated future plans. These separately approved refinements do not expose complete master/application records or public fields outside their stated membership context.
+
 ### D033 - Internal viewing follows business responsibility
 
 **Confirmed policy.** [Approval, source and rationale](../../docs/adr/0008-public-information-and-player-birth-dates.md#d033-english-evidence).
@@ -390,9 +392,86 @@ The confirmed component/metric/layout contract is owned by [D068](#d068---public
 - **Counters:** Show season name/status, approved participating club count, total fixtures in the published schedule, fixtures with Official Results and unplayed fixtures. Unplayed means Not started plus Postponed. Show the postponed count separately and explicitly as a subset of unplayed, not an additional disjoint total. Identify In progress and Ended without an Official Result separately; count neither as unplayed nor as an Official Result. Do not expose unconfirmed scores or internal approval details.
 - **Schedule/results:** Show up to five upcoming Not started fixtures with approved schedules, ordered by scheduled time ascending. Give postponed fixtures a separate area stating that no replacement schedule is determined, following D067. Show five most recent Official Results, ordered by actual match time descending. Provide logos, appropriate status/time/venue/score fields and full-view navigation, respecting the public field boundary.
 - **Standings/achievements:** Preview the first five clubs and scorer/clean-sheet leader lists under D066. Truncated previews disclose remaining entries and link to full lists; truncation must not suggest that omitted tied leaders lack the same rank/award. A preview is not final award confirmation.
-- **Profiles/news:** Clearly link to club/player lists with search/filter there; do not load hundreds of profiles onto the dashboard. Show up to five latest published news/announcements, newest first. Unpublished drafts stay internal.
+- **Profiles/news:** Clearly link to club/player lists with search/filter there; do not load hundreds of profiles onto the dashboard. Show up to five latest published news/announcements, newest first. Unpublished drafts stay internal. [D115](#d115---staged-dashboard-news-availability) owns the explicitly approved PHASE 6 staging while the PHASE 8 source is absent; the full first-version preview obligation is retained.
 - **Layout:** Start with the season overview, then upcoming fixtures/recent results, standings/achievements, and profile navigation/news. Use a single column on mobile. This establishes the baseline arrangement; visual details remain for UI design without selecting a new framework/library.
 - **Freshness/failure:** Load on page opening, season selection changes or an explicit refresh action; continuous updates are not required. Show successful-load time. Each block provides Loading, Empty, Error and retry independently; a failed block does not remove successful blocks or turn an error into zero/mock data. Preserve official-only statistics and external-API independence.
+
+### D113 - Public season discovery and default selection
+
+**Status:** CONFIRMED by the Team Leader on 2026-12-15 (Asia/Bangkok), Q122-A. [Approval, alternatives and rationale](../../docs/adr/0008-public-information-and-player-birth-dates.md#q122---public-season-discovery-and-default-selection).
+
+- **Source and scope:** BM4.1, QĐ4.1/QĐ4.6, UC15/UC21/UC23 default flows, D024/D032/D068/D074/D077. All created seasons are discoverable through a D032-safe public projection, including empty, future and Closed seasons. No approved-participation/published-schedule discovery prerequisite or new season-publication workflow is added.
+- **Independent source gates:** Metadata visibility does not publish drafts, proposed fixtures, unofficial scores or private fields. Each child collection/block retains its own approved source/publication/integrity rules. Counts distinguish actual approved/published facts from configured size; unavailable sources are not successful zero counts.
+- **Explicit selection:** A season explicitly selected in the URL takes precedence. Invalid/non-discoverable targets follow D085 rather than silently selecting another season. Lookup changes neither lifecycle nor business data.
+- **Default:** Without explicit selection, choose the season with the latest startDate not after today's D024 calendar date in Asia/Ho_Chi_Minh. If every season is future-dated, choose the earliest startDate. Break equal dates by ascending season code, then stable identity. Do not substitute Open/Closed state for these rules or automatically open/close a season.
+- **Empty/history:** No seasons yields an authentic Empty state. An empty season remains selectable with truthful child empty/unavailable states. Closed seasons retain historical descriptive facts and the approved current-image exceptions.
+- **Verification:** Multiple past/current/future/Closed/empty seasons, equal starts, D024 date boundaries, explicit URL precedence, absent targets and child publication gates. This is preparation approval, not executed verification or Phase acceptance.
+
+### D114 - Seasonal player lookup membership and row semantics
+
+**Status:** CONFIRMED by the Team Leader on 2026-12-15 (Asia/Bangkok), Q123-A. [Approval, alternatives and rationale](../../docs/adr/0008-public-information-and-player-birth-dates.md#q123---seasonal-player-membership-and-row-semantics).
+
+- **Source and row:** BM4.3, QĐ4.1/QĐ4.3/QĐ4.5/QĐ4.6, UC23, D032/D035/D056/D057/D059/D075/D083. Use one row per distinct player in the selected season, not per version, club or stint. Do not omit an eligible registered player without an official appearance merely because PlayerSeasonStats has no row.
+- **Included memberships:** Use validated seasonal registrations and current approved corrections, including ended/transferred memberships and confirmed future-effective plans. Exclude unvalidated content, plans cancelled before effectivity and registrations established as recorded in error under [D116](#d116---public-lookup-after-a-registration-is-recorded-in-error). Exclusion does not delete internal validation/history evidence. Do not substitute latest master values or unapproved corrections.
+- **Membership context:** Distinguish each included membership's club, shirt, registration category, period and temporal status from its approved seasonal facts. Label future membership as a confirmed future plan, not current playing eligibility. These contextual public facts do not expose workflow actors, contacts/evidence, internal reasons or full version/history payloads.
+- **Club filter:** Match included memberships of the selected club/season, including ended/transferred and confirmed future memberships; return each matching player once. Preserve club contexts and distinguish repeated stints without duplicate player rows.
+- **Goals:** Explicitly label the row total as the whole-season official goal total even under a club filter. Separately displayed club contributions use Statistics & Reporting's existing interpretation and explicit club scope. Transfers never reassign old goals. Repeated same-club stints share a combined player/club contribution; do not copy that total into every stint or invent per-stint calculations in PHASE 6.
+- **Visibility/media:** Retain D032-safe descriptive fields and the approved membership context only. D094 public media eligibility follows this seasonal scope, including validated future plans. A cancelled membership alone cannot retain public eligibility; another included membership can independently qualify. No unrestricted master/history access is granted.
+- **Dependent refinements:** [D116](#d116---public-lookup-after-a-registration-is-recorded-in-error) resolves recorded-in-error public disposition; workflow validity alone is not valid membership. [D119](#d119---representative-seasonal-player-descriptors-and-name-search) owns representative descriptors/name-search across included snapshots; [D120](#d120---distinct-seasonal-registered-player-count) owns BM4.2's distinct seasonal count. These refinements neither withdraw current Official Results nor redefine squad quotas.
+- **Verification:** Nonappearing/zero-goal players, old/new clubs, repeated stints, future/cancelled plans, approved corrections and Closed seasons; compare unique rows, club-filter sets and labelled seasonal/club totals. Preserve official statistics ownership; no execution PASS is implied.
+
+### D115 - Staged dashboard news availability
+
+**Status:** CONFIRMED by the Team Leader on 2026-12-15 (Asia/Bangkok), Q124-A. [Approval, alternatives and rationale](../../docs/adr/0008-public-information-and-player-birth-dates.md#q124---staged-dashboard-news-availability).
+
+- **Source/scope:** DASHBOARD-01/D068, D032/D077 and the PHASE 6/8/10 allocation. PHASE 6 core lookup/dashboard may be accepted independently of PHASE 8 once its own approved requirements/evidence pass. This preparation decision grants no current software acceptance or quality waiver.
+- **Absent capability:** While the PHASE 8 news source is unimplemented, represent an unavailable capability using appropriate product language. Do not claim a successful empty published-news query, invent news, expose drafts or offer broken links. Product wording does not expose internal Phase identifiers; exact visual arrangement remains later design work.
+- **Available source:** Once the source exists, retain D068's up-to-five latest published items and D077 access/withdrawal rules. A successful empty query is Empty; a failed implemented source is Error with applicable retry, not an absent capability. Other successful dashboard blocks remain available independently.
+- **Later obligation:** Retain the full first-version news preview and actual published-news integration/direct-access verification in PHASE 8 and the applicable PHASE 10 integrated check. Do not implement UC24/UC25 early or move ownership by implication.
+- **Verification:** Absent capability versus implemented-empty/populated/failed/withdrawn/draft news; no fake data, unchanged source/publication rules, HQ thresholds and unrelated Phase statuses/checklists.
+
+### D116 - Public lookup after a registration is recorded in error
+
+**Status:** CONFIRMED by the Team Leader on 2026-12-15 (Asia/Bangkok), Q125-A. [Approval, alternatives and rationale](../../docs/adr/0008-public-information-and-player-birth-dates.md#q125---public-lookup-after-a-registration-is-recorded-in-error).
+
+- **Source/scope:** BM4.2/BM4.3, QĐ4.3/QĐ4.5/QĐ4.6, BM-05, UC23 and D032/D033/D057/D059/D063/D083/D094/D110/D111/D114. A registration established through approved correction as recorded in error is not an included valid public membership. A retained workflow VALID/currentValidatedVersion pointer is not sufficient: the corrected business disposition also matters.
+- **Roster/profile/media:** Exclude that membership as a basis for roster rows, club-filter matches, player counts and public profile/media eligibility. Another independently qualifying membership may still supply its own permitted scope. An excluded membership alone must not open unrestricted master/history access, a new public historical-profile feature or media access.
+- **Official statistics preserved:** Current Official Results and their derived statistics remain effective under D063/D083/D110/D111 until a valid UC19 approval changes them. Do not remove an official appearance, goal or player statistic merely because public roster eligibility changed. Use the permitted descriptions of the official statistical source context; do not replace those with arbitrary current master facts or treat official statistical presence as valid registration.
+- **Navigation/fallback:** Where no other membership qualifies, retain permitted official statistical output but omit profile links outside the allowed scope and use existing media fallback. A result/statistics row does not itself create a new profile/media exception. Recheck scope at direct resource/media access, not only while rendering links.
+- **Privacy/history:** Review status, correction reasons, actors and evidence remain internal under D033/D094. No public notice revealing the eligibility review is introduced. Preserve correction/history and source relationships; no automatic statistical repair, sanction, outcome withdrawal or exception to playing eligibility is added.
+- **Verification:** Only erroneous membership versus another included membership; no official appearance versus retained official goals; profile/media direct access and fallback; cross-season target scope; approved correction versus pending proposal; valid UC19 refresh and unchanged owner/statistics formulas. These are future verification obligations, not execution evidence.
+
+### D117 - Public lookup pagination after a source change
+
+**Status:** CONFIRMED by the Team Leader on 2026-12-15 (Asia/Bangkok), Q126-A. [Approval, alternatives and rationale](../../docs/adr/0023-shared-rest-contract.md#q126---public-lookup-pagination-after-a-source-change).
+
+- **Source/scope:** TD-04, QĐ4.1/QĐ4.5, UC15/UC21/UC23, D024/D059/D083/D085/D113/D114. Retain D085 page/pageSize, default 20, maximum 100, total count and deterministic ordering. Each response uses a coherent valid source basis; separate requests do not silently constitute a frozen dataset.
+- **Changed traversal:** When relevant source data changes during traversal, inform the viewer and restart from page 1 while retaining their filters. Do not silently continue with a next page from a different basis or combine it with the previous traversal as if unchanged. Filter changes also start a new traversal under their selected scope.
+- **No retained frozen dataset:** The selected first-version behavior uses coherent current reads and an explicit refresh/restart, not a long-lived frozen public dataset. Repeated changes may require another restart; preserve the user's filter intent and truthful successful-load/failure feedback rather than implying uninterrupted snapshot browsing.
+- **Detection remains technical design:** The Plan defines scoped source-change detection, request/response signaling and synchronization. Cover sources relevant to each collection, including registration/name and schedule changes as well as official statistics; statisticsRevision alone is not a universal lookup basis. D119 can change a representative at an effective-interval boundary without a database write: cover such time-driven changes when they affect the collection/order. This does not mean every clock tick changes the basis. Do not disclose private source IDs/payloads, adopt cursor pagination, introduce infrastructure or import the separate report-validation paging contract by implication.
+- **Verification:** Correct totals/stable complete traversal on unchanged data; UC19 ranking moves, registration/name corrections, inserts/removals and approved schedule changes between pages; changed-basis notification/restart with filters retained; direct invalid requests and refresh failure. No new quality waiver or executed test result is established.
+
+### D119 - Representative seasonal player descriptors and name search
+
+**Status:** CONFIRMED by the Team Leader on 2026-12-15 (Asia/Bangkok), Q128-A. [Approval, alternatives and rationale](../../docs/adr/0008-public-information-and-player-birth-dates.md#q128---representative-seasonal-player-descriptors-and-name-search).
+
+- **Source/scope:** BM4.3, QĐ4.1/QĐ4.3/QĐ4.5/QĐ4.6, UC23, D024/D035/D056/D059/D092/D114/D116. This selects representative name, birth date, nationality and position for one player-season lookup entry, not a new master identity or universal replacement of historical descriptors.
+- **Candidate set:** First restrict to the selected season's D114/D116-included memberships and each registration's current approved successor. Exclude unvalidated/cancelled/recorded-in-error memberships, superseded correction versions, other seasons and unrestricted master/internal aliases. Retain each included membership's own approved descriptive facts, club/shirt/category, period and context.
+- **Representative:** At one consistently sampled read instant, choose an included membership whose corrected half-open playing interval contains that instant. If none is effective then, choose the membership with the latest start not after that instant. If all are future-effective, choose the earliest start. Use the chosen membership's approved snapshot for the representative scalar fields. Exact deterministic tie-break keys remain technical elaboration; inconsistent/missing source data fails closed rather than selecting an arbitrary master fallback.
+- **Temporal meaning:** D056 [start,end) applies: at an adjacent transfer boundary the destination membership is effective and the old one is not. Read corrected intervals/dispositions, not a broad internal UI status label that also groups ended-by-correction records. Representative selection does not approve/cancel membership, mutate registration or change eligibility.
+- **Name matching:** Search all current-approved included membership names in the selected season using the existing literal NFC/whitespace, case-insensitive and accent-sensitive convention. Club and name predicates are independent: a player qualifies by an included membership at club A and can match an approved name recorded at club B in that same season. Return that player once; explain the matched-name context when it differs from the representative, without exposing private version/review data.
+- **Context boundary:** A selected representative is for player-season lookup only. Preserve per-membership fields and descriptions belonging to current Official Result/statistical source contexts; do not overwrite them with this representative or latest master values. No new as-of selector, accent-folding feature, master correction or search through superseded/internal history is added.
+- **Verification:** Differing approved names/birth dates/positions across stints; active/latest-begun/earliest-future and exact transfer boundary; Closed seasons; case-specific approved correction versus pending/superseded aliases; club-A filter plus club-B name; one row and explained match; fail-closed missing/overlapping sources and unchanged official statistical names. Tests remain unexecuted in this preparation review.
+
+### D120 - Distinct seasonal registered-player count
+
+**Status:** CONFIRMED by the Team Leader on 2026-12-15 (Asia/Bangkok), Q129-A. [Approval, alternatives and rationale](../../docs/adr/0008-public-information-and-player-birth-dates.md#q129---distinct-seasonal-registered-player-count).
+
+- **Source/scope:** BM4.2, QĐ4.1/QĐ4.2/QĐ4.3, UC23, D032/D059/D114/D116. A club's public registered-player count is distinct players with at least one included membership for that club in the selected season. Include ended/transferred, confirmed future and U21 memberships under the existing inclusion rules. Repeated same-club stints count that person once.
+- **Label/reference:** Clearly identify this as players registered in the season, not the currently playing-effective squad or simultaneous quota usage. It may exceed 25 through seasonal changes without establishing a squad-limit breach. A transferred player may count once for each club for which they have an included membership; those per-club counts are not a distinct competition-wide people total.
+- **Consistency:** On the same valid source basis, the count equals UC23's distinct player result total with only season and club selected, before extra name/other narrowing filters. Do not substitute BM1's proposedPlayerCount, number of versions/stints, current quota occupancy or the existence of an official statistical row.
+- **Exclusions/failure:** Unvalidated, cancelled-before-effectivity and recorded-in-error memberships do not supply count eligibility. A player with only retained official statistics and no included club membership does not count. Another included membership can qualify independently. Source unavailability is an error/unavailable state under D113, not a successful zero.
+- **Verification:** Zero versus unavailable, U21, past/current/future/Closed, repeated stints, transfer between two clubs, corrections/cancellation/recorded-in-error, more than25 distinct seasonal players and equivalence with the un-narrowed club-filter result on the same basis. Preserve D117 changed-basis behavior and existing squad/registration constraints. No executed acceptance evidence is implied.
 
 ## Derived REST and DTO contract map
 
