@@ -148,6 +148,8 @@ it('orders nested sets before hashing and strips private ties', () => {
       }),
     );
   expect(stats([last, first]).data[0].officialDescriptionContexts).toEqual([first, last]);
+  const official = { ...first, club: { ...club, logo: null } };
+  expect(stats([official]).data[0].officialDescriptionContexts).toEqual([first]);
   expect(stats([last, first])).toEqual(stats([first, last]));
 });
 it('keeps private source fields out of both the payload and the traversal', () => {
@@ -191,3 +193,40 @@ it('rejects corrupt required public labels even on an unseen page before token c
     })),
   ).toThrow(expect.objectContaining({ status: 503, code: 'DEPENDENCY_UNAVAILABLE' }));
 });
+
+it.each(['matches', 'schedule'] as const)(
+  'preserves qualified and null logos in %s and its basis',
+  (collection) => {
+    const logo = {
+      id: b,
+      seasonId: a,
+      url: `/api/v1/public/seasons/${a}/media/${b}`,
+      width: 64,
+      height: 64,
+    };
+    const read = (media: typeof logo | null) => {
+      const row = {
+        id: a,
+        roundNumber: 1,
+        homeClub: { ...club, logo: media },
+        awayClub: { ...club, id: b, logo: null },
+        state: 'NOT_STARTED' as const,
+        scheduledAt: null,
+        stadium: null,
+        officialResult: null,
+      };
+      return publicPage({ collection, seasonId: a }, parsePublicList(collection, {}), () => ({
+        rows: [row],
+        sources,
+      }));
+    };
+    const asset = { ...logo, storageKey: 'private' };
+    const page = read(asset);
+    expect(page.data[0].homeClub).toEqual({ ...club, logo });
+    expect(page.data[0].awayClub).toEqual({ ...club, id: b, logo: null });
+    expect(page.meta.readBasis).not.toBe(read(null).meta.readBasis);
+    expect(() =>
+      read({ ...logo, seasonId: b, url: `/api/v1/public/seasons/${b}/media/${b}` }),
+    ).toThrow(expect.objectContaining({ code: 'DEPENDENCY_UNAVAILABLE' }));
+  },
+);

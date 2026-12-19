@@ -22,7 +22,7 @@ The Team Leader explicitly requested the specify -> clarify -> plan -> tasks -> 
 | [Verification design](verification.md) | Independent oracles, U01-U12 security, PostgreSQL races, fixtures/CLI, actual browsers/load and all SC evidence |
 | [Quickstart](quickstart.md) | Future commands/prerequisites/expected outcomes; planned commands clearly distinguished from existing ones |
 | [Comprehensive review](review.md) | Nine findings with canonical evidence, concrete repairs and verification boundary |
-| [Tasks](tasks.md) | 69 approved unchecked Tasks, exact paths/dependencies, all six stories, required cross-cutting work and explicit 100-key FR/SC coverage index |
+| [Tasks](tasks.md) | 69 approved Tasks (8 complete, 61 open), exact paths/dependencies, all six stories, required cross-cutting work and explicit 100-key FR/SC coverage index |
 
 ## Workflow and approval boundary
 

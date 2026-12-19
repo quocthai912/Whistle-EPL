@@ -132,22 +132,30 @@ function alias(value: Alias) {
     playingEnd: value.playingEnd,
   };
 }
-function match({
-  id,
-  roundNumber,
-  homeClub,
-  awayClub,
-  state,
-  scheduledAt,
-  stadium,
-  previousSchedule,
-  officialResult,
-}: PublicMatch) {
+function clubReference(team: PublicMatch['homeClub'], scope: Scope) {
+  if (team.logo !== null && (!('seasonId' in scope) || team.logo?.seasonId !== scope.seasonId))
+    invalidPublicSource();
+  return { ...club(team), logo: image(team.logo) };
+}
+function match(
+  {
+    id,
+    roundNumber,
+    homeClub,
+    awayClub,
+    state,
+    scheduledAt,
+    stadium,
+    previousSchedule,
+    officialResult,
+  }: PublicMatch,
+  scope: Scope,
+) {
   return {
     id: sourceId(id),
     roundNumber,
-    homeClub: club(homeClub),
-    awayClub: club(awayClub),
+    homeClub: clubReference(homeClub, scope),
+    awayClub: clubReference(awayClub, scope),
     state,
     scheduledAt,
     stadium: stadium && ground(stadium),
@@ -163,7 +171,7 @@ function match({
     },
   };
 }
-const project: { [K in PublicCollection]: (row: InputRows[K]) => Rows[K] } = {
+const project: { [K in PublicCollection]: (row: InputRows[K], scope: Scope) => Rows[K] } = {
   seasons: ({ id, competitionName, name, state, startDate, endDate }) => ({
     id: sourceId(id),
     competitionName: publicText(competitionName),
@@ -172,12 +180,11 @@ const project: { [K in PublicCollection]: (row: InputRows[K]) => Rows[K] } = {
     startDate: publicDate(startDate),
     endDate: publicDate(endDate),
   }),
-  clubs: (row) => ({
-    ...club(row),
+  clubs: (row, scope) => ({
+    ...clubReference(row, scope),
     coach: publicText(row.coach),
     homeGround: ground(row.homeGround),
     seasonalRegisteredPlayerCount: row.seasonalRegisteredPlayerCount,
-    logo: image(row.logo),
   }),
   matches: match,
   schedule: match,
@@ -275,7 +282,7 @@ export function publicPage<K extends PublicCollection>(
   if ((page > 1 || readBasis !== undefined) && !validReadBasis(readBasis)) invalidPublicInput();
   const population = verifiedPopulation();
   const collection: K = scope.collection;
-  const rows = population.rows.map(project[collection]);
+  const rows = population.rows.map((row) => project[collection](row, scope));
   const sources = population.sources
     .map(({ ownerId, currentId }) => ({ ownerId, currentId }))
     .sort((a, b) => compare(a.ownerId, b.ownerId) || compare(a.currentId, b.currentId));

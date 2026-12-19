@@ -57,11 +57,11 @@ export type PublicMediaReference = {
 };
 type Ground = { id: string; name: string };
 type ClubLabel = { id: string; name: string; abbreviation: string };
-export type PublicClub = ClubLabel & {
+type ClubReference = ClubLabel & { logo: PublicMediaReference | null };
+export type PublicClub = ClubReference & {
   coach: string;
   homeGround: Ground;
   seasonalRegisteredPlayerCount: number;
-  logo: PublicMediaReference | null;
 };
 type PlayerDescriptor = {
   fullName: string;
@@ -94,8 +94,8 @@ export type PlayerSeasonEntry = {
 export type PublicMatch = {
   id: string;
   roundNumber: number;
-  homeClub: ClubLabel;
-  awayClub: ClubLabel;
+  homeClub: ClubReference;
+  awayClub: ClubReference;
   state: 'NOT_STARTED' | 'POSTPONED' | 'IN_PROGRESS' | 'ENDED';
   scheduledAt: string | null;
   stadium: Ground | null;
@@ -129,9 +129,12 @@ export type PublicPlayerStatistics = {
   profileAvailable: boolean;
   portrait: PublicMediaReference | null;
 };
+type UnavailableNews = { state: 'unavailable'; reason: 'CAPABILITY_NOT_IMPLEMENTED' };
 export type PublicBlock<T> =
   | { state: 'ready' | 'empty'; data: T; meta: PublicReadMeta }
-  | { state: 'error' | 'unavailable'; code: string };
+  | { state: 'error'; error: { code: string; message: string }; requestId: string }
+  | { state: 'unavailable'; reason: 'STATISTICS_NOT_READY'; requestId: string }
+  | UnavailableNews;
 export type PublicDashboard = {
   season: PublicBlock<SeasonOverview>;
   upcoming: PublicBlock<PublicMatch[]>;
@@ -140,5 +143,5 @@ export type PublicDashboard = {
   standings: PublicBlock<PublicStanding[]>;
   scorers: PublicBlock<PublicPlayerStatistics[]>;
   cleanSheets: PublicBlock<PublicPlayerStatistics[]>;
-  news: { state: 'unavailable' };
+  news: UnavailableNews;
 };
