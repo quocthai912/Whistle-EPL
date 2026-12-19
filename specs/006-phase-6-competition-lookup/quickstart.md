@@ -1,10 +1,10 @@
 # PHASE 6 quickstart validation guide
 
-**Status:** FUTURE EXECUTION GUIDE. No application, fixture, browser or load run was performed while authoring this package. New filenames/options below are planned interfaces to be implemented by [Tasks](tasks.md); do not assume they exist now. This is a validation guide, not implementation code or a production setup seed.
+**Status:** T003 functional preparation is available. See [setup evidence](../../docs/verification/phase-6/t001-t003-publication.md) for executed checks and [fixture instructions](../../docs/verification/phase-6/README.md). Browser wiring (T019), CLI and full/historical profiles (T058) are planned. Commands for those stages are prospective.
 
 ## Prerequisites
 
-Approved Specification, reviewed Plan, approved Tasks and linked Issues precede implementation. New layouts additionally require the build-ui-ux audit/concrete design approval. Use approved Node/pnpm and locked dependencies, PostgreSQL and trusted isolated HTTPS backend/frontend, dedicated test databases/media roots, authorized test assets and declared D097 reference host for qualifying load. Read [verification](verification.md) for guards, manifests, exact thresholds and evidence format; use [REST](contracts/rest.md) rather than internal management APIs for public assertions.
+Approved Specification, reviewed Plan, approved Tasks and linked Issues precede implementation. The [approved T002 designs](../../docs/verification/phase-6/ui-review.md) cover the reviewed screen family. Use approved Node/pnpm and locked dependencies, PostgreSQL and trusted isolated HTTPS backend/frontend, dedicated test databases/media roots, authorized test assets and declared D097 reference host for qualifying load. Read [verification](verification.md) for guards, manifests, exact thresholds and evidence format; use [REST](contracts/rest.md) rather than internal management APIs for public assertions.
 
 From repository root, dependency/tool checks are existing commands:
 

@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-16 (Asia/Bangkok)
 
-**Status**: APPROVED by the Team Leader on 2026-12-17 (Asia/Bangkok), after comprehensive review/repair and repeated read-only analyze. [Actual approval and Issue register](approval.md) distinguish this package approval from historical Q130 preparation readiness. Implementation and software acceptance remain unexecuted.
+**Status**: APPROVED by the Team Leader on 2026-12-17 (Asia/Bangkok), after comprehensive review/repair and repeated read-only analyze. [Actual approval and Issue register](approval.md) distinguish this package approval from historical Q130 preparation readiness. See [setup evidence](../../docs/verification/phase-6/t001-t003-publication.md) for subsequent work. Software acceptance remains open.
 
 **Input**: Build the complete detailed PHASE 6 document package through specify → clarify → plan → tasks → read-only analyze, using the Q130-confirmed Context and D113-D120.
 

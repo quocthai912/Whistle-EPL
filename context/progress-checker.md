@@ -194,7 +194,7 @@ After G0, select a Phase with satisfied dependencies → Specification against a
 | PHASE 3 - Profiles and player registration | Player profiles, seasonal club applications, registration and validation | PHASE 1, PHASE 2 | `COMPLETED` |
 | PHASE 4 - Schedule creation and adjustment | Double round-robin schedules, conflict checks, approval, adjustment | PHASE 2, PHASE 3 | `COMPLETED` |
 | PHASE 5 - Official results and statistics | Match reports, results, confirmation/correction, automatic standings/statistics | PHASE 1, PHASE 2, PHASE 3, PHASE 4 | `COMPLETED` |
-| PHASE 6 - Competition information lookup | BM4.1-4.4, schedules, matches, clubs/players, public standings/statistics | PHASE 2, PHASE 3, PHASE 4, PHASE 5 | `NOT_STARTED` |
+| PHASE 6 - Competition information lookup | BM4.1-4.4, schedules, matches, clubs/players, public standings/statistics | PHASE 2, PHASE 3, PHASE 4, PHASE 5 | `IN_PROGRESS` |
 | PHASE 7 - Reports and season summary | Preview/generate/export BM5.1-5.3 | PHASE 1, PHASE 2, PHASE 5 | `NOT_STARTED` |
 | PHASE 8 - News and announcements | Manage/publish/view news | PHASE 1, PHASE 2; season association under O15 | `NOT_STARTED` |
 | PHASE 9 - Data exchange import and export | Approved-format data import/export, without replacing UC22 | PHASE 1, PHASE 2, PHASE 3, PHASE 4 | `NOT_STARTED` |
@@ -699,7 +699,9 @@ This is separate from the earlier PHASE 4 waiver and starts no later Phase.
 
 **Confirmed media/API scope:** Verify consistent logos/portraits and fallback on profiles/lists, schedules, results, standings and related views, within access scope. See [media policy](design/media.md) and [INT-01](design/integrations.md). This adds scope/evidence requirements, not progress.
 
-**Implementation Status:** `NOT_STARTED`.
+**Implementation Status:** `IN_PROGRESS`.
+
+**PHASE 6 setup · 2026-12-19 (+07)** — `IN_PROGRESS`. T001–T003 merged into `development` via [PR #376](https://github.com/quocthai912/Whistle-EPL/pull/376). [Setup evidence](../docs/verification/phase-6/t001-t003-publication.md) covers the baseline, approved layouts and guarded fixtures. 3/69 Tasks complete. Issues #306–#308 are CLOSED/COMPLETED with 3/3 criteria checked. T004–T069 and all five software/acceptance checks remain open.
 
 **Scope:** UC15, UC21, UC23, and BM4.1 general information; lookup of schedules, matches, clubs/players, and published statistics/standings. No new UC for BM4.1 and no ownership of statistics algorithms.
 

@@ -1,5 +1,7 @@
 # PHASE 6 verification index
 
+[T001–T003 publication and Issue evidence](t001-t003-publication.md) records the merged setup. PHASE 6 is IN_PROGRESS.
+
 ## T001 · inspection before edits · 2026-12-19 (+07)
 
 Branch `chore/phase-6-implementation-setup`, HEAD `f5706c133a9499e402220c5bdf9a617a854498ed`, tree `c046b5a189d5bea7c289aacc8cc0c252ecd9bc95`. Initial `git status --porcelain` empty. Reproduce with `git rev-parse 'HEAD^{tree}' HEAD:backend/src HEAD:frontend/src HEAD:backend/prisma/migrations HEAD:backend/prisma/schema.prisma HEAD:specs/006-phase-6-competition-lookup HEAD:context/quality.md` at that revision.
@@ -18,7 +20,7 @@ This is a tracked-source baseline, with no database deployment inference. FR-010
 
 ## Authority and gates
 
-[Context](../../../context/README.md) v2 Q98 and subsequent decisions preserve Vietnamese PDF authority. [Approval register](../../../specs/006-phase-6-competition-lookup/approval.md) covers the December 17 spec, plan and tasks. [D121](../../../context/use-cases/publication.md#d121---public-u21-category) amends category disclosure under Q131-A. [UI review](ui-review.md) requires separate explicit approval before rendering. [Quality](../../../context/quality.md), D097/D098 and [verification protocol](../../../specs/006-phase-6-competition-lookup/verification.md) govern FR-083–086 and SC-014.
+[Context](../../../context/README.md) v2 Q98 and subsequent decisions preserve Vietnamese PDF authority. [Approval register](../../../specs/006-phase-6-competition-lookup/approval.md) covers the December 17 spec, plan and tasks. [D121](../../../context/use-cases/publication.md#d121---public-u21-category) amends category disclosure under Q131-A. [UI review](ui-review.md) records separate layout approval before rendering. [Quality](../../../context/quality.md), D097/D098 and [verification protocol](../../../specs/006-phase-6-competition-lookup/verification.md) govern FR-083–086 and SC-014.
 
 No inherited PHASE 4 or D105 waiver. HQ-02 remains FAIL. HQ-01 full (20 clubs, 38 rounds, 380 matches, ≥600 profiles) and HQ-03 historical (≥10 seasons, ≥3,800 matches) each require 20 total VUs, 1 minute warm-up and 10 measured minutes. Each named group requires ≥95% correct within 2 seconds including errors in its denominator. Require actual Ubuntu 24.04, 4 vCPU, 8 GiB, SSD, Docker Engine/Compose v2 and Caddy 2. Local Windows inspection (Node 24.14.0, pnpm 10.33.2) does not qualify.
 

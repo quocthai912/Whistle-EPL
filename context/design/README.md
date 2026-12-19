@@ -41,7 +41,7 @@ the final gate assessment, without authorizing Specification or implementation.
 
 ## Confirmed decisions
 
-PHASE 6 preparation is READY_FOR_SPECIFICATION after [Q130-A final shared understanding](../README.md#q130---phase-6-final-shared-understanding), explicitly confirmed on 2026-12-16. The [final report](../phase-6-readiness.md) closes review/grilling with D113-D120 approved and no remaining identified Specification BLOCKER/MAJOR. Q130 adds no Decision ID and does not authorize Spec Kit execution; PHASE 6 implementation remains NOT_STARTED.
+PHASE 6 preparation is READY_FOR_SPECIFICATION after [Q130-A final shared understanding](../README.md#q130---phase-6-final-shared-understanding), explicitly confirmed on 2026-12-16. The [final report](../phase-6-readiness.md) closes review/grilling with D113-D120 approved and no remaining identified Specification BLOCKER/MAJOR. Q130 added no Decision ID and did not authorize Spec Kit execution. See [subsequent PHASE 6 progress](../progress-checker.md#phase-6---competition-information-lookup).
 
 PHASE 6 Q128-A/Q129-A separately confirm D119/D120 on 2026-12-15. [Round 3 approval](../README.md#phase-6-preparation-decisions---q128-q129) and [ADR 0008](../../docs/adr/0008-public-information-and-player-birth-dates.md#phase-6-preparation-extension---q128-q129) record the representative snapshot/name-search and distinct seasonal count refinements. Independent review and shared understanding were pending at that round. Q130-A subsequently confirmed readiness for specification only.
 
