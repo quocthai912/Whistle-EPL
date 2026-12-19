@@ -7,6 +7,13 @@ import {
 import { randomUUID } from 'node:crypto';
 import type { Request, Response } from 'express';
 import { map, type Observable } from 'rxjs';
+import { parseUtcInstant } from './utc-instant';
+import {
+  publicId,
+  validReadBasis,
+  type PublicReadMeta,
+  type PublicListMeta,
+} from '../public-queries/public-query.dto';
 
 export type ValidatedFileMimeType = 'image/jpeg' | 'image/png' | 'image/webp';
 export type PaginationMeta = { page: number; pageSize: number; total: number };
@@ -17,6 +24,7 @@ const validatedFileMimeTypes = new Set<ValidatedFileMimeType>([
 ]);
 const validatedFileResponse = Symbol('validated-file-response');
 const paginatedResponse = Symbol('paginated-response');
+const publicResponse = Symbol('public-response');
 const validatedFileMimeTypesByStream = new WeakMap<StreamableFile, ValidatedFileMimeType>();
 const maxValidatedFileBytes = 2_097_152;
 
@@ -42,15 +50,56 @@ export function withPaginationMeta<T>(data: T, meta: PaginationMeta): MarkedPagi
   return Object.freeze({ data, meta, [paginatedResponse]: true as const });
 }
 
-function pageMetadata(value: unknown, response: Response): MarkedPaginatedResponse | undefined {
+type PublicResponseMarker = {
+  readonly [publicResponse]: true;
+  readonly data: unknown;
+  readonly meta: PublicReadMeta | PublicListMeta;
+};
+
+export function withPublicMeta(
+  data: unknown,
+  meta: PublicReadMeta | PublicListMeta,
+): PublicResponseMarker {
+  const allowed = ['asOf', 'loadedAt', 'nextChangeAt'];
+  parseUtcInstant(meta.asOf);
+  parseUtcInstant(meta.loadedAt);
+  if (meta.nextChangeAt !== undefined) parseUtcInstant(meta.nextChangeAt);
+  if ('page' in meta) {
+    allowed.push('page', 'pageSize', 'total', 'readBasis', 'defaultSeasonId');
+    if (
+      !Array.isArray(data) ||
+      !Number.isSafeInteger(meta.page) ||
+      meta.page < 1 ||
+      meta.page > 20000000 ||
+      !Number.isSafeInteger(meta.pageSize) ||
+      meta.pageSize < 1 ||
+      meta.pageSize > 100 ||
+      !Number.isSafeInteger(meta.total) ||
+      meta.total < 0 ||
+      meta.page > Math.max(1, Math.ceil(meta.total / meta.pageSize)) ||
+      !validReadBasis(meta.readBasis) ||
+      (meta.defaultSeasonId != null && publicId(meta.defaultSeasonId) !== meta.defaultSeasonId)
+    )
+      throw new Error('Invalid public list metadata.');
+  }
+  if (Object.keys(meta).some((key) => !allowed.includes(key)))
+    throw new Error('Unexpected public metadata.');
+  return Object.freeze({ data, meta: Object.freeze({ ...meta }), [publicResponse]: true as const });
+}
+
+function pageMetadata(
+  value: unknown,
+  response: Response,
+): MarkedPaginatedResponse | PublicResponseMarker | undefined {
   if (
     response.statusCode >= 200 &&
     response.statusCode < 300 &&
     !!value &&
     typeof value === 'object' &&
-    (value as MarkedPaginatedResponse)[paginatedResponse] === true
+    ((value as MarkedPaginatedResponse)[paginatedResponse] === true ||
+      (value as PublicResponseMarker)[publicResponse] === true)
   )
-    return value as MarkedPaginatedResponse;
+    return value as MarkedPaginatedResponse | PublicResponseMarker;
   return undefined;
 }
 
