@@ -2,7 +2,7 @@
 
 **Review date:** 2026-12-15 (Asia/Bangkok). **Final approval date:** 2026-12-16 (Asia/Bangkok). **Stage:** COMPLETE for preparation; Q122-Q129 individually CONFIRMED as D113-D120, final independent convergence COMPLETE after corrections/recheck, and Q130 final shared understanding CONFIRMED. **Verdict:** READY_FOR_SPECIFICATION.
 
-This document records evidence, findings, approved interview decisions and verification obligations. It is not a Specification, Plan, Tasks, implementation authorization, new policy owner or software acceptance report. Canonical rules remain in the linked English Context owners. PHASE 6 remains `NOT_STARTED`; all Phase statuses and software acceptance checkboxes are preserved.
+This document records evidence, findings, approved interview decisions and verification obligations. It is not a Specification, Plan, Tasks, implementation authorization, new policy owner or software acceptance report. Canonical rules remain in the linked English Context owners. At the preparation milestone PHASE 6 was `NOT_STARTED`. See [current progress](progress-checker.md#phase-6---competition-information-lookup).
 
 ## Executive summary
 
@@ -384,4 +384,4 @@ This report's preparation verdict and no-Spec-execution statements record the co
 
 ## Later package approval - 2026-12-17
 
-After the separately authorized Specification workflow and comprehensive draft review/repair, the Team Leader explicitly approved the Specification/Plan/69 Tasks and requested their Issues. [Canonical actual reply](README.md#phase-6-package-approval-and-issue-publication---2026-12-17) and the [approval/Issue register](../specs/006-phase-6-competition-lookup/approval.md) record that later milestone. This supersedes the generated-drafts-pending-approval state, without rewriting Q130, changing business decisions/thresholds or establishing implementation, layout approval, operational inputs or software acceptance. PHASE 6 remains NOT_STARTED; only evidenced document/Issue gates may advance.
+After the separately authorized Specification workflow and comprehensive draft review/repair, the Team Leader explicitly approved the Specification/Plan/69 Tasks and requested their Issues. [Canonical actual reply](README.md#phase-6-package-approval-and-issue-publication---2026-12-17) and the [approval/Issue register](../specs/006-phase-6-competition-lookup/approval.md) record that later milestone. This supersedes the generated-drafts-pending-approval state, without rewriting Q130, changing business decisions/thresholds or establishing implementation, layout approval, operational inputs or software acceptance. Only document/Issue gates advanced at that milestone.

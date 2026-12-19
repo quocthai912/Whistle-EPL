@@ -1,7 +1,9 @@
 # Whistle-EPL Context Package
 
+**PHASE 6 setup · 2026-12-19 (+07)** — `IN_PROGRESS`. T001–T003 merged into `development` via [PR #376](https://github.com/quocthai912/Whistle-EPL/pull/376). [Setup evidence](../docs/verification/phase-6/t001-t003-publication.md) covers the baseline, approved layouts and guarded fixtures. 3/69 Tasks complete. GitHub verified 3 CLOSED / 66 OPEN. All five software/acceptance checks remain open.
+
 <!-- phase6-package-approval -->
-**PHASE 6 package approved, 2026-12-17 (Asia/Bangkok):** The Team Leader approved the repaired Specification, reviewed Plan and all 69 Tasks and explicitly requested their GitHub Issues. [Approval and Task Issue register](../specs/006-phase-6-competition-lookup/approval.md) retain the exact reply and VERIFIED publication: 69 OPEN Issues and 249 native dependencies. PHASE 6 implementation remains NOT_STARTED; concrete UI-layout approval, implementation, actual verification/operational inputs and acceptance are separate. This approval supersedes earlier draft-stage pending-approval wording, preserving Q130's original preparation-only scope and all dated history.
+**PHASE 6 package approved, 2026-12-17 (Asia/Bangkok):** The Team Leader approved the repaired Specification, reviewed Plan and all 69 Tasks and explicitly requested their GitHub Issues. [Approval and Task Issue register](../specs/006-phase-6-competition-lookup/approval.md) retain the exact reply and VERIFIED publication: 69 OPEN Issues and 249 native dependencies. At package approval, implementation had not started. This approval supersedes earlier draft-stage pending-approval wording, preserving Q130's original preparation-only scope and all dated history.
 <!-- /phase6-package-approval -->
 
 <!-- phase5-t068-t069-publication-status -->
@@ -349,7 +351,7 @@ One evolving, English-only Context Package is maintained in this directory for h
 | Quality, acceptance or Phase selection | [Quality](quality.md), [Progress Checker](progress-checker.md) |
 | PHASE 4 preparation review and confirmed interview decisions | [Final readiness report](phase-4-readiness.md) (Q107-Q110 confirmed; final shared understanding confirmed through Q111) |
 | PHASE 5 completed preparation and Specification readiness | [Readiness review](phase-5-readiness.md) (Q112-Q120 and final shared understanding Q121 confirmed; READY FOR SPECIFICATION) |
-| PHASE 6 architecture review and preparation interview | [Final readiness report](phase-6-readiness.md) (Q122-Q129/D113-D120 and Q130 confirmed; READY_FOR_SPECIFICATION; implementation NOT_STARTED; subsequent draft package linked below) |
+| PHASE 6 architecture review and preparation interview | [Final readiness report](phase-6-readiness.md) (Q122-Q129/D113-D120 and Q130 confirmed; READY_FOR_SPECIFICATION; see [current progress](progress-checker.md#phase-6---competition-information-lookup)) |
 | PHASE 5 approved Specification/design/task package | [Specification](../specs/005-phase-5-results-statistics/spec.md), [Plan](../specs/005-phase-5-results-statistics/plan.md), [Tasks](../specs/005-phase-5-results-statistics/tasks.md), [approval and Issue register](../specs/005-phase-5-results-statistics/approval.md) (separately approved on 2026-12-10; implementation/acceptance remain separate) |
 | Current administration/authentication UI and search/filter verification | [UI refinement evidence](../docs/verification/phase-1/ui-refinement.md), [REST contract](../specs/001-phase-1-operational-foundation/contracts/rest.md) |
 | Post-acceptance PHASE 1–2 visual review and local UI refinement | [Final targeted polish](../docs/verification/phase-2/ui-final-polish.md), [final review follow-up](../docs/verification/phase-2/ui-final-review.md), [first refinement evidence](../docs/verification/phase-2/ui-review-refinement.md) |
