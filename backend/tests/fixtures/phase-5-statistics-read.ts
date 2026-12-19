@@ -169,10 +169,15 @@ export async function prepareStatisticsRead(
       grantedAt: await db.now(),
     },
   });
-  await db.write(
-    [{ kind: 'season', key: season.seasonId, mode: 'exclusive' }],
-    async () => {},
-    (c) => new SeasonStatistics().rebuildSeason(c, season.seasonId, 1n),
-  );
+  await prepareInitialStatistics(db, season.seasonId);
   return { ...season, profileCount };
+}
+
+/** Initialize only freshly seeded official sources, never as a side effect of a query. */
+export async function prepareInitialStatistics(db: DatabaseService, seasonId: string) {
+  await db.write(
+    [{ kind: 'season', key: seasonId, mode: 'exclusive' }],
+    async () => {},
+    (c) => new SeasonStatistics().rebuildSeason(c, seasonId, 1n),
+  );
 }

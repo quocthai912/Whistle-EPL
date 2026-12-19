@@ -1,5 +1,5 @@
 import { expectedLookup } from '../fixtures/phase-6-expected-results';
-import { prepareLookup } from '../fixtures/phase-6-lookup';
+import { prepareLookup, abortLookupSeed } from '../fixtures/phase-6-lookup';
 
 const target = 'postgresql://localhost:55444/whistle_test_phase6_functional';
 const env = {
@@ -67,4 +67,23 @@ it('reproduces normalized source facts and the independently worked membership c
   const next = fixture.reset('RESET_PHASE6_ISOLATED_FIXTURES');
   expect(next.manifest).toEqual(initial);
   expect(next.reset('RESET_PHASE6_ISOLATED_FIXTURES').manifest).toEqual(initial);
+});
+
+it('retains the seed error and attempts every owned cleanup even if rollback and one file fail', async () => {
+  const failed = new Error('seed');
+  const rollback = new Error('rollback');
+  const locked = new Error('locked file');
+  const released: string[] = [];
+  const result = abortLookupSeed(failed, async () => {
+    throw rollback;
+  }, [
+    async () => {
+      throw locked;
+    },
+    async () => {
+      released.push('last file');
+    },
+  ]);
+  await expect(result).rejects.toMatchObject({ cause: failed, errors: [failed, rollback, locked] });
+  expect(released).toEqual(['last file']);
 });

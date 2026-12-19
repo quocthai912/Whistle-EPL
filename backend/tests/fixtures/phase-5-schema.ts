@@ -76,6 +76,7 @@ export async function createPhase5SchemaSeason(
     winPoints?: number;
     lossPoints?: number;
     clubCount?: number;
+    homeGrounds?: readonly string[];
     qualificationCount?: number;
     relegationCount?: number;
     fixtures?: readonly { home: number; away: number; round: number; slot?: string | null }[];
@@ -88,7 +89,15 @@ export async function createPhase5SchemaSeason(
   const regulationId = randomUUID();
   const scheduleCaseId = randomUUID();
   const scheduleId = randomUUID();
-  const stadiumId = randomUUID();
+  if (scoring.homeGrounds && scoring.homeGrounds.length !== (scoring.clubCount ?? 2))
+    throw new Error('Supply one home ground per club.');
+  const sharedCode = 'GROUND_' + label;
+  const stadiums = (scoring.homeGrounds ?? [sharedCode]).map((name, index) => ({
+    id: randomUUID(),
+    code: scoring.homeGrounds ? sharedCode + '_' + index : sharedCode,
+    name,
+  }));
+  const homeGrounds = new Map<string, (typeof stadiums)[number]>();
   await db.query(
     `INSERT INTO season(id,code,name,competition_name,start_date,end_date)
      VALUES($1,$2,$2,'Schema fixture','2026-08-01','2027-05-31')`,
@@ -187,10 +196,12 @@ export async function createPhase5SchemaSeason(
      active_from='2026-07-02T00:00:00Z',active_until='2026-08-01T00:00:00Z' WHERE id=$1`,
     [otherRegulationId, decider],
   );
-  await db.query('INSERT INTO stadium(id,code,name) VALUES($1,$2,$2)', [
-    stadiumId,
-    `GROUND_${label}`,
-  ]);
+  for (const stadium of stadiums)
+    await db.query('INSERT INTO stadium(id,code,name) VALUES($1,$2,$3)', [
+      stadium.id,
+      stadium.code,
+      stadium.name,
+    ]);
   await db.query('INSERT INTO schedule_case(id,season_id) VALUES($1,$2)', [
     scheduleCaseId,
     seasonId,
@@ -203,6 +214,9 @@ export async function createPhase5SchemaSeason(
   const clubs = [];
   for (let index = 0; index < (scoring.clubCount ?? 2); index++) {
     const clubId = randomUUID();
+    const ground = stadiums[scoring.homeGrounds ? index : 0];
+    homeGrounds.set(clubId, ground);
+    const stadiumId = ground.id;
     const applicationId = randomUUID();
     const applicationVersionId = randomUUID();
     const playerId: string = randomUUID();
@@ -283,7 +297,7 @@ export async function createPhase5SchemaSeason(
         number,
         home.clubId,
         away.clubId,
-        stadiumId,
+        homeGrounds.get(home.clubId)!.id,
         fixture.slot ?? '2026-08-20T10:00:00Z',
       ],
     );
@@ -305,9 +319,9 @@ export async function createPhase5SchemaSeason(
           club: { id: club.clubId, name: club.name, abbreviation: club.abbreviation },
           clubApplicationId: club.applicationId,
           approvedApplicationVersionId: club.applicationVersionId,
-          homeStadiumId: stadiumId,
+          homeStadiumId: homeGrounds.get(club.clubId)!.id,
         })),
-        stadiums: [{ id: stadiumId, code: `GROUND_${label}`, name: `GROUND_${label}` }],
+        stadiums,
       }),
       scheduleId,
     ],
@@ -338,7 +352,7 @@ export async function createPhase5SchemaSeason(
         match.revisionId,
         seasonId,
         match.matchId,
-        stadiumId,
+        homeGrounds.get(match.home.clubId)!.id,
         scheduleId,
         JSON.stringify({
           schemaVersion: 1,
@@ -353,7 +367,7 @@ export async function createPhase5SchemaSeason(
             name: match.away.name,
             abbreviation: match.away.abbreviation,
           },
-          stadium: { id: stadiumId, code: `GROUND_${label}`, name: `GROUND_${label}` },
+          stadium: homeGrounds.get(match.home.clubId)!,
         }),
         match.slot === undefined ? '2026-08-20T10:00:00Z' : match.slot,
         match.slot === null ? 'RELEASED' : 'ALLOCATED',

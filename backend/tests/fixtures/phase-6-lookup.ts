@@ -1,7 +1,9 @@
 import { execFileSync } from 'node:child_process';
-import { mkdir, realpath, readdir, writeFile, unlink } from 'node:fs/promises';
+import { mkdir, realpath, readdir, open, unlink } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { Pool, type PoolClient } from 'pg';
+import { DatabaseService } from '../../src/platform/database.service';
+import { prepareInitialStatistics } from './phase-5-statistics-read';
 import {
   createPhase5SchemaSeason,
   confirmPhase5Report,
@@ -249,8 +251,36 @@ export function prepareLookup(env: NodeJS.ProcessEnv): LookupFixture {
     throw new Error('An isolated functional fixture target is required.');
   return new LookupFixture(
     () => prepareLookup(env),
-    () => seedDatabase(url, path),
+    async () => {
+      const run = await seedDatabase(url, path);
+      // The owner reads through a separate connection and must see committed reports.
+      try {
+        const database = new DatabaseService(url, new TestClock(new Date(trustedNow)));
+        try {
+          await prepareInitialStatistics(database, run.seasonId);
+        } finally {
+          await database.close();
+        }
+        return run;
+      } catch (cause) {
+        throw new CommittedLookupSeedError(run, cause);
+      }
+    },
   );
+}
+
+export type LookupSeed = Awaited<ReturnType<typeof seedDatabase>>;
+
+/** The caller's isolated reset must use the committed identities, even on setup failure. */
+export class CommittedLookupSeedError extends Error {
+  constructor(
+    readonly run: LookupSeed,
+    cause: unknown,
+  ) {
+    super('Lookup sources committed but statistics setup failed. Reset the isolated fixture.', {
+      cause,
+    });
+  }
 }
 
 class LookupFixture {
@@ -276,12 +306,38 @@ class LookupFixture {
   }
 }
 type Facts = ReturnType<typeof manifest>['facts'];
+
+/** Attempt all compensations, preserving the original failure as the primary cause. */
+export async function abortLookupSeed(
+  cause: unknown,
+  rollback: () => Promise<unknown>,
+  cleanups: readonly (() => Promise<void>)[],
+): Promise<never> {
+  const errors = [cause];
+  try {
+    await rollback();
+  } catch (error) {
+    errors.push(error);
+  }
+  for (const cleanup of cleanups) {
+    try {
+      await cleanup();
+    } catch (error) {
+      errors.push(error);
+    }
+  }
+  if (errors.length > 1)
+    throw new AggregateError(errors, 'Lookup seed recovery was incomplete', { cause });
+  throw cause;
+}
+
 async function seedDatabase(url: string, path: string) {
   if (process.env.NODE_ENV !== 'test') throw new Error('Expected isolated test process.');
   assertIsolatedTarget(url);
   const root = resolve(__dirname, '../../..', path);
   const pool = new Pool({ connectionString: url, max: 1 });
-  const written: string[] = [];
+  const cleanups: (() => Promise<void>)[] = [];
+  let committing = false;
   try {
     const db = await pool.connect();
     try {
@@ -307,6 +363,7 @@ async function seedDatabase(url: string, path: string) {
       const index = (code: string) => facts.clubs.findIndex((c) => c.code === code);
       const season = await createPhase5SchemaSeason(db, actor.id, decider.id, 'P6', {
         clubCount: facts.clubs.length,
+        homeGrounds: facts.clubs.map((club) => club.ground),
         includeOwnGoal: true,
         fixtures: facts.matches.map((m) => ({
           home: index(m.home),
@@ -384,8 +441,13 @@ async function seedDatabase(url: string, path: string) {
         );
         if (asset.deleted) continue;
         const file = join(root, key);
-        await writeFile(file, Buffer.from(pixel, 'base64'), { flag: 'wx' });
-        written.push(file);
+        const handle = await open(file, 'wx');
+        cleanups.push(() => unlink(file));
+        try {
+          await handle.writeFile(Buffer.from(pixel, 'base64'));
+        } finally {
+          await handle.close();
+        }
         if (asset.current)
           await db.query(
             club
@@ -400,6 +462,7 @@ async function seedDatabase(url: string, path: string) {
           [season.seasonId],
         )
       ).rows;
+      committing = true;
       await db.query('COMMIT');
       return {
         ...season,
@@ -414,9 +477,9 @@ async function seedDatabase(url: string, path: string) {
         },
       };
     } catch (error) {
-      await db.query('ROLLBACK');
-      for (const file of written) await unlink(file);
-      throw error;
+      // A lost COMMIT response may already have made the assets current.
+      if (committing) throw error;
+      return await abortLookupSeed(error, () => db.query('ROLLBACK'), cleanups);
     } finally {
       db.release();
     }
@@ -435,6 +498,7 @@ async function seedRegistry(
   const sid = season.seasonId;
   for (const [i, c] of season.clubs.entries()) {
     const club = facts.clubs[i];
+    players.set('K' + club.code, c.playerId);
     await db.query('UPDATE club SET name=$2,discontinued_at=$3 WHERE id=$1', [
       c.clubId,
       club.masterName,
