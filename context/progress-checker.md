@@ -701,7 +701,7 @@ This is separate from the earlier PHASE 4 waiver and starts no later Phase.
 
 **Implementation Status:** `IN_PROGRESS`.
 
-**PHASE 6 setup · 2026-12-19 (+07)** — `IN_PROGRESS`. T001–T003 merged into `development` via [PR #376](https://github.com/quocthai912/Whistle-EPL/pull/376). [Setup evidence](../docs/verification/phase-6/t001-t003-publication.md) covers the baseline, approved layouts and guarded fixtures. 3/69 Tasks complete. Issues #306–#308 are CLOSED/COMPLETED with 3/3 criteria checked. T004–T069 and all five software/acceptance checks remain open.
+**PHASE 6 · 2026-12-19 (+07)** — `IN_PROGRESS`. [T001–T003 merged via PR #376](../docs/verification/phase-6/t001-t003-publication.md). [T004–T008 published at `62e1a62`](../docs/verification/phase-6/t004-t008-publication.md) on the feature branch. **8/69 Tasks complete.** GitHub verified 8 CLOSED / 61 OPEN, including #309–#313 with 5/5 criteria checked. T009–T069 and all five software/acceptance checks remain open.
 
 **Scope:** UC15, UC21, UC23, and BM4.1 general information; lookup of schedules, matches, clubs/players, and published statistics/standings. No new UC for BM4.1 and no ownership of statistics algorithms.
 

@@ -6,7 +6,7 @@
 **Input:** [Specification](spec.md), [Plan](plan.md), [research](research.md), [data model](data-model.md), [REST](contracts/rest.md), [execution](contracts/execution.md), [UI](contracts/ui.md), [verification](verification.md) and [quickstart](quickstart.md).
 **Prerequisites:** Specification approval, Plan review and Task approval are recorded in approval.md. The [T002 approval](../../docs/verification/phase-6/ui-review.md) covers the recorded layouts only.
 
-**Setup status · 2026-12-19 (+07)** — `IN_PROGRESS`. [T001–T003 merged via PR #376](../../docs/verification/phase-6/t001-t003-publication.md). 3/69 Tasks complete. GitHub verified 3 CLOSED / 66 OPEN. T004–T069 and software acceptance remain open.
+**PHASE 6 · 2026-12-19 (+07)** — `IN_PROGRESS`. [T001–T003 merged via PR #376](../../docs/verification/phase-6/t001-t003-publication.md). [T004–T008 published at `62e1a62`](../../docs/verification/phase-6/t004-t008-publication.md) on the feature branch. **8/69 Tasks complete.** GitHub verified 8 CLOSED / 61 OPEN, including #309–#313 with 5/5 criteria checked. T009–T069 and all five software/acceptance checks remain open.
 **Tests:** Required by FR-083-FR-086 and Constitution V. Targeted test-first is mandatory for admission, allowlists/qualification, source/temporal selection, basis and races; record failing cases before corresponding implementation. Other tests may accompany code. No universal TDD or coverage percentage.
 **Format:** `- [ ] Tnnn [P?] [USn?] action with exact path (depends on ...)`. Paths are repository-relative; named new source/evidence files are planned. [P] means eligible after listed dependencies, only with different files and no shared fixture/environment mutation. Setup/foundation/polish have no story label. Internal Phase numbers below are distinct from project PHASE 6.
 
@@ -23,7 +23,6 @@ Purpose: freeze traceable inputs, approve new layouts and prepare independent fu
 
 ## Phase 2: Foundational (Blocking Prerequisites)
 
-**Local implementation · 2026-12-19 (+07)** — T004–T008 complete locally (8/69). The setup and tracker counts above describe the earlier publication. No Phase acceptance or Issue closure is implied.
 
 **Test-first evidence** — The new suites first failed on missing execution, DTO, metadata and basis exports. Regression tests then reproduced exposed transaction commands, private fields changing payload and token, and a corrupt off-page name returning 409 before 503. All passed after correction. Backend unit suite passed 235 tests across 28 suites on Node 24.14.0 (ICU 78.2). The execution tests use an isolated transaction adapter. PostgreSQL races and HTTP journeys remain later verification work.
 

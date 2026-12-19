@@ -1,6 +1,6 @@
 # Whistle-EPL Context Package
 
-**PHASE 6 setup · 2026-12-19 (+07)** — `IN_PROGRESS`. T001–T003 merged into `development` via [PR #376](https://github.com/quocthai912/Whistle-EPL/pull/376). [Setup evidence](../docs/verification/phase-6/t001-t003-publication.md) covers the baseline, approved layouts and guarded fixtures. 3/69 Tasks complete. GitHub verified 3 CLOSED / 66 OPEN. All five software/acceptance checks remain open.
+**PHASE 6 · 2026-12-19 (+07)** — `IN_PROGRESS`. [T001–T003 merged via PR #376](../docs/verification/phase-6/t001-t003-publication.md). [T004–T008 published at `62e1a62`](../docs/verification/phase-6/t004-t008-publication.md) on the feature branch. **8/69 Tasks complete.** GitHub verified 8 CLOSED / 61 OPEN, including #309–#313 with 5/5 criteria checked. T009–T069 and all five software/acceptance checks remain open.
 
 <!-- phase6-package-approval -->
 **PHASE 6 package approved, 2026-12-17 (Asia/Bangkok):** The Team Leader approved the repaired Specification, reviewed Plan and all 69 Tasks and explicitly requested their GitHub Issues. [Approval and Task Issue register](../specs/006-phase-6-competition-lookup/approval.md) retain the exact reply and VERIFIED publication: 69 OPEN Issues and 249 native dependencies. At package approval, implementation had not started. This approval supersedes earlier draft-stage pending-approval wording, preserving Q130's original preparation-only scope and all dated history.

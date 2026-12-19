@@ -3,7 +3,7 @@
 **Approval date:** 2026-12-17 (Asia/Bangkok). **Approver:** Team Leader.
 **Actual reply:** "Đã phê duyệt, hãy tạo bộ Issues cho PHASE 6 theo quy định của repo."
 
-**Setup status · 2026-12-19 (+07)** — `IN_PROGRESS`. [T001–T003 merged via PR #376](../../docs/verification/phase-6/t001-t003-publication.md). 3/69 Tasks complete. GitHub verified 3 CLOSED / 66 OPEN. T004–T069 and software acceptance remain open.
+**PHASE 6 · 2026-12-19 (+07)** — `IN_PROGRESS`. [T001–T003 merged via PR #376](../../docs/verification/phase-6/t001-t003-publication.md). [T004–T008 published at `62e1a62`](../../docs/verification/phase-6/t004-t008-publication.md) on the feature branch. **8/69 Tasks complete.** GitHub verified 8 CLOSED / 61 OPEN, including #309–#313 with 5/5 criteria checked. T009–T069 and all five software/acceptance checks remain open.
 
 ## PR #375 and Q131-A amendment - 2026-12-18
 

@@ -2,6 +2,8 @@
 
 [T001–T003 publication and Issue evidence](t001-t003-publication.md) records the merged setup. PHASE 6 is IN_PROGRESS.
 
+[T004–T008 publication and criterion evidence](t004-t008-publication.md) covers the public read foundation, verification limits and tracker read-back.
+
 ## T001 · inspection before edits · 2026-12-19 (+07)
 
 Branch `chore/phase-6-implementation-setup`, HEAD `f5706c133a9499e402220c5bdf9a617a854498ed`, tree `c046b5a189d5bea7c289aacc8cc0c252ecd9bc95`. Initial `git status --porcelain` empty. Reproduce with `git rev-parse 'HEAD^{tree}' HEAD:backend/src HEAD:frontend/src HEAD:backend/prisma/migrations HEAD:backend/prisma/schema.prisma HEAD:specs/006-phase-6-competition-lookup HEAD:context/quality.md` at that revision.
