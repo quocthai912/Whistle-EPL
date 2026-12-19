@@ -1,0 +1,106 @@
+import { MethodNotAllowedException } from '@nestjs/common';
+import type { Prisma } from '../generated/prisma/client';
+import { ApplicationError } from './application-error';
+import type { DatabaseService } from './database.service';
+import { LockSetChanged, normalizeLockResources, type LockResource } from './transaction-context';
+
+const resourceKinds = ['season', 'player', 'club', 'stadium', 'mediaAsset', 'match'] as const;
+type ReadOperation = 'findUnique' | 'findFirst' | 'findMany' | 'count' | 'aggregate' | 'groupBy';
+type ReadDatabase = {
+  readonly [K in keyof Prisma.TransactionClient as K extends `$${string}` ? never : K]: Pick<
+    Prisma.TransactionClient[K],
+    Extract<ReadOperation, keyof Prisma.TransactionClient[K]>
+  >;
+};
+export type PublicReadContext = Readonly<{
+  db: ReadDatabase;
+  asOf: string;
+  executionActor?: never;
+}>;
+type PublicResource = {
+  kind: (typeof resourceKinds)[number];
+  key: string;
+};
+export type PublicReadScope = {
+  requested: readonly PublicResource[];
+  seasonCollection?: boolean;
+  discover?: (db: ReadDatabase) => Promise<readonly PublicResource[]>;
+};
+
+function shared(resources: readonly PublicResource[]) {
+  return normalizeLockResources(
+    resources.map(({ kind, key }) => {
+      if (!resourceKinds.includes(kind)) throw new Error('Invalid public resource');
+      return { kind, key, mode: 'shared' };
+    }),
+  );
+}
+
+const unavailable = () =>
+  new ApplicationError(
+    503,
+    'DEPENDENCY_UNAVAILABLE',
+    'Không thể tải dữ liệu. Vui lòng thử lại sau.',
+  );
+
+export class PublicReadExecutionService {
+  constructor(private readonly database: DatabaseService) {}
+  async read<T>(
+    request: { method: string },
+    scope: PublicReadScope,
+    work: (context: PublicReadContext) => Promise<T>,
+  ) {
+    if (request.method !== 'GET') throw new MethodNotAllowedException();
+    let requested: LockResource[];
+    try {
+      requested = shared(scope.requested);
+    } catch {
+      throw new ApplicationError(400, 'INVALID_INPUT', 'Định danh không hợp lệ.');
+    }
+    if (scope.seasonCollection)
+      requested.push({ kind: 'seasonCollection', key: 'SeasonCollection', mode: 'shared' });
+    const { discover } = scope;
+    const dependencies = async (db: Prisma.TransactionClient) =>
+      shared((await discover?.(db)) ?? []);
+    let asOf: string;
+    try {
+      return await this.database.write(
+        requested,
+        async (_, now) => {
+          asOf = now.toISOString();
+        },
+        async (context) => {
+          const instant = asOf;
+          const data = await work(Object.freeze({ db: context.db, asOf: instant }));
+          return { data, meta: { asOf: instant, loadedAt: (await context.now()).toISOString() } };
+        },
+        discover ? dependencies : undefined,
+        undefined,
+        async (db, missing) => {
+          const current = await dependencies(db);
+          const matches = (lock: LockResource) =>
+            lock.kind === missing.kind && lock.key === missing.key;
+          if (requested.some(matches))
+            throw new ApplicationError(404, 'NOT_FOUND', 'Không tìm thấy dữ liệu.');
+          if (!current.some(matches)) throw new LockSetChanged();
+          throw unavailable();
+        },
+      );
+    } catch (error) {
+      if (
+        error instanceof ApplicationError &&
+        [
+          'INVALID_INPUT',
+          'NOT_FOUND',
+          'BASIS_CHANGED',
+          'DEPENDENCY_UNAVAILABLE',
+          'STATISTICS_NOT_READY',
+          'MAINTENANCE',
+          'TRANSACTION_UNAVAILABLE',
+        ].includes(error.code)
+      )
+        throw error;
+      throw unavailable();
+    }
+  }
+}

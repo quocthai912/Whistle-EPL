@@ -2,7 +2,7 @@
 
 **Status:** APPROVED by the Team Leader on 2026-12-17 (Asia/Bangkok), after comprehensive review/repairs and another analyze. [Actual approval and Task Issue register](approval.md) record the subsequent authorization to create 69 Issues. Started 2026-12-16; drafting/review completed 2026-12-17.
 
-**Setup status · 2026-12-19 (+07)** — `IN_PROGRESS`. [T001–T003 merged via PR #376](../../docs/verification/phase-6/t001-t003-publication.md). 3/69 Tasks complete. GitHub verified 3 CLOSED / 66 OPEN. T004–T069 and software acceptance remain open.
+**PHASE 6 · 2026-12-19 (+07)** — `IN_PROGRESS`. [T001–T003 merged via PR #376](../../docs/verification/phase-6/t001-t003-publication.md). [T004–T008 published at `62e1a62`](../../docs/verification/phase-6/t004-t008-publication.md) on the feature branch. **8/69 Tasks complete.** GitHub verified 8 CLOSED / 61 OPEN, including #309–#313 with 5/5 criteria checked. T009–T069 and all five software/acceptance checks remain open.
 
 The Team Leader explicitly requested the specify -> clarify -> plan -> tasks -> read-only analyze sequence after Q130 readiness approval, then instructed continuation. [Canonical request provenance](../../context/README.md#phase-6-draft-specification-package---2026-12-17) preserves that later authority alongside the original Q130 no-execution milestone. English Context remains the requirements/design source; this feature package describes delivery rather than another Context version.
 
@@ -22,7 +22,7 @@ The Team Leader explicitly requested the specify -> clarify -> plan -> tasks -> 
 | [Verification design](verification.md) | Independent oracles, U01-U12 security, PostgreSQL races, fixtures/CLI, actual browsers/load and all SC evidence |
 | [Quickstart](quickstart.md) | Future commands/prerequisites/expected outcomes; planned commands clearly distinguished from existing ones |
 | [Comprehensive review](review.md) | Nine findings with canonical evidence, concrete repairs and verification boundary |
-| [Tasks](tasks.md) | 69 approved unchecked Tasks, exact paths/dependencies, all six stories, required cross-cutting work and explicit 100-key FR/SC coverage index |
+| [Tasks](tasks.md) | 69 approved Tasks (8 complete, 61 open), exact paths/dependencies, all six stories, required cross-cutting work and explicit 100-key FR/SC coverage index |
 
 ## Workflow and approval boundary
 
