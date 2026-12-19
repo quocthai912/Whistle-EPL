@@ -78,7 +78,7 @@ export async function createPhase5SchemaSeason(
     clubCount?: number;
     qualificationCount?: number;
     relegationCount?: number;
-    fixtures?: readonly { home: number; away: number; round: number }[];
+    fixtures?: readonly { home: number; away: number; round: number; slot?: string | null }[];
     registrationWindow?: { opensAt: string; closesAt: string };
     clubWindow?: { opensAt: string; closesAt: string };
   } = {},
@@ -275,10 +275,19 @@ export async function createPhase5SchemaSeason(
     await db.query(
       `INSERT INTO schedule_draft_item(id,season_id,schedule_version_id,round_number,
        home_club_id,away_club_id,scheduled_at,stadium_id)
-       VALUES($1,$2,$3,$4,$5,$6,'2026-08-20T10:00:00Z',$7)`,
-      [itemId, seasonId, scheduleId, number, home.clubId, away.clubId, stadiumId],
+       VALUES($1,$2,$3,$4,$5,$6,$8,$7)`,
+      [
+        itemId,
+        seasonId,
+        scheduleId,
+        number,
+        home.clubId,
+        away.clubId,
+        stadiumId,
+        fixture.slot ?? '2026-08-20T10:00:00Z',
+      ],
     );
-    matches.push({ roundId, matchId, itemId, revisionId, number, home, away });
+    matches.push({ roundId, matchId, itemId, revisionId, number, home, away, slot: fixture.slot });
   }
   await db.query(
     "UPDATE schedule_version SET state='PENDING',submitted_at='2026-08-01T00:00:00Z' WHERE id=$1",
@@ -324,7 +333,7 @@ export async function createPhase5SchemaSeason(
     await db.query(
       `INSERT INTO match_schedule_revision(id,season_id,match_id,number,scheduled_at,stadium_id,
        allocation_state,initial_version_id,official_snapshot,created_at)
-       VALUES($1,$2,$3,1,'2026-08-20T10:00:00Z',$4,'ALLOCATED',$5,$6,'2026-08-02T00:00:00Z')`,
+       VALUES($1,$2,$3,1,$7,$4,$8,$5,$6,'2026-08-02T00:00:00Z')`,
       [
         match.revisionId,
         seasonId,
@@ -346,6 +355,8 @@ export async function createPhase5SchemaSeason(
           },
           stadium: { id: stadiumId, code: `GROUND_${label}`, name: `GROUND_${label}` },
         }),
+        match.slot === undefined ? '2026-08-20T10:00:00Z' : match.slot,
+        match.slot === null ? 'RELEASED' : 'ALLOCATED',
       ],
     );
     await db.query('UPDATE match SET current_schedule_revision_id=$1 WHERE id=$2', [
