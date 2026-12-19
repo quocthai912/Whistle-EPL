@@ -2,9 +2,11 @@
 
 **Q131-A amendment, 2026-12-18:** [D121](../../context/use-cases/publication.md#d121---public-u21-category) refines T003, T007, T009, T010, T031 and T037. Dependencies and completion states are unchanged.
 
-**Status:** APPROVED by the Team Leader on 2026-12-17 (Asia/Bangkok), all 69 Tasks initially unchecked. GitHub Issue publication is VERIFIED: 69 OPEN Issues, all 249 native dependency edges and exact bodies/source links read back; [approval/Issue register](approval.md) records the exact reply, mapping and verification. Publication alone establishes no Task completion.
+**Status:** APPROVED by the Team Leader on 2026-12-17 (Asia/Bangkok), all 69 Tasks initially unchecked. Initial GitHub Issue publication verified 69 OPEN Issues, all 249 native dependency edges and exact bodies/source links read back; [approval/Issue register](approval.md) records the exact reply, mapping and verification. Publication alone establishes no Task completion.
 **Input:** [Specification](spec.md), [Plan](plan.md), [research](research.md), [data model](data-model.md), [REST](contracts/rest.md), [execution](contracts/execution.md), [UI](contracts/ui.md), [verification](verification.md) and [quickstart](quickstart.md).
-**Prerequisites:** Specification approval, Plan review and Task approval are recorded in approval.md. This operation publishes one linked Issue per approved Task under repository issue-tracker conventions. Implementation requires separate instruction; new/substantially rearranged UI additionally needs T002's concrete design approval.
+**Prerequisites:** Specification approval, Plan review and Task approval are recorded in approval.md. The [T002 approval](../../docs/verification/phase-6/ui-review.md) covers the recorded layouts only.
+
+**Setup status · 2026-12-19 (+07)** — `IN_PROGRESS`. [T001–T003 merged via PR #376](../../docs/verification/phase-6/t001-t003-publication.md). 3/69 Tasks complete. GitHub verified 3 CLOSED / 66 OPEN. T004–T069 and software acceptance remain open.
 **Tests:** Required by FR-083-FR-086 and Constitution V. Targeted test-first is mandatory for admission, allowlists/qualification, source/temporal selection, basis and races; record failing cases before corresponding implementation. Other tests may accompany code. No universal TDD or coverage percentage.
 **Format:** `- [ ] Tnnn [P?] [USn?] action with exact path (depends on ...)`. Paths are repository-relative; named new source/evidence files are planned. [P] means eligible after listed dependencies, only with different files and no shared fixture/environment mutation. Setup/foundation/polish have no story label. Internal Phase numbers below are distinct from project PHASE 6.
 
@@ -331,4 +333,4 @@ Rows below are traceability pointers, not executed outcomes. Every FR and every 
 | SC-013 | T059, T063, T068 |
 | SC-014 | T001, T054, T061, T063, T064, T065, T066, T067, T068, T069 |
 
-**Approved totals:** 69 Tasks; setup 3, foundation 16, US1 5, US2 6, US3 6, US4 6, US5 6, US6 6, cross-cutting 15. All 69 unchecked; package approval is recorded in approval.md, while no Task execution or software acceptance is claimed.
+**Approved totals:** 69 Tasks; setup 3, foundation 16, US1 5, US2 6, US3 6, US4 6, US5 6, US6 6, cross-cutting 15. Setup is complete (3/69). The 66 remaining Tasks and software acceptance are pending.

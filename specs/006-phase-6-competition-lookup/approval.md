@@ -3,6 +3,8 @@
 **Approval date:** 2026-12-17 (Asia/Bangkok). **Approver:** Team Leader.
 **Actual reply:** "Đã phê duyệt, hãy tạo bộ Issues cho PHASE 6 theo quy định của repo."
 
+**Setup status · 2026-12-19 (+07)** — `IN_PROGRESS`. [T001–T003 merged via PR #376](../../docs/verification/phase-6/t001-t003-publication.md). 3/69 Tasks complete. GitHub verified 3 CLOSED / 66 OPEN. T004–T069 and software acceptance remain open.
+
 ## PR #375 and Q131-A amendment - 2026-12-18
 
 The original package and Issue backlinks were pushed through [03635e9](https://github.com/quocthai912/Whistle-EPL/commit/03635e92db280de92058a80b91884bdc99fb91e6) on [PR #375](https://github.com/quocthai912/Whistle-EPL/pull/375). The five initial snapshots on #306 preserve the 2026-12-17 baseline. Use the revised repository files for execution.
@@ -13,7 +15,7 @@ The original package and Issue backlinks were pushed through [03635e9](https://g
 
 This approves the repaired [Specification](spec.md), reviewed [Plan](plan.md), all 69 [Tasks](tasks.md) and their supporting design/verification artifacts following the [comprehensive review](review.md) (nine findings repaired) and repeated read-only analyze. The approval explicitly authorizes one GitHub Issue per canonical Task under [repository conventions](../../docs/agents/issue-tracker.md). It is later than Q130 and does not retroactively change Q130's preparation-only scope or introduce a new D-series decision.
 
-At initial Issue publication all 69 task definition lines and dependencies were preserved verbatim. Tasks remain unchecked and Issues initially OPEN with the existing ready-for-agent label, no assignee and no completed label. That label identifies approved scoped work, not satisfied dependencies, authorization to execute this publication operation as implementation, or Phase acceptance. T002's separate concrete UI audit/mockup approval remains required before new/rearranged layouts. Software work, fixture execution, browser/load/regression/restore runs, operational inputs and acceptance remain pending; PHASE 6 implementation stays NOT_STARTED.
+At initial Issue publication all 69 task definition lines and dependencies were preserved verbatim. Tasks were unchecked and Issues initially OPEN with the existing ready-for-agent label, no assignee and no completed label. That label identifies approved scoped work, not satisfied dependencies, authorization to execute this publication operation as implementation, or Phase acceptance. At initial publication, layout approval, implementation, verification and acceptance were pending.
 
 ## Source publication and approved snapshots
 

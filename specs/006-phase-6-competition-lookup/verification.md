@@ -1,6 +1,6 @@
 # PHASE 6 verification design
 
-**Status:** PLANNED / NOT EXECUTED. Documentation checks do not establish software PASS. [Specification](spec.md) and unchanged [quality owner](../../context/quality.md) govern thresholds. This file defines future evidence, not current approval.
+**Status:** Setup executed through T003. See [setup evidence](../../docs/verification/phase-6/t001-t003-publication.md) for actual results. Remaining campaigns are planned. Documentation checks do not establish software PASS. [Specification](spec.md) and unchanged [quality owner](../../context/quality.md) govern thresholds. This file defines future evidence, not current approval.
 
 ## Test layers and independent oracles
 
@@ -99,8 +99,8 @@ Start at the public overview with declared fixture scope; measure until the requ
 
 ## Evidence and acceptance boundary
 
-Future `docs/verification/phase-6/README.md` indexes exact source revision and dirty state, actual versions/environment, safe commands/variables, data/asset manifest, oracle cases, test outputs, observed defects, reruns and reviewer decision. Do not commit credentials or secret-bearing browser DOM/traces. Keep existing Playwright one-worker/zero-retry/trusted-HTTPS and trace/screenshot/video-off defaults; any safe approved capture scope is handled later.
+The [verification index](../../docs/verification/phase-6/README.md) indexes exact source revision and dirty state, actual versions/environment, safe commands/variables, data/asset manifest, oracle cases, test outputs, observed defects, reruns and reviewer decision. Do not commit credentials or secret-bearing browser DOM/traces. Keep existing Playwright one-worker/zero-retry/trusted-HTTPS and trace/screenshot/video-off defaults; any safe approved capture scope is handled later.
 
-Required root checks follow D097/D098 and actual CI, including lint, typecheck, formatting, unit, build and applicable PostgreSQL/e2e/ops regressions; selecting commands is not PASS evidence. PHASE 1-5 protected admission/session/registration/scheduling/result/statistical/media callers must regress. Do not turn the pre-existing operational HQ-02 FAIL into lookup PASS. Final operational inputs, assets/human observations and PHASE 10 integration remain at their owners. PHASE 6 stays NOT_STARTED until actual implementation work is separately authorized; checklist completion requires actual evidence and acceptance.
+Required root checks follow D097/D098 and actual CI, including lint, typecheck, formatting, unit, build and applicable PostgreSQL/e2e/ops regressions; selecting commands is not PASS evidence. PHASE 1-5 protected admission/session/registration/scheduling/result/statistical/media callers must regress. Do not turn the pre-existing operational HQ-02 FAIL into lookup PASS. Final operational inputs, assets/human observations and PHASE 10 integration remain at their owners. PHASE 6 is IN_PROGRESS. Checklist completion requires actual evidence and acceptance.
 
 **Subsequent package approval / Issue publication, 2026-12-17:** [Actual approval and verified Task Issue register](approval.md) record the Team Leader's later approval and 69 OPEN Issues with 249 native dependencies. Earlier draft/review-stage pending-approval statements retain their historical scope. No implementation, concrete UI-layout approval, executed software verification or acceptance is implied.

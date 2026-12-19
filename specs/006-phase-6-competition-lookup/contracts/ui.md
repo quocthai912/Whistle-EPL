@@ -2,7 +2,7 @@
 
 **Package approval:** Approved as supporting design with the Specification/Plan/69-Task package on 2026-12-17; see [approval](../approval.md). Historical draft labels below describe the authoring stage; current package approval does not establish implementation, concrete UI layout approval or acceptance.
 
-**Status:** DRAFT FOR REVIEW; this is behavior/navigation design, not approval of a new visual layout. Before implementation, apply the repository build-ui-ux skill: audit affected TSX, final CSS and shared callers, prepare concrete layouts and obtain design approval for new/substantially rearranged screens.
+**Layout gate:** [T002 audit and approval](../../../docs/verification/phase-6/ui-review.md) covers 12 paired desktop/mobile mockups. Apply build-ui-ux again for new or substantially rearranged layouts outside this scope. Rendered verification is pending.
 
 ## Routes and reuse
 
@@ -24,4 +24,4 @@ Dashboard sequence is overview → fixtures/results → standings/achievements �
 
 Primary journeys and Loading/Empty/Error/Unavailable/not-found/changed-basis states work in Vietnamese on actual Chrome and Edge at 360×800, 768×1024 and 1366×768. Keyboard access, labelled controls and meaningful image alternatives are required. Tables own horizontal overflow without clipping page controls. Four reproducible lookup navigation tasks retain TD-01's <=30 seconds/<=3 actions; automated evidence does not replace PHASE 10's final five-user observation.
 
-Planned screens: PublicLookupLayout, SeasonSelector, SeasonOverview, ScheduleLookup, MatchDetails, ClubLookup/ClubDetails, PlayerLookup/PlayerDetails, StandingsLookup, StatisticsLookup and SeasonDashboard. Exact visual composition is resolved at the implementation design gate; no unapproved layout or additional news workflow is implied by these names.
+Planned screens: PublicLookupLayout, SeasonSelector, SeasonOverview, ScheduleLookup, MatchDetails, ClubLookup/ClubDetails, PlayerLookup/PlayerDetails, StandingsLookup, StatisticsLookup and SeasonDashboard. The T002 review records the approved layout scope, and no unapproved layout or additional news workflow is implied by these names.
