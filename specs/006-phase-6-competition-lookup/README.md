@@ -2,7 +2,7 @@
 
 **Status:** APPROVED by the Team Leader on 2026-12-17 (Asia/Bangkok), after comprehensive review/repairs and another analyze. [Actual approval and Task Issue register](approval.md) record the subsequent authorization to create 69 Issues. Started 2026-12-16; drafting/review completed 2026-12-17.
 
-**PHASE 6 · 2026-12-19 (+07)** — `IN_PROGRESS`. [T001–T003 merged via PR #376](../../docs/verification/phase-6/t001-t003-publication.md). [T004–T008 published at `62e1a62`](../../docs/verification/phase-6/t004-t008-publication.md) on the feature branch. **8/69 Tasks complete.** GitHub verified 8 CLOSED / 61 OPEN, including #309–#313 with 5/5 criteria checked. T009–T069 and all five software/acceptance checks remain open.
+**PHASE 6 · 2026-12-20 (+07)** — `IN_PROGRESS`. [T001–T003 merged via PR #376](../../docs/verification/phase-6/t001-t003-publication.md). [T004–T008 merged via PR #378](../../docs/verification/phase-6/t004-t008-publication.md). [T009–T012 published at `df65d9d`](../../docs/verification/phase-6/t009-t012-publication.md) on `refs/heads/feat/phase-6-public-data-projections`. **12/69 Tasks complete.** GitHub verified 12 CLOSED / 57 OPEN, including #314–#317 with 4/4 criteria checked. T013–T069 and all five software/acceptance checks remain open.
 
 The Team Leader explicitly requested the specify -> clarify -> plan -> tasks -> read-only analyze sequence after Q130 readiness approval, then instructed continuation. [Canonical request provenance](../../context/README.md#phase-6-draft-specification-package---2026-12-17) preserves that later authority alongside the original Q130 no-execution milestone. English Context remains the requirements/design source; this feature package describes delivery rather than another Context version.
 
@@ -22,7 +22,7 @@ The Team Leader explicitly requested the specify -> clarify -> plan -> tasks -> 
 | [Verification design](verification.md) | Independent oracles, U01-U12 security, PostgreSQL races, fixtures/CLI, actual browsers/load and all SC evidence |
 | [Quickstart](quickstart.md) | Future commands/prerequisites/expected outcomes; planned commands clearly distinguished from existing ones |
 | [Comprehensive review](review.md) | Nine findings with canonical evidence, concrete repairs and verification boundary |
-| [Tasks](tasks.md) | 69 approved Tasks (8 complete, 61 open), exact paths/dependencies, all six stories, required cross-cutting work and explicit 100-key FR/SC coverage index |
+| [Tasks](tasks.md) | 69 approved Tasks (12 complete, 57 open), exact paths/dependencies, all six stories, required cross-cutting work and explicit 100-key FR/SC coverage index |
 
 ## Workflow and approval boundary
 
