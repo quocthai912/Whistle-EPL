@@ -1,5 +1,6 @@
+import { PublicLookupLayout } from '../features/public-lookup/PublicLookupLayout';
 import { Alert, Empty, Spin } from 'antd';
-import { Link, Route, Routes } from 'react-router';
+import { Route, Routes } from 'react-router';
 import { AuthRoute } from '../features/auth/auth-routes';
 
 export function LoadingState() {
@@ -19,17 +20,22 @@ export function ErrorState() {
 export function FoundationRouter() {
   return (
     <Routes>
-      <Route
-        path="/"
-        element={
-          <main style={{ padding: 32 }}>
-            <h1>Whistle-EPL</h1>
-            <h2>Nền tảng quản trị giải đấu</h2>
-            <EmptyState />
-            <Link to="/login">Đăng nhập</Link>
-          </main>
-        }
-      />
+      <Route path="/" element={<PublicLookupLayout />} />
+      <Route path="/seasons/:seasonId" element={<PublicLookupLayout />}>
+        {[
+          'schedule',
+          'matches',
+          'matches/:matchId',
+          'clubs',
+          'clubs/:clubId',
+          'players',
+          'players/:playerId',
+          'standings',
+          'statistics',
+        ].map((path) => (
+          <Route key={path} path={path} element={null} />
+        ))}
+      </Route>
       <Route path="/login" element={<AuthRoute page="login" />} />
       <Route path="/change-password" element={<AuthRoute page="change" />} />
       <Route path="/internal" element={<AuthRoute page="internal" />} />

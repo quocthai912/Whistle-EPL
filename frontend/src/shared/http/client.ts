@@ -22,6 +22,9 @@ const notices: Record<string, string> = {
   NOT_FOUND: 'Không tìm thấy dữ liệu.',
   LOGIN_THROTTLED: 'Có quá nhiều lần thử. Vui lòng thử lại sau.',
   MAINTENANCE: 'Hệ thống đang bảo trì. Vui lòng thử lại sau.',
+  STATISTICS_NOT_READY: 'Chưa đủ dữ liệu để tính thống kê.',
+  DEPENDENCY_UNAVAILABLE: 'Tạm thời không thể tải dữ liệu. Vui lòng thử lại.',
+  TRANSACTION_UNAVAILABLE: 'Tạm thời không thể hoàn tất yêu cầu. Vui lòng thử lại.',
   MEDIA_UNAVAILABLE: 'Tạm thời không thể truy cập nội dung logo.',
   LIFECYCLE_READINESS_UNAVAILABLE: 'Chưa thể xác minh điều kiện đóng mùa giải.',
   REGULATION_BASIS_UNRESOLVED: 'Đang chờ xác định quy định có hiệu lực. Vui lòng thử lại sau.',
@@ -43,7 +46,12 @@ export class HttpFailure extends Error {
     super(notices[code] ?? 'Không thể hoàn tất yêu cầu. Vui lòng thử lại sau.');
   }
 }
-type Options = { method?: 'GET' | 'POST' | 'PATCH'; body?: unknown; requestKey?: string };
+type Options = {
+  signal?: AbortSignal;
+  method?: 'GET' | 'POST' | 'PATCH';
+  body?: unknown;
+  requestKey?: string;
+};
 type Envelope<T> = { data: T; meta?: unknown; requestId: string };
 function record(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
@@ -205,6 +213,7 @@ export class HttpClient {
         method,
         headers,
         credentials: 'same-origin',
+        signal: options.signal,
         cache: 'no-store',
         ...(requestBody === undefined ? {} : { body: requestBody as BodyInit }),
       });
