@@ -1,3 +1,4 @@
+import { managedMediaUrl } from '../../shared/media/managed-media-url';
 import { useEffect, useState } from 'react';
 import { HttpFailure } from '../../shared/http/client';
 import { useSession } from '../../shared/http/use-session';
@@ -11,15 +12,16 @@ export type PortraitReference = { id: string; url: string; width: number; height
 export function PlayerPortrait({
   name,
   portrait,
+  seasonId,
   small = false,
 }: {
   name: string;
   portrait: PortraitReference | null;
+  seasonId?: string;
   small?: boolean;
 }) {
   const { client, epoch } = useSession();
-  const expectedUrl =
-    portrait && portrait.url === `/api/v1/media/${portrait.id}` ? portrait.url : undefined;
+  const expectedUrl = managedMediaUrl(portrait, seasonId);
   const [image, setImage] = useState<{ source: string; blob: string; epoch: number }>();
   const active =
     image && image.source === expectedUrl && image.epoch === epoch ? image.blob : undefined;
