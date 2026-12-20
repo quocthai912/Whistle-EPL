@@ -133,6 +133,7 @@ function createStatsDb(overrides?: {
   playerProjectionCount?: number;
   clubApplications?: unknown[];
   playerRegistrations?: unknown[];
+  nationalities?: unknown[];
   players?: unknown[];
   regulationThrows?: unknown;
 }) {
@@ -193,7 +194,9 @@ function createStatsDb(overrides?: {
         ]),
       },
       nationality: {
-        findMany: jest.fn(async () => [{ code: 'VN', vietnameseLabel: 'Việt Nam' }]),
+        findMany: jest.fn(
+          async () => overrides?.nationalities ?? [{ code: 'VN', vietnameseLabel: 'Việt Nam' }],
+        ),
       },
       player: {
         findMany: jest.fn(async () => overrides?.players ?? []),
@@ -217,6 +220,9 @@ function createStatsDb(overrides?: {
     assertLockCoverage,
     matchReportVersion,
     playerFindMany: db.player.findMany,
+    playerRegistrationFindMany: db.playerRegistration.findMany,
+    positionFindMany: db.position.findMany,
+    nationalityFindMany: db.nationality.findMany,
     forbidden,
   };
 }
@@ -1108,6 +1114,329 @@ describe('PHASE 6 public statistics readiness and adapter (T011/T012)', () => {
       snapshot: qualifiedSnapshot,
     } as unknown as StatisticsQueryService);
     await expect(adapter5.readSeason(danglingPortraitDb.context, seasonId)).rejects.toMatchObject({
+      status: 503,
+      code: 'DEPENDENCY_UNAVAILABLE',
+    });
+  });
+
+  it('preserves official report club descriptors in officialDescriptionContexts, deduplicates by full context, and rejects invalid team descriptors', async () => {
+    const statistics = new SeasonStatistics();
+    const clubAOfficialV1 = { id: clubA.id, name: 'CLB A Đổi Tên 1', abbreviation: 'CA1' };
+    const clubAOfficialV2 = { id: clubA.id, name: 'CLB A Đổi Tên 2', abbreviation: 'CA2' };
+    const clubBOfficial = { id: clubB.id, name: 'CLB B Lịch Thi Đấu', abbreviation: 'CBL' };
+
+    const snapshot = jest.fn(async () => ({
+      seasonId,
+      freshness: 'CURRENT' as const,
+      statisticsRevision: '2',
+      currentOfficialReportVersionIds: [report1, report2],
+      completeRegularSeason: false,
+      clubRows: [
+        {
+          clubId: clubA.id,
+          club: { id: clubA.id, code: 'A', name: 'LIVE MASTER A', abbreviation: 'LMA' },
+          played: 2,
+          wins: 2,
+          draws: 0,
+          losses: 0,
+          goalsFor: 3,
+          goalsAgainst: 0,
+          goalDifference: 3,
+          points: '6',
+          rank: 1,
+        },
+        {
+          clubId: clubB.id,
+          club: { id: clubB.id, code: 'B', name: 'LIVE MASTER B', abbreviation: 'LMB' },
+          played: 2,
+          wins: 0,
+          draws: 0,
+          losses: 2,
+          goalsFor: 0,
+          goalsAgainst: 3,
+          goalDifference: -3,
+          points: '0',
+          rank: 2,
+        },
+      ],
+      playerRows: [
+        {
+          playerId: playerStatsOnly,
+          goals: 2,
+          cleanSheets: 0,
+          player: { id: playerStatsOnly, code: 'P2', fullName: 'LIVE MASTER P2' },
+          clubContributions: [
+            {
+              clubId: clubA.id,
+              club: { id: clubA.id, code: 'A', name: 'LIVE MASTER A', abbreviation: 'LMA' },
+              goals: 2,
+              cleanSheets: 0,
+            },
+          ],
+        },
+      ],
+      standingGroups: [
+        { rank: 1, clubIds: [clubA.id] },
+        { rank: 2, clubIds: [clubB.id] },
+      ],
+      consequentialTieGroups: [],
+      positiveScoringLeaders: [playerStatsOnly],
+      positiveCleanSheetLeaders: [],
+      leadersTruncated: false,
+      rankingResolutionStatus: 'NOT_REQUIRED' as const,
+    }));
+
+    const { context } = createStatsDb({
+      season: {
+        id: seasonId,
+        state: 'OPEN',
+        currentRegulationVersionId: regVersionId,
+        statisticsRevision: 2n,
+        statisticsBasisDigest: 'c'.repeat(64),
+      },
+      matches: [
+        { id: match1, officialReportVersionId: report1 },
+        { id: match2, officialReportVersionId: report2 },
+      ],
+      confirmedReports: [
+        { id: report1, matchId: match1 },
+        { id: report2, matchId: match2 },
+      ],
+      freeze: {
+        seasonId,
+        firstOfficialReportVersionId: report1,
+        rankingRegulationVersionId: regVersionId,
+      },
+      regulationById: completeRule,
+      clubApplications: [
+        approvedClubRow(clubA, groundA, id(40), id(50)),
+        approvedClubRow(clubB, groundB, id(41), id(51)),
+      ],
+      currentOfficialReports: [
+        {
+          id: report1,
+          matchId: match1,
+          seasonId,
+          state: 'CONFIRMED',
+          officialSnapshot: {
+            source: { reportVersionId: report1, matchId: match1, seasonId },
+            teams: { home: clubAOfficialV2, away: clubBOfficial },
+            appearances: [
+              { id: id(930), playerId: playerStatsOnly, clubId: clubA.id, name: 'Official P2' },
+            ],
+          },
+        },
+        {
+          id: report2,
+          matchId: match2,
+          seasonId,
+          state: 'CONFIRMED',
+          officialSnapshot: {
+            source: { reportVersionId: report2, matchId: match2, seasonId },
+            teams: { home: clubAOfficialV1, away: clubBOfficial },
+            appearances: [
+              { id: id(931), playerId: playerStatsOnly, clubId: clubA.id, name: 'Official P2' },
+            ],
+          },
+        },
+      ],
+    });
+
+    const adapter = new StatisticsPublicReadService(statistics, {
+      snapshot,
+    } as unknown as StatisticsQueryService);
+    const result = await adapter.readSeason(context, seasonId);
+
+    // Standings & combined clubContributions retain the seasonal club application descriptor.
+    expect(result.standings[0].club).toEqual(clubA);
+    expect(result.playerStatsById.get(playerStatsOnly)!.clubContributions[0].club).toEqual(clubA);
+    // Official description contexts preserve distinct official report club descriptors deterministically.
+    expect(result.playerStatsById.get(playerStatsOnly)!.officialDescriptionContexts).toEqual([
+      { club: clubAOfficialV1, fullName: 'Official P2' },
+      { club: clubAOfficialV2, fullName: 'Official P2' },
+    ]);
+
+    // Corrupt official report team descriptor (blank abbreviation) fails closed with 503 DEPENDENCY_UNAVAILABLE.
+    const invalidTeamDb = createStatsDb({
+      season: {
+        id: seasonId,
+        state: 'OPEN',
+        currentRegulationVersionId: regVersionId,
+        statisticsRevision: 1n,
+        statisticsBasisDigest: 'c'.repeat(64),
+      },
+      matches: [{ id: match1, officialReportVersionId: report1 }],
+      confirmedReports: [{ id: report1, matchId: match1 }],
+      freeze: {
+        seasonId,
+        firstOfficialReportVersionId: report1,
+        rankingRegulationVersionId: regVersionId,
+      },
+      regulationById: completeRule,
+      clubApplications: [
+        approvedClubRow(clubA, groundA, id(40), id(50)),
+        approvedClubRow(clubB, groundB, id(41), id(51)),
+      ],
+      currentOfficialReports: [
+        {
+          id: report1,
+          matchId: match1,
+          seasonId,
+          state: 'CONFIRMED',
+          officialSnapshot: {
+            source: { reportVersionId: report1, matchId: match1, seasonId },
+            teams: { home: { id: clubA.id, name: clubA.name, abbreviation: '   ' }, away: clubB },
+            appearances: [
+              { id: id(932), playerId: playerStatsOnly, clubId: clubA.id, name: 'Official P2' },
+            ],
+          },
+        },
+      ],
+    });
+    const oneReportSnapshot = jest.fn(async () => ({
+      ...(await snapshot()),
+      currentOfficialReportVersionIds: [report1],
+    }));
+    const adapterInvalidTeam = new StatisticsPublicReadService(statistics, {
+      snapshot: oneReportSnapshot,
+    } as unknown as StatisticsQueryService);
+    await expect(
+      adapterInvalidTeam.readSeason(invalidTeamDb.context, seasonId),
+    ).rejects.toMatchObject({
+      status: 503,
+      code: 'DEPENDENCY_UNAVAILABLE',
+    });
+  });
+
+  it('readStandings isolates standalone standings from player registration, catalog, and portrait failures while failing closed on invalid standings sources', async () => {
+    const statistics = new SeasonStatistics();
+    const standingsSnapshot = jest.fn(async () => ({
+      seasonId,
+      freshness: 'CURRENT' as const,
+      statisticsRevision: '1',
+      currentOfficialReportVersionIds: [report1],
+      completeRegularSeason: false,
+      clubRows: [
+        {
+          clubId: clubA.id,
+          club: { id: clubA.id, code: 'A', name: 'LIVE MASTER A', abbreviation: 'LMA' },
+          played: 1,
+          wins: 1,
+          draws: 0,
+          losses: 0,
+          goalsFor: 2,
+          goalsAgainst: 0,
+          goalDifference: 2,
+          points: '3',
+          rank: 1,
+        },
+      ],
+      playerRows: [
+        {
+          playerId: playerQualified,
+          goals: 2,
+          cleanSheets: 0,
+          player: { id: playerQualified, code: 'P1', fullName: 'P1' },
+          clubContributions: [
+            {
+              clubId: clubA.id,
+              club: { id: clubA.id, code: 'A', name: 'LIVE MASTER A', abbreviation: 'LMA' },
+              goals: 2,
+              cleanSheets: 0,
+            },
+          ],
+        },
+      ],
+      standingGroups: [{ rank: 1, clubIds: [clubA.id] }],
+      consequentialTieGroups: [],
+      positiveScoringLeaders: [playerQualified],
+      positiveCleanSheetLeaders: [],
+      leadersTruncated: false,
+      rankingResolutionStatus: 'NOT_REQUIRED' as const,
+    }));
+
+    // Unrelated player nationality catalog is missing AND qualified portrait is dangling,
+    // yet standings snapshot + approved club application + confirmed report pointer are valid.
+    const brokenPlayerSourcesDb = createStatsDb({
+      season: {
+        id: seasonId,
+        state: 'OPEN',
+        currentRegulationVersionId: regVersionId,
+        statisticsRevision: 1n,
+        statisticsBasisDigest: 'd'.repeat(64),
+      },
+      matches: [{ id: match1, officialReportVersionId: report1 }],
+      confirmedReports: [{ id: report1, matchId: match1 }],
+      freeze: {
+        seasonId,
+        firstOfficialReportVersionId: report1,
+        rankingRegulationVersionId: regVersionId,
+      },
+      regulationById: completeRule,
+      clubApplications: [approvedClubRow(clubA, groundA, id(40), id(50))],
+      playerRegistrations: [validRegistrationRow(id(201), id(301), playerQualified, clubA, 'P1')],
+      nationalities: [], // missing nationality label breaks player registry reads
+      currentOfficialReports: [{ id: report1, matchId: match1 }],
+      players: [
+        {
+          id: playerQualified,
+          currentPortraitId: assetQualified,
+          currentPortrait: null, // dangling portrait breaks player portrait reads
+        },
+      ],
+    });
+
+    const adapter = new StatisticsPublicReadService(statistics, {
+      snapshot: standingsSnapshot,
+    } as unknown as StatisticsQueryService);
+
+    const standingsResult = await adapter.readStandings(brokenPlayerSourcesDb.context, seasonId);
+    expect(standingsSnapshot).toHaveBeenCalledTimes(1);
+    expect(standingsResult.standings).toEqual([
+      {
+        club: clubA,
+        rank: 1,
+        played: 1,
+        wins: 1,
+        draws: 0,
+        losses: 0,
+        goalsFor: 2,
+        goalsAgainst: 0,
+        goalDifference: 2,
+        points: '3',
+        sharedRank: false,
+      },
+    ]);
+    expect(standingsResult.standingsSources).toEqual([
+      { ownerId: match1, currentId: report1 },
+      { ownerId: clubA.id, currentId: id(50) },
+    ]);
+    expect(brokenPlayerSourcesDb.playerRegistrationFindMany).not.toHaveBeenCalled();
+    expect(brokenPlayerSourcesDb.positionFindMany).not.toHaveBeenCalled();
+    expect(brokenPlayerSourcesDb.nationalityFindMany).not.toHaveBeenCalled();
+    expect(brokenPlayerSourcesDb.playerFindMany).not.toHaveBeenCalled();
+
+    // Required standings source failure (missing approved club label) still fails closed.
+    const missingClubDb = createStatsDb({
+      season: {
+        id: seasonId,
+        state: 'OPEN',
+        currentRegulationVersionId: regVersionId,
+        statisticsRevision: 1n,
+        statisticsBasisDigest: 'd'.repeat(64),
+      },
+      matches: [{ id: match1, officialReportVersionId: report1 }],
+      confirmedReports: [{ id: report1, matchId: match1 }],
+      freeze: {
+        seasonId,
+        firstOfficialReportVersionId: report1,
+        rankingRegulationVersionId: regVersionId,
+      },
+      regulationById: completeRule,
+      clubApplications: [],
+      currentOfficialReports: [{ id: report1, matchId: match1 }],
+    });
+    await expect(adapter.readStandings(missingClubDb.context, seasonId)).rejects.toMatchObject({
       status: 503,
       code: 'DEPENDENCY_UNAVAILABLE',
     });

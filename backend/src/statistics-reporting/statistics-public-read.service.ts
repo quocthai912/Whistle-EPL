@@ -17,24 +17,29 @@ import {
   type PublicSourcePointer,
 } from '../registry-registration/public-player-membership';
 import {
+  loadSeasonApprovedClubFacts,
   loadSeasonRegistryPublicFacts,
   type ApprovedSeasonalClubFact,
 } from '../registry-registration/registry-public-facts';
 import { SeasonStatistics } from './season-statistics.service';
 import type { StatisticsQueryService } from './statistics-query.service';
 
-export type PublicSeasonStatistics = Readonly<{
+export type PublicSeasonStandings = Readonly<{
   seasonId: string;
   standings: PublicStanding[];
-  playerStatistics: PublicPlayerStatistics[];
-  playerStatsById: ReadonlyMap<string, PublicPlayerStatistics>;
-  scorers: PublicPlayerStatistics[];
-  cleanSheets: PublicPlayerStatistics[];
-  scoringLeaders: PublicPlayerStatistics[];
-  cleanSheetLeaders: PublicPlayerStatistics[];
   standingsSources: readonly PublicSourcePointer[];
-  playerStatisticsSources: readonly PublicSourcePointer[];
 }>;
+
+export type PublicSeasonStatistics = PublicSeasonStandings &
+  Readonly<{
+    playerStatistics: PublicPlayerStatistics[];
+    playerStatsById: ReadonlyMap<string, PublicPlayerStatistics>;
+    scorers: PublicPlayerStatistics[];
+    cleanSheets: PublicPlayerStatistics[];
+    scoringLeaders: PublicPlayerStatistics[];
+    cleanSheetLeaders: PublicPlayerStatistics[];
+    playerStatisticsSources: readonly PublicSourcePointer[];
+  }>;
 
 type OfficialDescriptionContext = { club: PublicClubDescriptor; fullName: string };
 type StatisticsSnapshot = Awaited<ReturnType<StatisticsQueryService['snapshot']>>;
@@ -42,7 +47,21 @@ type StatisticsSnapshot = Awaited<ReturnType<StatisticsQueryService['snapshot']>
 const SIGNED_DECIMAL_INT = /^-?(?:0|[1-9]\d*)$/;
 
 function compareDescription(a: OfficialDescriptionContext, b: OfficialDescriptionContext) {
-  return compareText(a.club.id, b.club.id) || compareCodePoints(a.fullName, b.fullName);
+  return (
+    compareText(a.club.id, b.club.id) ||
+    compareCodePoints(a.club.name, b.club.name) ||
+    compareCodePoints(a.club.abbreviation, b.club.abbreviation) ||
+    compareCodePoints(a.fullName, b.fullName)
+  );
+}
+
+function parseOfficialTeamDescriptor(value: unknown): PublicClubDescriptor {
+  if (!isRecord(value)) invalidPublicSource();
+  return {
+    id: canonicalSourceId(value.id),
+    name: publicText(value.name, 'name'),
+    abbreviation: publicText(value.abbreviation, 'abbreviation'),
+  };
 }
 
 function requireNonnegativeInt(value: unknown): number {
@@ -99,27 +118,30 @@ function parseOfficialDescriptions(
       invalidPublicSource();
     }
 
-    if (!isRecord(snap.teams) || !isRecord(snap.teams.home) || !isRecord(snap.teams.away)) {
+    if (!isRecord(snap.teams)) invalidPublicSource();
+    const homeClub = parseOfficialTeamDescriptor(snap.teams.home);
+    const awayClub = parseOfficialTeamDescriptor(snap.teams.away);
+    if (homeClub.id === awayClub.id || !clubsById.has(homeClub.id) || !clubsById.has(awayClub.id)) {
       invalidPublicSource();
     }
-    const homeId = canonicalSourceId(snap.teams.home.id);
-    const awayId = canonicalSourceId(snap.teams.away.id);
-    if (homeId === awayId || !clubsById.has(homeId) || !clubsById.has(awayId)) {
-      invalidPublicSource();
-    }
+    const matchTeams = new Map<string, PublicClubDescriptor>([
+      [homeClub.id, homeClub],
+      [awayClub.id, awayClub],
+    ]);
 
     if (!Array.isArray(snap.appearances)) invalidPublicSource();
     for (const entry of snap.appearances) {
       if (!isRecord(entry)) invalidPublicSource();
       const playerId = canonicalSourceId(entry.playerId);
       const clubId = canonicalSourceId(entry.clubId);
-      if (clubId !== homeId && clubId !== awayId) invalidPublicSource();
-      const approvedClub = clubsById.get(clubId);
-      if (!approvedClub) invalidPublicSource();
+      const club = matchTeams.get(clubId);
+      if (!club) invalidPublicSource();
       const fullName = publicText(entry.name, 'name');
-      const club = toClubLabel(approvedClub);
       const contexts = byPlayer.get(playerId) ?? new Map<string, OfficialDescriptionContext>();
-      contexts.set(`${club.id}\0${fullName}`, { club, fullName });
+      contexts.set(`${club.id}\0${club.name}\0${club.abbreviation}\0${fullName}`, {
+        club,
+        fullName,
+      });
       byPlayer.set(playerId, contexts);
     }
   }
@@ -161,6 +183,24 @@ function projectStandings(
       sharedRank: (rankCounts.get(rank) ?? 0) > 1,
     };
   });
+}
+
+async function loadCurrentOfficialReportSources(
+  context: PublicReadContext,
+  seasonId: string,
+  currentOfficialReportVersionIds: readonly string[],
+): Promise<PublicSourcePointer[]> {
+  const reportIds = [...new Set(currentOfficialReportVersionIds.map(canonicalSourceId))];
+  if (!reportIds.length) return [];
+  const reports = await context.db.matchReportVersion.findMany({
+    where: { id: { in: reportIds }, seasonId, state: 'CONFIRMED' },
+    select: { id: true, matchId: true },
+  });
+  if (reports.length !== reportIds.length) invalidPublicSource();
+  return reports.map((report) => ({
+    ownerId: canonicalSourceId(report.matchId),
+    currentId: canonicalSourceId(report.id),
+  }));
 }
 
 async function loadCurrentOfficialDescriptions(
@@ -326,13 +366,10 @@ export class StatisticsPublicReadService {
     private readonly statisticsQuery: StatisticsQueryService,
   ) {}
 
-  async readSeason(
+  private async loadVerifiedSnapshot(
     context: PublicReadContext,
-    rawSeasonId: string,
-  ): Promise<PublicSeasonStatistics> {
-    const seasonId = canonicalSourceId(rawSeasonId);
-    context.assertLockCoverage([{ kind: 'season', key: seasonId, mode: 'shared' }]);
-
+    seasonId: string,
+  ): Promise<StatisticsSnapshot> {
     const readiness = await this.statistics.classifyPublicReadiness(context, seasonId);
     if (readiness === 'INSUFFICIENT') {
       throw new ApplicationError(
@@ -343,13 +380,47 @@ export class StatisticsPublicReadService {
     }
     if (readiness === 'SOURCE_UNAVAILABLE') invalidPublicSource();
 
-    let snapshot: StatisticsSnapshot;
     try {
-      snapshot = await this.statisticsQuery.snapshot(context, seasonId);
+      return await this.statisticsQuery.snapshot(context, seasonId);
     } catch (error) {
       if (isKnownRollback(error)) throw error;
       invalidPublicSource();
     }
+  }
+
+  /**
+   * Standalone public standings projection: depends only on verified statistical readiness/snapshot,
+   * approved seasonal club applications, and current confirmed official report pointers (never player
+   * registrations, lookup catalogs, or portraits).
+   */
+  async readStandings(
+    context: PublicReadContext,
+    rawSeasonId: string,
+  ): Promise<PublicSeasonStandings> {
+    const seasonId = canonicalSourceId(rawSeasonId);
+    context.assertLockCoverage([{ kind: 'season', key: seasonId, mode: 'shared' }]);
+
+    const snapshot = await this.loadVerifiedSnapshot(context, seasonId);
+    const [clubFacts, reportSources] = await Promise.all([
+      loadSeasonApprovedClubFacts(context, seasonId),
+      loadCurrentOfficialReportSources(context, seasonId, snapshot.currentOfficialReportVersionIds),
+    ]);
+
+    return {
+      seasonId,
+      standings: projectStandings(snapshot, clubFacts.clubsById),
+      standingsSources: [...reportSources, ...clubFacts.clubSources],
+    };
+  }
+
+  async readSeason(
+    context: PublicReadContext,
+    rawSeasonId: string,
+  ): Promise<PublicSeasonStatistics> {
+    const seasonId = canonicalSourceId(rawSeasonId);
+    context.assertLockCoverage([{ kind: 'season', key: seasonId, mode: 'shared' }]);
+
+    const snapshot = await this.loadVerifiedSnapshot(context, seasonId);
 
     const registryFacts = await loadSeasonRegistryPublicFacts(context, seasonId);
     const standings = projectStandings(snapshot, registryFacts.clubsById);

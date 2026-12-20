@@ -26,15 +26,37 @@ export type ApprovedSeasonalClubFact = Readonly<{
   homeGround: Readonly<{ id: string; name: string }>;
 }>;
 
-export type SeasonRegistryPublicFacts = Readonly<{
+export type SeasonApprovedClubFacts = Readonly<{
   seasonId: string;
   clubs: readonly ApprovedSeasonalClubFact[];
   clubsById: ReadonlyMap<string, ApprovedSeasonalClubFact>;
-  memberships: readonly IncludedMembershipFact[];
-  qualifiedPlayerIds: ReadonlySet<string>;
   clubSources: readonly PublicSourcePointer[];
-  membershipSources: readonly PublicSourcePointer[];
 }>;
+
+export type SeasonRegistryPublicFacts = SeasonApprovedClubFacts &
+  Readonly<{
+    memberships: readonly IncludedMembershipFact[];
+    qualifiedPlayerIds: ReadonlySet<string>;
+    membershipSources: readonly PublicSourcePointer[];
+  }>;
+
+const APPROVED_CLUB_APPLICATION_SELECT = {
+  id: true,
+  seasonId: true,
+  clubId: true,
+  currentAcceptedVersionId: true,
+  currentAcceptedVersion: {
+    select: {
+      id: true,
+      seasonId: true,
+      caseId: true,
+      state: true,
+      homeStadiumId: true,
+      coachName: true,
+      officialSnapshot: true,
+    },
+  },
+} as const;
 
 function parseSnapshotInstantMs(value: unknown): number {
   if (typeof value !== 'string') invalidPublicSource();
@@ -124,6 +146,47 @@ type PendingMembership = {
   positionCode: string;
 };
 
+function buildApprovedClubFacts(
+  seasonId: string,
+  applications: readonly Parameters<typeof parseApprovedClubFact>[1][],
+): SeasonApprovedClubFacts {
+  const clubs = applications
+    .map((app) => parseApprovedClubFact(seasonId, app))
+    .sort((a, b) => compareText(a.clubId, b.clubId));
+
+  const clubsById = new Map<string, ApprovedSeasonalClubFact>();
+  for (const club of clubs) {
+    if (clubsById.has(club.clubId)) invalidPublicSource();
+    clubsById.set(club.clubId, club);
+  }
+
+  return {
+    seasonId,
+    clubs,
+    clubsById,
+    clubSources: clubs.map((c) => ({ ownerId: c.clubId, currentId: c.currentAcceptedVersionId })),
+  };
+}
+
+/**
+ * Loads and validates batched current-approved seasonal club applications under the caller's shared
+ * Season lock without touching player registrations, catalogs, media, or live master records.
+ */
+export async function loadSeasonApprovedClubFacts(
+  context: PublicReadContext,
+  rawSeasonId: string,
+): Promise<SeasonApprovedClubFacts> {
+  const seasonId = canonicalSourceId(rawSeasonId);
+  context.assertLockCoverage([{ kind: 'season', key: seasonId, mode: 'shared' }]);
+
+  const applications = await context.db.clubApplication.findMany({
+    where: { seasonId, currentAcceptedVersionId: { not: null } },
+    select: APPROVED_CLUB_APPLICATION_SELECT,
+  });
+
+  return buildApprovedClubFacts(seasonId, applications);
+}
+
 /**
  * Loads and validates batched current-approved club applications and included seasonal player
  * memberships under the caller's shared Season lock. Never falls back to live master records or
@@ -139,23 +202,7 @@ export async function loadSeasonRegistryPublicFacts(
   const [applications, registrations] = await Promise.all([
     context.db.clubApplication.findMany({
       where: { seasonId, currentAcceptedVersionId: { not: null } },
-      select: {
-        id: true,
-        seasonId: true,
-        clubId: true,
-        currentAcceptedVersionId: true,
-        currentAcceptedVersion: {
-          select: {
-            id: true,
-            seasonId: true,
-            caseId: true,
-            state: true,
-            homeStadiumId: true,
-            coachName: true,
-            officialSnapshot: true,
-          },
-        },
-      },
+      select: APPROVED_CLUB_APPLICATION_SELECT,
     }),
     context.db.playerRegistration.findMany({
       where: { seasonId, currentValidatedVersionId: { not: null } },
@@ -184,15 +231,7 @@ export async function loadSeasonRegistryPublicFacts(
     }),
   ]);
 
-  const clubs = applications
-    .map((app) => parseApprovedClubFact(seasonId, app))
-    .sort((a, b) => compareText(a.clubId, b.clubId));
-
-  const clubsById = new Map<string, ApprovedSeasonalClubFact>();
-  for (const club of clubs) {
-    if (clubsById.has(club.clubId)) invalidPublicSource();
-    clubsById.set(club.clubId, club);
-  }
+  const { clubs, clubsById, clubSources } = buildApprovedClubFacts(seasonId, applications);
 
   const pending: PendingMembership[] = [];
   const positionCodes = new Set<string>();
@@ -361,7 +400,7 @@ export async function loadSeasonRegistryPublicFacts(
     clubsById,
     memberships,
     qualifiedPlayerIds: new Set(memberships.map((m) => m.playerId)),
-    clubSources: clubs.map((c) => ({ ownerId: c.clubId, currentId: c.currentAcceptedVersionId })),
+    clubSources,
     membershipSources: memberships.map((m) => ({
       ownerId: m.registrationId,
       currentId: m.currentVersionId,
