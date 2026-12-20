@@ -1,6 +1,6 @@
 # PHASE 6 quickstart validation guide
 
-**Status:** T003 functional preparation is available. See [setup evidence](../../docs/verification/phase-6/t001-t003-publication.md) for executed checks and [fixture instructions](../../docs/verification/phase-6/README.md). Browser wiring (T019), CLI and full/historical profiles (T058) are planned. Commands for those stages are prospective.
+**Status:** T003 functional preparation is available. See [setup evidence](../../docs/verification/phase-6/t001-t003-publication.md) for executed checks and [fixture instructions](../../docs/verification/phase-6/README.md). [Browser wiring (T019)](../../docs/verification/phase-6/t013-t019-publication.md) is available. CLI and full/historical profiles (T058) are planned. Commands for those stages are prospective.
 
 ## Prerequisites
 
@@ -35,14 +35,14 @@ For manual contract smoke checks, take season/club/player/Match IDs from the man
 
 ## Real browser journeys
 
-Keep the browser driver in NODE_ENV=test and bind the application process to the same isolated database/media root. Set existing `E2E_BASE_URL`, `E2E_TEST_DATABASE_URL`, `E2E_MEDIA_ROOT` and `E2E_RESET_ACK` according to the protected browser harness. Use a dedicated `whistle_test_browser*` target, trusted HTTPS, actual installed Chrome/Edge and no shared integration target. Phase 6 E2E fixture preparation must occur after global foundation reset, not before this command. The implementation task adds the missing Phase 6 testMatch glob.
+Keep the browser driver in NODE_ENV=test and bind the application process to the same isolated database/media root. Set existing `E2E_BASE_URL`, `E2E_TEST_DATABASE_URL`, `E2E_MEDIA_ROOT` and `E2E_RESET_ACK` according to the protected browser harness. Use a dedicated `whistle_test_browser*` target, trusted HTTPS, actual installed Chrome/Edge and no shared integration target. Set `E2E_RESET_ACK=RESET_ISOLATED_TEST_DATABASE` and `PHASE6_MEDIA_ROOT=.verification/phase-6/media-browser` (optional lowercase alphanumeric suffix after a hyphen). Resolve `E2E_MEDIA_ROOT` to the same directory. Use UTC for the dedicated PostgreSQL database. Leave `PHASE6_MANIFEST` unset and omit `PHASE6_TEST_DATABASE_URL` or bind it to the same browser target. Global setup verifies the media directory, resets the foundation, replaces only recognized fixture bytes and seeds fresh bindings in memory. Playwright discovers `phase-6-*.spec.ts`. The journey and security commands below apply once those suites exist.
 
 ```powershell
 pnpm exec tsc -p tests/e2e/tsconfig.json
 pnpm exec playwright test tests/e2e/phase-6-lookup.spec.ts tests/e2e/phase-6-security.spec.ts --project=chrome --project=edge
 ```
 
-Use the in-run post-reset manifest from phase-6-fixture.ts, not IDs from a previous manual fixture command. The tests explicitly iterate 360×800, 768×1024 and 1366×768. Validate six journeys, all feedback/capability states, keyboard/labels/overflow, anonymous/signed-in equality, real correction/publication effects and U01-U12. Four navigation tasks record <=30 seconds/<=3 actions; retain final five-human PHASE 10 gate as pending. Do not replace actual browsers with bundled Chromium or publish secret-bearing DOM captures.
+Use `browserLookup()` from `phase-6-fixture.ts` for the current run’s post-reset bindings. The tests explicitly iterate 360×800, 768×1024 and 1366×768. Validate six journeys, all feedback/capability states, keyboard/labels/overflow, anonymous/signed-in equality, real correction/publication effects and U01-U12. Four navigation tasks record <=30 seconds/<=3 actions; retain final five-human PHASE 10 gate as pending. Do not replace actual browsers with bundled Chromium or publish secret-bearing DOM captures.
 
 ## Full-season and historical load
 
