@@ -20,6 +20,7 @@ export default defineConfig({
     '**/phase-3-*.spec.ts',
     '**/phase-4-*.spec.ts',
     '**/phase-5-*.spec.ts',
+    '**/phase-6-*.spec.ts',
   ],
   globalSetup: './tests/e2e/global-setup.ts',
   fullyParallel: false,

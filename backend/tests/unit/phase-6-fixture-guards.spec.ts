@@ -87,3 +87,33 @@ it('retains the seed error and attempts every owned cleanup even if rollback and
   await expect(result).rejects.toMatchObject({ cause: failed, errors: [failed, rollback, locked] });
   expect(released).toEqual(['last file']);
 });
+import { resolve } from 'node:path';
+import { prepareBrowserLookup } from '../../../tests/e2e/phase-6-fixture';
+const browser = {
+  NODE_ENV: 'test',
+  E2E_TEST_DATABASE_URL: 'postgresql://localhost:55444/whistle_test_browser_p6',
+  E2E_MEDIA_ROOT: resolve(__dirname, '../../../.verification/phase-6/media-browser'),
+  PHASE6_MEDIA_ROOT: '.verification/phase-6/media-browser',
+  E2E_RESET_ACK: 'RESET_ISOLATED_TEST_DATABASE',
+};
+it.each([
+  { NODE_ENV: 'production' },
+  { E2E_TEST_DATABASE_URL: target },
+  { PHASE6_TEST_DATABASE_URL: target },
+  { PHASE6_TEST_DATABASE_URL: browser.E2E_TEST_DATABASE_URL.replace('localhost', 'remote') },
+  { E2E_MEDIA_ROOT: '.' },
+  { PHASE6_MEDIA_ROOT: '../outside' },
+  { PHASE6_MANIFEST: '../stale.json' },
+  { E2E_RESET_ACK: '' },
+  { TEST_DATABASE_URL: browser.E2E_TEST_DATABASE_URL },
+])('refuses unsafe browser inputs %#', (overrides) => {
+  expect(() => prepareBrowserLookup({ ...browser, ...overrides })).toThrow();
+});
+it('requires matching global reset before preparing fresh in-memory browser bindings', async () => {
+  const fixture = prepareBrowserLookup(browser);
+  const reset = jest.fn(async () => {
+    throw new Error('reset denied');
+  });
+  await expect(fixture.seed(reset)).rejects.toThrow('reset denied');
+  expect(reset).toHaveBeenCalledWith(browser.E2E_TEST_DATABASE_URL, browser.E2E_RESET_ACK);
+});

@@ -37,5 +37,13 @@ export default async function setup() {
     if (!within(tmp, resolved) && !within(verification, resolved))
       throw new Error('E2E_MEDIA_ROOT must be an isolated temporary or .verification directory.');
   }
-  await resetPhase1Fixtures(target, process.env.E2E_RESET_ACK ?? '');
+  delete process.env.PHASE6_BROWSER_BINDINGS;
+  const lookup = process.env.PHASE6_MEDIA_ROOT
+    ? (await import('./phase-6-fixture')).prepareBrowserLookup(process.env)
+    : undefined;
+
+  if (!lookup) return resetPhase1Fixtures(target, process.env.E2E_RESET_ACK ?? '');
+
+  const { bindings, factsDigest, trustedNow } = await lookup.seed(resetPhase1Fixtures);
+  process.env.PHASE6_BROWSER_BINDINGS = JSON.stringify({ bindings, factsDigest, trustedNow });
 }
