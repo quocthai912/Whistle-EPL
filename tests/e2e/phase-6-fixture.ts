@@ -1,6 +1,6 @@
 import { assertIsolatedTarget } from '../../backend/tests/fixtures/isolated-target.guard';
 import { resolve } from 'node:path';
-import { realpath, readdir, readFile, unlink, lstat } from 'node:fs/promises';
+import { readdir, readFile, unlink, lstat } from 'node:fs/promises';
 import { prepareBrowserProfile } from '../../backend/tests/fixtures/phase-6-lookup';
 
 const workspace = resolve(__dirname, '../..');
@@ -27,25 +27,13 @@ export function prepareBrowserLookup(env: NodeJS.ProcessEnv) {
   const fixture = prepareBrowserProfile({ ...env, PHASE6_TEST_DATABASE_URL: target });
   return {
     async seed(reset: (target: string, ack: string) => Promise<unknown>) {
-      let dir = workspace;
-      for (const segment of media.split('/')) {
-        dir = resolve(dir, segment);
-        const actual = await realpath(dir).catch((error: NodeJS.ErrnoException) => {
-          if (error.code !== 'ENOENT') throw error;
-        });
-        if (!actual) break;
-        if (actual !== dir) throw new Error('Expected isolated media directory');
-      }
-      const root = resolve(workspace, media);
+      const root = await fixture.ensureMediaRoot();
       const allowed = new Set(
         fixture.manifest.facts.media
           .filter((asset) => !asset.deleted)
           .map((asset) => asset.id + '.webp'),
       );
-      const names = await readdir(root).catch((error: NodeJS.ErrnoException) => {
-        if (error.code === 'ENOENT') return [];
-        throw error;
-      });
+      const names = await readdir(root);
       const owned = async (name: string) => {
         const file = resolve(root, name);
         const info = await lstat(file);

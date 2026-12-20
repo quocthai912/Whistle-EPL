@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { mkdir, realpath, readdir, open, unlink } from 'node:fs/promises';
+import { ensureLookupMediaRoot, publishLookupImage } from './phase-6-media';
+import { readdir, unlink } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { Pool, type PoolClient } from 'pg';
 import { DatabaseService } from '../../src/platform/database.service';
@@ -261,6 +262,7 @@ function prepareProfile(env: NodeJS.ProcessEnv, browser: boolean): LookupFixture
     throw new Error('An isolated functional fixture target is required.');
   return new LookupFixture(
     () => prepareProfile(env, browser),
+    () => ensureLookupMediaRoot(path),
     async () => {
       const run = await seedDatabase(url, path, browser || integration);
       // The owner reads through a separate connection and must see committed reports.
@@ -307,6 +309,7 @@ class LookupFixture {
   }
   constructor(
     private readonly recreate: () => LookupFixture,
+    readonly ensureMediaRoot: () => Promise<string>,
     readonly seed: () => ReturnType<typeof seedDatabase>,
   ) {}
   reset(ack: string): LookupFixture {
@@ -355,15 +358,7 @@ async function seedDatabase(url: string, path: string, createAccounts: boolean) 
       await db.query('LOCK TABLE season IN SHARE ROW EXCLUSIVE MODE');
       if ((await db.query('SELECT 1 FROM season LIMIT 1')).rowCount)
         throw new Error('Refusing nonempty season target');
-      let parent = resolve(__dirname, '../../..');
-      for (const part of path.split('/')) {
-        parent = join(parent, part);
-        await mkdir(parent).catch((error: NodeJS.ErrnoException) => {
-          if (error.code !== 'EEXIST') throw error;
-        });
-        if ((await realpath(parent)) !== parent)
-          throw new Error('Expected isolated media directory');
-      }
+      await ensureLookupMediaRoot(path);
       if ((await readdir(root)).length) throw new Error('Refusing nonempty media target');
       const { facts, cases } = manifest();
       if (createAccounts)
@@ -454,13 +449,8 @@ async function seedDatabase(url: string, path: string, createAccounts: boolean) 
         );
         if (asset.deleted) continue;
         const file = join(root, key);
-        const handle = await open(file, 'wx');
+        await publishLookupImage(file, Buffer.from(pixel, 'base64'));
         cleanups.push(() => unlink(file));
-        try {
-          await handle.writeFile(Buffer.from(pixel, 'base64'));
-        } finally {
-          await handle.close();
-        }
         if (asset.current)
           await db.query(
             club
