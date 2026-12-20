@@ -1,5 +1,10 @@
 import { expectedLookup } from '../fixtures/phase-6-expected-results';
 import { prepareLookup, abortLookupSeed } from '../fixtures/phase-6-lookup';
+import { resolve } from 'node:path';
+import { prepareBrowserLookup } from '../../../tests/e2e/phase-6-fixture';
+import { randomUUID } from 'node:crypto';
+import { lstat, readFile, readdir, rmdir, unlink, writeFile, chmod } from 'node:fs/promises';
+import { publishLookupImage } from '../fixtures/phase-6-media';
 
 const target = 'postgresql://localhost:55444/whistle_test_phase6_functional';
 const env = {
@@ -86,4 +91,94 @@ it('retains the seed error and attempts every owned cleanup even if rollback and
   ]);
   await expect(result).rejects.toMatchObject({ cause: failed, errors: [failed, rollback, locked] });
   expect(released).toEqual(['last file']);
+});
+const browser = {
+  NODE_ENV: 'test',
+  E2E_TEST_DATABASE_URL: 'postgresql://localhost:55444/whistle_test_browser_p6',
+  E2E_MEDIA_ROOT: resolve(__dirname, '../../../.verification/phase-6/media-browser'),
+  PHASE6_MEDIA_ROOT: '.verification/phase-6/media-browser',
+  E2E_RESET_ACK: 'RESET_ISOLATED_TEST_DATABASE',
+};
+it.each([
+  { NODE_ENV: 'production' },
+  { E2E_TEST_DATABASE_URL: target },
+  { PHASE6_TEST_DATABASE_URL: target },
+  { PHASE6_TEST_DATABASE_URL: browser.E2E_TEST_DATABASE_URL.replace('localhost', 'remote') },
+  { E2E_MEDIA_ROOT: '.' },
+  { PHASE6_MEDIA_ROOT: '../outside' },
+  { PHASE6_MANIFEST: '../stale.json' },
+  { E2E_RESET_ACK: '' },
+  { TEST_DATABASE_URL: browser.E2E_TEST_DATABASE_URL },
+])('refuses unsafe browser inputs %#', (overrides) => {
+  expect(() => prepareBrowserLookup({ ...browser, ...overrides })).toThrow();
+});
+it('requires matching global reset before preparing fresh in-memory browser bindings', async () => {
+  const media = '.verification/phase-6/media-browser-' + randomUUID().replaceAll('-', '');
+  const root = resolve(__dirname, '../../..', media);
+  const fixture = prepareBrowserLookup({
+    ...browser,
+    PHASE6_MEDIA_ROOT: media,
+    E2E_MEDIA_ROOT: root,
+  });
+  const reset = jest.fn(async () => {
+    throw new Error('reset denied');
+  });
+  await expect(fixture.seed(reset)).rejects.toThrow('reset denied');
+  expect(reset).toHaveBeenCalledWith(browser.E2E_TEST_DATABASE_URL, browser.E2E_RESET_ACK);
+  await rmdir(root);
+});
+
+it('publishes complete images only, without replacing existing files or exposing interrupted writes', async () => {
+  const path = '.verification/phase-6/media-functional-' + randomUUID().replaceAll('-', '');
+  const fixture = prepareLookup({ ...env, PHASE6_MEDIA_ROOT: path });
+  const root = await fixture.ensureMediaRoot();
+  const file = resolve(root, fixture.manifest.facts.media[0].id + '.webp');
+  try {
+    if (process.platform !== 'win32') expect((await lstat(root)).mode & 0o777).toBe(0o700);
+    const interrupted = async function* () {
+      yield fixture.mediaBytes.subarray(0, 3);
+      expect(await readdir(root)).toEqual([]);
+      throw new Error('interrupted');
+    };
+    await expect(publishLookupImage(file, interrupted())).rejects.toThrow('interrupted');
+    expect(await readdir(root)).toEqual([]);
+    await publishLookupImage(file, fixture.mediaBytes);
+    await expect(publishLookupImage(file, Buffer.from('duplicate'))).rejects.toMatchObject({
+      code: 'EEXIST',
+    });
+    expect(await readFile(file)).toEqual(fixture.mediaBytes);
+  } finally {
+    await unlink(file).catch((error: NodeJS.ErrnoException) => {
+      if (error.code !== 'ENOENT') throw error;
+    });
+    await rmdir(root);
+  }
+});
+it('refuses a partial final file before resetting browser data', async () => {
+  const media = '.verification/phase-6/media-browser-' + randomUUID().replaceAll('-', '');
+  const root = resolve(__dirname, '../../..', media);
+  const fixture = prepareBrowserLookup({
+    ...browser,
+    PHASE6_MEDIA_ROOT: media,
+    E2E_MEDIA_ROOT: root,
+  });
+  const reset = jest.fn(async () => {
+    throw new Error('reset reached');
+  });
+  await expect(fixture.seed(reset)).rejects.toThrow('reset reached');
+  reset.mockClear();
+  const file = resolve(root, prepareLookup(env).manifest.facts.media[0].id + '.webp');
+  try {
+    await writeFile(file, 'partial', { flag: 'wx' });
+    await expect(fixture.seed(reset)).rejects.toThrow('Unexpected browser media');
+    expect(await readFile(file, 'utf8')).toBe('partial');
+    if (process.platform !== 'win32') {
+      await chmod(root, 0o755);
+      await expect(fixture.seed(reset)).rejects.toThrow(/private/);
+    }
+    expect(reset).not.toHaveBeenCalled();
+  } finally {
+    await unlink(file);
+    await rmdir(root);
+  }
 });

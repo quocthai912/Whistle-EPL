@@ -179,12 +179,40 @@ export async function loadSeasonApprovedClubFacts(
   const seasonId = canonicalSourceId(rawSeasonId);
   context.assertLockCoverage([{ kind: 'season', key: seasonId, mode: 'shared' }]);
 
-  const applications = await context.db.clubApplication.findMany({
-    where: { seasonId, currentAcceptedVersionId: { not: null } },
+  return buildApprovedClubFacts(seasonId, await approvedClubRows(context, seasonId));
+}
+
+function approvedClubRows(context: PublicReadContext, seasonId: string, clubIds?: string[]) {
+  return context.db.clubApplication.findMany({
+    where: {
+      seasonId,
+      currentAcceptedVersionId: { not: null },
+      ...(clubIds ? { clubId: { in: clubIds } } : {}),
+    },
     select: APPROVED_CLUB_APPLICATION_SELECT,
   });
+}
 
-  return buildApprovedClubFacts(seasonId, applications);
+/** Only media reads may narrow the population. Lists and statistics keep full-season validation. */
+export async function qualifiesForPublicMedia(
+  context: PublicReadContext,
+  rawSeasonId: string,
+  owner: { clubId: string | null; playerId: string | null },
+) {
+  const seasonId = canonicalSourceId(rawSeasonId);
+  if (owner.clubId) {
+    const clubId = canonicalSourceId(owner.clubId);
+    context.assertLockCoverage([
+      { kind: 'season', key: seasonId, mode: 'shared' },
+      { kind: 'club', key: clubId, mode: 'shared' },
+    ]);
+    const rows = await approvedClubRows(context, seasonId, [clubId]);
+    return buildApprovedClubFacts(seasonId, rows).clubsById.has(clubId);
+  }
+  if (!owner.playerId) return false;
+  const playerId = canonicalSourceId(owner.playerId);
+  context.assertLockCoverage([{ kind: 'player', key: playerId, mode: 'shared' }]);
+  return (await registryFacts(context, seasonId, playerId)).qualifiedPlayerIds.has(playerId);
 }
 
 /**
@@ -196,16 +224,22 @@ export async function loadSeasonRegistryPublicFacts(
   context: PublicReadContext,
   rawSeasonId: string,
 ): Promise<SeasonRegistryPublicFacts> {
-  const seasonId = canonicalSourceId(rawSeasonId);
-  context.assertLockCoverage([{ kind: 'season', key: seasonId, mode: 'shared' }]);
+  return registryFacts(context, canonicalSourceId(rawSeasonId));
+}
 
-  const [applications, registrations] = await Promise.all([
-    context.db.clubApplication.findMany({
-      where: { seasonId, currentAcceptedVersionId: { not: null } },
-      select: APPROVED_CLUB_APPLICATION_SELECT,
-    }),
+async function registryFacts(
+  context: PublicReadContext,
+  seasonId: string,
+  onlyPlayerId?: string,
+): Promise<SeasonRegistryPublicFacts> {
+  context.assertLockCoverage([{ kind: 'season', key: seasonId, mode: 'shared' }]);
+  const registrationQuery = Promise.resolve(
     context.db.playerRegistration.findMany({
-      where: { seasonId, currentValidatedVersionId: { not: null } },
+      where: {
+        seasonId,
+        currentValidatedVersionId: { not: null },
+        ...(onlyPlayerId ? { playerId: onlyPlayerId } : {}),
+      },
       select: {
         id: true,
         seasonId: true,
@@ -229,8 +263,15 @@ export async function loadSeasonRegistryPublicFacts(
         },
       },
     }),
+  );
+  const [registrations, applications] = await Promise.all([
+    registrationQuery,
+    onlyPlayerId
+      ? registrationQuery.then((rows) =>
+          approvedClubRows(context, seasonId, [...new Set(rows.map((row) => row.clubId))]),
+        )
+      : approvedClubRows(context, seasonId),
   ]);
-
   const { clubs, clubsById, clubSources } = buildApprovedClubFacts(seasonId, applications);
 
   const pending: PendingMembership[] = [];

@@ -1,0 +1,45 @@
+.lookup {
+  max-width: 1240px;
+  margin: auto;
+  padding: clamp(16px, 3vw, 36px);
+  color: #252040;
+  font-family: 'Be Vietnam Pro', Arial, sans-serif;
+}
+.lookup header,
+.lookup nav {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.lookup header {
+  justify-content: space-between;
+  border-bottom: 1px solid #e6eaf3;
+  padding-bottom: 16px;
+}
+.lookup a {
+  color: #552cb6;
+  text-decoration: none;
+  font-weight: 600;
+}
+.lookup header a:first-child {
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: -0.035em;
+}
+.lookup nav {
+  margin-block: 16px;
+}
+.lookup nav a {
+  font-size: 14px;
+  padding: 10px 12px;
+  border-radius: 8px;
+}
+.lookup a:focus-visible {
+  outline: 2px solid #8663d8;
+  outline-offset: 2px;
+}
+.lookup nav a:hover,
+.lookup nav a[aria-current] {
+  background: #eee7fb;
+}

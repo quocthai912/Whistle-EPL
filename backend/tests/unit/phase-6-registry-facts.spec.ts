@@ -5,7 +5,10 @@ import {
   PUBLIC_POSITION_CODES,
   type IncludedMembershipFact,
 } from '../../src/registry-registration/public-player-membership';
-import { loadSeasonRegistryPublicFacts } from '../../src/registry-registration/registry-public-facts';
+import {
+  loadSeasonRegistryPublicFacts,
+  qualifiesForPublicMedia,
+} from '../../src/registry-registration/registry-public-facts';
 import type { PublicReadContext } from '../../src/platform/public-read-execution';
 import { expectedLookup } from '../fixtures/phase-6-expected-results';
 
@@ -918,4 +921,56 @@ describe('PHASE 6 registry public facts and temporal membership (T009/T010)', ()
       loadSeasonRegistryPublicFacts(corruptClubSnapshot.context, seasonId),
     ).rejects.toMatchObject({ status: 503, code: 'DEPENDENCY_UNAVAILABLE' });
   });
+});
+
+it('restricts media qualification to the locked player and their seasonal clubs', async () => {
+  const playerId = id(101);
+  const { context, clubApplication, playerRegistration, assertLockCoverage } =
+    createRegistryContext({
+      clubApplications: [makeApprovedClubRow(clubA, groundA, id(40), id(50))],
+      playerRegistrations: [
+        makeRegistrationRow({
+          regId: id(201),
+          versionId: id(301),
+          playerId,
+          club: clubA,
+          fullName: 'Trần An',
+          playingStart: start,
+          playingEnd: transfer,
+          u21Finding: true,
+          homegrownFinding: null,
+          playingDisposition: 'ENDED_BY_CORRECTION',
+        }),
+      ],
+    });
+  await expect(
+    qualifiesForPublicMedia(context, seasonId, { playerId, clubId: null }),
+  ).resolves.toBe(true);
+  expect(assertLockCoverage).toHaveBeenCalledWith([
+    { kind: 'player', key: playerId, mode: 'shared' },
+  ]);
+  expect(playerRegistration.findMany).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: { seasonId, playerId, currentValidatedVersionId: { not: null } },
+    }),
+  );
+  expect(clubApplication.findMany).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: { seasonId, clubId: { in: [clubA.id] }, currentAcceptedVersionId: { not: null } },
+    }),
+  );
+});
+it('checks only the approved club for a logo without loading registrations', async () => {
+  const { context, clubApplication, playerRegistration } = createRegistryContext({
+    clubApplications: [makeApprovedClubRow(clubA, groundA, id(40), id(50))],
+  });
+  await expect(
+    qualifiesForPublicMedia(context, seasonId, { clubId: clubA.id, playerId: null }),
+  ).resolves.toBe(true);
+  expect(clubApplication.findMany).toHaveBeenCalledWith(
+    expect.objectContaining({
+      where: { seasonId, clubId: { in: [clubA.id] }, currentAcceptedVersionId: { not: null } },
+    }),
+  );
+  expect(playerRegistration.findMany).not.toHaveBeenCalled();
 });

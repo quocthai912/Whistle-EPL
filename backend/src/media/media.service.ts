@@ -1,3 +1,4 @@
+import type { ReadDatabase } from '../platform/public-read-execution';
 import { randomUUID } from 'node:crypto';
 import type { Request } from 'express';
 import type { AuditWriterService } from '../audit/audit-writer.service';
@@ -188,32 +189,7 @@ export class MediaService {
           },
         },
         async (context) => {
-          const asset = await context.db.mediaAsset.findUnique({
-            where: { id },
-            include: {
-              club: { select: { currentLogoId: true } },
-              player: { select: { currentPortraitId: true } },
-            },
-          });
-          const isCurrentClubLogo = !!asset?.clubId && asset.club?.currentLogoId === asset.id;
-          const isCurrentPlayerPortrait =
-            !!asset?.playerId && asset.player?.currentPortraitId === asset.id;
-          if (
-            !asset ||
-            (!isCurrentClubLogo && !isCurrentPlayerPortrait) ||
-            asset.contentDeletedAt ||
-            asset.unreferencedAt
-          )
-            throw missing();
-          if (asset.provider !== 'LOCAL' || asset.mimeType !== 'image/webp')
-            throw new ApplicationError(
-              503,
-              'MEDIA_UNAVAILABLE',
-              isCurrentPlayerPortrait
-                ? 'Tạm thời không thể truy cập nội dung ảnh chân dung.'
-                : 'Tạm thời không thể truy cập nội dung logo.',
-            );
-          return this.storage.read(asset.objectKey, asset.byteSize, asset.checksum);
+          return readCurrentBytes(context.db, this.storage, id);
         },
       );
     } catch (error) {
@@ -225,4 +201,46 @@ export class MediaService {
       throw error;
     }
   }
+}
+
+export async function readCurrentBytes(
+  db: ReadDatabase,
+  storage: LocalMediaStore,
+  id: string,
+  qualify?: (owner: { clubId: string | null; playerId: string | null }) => Promise<boolean>,
+) {
+  const asset = await db.mediaAsset.findUnique({
+    where: { id },
+    include: {
+      club: { select: { currentLogoId: true } },
+      player: { select: { currentPortraitId: true } },
+    },
+  });
+  const isCurrentClubLogo = !!asset?.clubId && asset.club?.currentLogoId === asset.id;
+  const isCurrentPlayerPortrait = !!asset?.playerId && asset.player?.currentPortraitId === asset.id;
+  if (
+    !asset ||
+    (!isCurrentClubLogo && !isCurrentPlayerPortrait) ||
+    asset.contentDeletedAt ||
+    asset.unreferencedAt
+  )
+    throw missing();
+  if (
+    qualify &&
+    (!Number.isInteger(asset.width) ||
+      asset.width <= 0 ||
+      !Number.isInteger(asset.height) ||
+      asset.height <= 0 ||
+      !(await qualify(asset)))
+  )
+    throw missing();
+  if (asset.provider !== 'LOCAL' || asset.mimeType !== 'image/webp')
+    throw new ApplicationError(
+      503,
+      'MEDIA_UNAVAILABLE',
+      isCurrentPlayerPortrait
+        ? 'Tạm thời không thể truy cập nội dung ảnh chân dung.'
+        : 'Tạm thời không thể truy cập nội dung logo.',
+    );
+  return storage.read(asset.objectKey, asset.byteSize, asset.checksum);
 }

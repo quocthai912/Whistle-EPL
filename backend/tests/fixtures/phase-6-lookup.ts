@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
-import { mkdir, realpath, readdir, open, unlink } from 'node:fs/promises';
+import { ensureLookupMediaRoot, publishLookupImage } from './phase-6-media';
+import { readdir, unlink } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
 import { Pool, type PoolClient } from 'pg';
 import { DatabaseService } from '../../src/platform/database.service';
@@ -236,23 +237,34 @@ function manifest() {
 
 /** Call seed only after the suite's own foundation reset. No destructive reset here. */
 export function prepareLookup(env: NodeJS.ProcessEnv): LookupFixture {
+  return prepareProfile(env, false);
+}
+export function prepareBrowserProfile(env: NodeJS.ProcessEnv): LookupFixture {
+  return prepareProfile(env, true);
+}
+function prepareProfile(env: NodeJS.ProcessEnv, browser: boolean): LookupFixture {
   const integration = !env.PHASE6_TEST_DATABASE_URL;
   const url = assertIsolatedTarget(
     (integration ? env.TEST_DATABASE_URL : env.PHASE6_TEST_DATABASE_URL) ?? '',
     { nodeEnv: env.NODE_ENV, operationalUrl: env.DATABASE_URL },
   );
-  const profile = integration ? 'integration' : 'functional';
+  const profile = browser ? 'browser' : integration ? 'integration' : 'functional';
   const path = env.PHASE6_MEDIA_ROOT ?? '';
   if (
     process.env.NODE_ENV !== 'test' ||
-    !new URL(url).pathname.startsWith('/whistle_test_phase6_' + profile) ||
+    (browser
+      ? integration ||
+        url !== env.E2E_TEST_DATABASE_URL ||
+        !/^\/whistle_test_browser(?:_[a-z0-9_]+)?$/.test(new URL(url).pathname)
+      : !new URL(url).pathname.startsWith('/whistle_test_phase6_' + profile)) ||
     !new RegExp('^\\.verification/phase-6/media-' + profile + '(?:-[a-z0-9]+)?$').test(path)
   )
     throw new Error('An isolated functional fixture target is required.');
   return new LookupFixture(
-    () => prepareLookup(env),
+    () => prepareProfile(env, browser),
+    () => ensureLookupMediaRoot(path),
     async () => {
-      const run = await seedDatabase(url, path);
+      const run = await seedDatabase(url, path, browser || integration);
       // The owner reads through a separate connection and must see committed reports.
       try {
         const database = new DatabaseService(url, new TestClock(new Date(trustedNow)));
@@ -297,6 +309,7 @@ class LookupFixture {
   }
   constructor(
     private readonly recreate: () => LookupFixture,
+    readonly ensureMediaRoot: () => Promise<string>,
     readonly seed: () => ReturnType<typeof seedDatabase>,
   ) {}
   reset(ack: string): LookupFixture {
@@ -331,7 +344,7 @@ export async function abortLookupSeed(
   throw cause;
 }
 
-async function seedDatabase(url: string, path: string) {
+async function seedDatabase(url: string, path: string, createAccounts: boolean) {
   if (process.env.NODE_ENV !== 'test') throw new Error('Expected isolated test process.');
   assertIsolatedTarget(url);
   const root = resolve(__dirname, '../../..', path);
@@ -345,17 +358,12 @@ async function seedDatabase(url: string, path: string) {
       await db.query('LOCK TABLE season IN SHARE ROW EXCLUSIVE MODE');
       if ((await db.query('SELECT 1 FROM season LIMIT 1')).rowCount)
         throw new Error('Refusing nonempty season target');
-      let parent = resolve(__dirname, '../../..');
-      for (const part of path.split('/')) {
-        parent = join(parent, part);
-        await mkdir(parent).catch((error: NodeJS.ErrnoException) => {
-          if (error.code !== 'EEXIST') throw error;
-        });
-        if ((await realpath(parent)) !== parent)
-          throw new Error('Expected isolated media directory');
-      }
+      await ensureLookupMediaRoot(path);
       if ((await readdir(root)).length) throw new Error('Refusing nonempty media target');
       const { facts, cases } = manifest();
+      if (createAccounts)
+        await db.query(`INSERT INTO account(id,personnel_code,full_name,username,password_hash,must_change_password)
+ SELECT gen_random_uuid(),'P6_'||n,'Synthetic','synthetic'||n,'$argon2id$v=19$m=19456,t=2,p=1$fixture$fixture',true FROM generate_series(1,2)n`);
       const [actor, decider] = (
         await db.query<{ id: string }>('SELECT id FROM account ORDER BY id LIMIT 2')
       ).rows;
@@ -441,13 +449,8 @@ async function seedDatabase(url: string, path: string) {
         );
         if (asset.deleted) continue;
         const file = join(root, key);
-        const handle = await open(file, 'wx');
+        await publishLookupImage(file, Buffer.from(pixel, 'base64'));
         cleanups.push(() => unlink(file));
-        try {
-          await handle.writeFile(Buffer.from(pixel, 'base64'));
-        } finally {
-          await handle.close();
-        }
         if (asset.current)
           await db.query(
             club
