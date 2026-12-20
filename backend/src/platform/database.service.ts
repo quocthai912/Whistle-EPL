@@ -12,7 +12,7 @@ import {
 } from './transaction-context';
 
 /** Recognizes failures that establish a rollback and are therefore safe to retry. */
-function knownRollback(error: unknown): boolean {
+export function isKnownRollback(error: unknown): boolean {
   if (error instanceof LockSetChanged) return true;
   if (!error || typeof error !== 'object') return false;
   const e = error as {
@@ -70,7 +70,7 @@ export class DatabaseService {
           { isolationLevel: 'ReadCommitted', maxWait: 10000, timeout: 20000 },
         );
       } catch (error) {
-        if (!knownRollback(error)) throw error;
+        if (!isKnownRollback(error)) throw error;
         if (attempt === 3)
           throw new ApplicationError(
             503,

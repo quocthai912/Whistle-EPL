@@ -2,9 +2,8 @@ import type { Request } from 'express';
 import { HttpBusinessExecutionAdapter } from '../platform/http-business-execution';
 import { requireReportReader } from '../match-results/report-projection';
 import { invalid } from '../identity-access/accounts.dto';
-import { SeasonStatistics } from './season-statistics.service';
+import { SeasonStatistics, type StatisticsReadContext } from './season-statistics.service';
 import { ProjectionIntegrityService } from './projection-integrity.service';
-import type { TransactionContext } from '../platform/transaction-context';
 
 /** One seasonal read lock covers official pointers, rules and projections for every consumer. */
 export class StatisticsQueryService {
@@ -26,7 +25,7 @@ export class StatisticsQueryService {
   }
 
   /** Authorized owning callers reuse this interpretation inside their admitted transaction. */
-  async snapshot(context: TransactionContext, seasonId: string) {
+  async snapshot(context: StatisticsReadContext, seasonId: string) {
     context.assertLockCoverage([{ kind: 'season', key: seasonId, mode: 'shared' }]);
     const view = await new ProjectionIntegrityService(this.statistics).verify(context, seasonId);
     const meaning = view.interpretation;

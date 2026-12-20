@@ -5,8 +5,9 @@ import type { DatabaseService } from './database.service';
 import { LockSetChanged, normalizeLockResources, type LockResource } from './transaction-context';
 
 const resourceKinds = ['season', 'player', 'club', 'stadium', 'mediaAsset', 'match'] as const;
-type ReadOperation = 'findUnique' | 'findFirst' | 'findMany' | 'count' | 'aggregate' | 'groupBy';
-type ReadDatabase = {
+type ReadOperation =
+  'findUnique' | 'findUniqueOrThrow' | 'findFirst' | 'findMany' | 'count' | 'aggregate' | 'groupBy';
+export type ReadDatabase = {
   readonly [K in keyof Prisma.TransactionClient as K extends `$${string}` ? never : K]: Pick<
     Prisma.TransactionClient[K],
     Extract<ReadOperation, keyof Prisma.TransactionClient[K]>
@@ -15,6 +16,7 @@ type ReadDatabase = {
 export type PublicReadContext = Readonly<{
   db: ReadDatabase;
   asOf: string;
+  assertLockCoverage: (locks: readonly LockResource[]) => void;
   executionActor?: never;
 }>;
 type PublicResource = {
@@ -71,7 +73,14 @@ export class PublicReadExecutionService {
         },
         async (context) => {
           const instant = asOf;
-          const data = await work(Object.freeze({ db: context.db, asOf: instant }));
+          const data = await work(
+            Object.freeze({
+              db: context.db,
+              asOf: instant,
+              assertLockCoverage: (locks: readonly LockResource[]) =>
+                context.assertLockCoverage(locks),
+            }),
+          );
           return { data, meta: { asOf: instant, loadedAt: (await context.now()).toISOString() } };
         },
         discover ? dependencies : undefined,
