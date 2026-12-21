@@ -54,6 +54,9 @@ export function useLookupFixture() {
 
   return {
     seed,
+    get clock() {
+      return fixture.clock;
+    },
     get committed() {
       return committed;
     },

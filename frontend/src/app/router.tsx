@@ -1,3 +1,4 @@
+import { SeasonOverview } from '../features/public-lookup/SeasonOverview';
 import { PublicLookupLayout } from '../features/public-lookup/PublicLookupLayout';
 import { Alert, Empty, Spin } from 'antd';
 import { Route, Routes } from 'react-router';
@@ -22,6 +23,7 @@ export function FoundationRouter() {
     <Routes>
       <Route path="/" element={<PublicLookupLayout />} />
       <Route path="/seasons/:seasonId" element={<PublicLookupLayout />}>
+        <Route index element={<SeasonOverview />} />
         {[
           'schedule',
           'matches',
