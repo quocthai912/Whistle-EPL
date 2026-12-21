@@ -86,3 +86,5 @@ This check does not establish mixed-load performance or HQ-01/HQ-03 acceptance.
 
 `pnpm --filter @whistle-epl/backend test:unit --runTestsByPath tests/unit/phase-6-public-execution.spec.ts`
 passed 14/14 tests, including release of capacity after failure.
+
+[PR #383](us2.md#pr-383-follow-up) extended this admission limit to all public reads sharing the pool. The discovery-only result above describes PR #382.
