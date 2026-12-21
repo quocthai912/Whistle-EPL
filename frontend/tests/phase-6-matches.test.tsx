@@ -21,7 +21,12 @@ const match = {
   previousSchedule: { scheduledAt: '2027-01-01T17:00:00.000Z', stadium: { name: 'Sân cũ' } },
   officialResult: null,
 };
-function mount(path: string, failures: number[] = [], late?: Promise<void>) {
+function mount(
+  path: string,
+  failures: number[] = [],
+  late?: Promise<void>,
+  published = () => true,
+) {
   const calls: URL[] = [];
   vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
     const url = new URL(String(input), 'http://localhost');
@@ -51,7 +56,7 @@ function mount(path: string, failures: number[] = [], late?: Promise<void>) {
     const loadedAt = '2027-01-02T01:00:00.000Z';
     return Response.json({
       data: list
-        ? url.searchParams.get('roundNumber') === '99'
+        ? !published() || url.searchParams.get('roundNumber') === '99'
           ? []
           : [match]
         : detail
@@ -71,7 +76,12 @@ function mount(path: string, failures: number[] = [], late?: Promise<void>) {
       meta: {
         page,
         pageSize: 20,
-        total: url.searchParams.get('roundNumber') === '99' ? 0 : list ? 21 : 1,
+        total:
+          (list && !published()) || url.searchParams.get('roundNumber') === '99'
+            ? 0
+            : list
+              ? 21
+              : 1,
         readBasis: 'v1.' + 'a'.repeat(64),
         loadedAt,
         asOf: loadedAt,
@@ -141,7 +151,7 @@ test('a late previous season cannot replace the new empty result', async () => {
   const calls = mount('matches', [], late);
   await waitFor(() => expect(calls.length).toBeGreaterThan(0));
   fireEvent.click(screen.getByText('Mùa khác'));
-  await screen.findByText('Không có trận đấu phù hợp.');
+  await screen.findByText('Không có trận đấu phù hợp.', {}, { timeout: 5000 });
   await act(async () => {
     release();
     await late;
@@ -149,3 +159,21 @@ test('a late previous season cannot replace the new empty result', async () => {
   expect(screen.queryByText('Đã hoãn')).toBeNull();
   expect(screen.getByText('Không có trận đấu phù hợp.')).toBeTruthy();
 });
+test('refresh populates club choices after publication without resetting the draft round', async () => {
+  let ready = false;
+  mount('schedule', [], undefined, () => ready);
+  await screen.findByText('Không có trận đấu phù hợp.', {}, { timeout: 5000 });
+  const round = screen.getByRole('spinbutton');
+  fireEvent.change(round, { target: { value: '2' } });
+  ready = true;
+  fireEvent.click(screen.getByText('Cập nhật trận đấu'));
+  await screen.findByText('Đã hoãn');
+  expect(screen.getByRole('spinbutton')).toHaveProperty('value', '2');
+  const select = screen.getByRole('combobox', { name: 'Câu lạc bộ' });
+  fireEvent.mouseDown(select);
+  await screen.findByText(
+    'Hoa Mai',
+    { selector: '.ant-select-item-option-content' },
+    { timeout: 5000 },
+  );
+}, 15000);

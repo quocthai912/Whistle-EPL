@@ -107,11 +107,13 @@ function ClubFilter({
   );
 }
 function Filters({
+  refreshKey,
   seasonId,
   params,
   apply,
 }: {
   seasonId: string;
+  refreshKey: number;
   params: URLSearchParams;
   apply: (next: URLSearchParams) => void;
 }) {
@@ -157,7 +159,7 @@ function Filters({
           defaultValue={params.get('roundNumber') ?? ''}
         />
       </label>
-      <ClubFilter seasonId={seasonId} value={club} onChange={setClub} />
+      <ClubFilter key={refreshKey} seasonId={seasonId} value={club} onChange={setClub} />
       <label>
         Từ ngày
         <DateOnlyPicker
@@ -198,7 +200,12 @@ export function ScheduleLookup({ collection }: { collection: 'schedule' | 'match
     if (n > 1) next.set('page', String(n));
     setParams(next, { replace });
   }
+  function refreshMatches() {
+    refreshClubs((n) => n + 1);
+    retry();
+  }
   const sort = params.get('sort') ?? 'roundAsc';
+  const [refreshKey, refreshClubs] = useState(0);
   const { response, error, loading, changed, retry } = usePublicRead(
     client,
     {
@@ -220,6 +227,7 @@ export function ScheduleLookup({ collection }: { collection: 'schedule' | 'match
     <section>
       <h1>{collection === 'schedule' ? 'Lịch thi đấu' : 'Trận đấu và kết quả'}</h1>
       <Filters
+        refreshKey={refreshKey}
         key={seasonId + collection + filters}
         seasonId={seasonId}
         params={filters}
@@ -238,7 +246,7 @@ export function ScheduleLookup({ collection }: { collection: 'schedule' | 'match
             setParams(next);
           }}
         />
-        <button type="button" onClick={retry}>
+        <button type="button" onClick={refreshMatches}>
           Cập nhật trận đấu
         </button>
       </div>
@@ -250,7 +258,7 @@ export function ScheduleLookup({ collection }: { collection: 'schedule' | 'match
             : error.status === 404
               ? 'Không tìm thấy mùa giải.'
               : 'Không thể tải danh sách trận đấu.'}{' '}
-          <button onClick={retry}>Thử lại</button>
+          <button onClick={refreshMatches}>Thử lại</button>
         </p>
       )}
       {response && (
