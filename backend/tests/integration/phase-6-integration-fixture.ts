@@ -17,9 +17,10 @@ import {
 } from '../fixtures/phase-6-lookup';
 
 const url = process.env.TEST_DATABASE_URL!;
-export const lookupSuite = new URL(url).pathname.startsWith('/whistle_test_phase6_integration')
-  ? describe
-  : describe.skip;
+const dedicated = new URL(url).pathname.startsWith('/whistle_test_phase6_integration');
+if (process.env.REQUIRE_PHASE6_INTEGRATION === 'true' && !dedicated)
+  throw new Error('PHASE 6 integration requires a dedicated lookup database.');
+export const lookupSuite = dedicated ? describe : describe.skip;
 export function useLookupFixture() {
   let committed: LookupSeed | undefined;
   let db: DatabaseService;

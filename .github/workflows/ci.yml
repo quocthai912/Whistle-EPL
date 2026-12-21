@@ -94,6 +94,20 @@ jobs:
           TEST_DATABASE_URL: postgresql://postgres:whistle_ci_fixture_only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/whistle_test_ci
         run: pnpm test:integration
 
+      - name: Create and migrate the isolated PHASE 6 database
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+          DATABASE_URL: postgresql://postgres:whistle_ci_fixture_only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/whistle_test_phase6_integration_ci
+        run: |
+          docker exec "$POSTGRES_CONTAINER" createdb -U postgres whistle_test_phase6_integration_ci
+          pnpm db:migrate
+          pnpm db:status
+      - name: Run PHASE 6 public lookup integration suites
+        env:
+          TEST_DATABASE_URL: postgresql://postgres:whistle_ci_fixture_only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/whistle_test_phase6_integration_ci
+          REQUIRE_PHASE6_INTEGRATION: 'true'
+        run: pnpm --filter @whistle-epl/backend test:integration --testPathPatterns=tests/integration/phase-6-
+
   required:
     name: Required CI gate
     if: ${{ always() }}
