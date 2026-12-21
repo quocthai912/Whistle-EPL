@@ -18,6 +18,28 @@ pnpm db:generate
 
 Use the established environment-specific test database migration/setup instructions only against the explicitly isolated target. Do not run operational startup seeding. Supply confidential connection/configuration values through the approved environment mechanism, not committed examples, command output or this document.
 
+## Required PostgreSQL integration checks
+
+The PostgreSQL job runs the original integration command on `whistle_test_ci`.
+It then creates and migrates `whistle_test_phase6_integration_ci` in the same
+ephemeral PostgreSQL service. Each step uses its own connection environment.
+A failed lookup suite fails the required PostgreSQL job.
+
+For local reproduction, use a migrated, disposable loopback PostgreSQL database
+in UTC whose name starts with `whistle_test_phase6_integration`. Tests reset its
+contents. Set only `TEST_DATABASE_URL` for the connection, leave `DATABASE_URL`
+unset during testing and run from the repository root.
+
+```powershell
+$env:NODE_ENV = 'test'
+$env:REQUIRE_PHASE6_INTEGRATION = 'true'
+pnpm --filter @whistle-epl/backend test:integration --testPathPatterns=tests/integration/phase-6-
+```
+
+The required mode rejects an incorrect database name before suite execution.
+Scope that flag to the dedicated run. The generic job intentionally skips
+lookup fixtures on its separate target. See [PR #383 verification](../../docs/verification/phase-6/us2.md#pr-383-follow-up).
+
 ## Functional fixture and automated tests (after implementation)
 
 Set `NODE_ENV=test` in the fixture/test-driver process. Leave its `DATABASE_URL` unset or set to a distinct operational reference, preserving the existing isolation guard. Set `PHASE6_TEST_DATABASE_URL` and `PHASE6_MEDIA_ROOT` to dedicated test locations, plus `PHASE6_RESET_ACK=RESET_PHASE6_ISOLATED_FIXTURES` only when intentionally resetting that target. The new guarded command will be:

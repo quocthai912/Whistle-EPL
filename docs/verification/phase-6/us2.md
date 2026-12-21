@@ -84,3 +84,47 @@ This synchronization is separate from the tested publication.
 | [T030 · #335](https://github.com/quocthai912/Whistle-EPL/issues/335) | [fae5f1b](https://github.com/quocthai912/Whistle-EPL/commit/fae5f1b6adc8ccfc3ea56474ef53b062f4ba88cc) | Four controlled PostgreSQL writer races passed for adjustment, postponement, return and result correction. Read-only snapshots matched. Protected command workflows were outside this test. |
 
 GitHub read-back verified #330–#335 CLOSED/COMPLETED with 6/6 criteria checked. Each Issue retained its original body outside the acceptance checkbox, title and assignees. Each has one pinned evidence comment and the `completed` label in place of `ready-for-agent`. The 69 Task Issues total 30 closed and 39 open. PHASE 6 remains IN_PROGRESS.
+
+## PR 383 follow-up
+
+The [review](https://github.com/quocthai912/Whistle-EPL/pull/383#pullrequestreview-6443588570)
+covered `9433d28`. The original publication results above are historical.
+The first T030 comparison sampled row contents only after the raced reads.
+The original controlled writes also supplied their own lock. The follow-up
+adds independent checks for both gaps.
+
+- **Admission** · With nine public operations held, a further match request
+  previously returned 200. Public reads now share a per-process limit of nine
+  on the ten-connection pool. The mixed saturation test held season discovery
+  and selected-season operations, observed 503 for matches, schedule and discovery,
+  acquired an exclusive lock on another season and resumed reads after release.
+  This reserves capacity against public reads only. It does not establish load targets.
+- **Refresh** · The match refresh and retry actions reload the club selector
+  while keeping the form mounted. The new regression starts empty, publishes
+  fixtures, refreshes, checks that the draft round survives and finds the club
+  in the dropdown. Chrome and Edge repeated this sequence with simulated HTTP
+  responses and opened match details at all three viewport sizes above.
+- **No read writes** · The controlled writer now snapshots its own final rows
+  inside the transaction before starting each competing detail request. The
+  committed rows immediately after the response must equal that snapshot,
+  including existing records and both schedule proposals and versions.
+  The list comparison and baseline counts remain in place.
+- **Real approval** · [The UC14 test](../../../backend/tests/integration/phase-6-schedule-approval.integration.spec.ts)
+  creates and submits adjustments through HTTP. The test holds only a shared
+  Match row lock. PostgreSQL must show the actual approval waiting for Match
+  and the public GET waiting for that writer on Season. Releasing the blocker
+  must yield the approved response for adjustment, postponement and return.
+  Pending proposals leave the old view intact. The official pointer correction
+  case remains a controlled PostgreSQL race, separate from this UC14 workflow.
+- **CI** · The old job's generic database skipped the lookup suites. The
+  [required PostgreSQL job](../../../.github/workflows/ci.yml) now creates a
+  second database, runs migrations and selects all PHASE 6 integration suites.
+  [Reproduction](../../../specs/006-phase-6-competition-lookup/quickstart.md#required-postgresql-integration-checks)
+  includes the required-mode guard against accidental skips on the generic target.
+
+Local PostgreSQL 17.11 validation used two isolated UTC databases. The dedicated
+suite command passed 13 tests in five files. The new UC14 file separately passed
+one test covering three approvals. The pg deprecation warning persisted.
+The six router tests passed on rerun after a Vitest worker startup timeout.
+Both workspace type checks, scoped ESLint and Prettier passed. Hosted CI results
+belong to the workflow run for the pushed revision.
