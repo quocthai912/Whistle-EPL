@@ -42,7 +42,7 @@ function fixture() {
   };
 }
 
-it('keeps discovery from occupying the entire pool and returns capacity after failures', async () => {
+it('shares admission across discovery and detail and restores capacity after failures', async () => {
   const { read, transactions } = fixture();
   const discovery = { requested: [], seasonCollection: true };
   let release!: () => void;
@@ -55,9 +55,10 @@ it('keeps discovery from occupying the entire pool and returns capacity after fa
       code: 'TRANSACTION_UNAVAILABLE',
     });
     expect(transactions).toHaveBeenCalledTimes(9);
-    await expect(read.read(request, scope, async () => 'detail')).resolves.toMatchObject({
-      data: 'detail',
+    await expect(read.read(request, scope, async () => 'detail')).rejects.toMatchObject({
+      code: 'TRANSACTION_UNAVAILABLE',
     });
+    expect(transactions).toHaveBeenCalledTimes(9);
   } finally {
     release();
     await Promise.all(active);

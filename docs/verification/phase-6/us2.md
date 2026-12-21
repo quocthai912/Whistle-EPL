@@ -128,3 +128,8 @@ one test covering three approvals. The pg deprecation warning persisted.
 The six router tests passed on rerun after a Vitest worker startup timeout.
 Both workspace type checks, scoped ESLint and Prettier passed. Hosted CI results
 belong to the workflow run for the pushed revision.
+
+The prior discovery-only unit test expected an additional detail transaction
+while all nine public slots were occupied. It now checks rejection before a
+tenth transaction starts. The public execution and media capacity suites
+passed 16/16 after updating that expectation.
