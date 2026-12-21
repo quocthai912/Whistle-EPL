@@ -3,7 +3,7 @@
 **Approval date:** 2026-12-17 (Asia/Bangkok). **Approver:** Team Leader.
 **Actual reply:** "Đã phê duyệt, hãy tạo bộ Issues cho PHASE 6 theo quy định của repo."
 
-**PHASE 6 · 2026-12-20 (+07)** — `IN_PROGRESS`. [T001–T003 merged via PR #376](../../docs/verification/phase-6/t001-t003-publication.md). [T004–T008 merged via PR #378](../../docs/verification/phase-6/t004-t008-publication.md). [T009–T012 published at `df65d9d`](../../docs/verification/phase-6/t009-t012-publication.md) on `refs/heads/feat/phase-6-public-data-projections`. [T013–T019 published at `67a68a6`](../../docs/verification/phase-6/t013-t019-publication.md) on `refs/heads/feat/phase-6-public-media-and-lookup-shell`. **19/69 Tasks complete.** GitHub verified 19 CLOSED / 50 OPEN, including #318–#324 with 7/7 criteria checked. T020–T069 and all five software/acceptance checks remain open.
+**PHASE 6 · 2026-12-21 (+07)** — `IN_PROGRESS`. [T001–T003 merged via PR #376](../../docs/verification/phase-6/t001-t003-publication.md). [T004–T008 merged via PR #378](../../docs/verification/phase-6/t004-t008-publication.md). [T009–T012 published at `df65d9d`](../../docs/verification/phase-6/t009-t012-publication.md) on `refs/heads/feat/phase-6-public-data-projections`. [T013–T019 published at `67a68a6`](../../docs/verification/phase-6/t013-t019-publication.md) on `refs/heads/feat/phase-6-public-media-and-lookup-shell`. [T020–T024 published at `5884a5c`](../../docs/verification/phase-6/us1.md) on `refs/heads/feat/phase-6-season-lookup`. **24/69 Tasks complete.** GitHub verified 24 CLOSED / 45 OPEN, including #325–#329 with 5/5 criteria checked. T025–T069 and all five software/acceptance checks remain open.
 
 ## PR #375 and Q131-A amendment - 2026-12-18
 

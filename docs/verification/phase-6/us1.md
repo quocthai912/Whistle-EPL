@@ -1,10 +1,29 @@
 # PHASE 6 · US1 season lookup
 
-Local working tree based on `9d5a0360960244d17b1a9e079799be1320c20511`, 2026-12-21 (+07).
+Local verification used review base `9d5a0360960244d17b1a9e079799be1320c20511`, 2026-12-21 (+07).
 Scope covers T020–T024, [US1](../../../specs/006-phase-6-competition-lookup/spec.md),
 [REST](../../../specs/006-phase-6-competition-lookup/contracts/rest.md) and
 [UI](../../../specs/006-phase-6-competition-lookup/contracts/ui.md).
-No publication, Issue closure or Phase acceptance is asserted.
+Published on `refs/heads/feat/phase-6-season-lookup` in
+[5884a5cbf9c652b163ef50c94a7244df9fc1be2c](https://github.com/quocthai912/Whistle-EPL/commit/5884a5cbf9c652b163ef50c94a7244df9fc1be2c).
+The live ref matched the implementation commit and all 16 changed files at verification.
+Its tree was `455271a5b8d854698a1e9f2f28f01889eed00433`.
+The backend and frontend source trees were `bf83bcd51d2ce5d0adee3e6b880fb459725c9b73`
+and `9ce212fe510446c4ac06617a9de47131263948ba`. The migrations tree
+`e262b11a6caa1affd6c97a4cb59172bd68e58bdd` was unchanged from the review base.
+These local checks do not establish hosted CI, merge, deployment or PHASE 6 acceptance.
+
+## Task evidence · 2026-12-21 (+07)
+
+| Approved task and Issue | Evidence for its single criterion |
+|---|---|
+| [T020 · #325](https://github.com/quocthai912/Whistle-EPL/issues/325) | The HTTP contract failed with 404 before wiring. All five PostgreSQL tests now pass, covering 103 seasons, midnight rollover, insertion locking, missing sources and unchanged records. |
+| [T021 · #326](https://github.com/quocthai912/Whistle-EPL/issues/326) | The season reader locks discovery and selected seasons, chooses the default before paging and separates approved clubs and published rounds and fixtures from configured size. Five HTTP tests passed. |
+| [T022 · #327](https://github.com/quocthai912/Whistle-EPL/issues/327) | The two GET routes enforce allowlists and shared metadata. HTTP tests passed for 400, 404, 409 and 503 responses and equal anonymous and session projections. |
+| [T023 · #328](https://github.com/quocthai912/Whistle-EPL/issues/328) | The approved selector and overview retain the explicit season across six pages, show Vietnam dates and distinguish missing and failed reads. Chrome and Edge checks passed at three widths with synthetic responses. |
+| [T024 · #329](https://github.com/quocthai912/Whistle-EPL/issues/329) | Five PostgreSQL integration tests and thirteen frontend tests passed, including selection beyond row 100, independent URL navigation and empty, missing and failed sources. |
+
+GitHub verified 24 CLOSED / 45 OPEN, including #325–#329 with 5/5 criteria checked. Each of the five Issues was read back as CLOSED/COMPLETED with one pinned evidence comment and the completed label replacing ready-for-agent. All other body text was preserved.
 
 ## HTTP and PostgreSQL
 
