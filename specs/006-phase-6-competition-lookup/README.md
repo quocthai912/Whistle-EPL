@@ -2,7 +2,7 @@
 
 **Status:** APPROVED by the Team Leader on 2026-12-17 (Asia/Bangkok), after comprehensive review/repairs and another analyze. [Actual approval and Task Issue register](approval.md) record the subsequent authorization to create 69 Issues. Started 2026-12-16; drafting/review completed 2026-12-17.
 
-**PHASE 6 · 2026-12-21 (+07)** — `IN_PROGRESS`. [T001–T003 merged via PR #376](../../docs/verification/phase-6/t001-t003-publication.md). [T004–T008 merged via PR #378](../../docs/verification/phase-6/t004-t008-publication.md). [T009–T012 published at `df65d9d`](../../docs/verification/phase-6/t009-t012-publication.md) on `refs/heads/feat/phase-6-public-data-projections`. [T013–T019 published at `67a68a6`](../../docs/verification/phase-6/t013-t019-publication.md) on `refs/heads/feat/phase-6-public-media-and-lookup-shell`. [T020–T024 published at `5884a5c`](../../docs/verification/phase-6/us1.md) on `refs/heads/feat/phase-6-season-lookup`. **24/69 Tasks complete.** GitHub verified 24 CLOSED / 45 OPEN, including #325–#329 with 5/5 criteria checked. T025–T069 and all five software/acceptance checks remain open.
+**PHASE 6 · 2026-12-21 (+07)** — `IN_PROGRESS`. [T001–T003 merged via PR #376](../../docs/verification/phase-6/t001-t003-publication.md). [T004–T008 merged via PR #378](../../docs/verification/phase-6/t004-t008-publication.md). [T009–T012 published at `df65d9d`](../../docs/verification/phase-6/t009-t012-publication.md) on `refs/heads/feat/phase-6-public-data-projections`. [T013–T019 published at `67a68a6`](../../docs/verification/phase-6/t013-t019-publication.md) on `refs/heads/feat/phase-6-public-media-and-lookup-shell`. [T020–T024 published at `5884a5c`](../../docs/verification/phase-6/us1.md) on `refs/heads/feat/phase-6-season-lookup`. [T025–T030 published at `dcb29c8`](../../docs/verification/phase-6/us2.md) on `refs/heads/feat/phase-6-match-lookup`. **30/69 Tasks complete.** GitHub verified 30 CLOSED / 39 OPEN, including #330–#335 with 6/6 criteria checked. T031–T069 and all five software/acceptance checks remain open.
 
 The Team Leader explicitly requested the specify -> clarify -> plan -> tasks -> read-only analyze sequence after Q130 readiness approval, then instructed continuation. [Canonical request provenance](../../context/README.md#phase-6-draft-specification-package---2026-12-17) preserves that later authority alongside the original Q130 no-execution milestone. English Context remains the requirements/design source; this feature package describes delivery rather than another Context version.
 
@@ -22,7 +22,7 @@ The Team Leader explicitly requested the specify -> clarify -> plan -> tasks -> 
 | [Verification design](verification.md) | Independent oracles, U01-U12 security, PostgreSQL races, fixtures/CLI, actual browsers/load and all SC evidence |
 | [Quickstart](quickstart.md) | Future commands/prerequisites/expected outcomes; planned commands clearly distinguished from existing ones |
 | [Comprehensive review](review.md) | Nine findings with canonical evidence, concrete repairs and verification boundary |
-| [Tasks](tasks.md) | 69 approved Tasks (24 complete, 45 open), exact paths/dependencies, all six stories, required cross-cutting work and explicit 100-key FR/SC coverage index |
+| [Tasks](tasks.md) | 69 approved Tasks (30 complete, 39 open), exact paths/dependencies, all six stories, required cross-cutting work and explicit 100-key FR/SC coverage index |
 
 ## Workflow and approval boundary
 

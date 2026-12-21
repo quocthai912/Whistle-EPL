@@ -4,7 +4,7 @@ Local checks on 2026-12-21 (+07), starting from `bc464ed2225045fd8a5fb819ce9265a
 Scope is [T025–T030](../../../specs/006-phase-6-competition-lookup/tasks.md),
 [US2](../../../specs/006-phase-6-competition-lookup/spec.md) and the
 [public HTTP contract](../../../specs/006-phase-6-competition-lookup/contracts/rest.md).
-No hosted CI, issue closure, publication, performance or Phase acceptance is claimed.
+Publication and tracker results are recorded below. Hosted CI, performance and Phase acceptance remain separate.
 
 ## HTTP and PostgreSQL
 
@@ -62,3 +62,25 @@ pnpm --filter @whistle-epl/frontend test:unit --run tests/phase-6-matches.test.t
 - Standards review led to shared Nest test setup and comparison of record contents.
   Spec review led to page size selection, recovery on changed club choice data,
   and explicit empty and late-response checks.
+
+## Publication and tracker reconciliation
+
+The live [feature branch](https://github.com/quocthai912/Whistle-EPL/tree/feat/phase-6-match-lookup)
+matched [dcb29c88af50bba070ec8a29a5666859b3999adb](https://github.com/quocthai912/Whistle-EPL/commit/dcb29c88af50bba070ec8a29a5666859b3999adb)
+on 2026-12-21 (+07). All 15 changed files matched the published tree
+`9ff497df31398adb9b70a86463ad3c1142606250`. Backend and frontend source trees were
+`14feed4140da1a893dc02431203dfc3e22df9b4b` and `928ebf0c0addd3266e361bb7e73b46d66cc42f3c`.
+The migration tree remained `e262b11a6caa1affd6c97a4cb59172bd68e58bdd`.
+Local backend and frontend type checks, scoped ESLint and Prettier passed.
+This synchronization is separate from the tested publication.
+
+| Task and Issue | Implementation | Criterion evidence |
+|---|---|---|
+| [T025 · #330](https://github.com/quocthai912/Whistle-EPL/issues/330) | [2645f56](https://github.com/quocthai912/Whistle-EPL/commit/2645f56d1c83ae0395c181d352151d5b7147ccd6) | The schedule test initially returned 404. The passing PostgreSQL contract covers all 21 fixtures, current-time boundaries, four states and private-field exclusion. |
+| [T026 · #331](https://github.com/quocthai912/Whistle-EPL/issues/331) | [2645f56](https://github.com/quocthai912/Whistle-EPL/commit/2645f56d1c83ae0395c181d352151d5b7147ccd6) | Scheduling and Results expose approved allocations, historical slots and current confirmed scores. Integration checks passed for null and official results including actual UTC times. |
+| [T027 · #332](https://github.com/quocthai912/Whistle-EPL/issues/332) | [2645f56](https://github.com/quocthai912/Whistle-EPL/commit/2645f56d1c83ae0395c181d352151d5b7147ccd6) | HTTP checks passed for 20+1 traversal, season mismatch, conjunctive filters, null-last ordering and source integrity before basis mismatch. |
+| [T028 · #333](https://github.com/quocthai912/Whistle-EPL/issues/333) | [244de49](https://github.com/quocthai912/Whistle-EPL/commit/244de49c40081460c576ba6c19e69ae0a99248da) | Chrome and Edge displayed schedule, matches and detail at three widths with synthetic responses. Router checks covered Vietnam days and retry. |
+| [T029 · #334](https://github.com/quocthai912/Whistle-EPL/issues/334) | [244de49](https://github.com/quocthai912/Whistle-EPL/commit/244de49c40081460c576ba6c19e69ae0a99248da) | Five router tests passed, including historical timing, missing detail, basis reset and late responses after a season change. |
+| [T030 · #335](https://github.com/quocthai912/Whistle-EPL/issues/335) | [fae5f1b](https://github.com/quocthai912/Whistle-EPL/commit/fae5f1b6adc8ccfc3ea56474ef53b062f4ba88cc) | Four controlled PostgreSQL writer races passed for adjustment, postponement, return and result correction. Read-only snapshots matched. Protected command workflows were outside this test. |
+
+GitHub read-back verified #330–#335 CLOSED/COMPLETED with 6/6 criteria checked. Each Issue retained its original body outside the acceptance checkbox, title and assignees. Each has one pinned evidence comment and the `completed` label in place of `ready-for-agent`. The 69 Task Issues total 30 closed and 39 open. PHASE 6 remains IN_PROGRESS.
