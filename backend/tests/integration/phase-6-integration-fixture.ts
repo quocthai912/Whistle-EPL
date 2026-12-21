@@ -1,3 +1,10 @@
+import request from 'supertest';
+import { Test } from '@nestjs/testing';
+import { AppModule } from '../../src/app.module';
+
+import { SafeErrorFilter } from '../../src/platform/error.filter';
+import { ResponseEnvelopeInterceptor } from '../../src/platform/response-envelope.interceptor';
+
 import { randomUUID } from 'node:crypto';
 import { rmdir, unlink } from 'node:fs/promises';
 import { join } from 'node:path';
@@ -69,5 +76,37 @@ export function useLookupFixture() {
     get manifest() {
       return fixture.manifest;
     },
+  };
+}
+
+export function useMatchHttp() {
+  const fixture = useLookupFixture();
+  let app: import('@nestjs/common').INestApplication;
+  beforeEach(async () => {
+    const module = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(DatabaseService)
+      .useValue(fixture.db)
+      .compile();
+    app = module.createNestApplication();
+    app.useGlobalFilters(new SafeErrorFilter());
+    app.useGlobalInterceptors(new ResponseEnvelopeInterceptor());
+    await app.init();
+  });
+  afterEach(async () => {
+    await app?.close();
+  });
+  const get = (suffix = '') => request(app.getHttpServer()).get('/api/v1/public' + suffix);
+  return { fixture, get };
+}
+export async function snapshotLookup(db: DatabaseService['client']) {
+  const orderBy = { id: 'asc' } as const;
+  return {
+    matches: await db.match.findMany({ orderBy }),
+    sessions: await db.session.findMany({ orderBy }),
+    receipts: await db.commandReceipt.findMany(),
+    audits: await db.auditRecord.findMany({ orderBy }),
+    revisions: await db.matchScheduleRevision.findMany({ orderBy }),
+    reports: await db.matchReportVersion.findMany({ orderBy }),
+    seasons: await db.season.findMany({ orderBy }),
   };
 }
