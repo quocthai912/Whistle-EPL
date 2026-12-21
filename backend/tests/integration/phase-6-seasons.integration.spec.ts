@@ -4,6 +4,8 @@ import { SESSION_COOKIE } from '../../src/identity-access/csrf.service';
 import request from 'supertest';
 import { Test } from '@nestjs/testing';
 import { AppModule } from '../../src/app.module';
+import { barrier } from '../fixtures/test-clock';
+import { PublicReadExecutionService } from '../../src/platform/public-read-execution';
 import { DatabaseService } from '../../src/platform/database.service';
 import { SafeErrorFilter } from '../../src/platform/error.filter';
 import { ResponseEnvelopeInterceptor } from '../../src/platform/response-envelope.interceptor';
@@ -148,6 +150,35 @@ lookupSuite('US1 public seasons', () => {
     expect(list.body.meta.defaultSeasonId).toBe(run.seasonId);
     expect(await snapshot()).toEqual(before);
   }, 60000);
+  it('leaves room for a writer while discovery is saturated and resumes after release', async () => {
+    const execution = app.get(PublicReadExecutionService);
+    const { seasonId } = await fixture.seed();
+    const gate = barrier();
+    const started = Array.from({ length: fixture.db.poolSize - 1 }, barrier);
+    const readers = started.map((ready) =>
+      execution.read({ method: 'GET' }, { requested: [], seasonCollection: true }, async () => {
+        ready.release();
+        await gate.reached;
+      }),
+    );
+    try {
+      await Promise.race([
+        Promise.all(started.map((ready) => ready.reached)),
+        Promise.all(readers),
+      ]);
+      const busy = await get().expect(503);
+      expect(busy.body.error.code).toBe('TRANSACTION_UNAVAILABLE');
+      await fixture.db.write(
+        [{ kind: 'season', key: seasonId, mode: 'exclusive' }],
+        async () => {},
+        async (context) => context.db.season.findUniqueOrThrow({ where: { id: seasonId } }),
+      );
+    } finally {
+      gate.release();
+      await Promise.all(readers);
+    }
+    await get().expect(200);
+  });
   it('waits for a concurrent season insertion and includes it in the default', async () => {
     let pending: Promise<request.Response> | undefined;
     await fixture.db.client.$transaction(async (tx) => {

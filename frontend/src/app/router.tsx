@@ -21,7 +21,8 @@ export function ErrorState() {
 export function FoundationRouter() {
   return (
     <Routes>
-      <Route path="/" element={<PublicLookupLayout />} />
+      {/* Returning home must sample the current server default, even across Vietnam midnight. */}
+      <Route path="/" element={<PublicLookupLayout key="default-season" />} />
       <Route path="/seasons/:seasonId" element={<PublicLookupLayout />}>
         <Route index element={<SeasonOverview />} />
         {[

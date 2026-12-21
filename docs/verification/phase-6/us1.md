@@ -68,3 +68,21 @@ PHASE 6 integration guard. The fixture resets that test database. Keep DATABASE_
   These targeted checks do not replace the later integrated browser campaign.
 - Backend and frontend typechecks, changed-source ESLint, Prettier and Vite build passed.
   Vite warned about chunks larger than 500 kB.
+
+## [PR #382](https://github.com/quocthai912/Whistle-EPL/pull/382) follow-up
+
+The preceding results describe the original publication. Review of `f544a20` reproduced
+a stale default when navigating home after the server default changed. The production
+bundle now resolves the fresh default in Chrome and Edge with simulated responses.
+The two frontend suites above passed 14/14 tests including this navigation.
+
+Before admission control, a tenth simultaneous discovery entered the transaction path.
+The per-process limit now permits nine discoveries in the existing ten-connection pool.
+Excess discovery receives 503 TRANSACTION_UNAVAILABLE before acquiring locks.
+The PostgreSQL suite above passed 6/6 tests. With nine shared collection readers held,
+an independent transaction acquired an exclusive Season lock. Discovery resumed after
+release. Conflicting locks can still wait and other traffic can use the remaining slot.
+This check does not establish mixed-load performance or HQ-01/HQ-03 acceptance.
+
+`pnpm --filter @whistle-epl/backend test:unit --runTestsByPath tests/unit/phase-6-public-execution.spec.ts`
+passed 14/14 tests, including release of capacity after failure.

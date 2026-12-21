@@ -27,6 +27,8 @@ export function isKnownRollback(error: unknown): boolean {
 }
 
 export class DatabaseService {
+  // Pin the existing pg-pool default so admission and the actual pool share one limit.
+  readonly poolSize = 10;
   readonly client: PrismaClient;
   constructor(
     url: string,
@@ -34,7 +36,10 @@ export class DatabaseService {
     private readonly admission = new AdmissionService(process.env.MAINTENANCE_MARKER_PATH),
   ) {
     if (!url) throw new Error('An explicit database URL is required.');
-    this.client = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }), log: [] });
+    this.client = new PrismaClient({
+      adapter: new PrismaPg({ connectionString: url, max: this.poolSize }),
+      log: [],
+    });
   }
 
   /** Trusted time for read-only preflight; writes still sample time after locking. */

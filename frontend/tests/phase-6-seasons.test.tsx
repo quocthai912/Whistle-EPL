@@ -13,7 +13,7 @@ const rows = Array.from({ length: 103 }, (_, i) => ({
   startDate: '2026-01-01',
   endDate: '2026-10-31',
 }));
-function mount(path: string, status = 200, empty = false) {
+function mount(path: string, status = 200, empty = false, defaultSeason = () => rows[102].id) {
   const fetcher = vi.fn(async (input: RequestInfo | URL) => {
     const url = new URL(String(input), 'http://localhost');
     const page = Number(url.searchParams.get('page'));
@@ -24,7 +24,7 @@ function mount(path: string, status = 200, empty = false) {
         data: empty ? [] : rows.slice((page - 1) * pageSize, page * pageSize),
         meta: {
           ...meta,
-          defaultSeasonId: empty ? null : rows[102].id,
+          defaultSeasonId: empty ? null : defaultSeason(),
           total: empty ? 0 : 103,
           page,
           pageSize,
@@ -61,6 +61,15 @@ function mount(path: string, status = 200, empty = false) {
   return fetcher;
 }
 afterEach(() => vi.unstubAllGlobals());
+test('returning home resolves the latest server default instead of reusing the previous visit', async () => {
+  let current = rows[0].id;
+  mount('/seasons/' + current, 200, false, () => current);
+  await screen.findByRole('heading', { name: 'Mùa 1' }, { timeout: 5000 });
+  await screen.findByText('Trang 1 / 6');
+  current = rows[102].id;
+  fireEvent.click(screen.getByRole('link', { name: 'Whistle-EPL' }));
+  await screen.findByRole('heading', { name: 'Mùa 103' }, { timeout: 3000 });
+}, 10000);
 test('opens the server default beyond row 100 and keeps the explicit route in navigation', async () => {
   mount('/');
   expect(await screen.findByRole('heading', { name: 'Mùa 103' }, { timeout: 5000 })).toBeTruthy();

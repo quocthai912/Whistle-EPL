@@ -42,6 +42,34 @@ function fixture() {
   };
 }
 
+it('keeps discovery from occupying the entire pool and returns capacity after failures', async () => {
+  const { read, transactions } = fixture();
+  const discovery = { requested: [], seasonCollection: true };
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const active = Array.from({ length: 9 }, () => read.read(request, discovery, () => gate));
+  try {
+    await expect(read.read(request, discovery, async () => null)).rejects.toMatchObject({
+      code: 'TRANSACTION_UNAVAILABLE',
+    });
+    expect(transactions).toHaveBeenCalledTimes(9);
+    await expect(read.read(request, scope, async () => 'detail')).resolves.toMatchObject({
+      data: 'detail',
+    });
+  } finally {
+    release();
+    await Promise.all(active);
+  }
+  await expect(
+    read.read(request, discovery, async () => Promise.reject(new Error())),
+  ).rejects.toMatchObject({
+    code: 'DEPENDENCY_UNAVAILABLE',
+  });
+  await Promise.all(active.map(() => read.read(request, discovery, async () => null)));
+});
+
 it('admits a shared seasonal read without session or actor and keeps one business instant across owners', async () => {
   const { read, query, transactions, now, forbidden } = fixture();
   const result = await read.read(request, scope, async (context) => {
