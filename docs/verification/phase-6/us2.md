@@ -1,0 +1,64 @@
+# PHASE 6 · US2 published fixtures and results
+
+Local checks on 2026-12-21 (+07), starting from `bc464ed2225045fd8a5fb819ce9265ad04bdf835`.
+Scope is [T025–T030](../../../specs/006-phase-6-competition-lookup/tasks.md),
+[US2](../../../specs/006-phase-6-competition-lookup/spec.md) and the
+[public HTTP contract](../../../specs/006-phase-6-competition-lookup/contracts/rest.md).
+No hosted CI, issue closure, publication, performance or Phase acceptance is claimed.
+
+## HTTP and PostgreSQL
+
+Node 24.14.0 and pnpm 10.33.2. Both suites use the Nest application and guarded
+PHASE 6 fixture. Use only a disposable migrated loopback PostgreSQL database
+with a name starting with `whistle_test_phase6_integration`, UTC timezone,
+`TEST_DATABASE_URL` set, `NODE_ENV=test` and `DATABASE_URL` unset. Tests reset that database.
+
+```sh
+pnpm --filter @whistle-epl/backend test:integration --runTestsByPath tests/integration/phase-6-matches.integration.spec.ts tests/integration/phase-6-match-races.integration.spec.ts
+```
+
+Both tests passed. The pg driver emitted a concurrent client.query deprecation warning.
+
+- **T025** initially returned 404 for schedule. After wiring, the first run used the
+  cluster default Asia/Bangkok and exposed a seven-hour timestamp shift. Setting the
+  isolated database to UTC restored the declared fixture instants without changing the oracle.
+- **T026** verified four progression states, an ended fixture with null result, the
+  confirmed 1–0 with actual UTC times, safe descriptions and absence of private report fields.
+  Current times use only allocated revisions. Previous timing is the last earlier approved
+  allocation when present. The returned fixture retains that history.
+- **T027** compared all 21 fixtures with pages of 20 and 1, checked both sides of
+  the club predicate, round intersection, inclusive/exclusive instants, nulls last in
+  both directions, wrong-season and unpublished detail, malformed filters, 409 before
+  page bounds and invalid required source before 409. Within a round the immutable
+  pairing key is home and away Club UUID followed by Match UUID.
+- **T030** used controlled relational changes under the exclusive Season lock.
+  Each public detail read had to wait for the writer as observed through PostgreSQL
+  blocking PIDs. The read matched a fresh post-commit detail for adjustment, release,
+  reallocation and confirmed correction from 1–0 to 0–0. The pending change retained
+  the old official value. The old page token failed after publication. PostgreSQL
+  rejected an initial attempt to clear an official pointer, so the fixture creates
+  a correction referencing the outgoing version. These are controlled writes, not
+  end-to-end exercises of the protected approval commands. Read-only comparisons
+  cover Match, revision, report, season, session, audit and receipt rows separately
+  from fixture writes.
+
+## UI and review
+
+The [T002 approval](ui-review.md) covers the three viewer routes. The selected season
+and its navigation remain in the shared shell. Filters precede the fixture list.
+Cards keep teams together and distinguish historical, scheduled and actual times.
+The existing date controls, selectors, pagination and logo fallback are reused.
+Club choices come from selected-season published pairings, independently paged at 100.
+
+```sh
+pnpm --filter @whistle-epl/frontend test:unit --run tests/phase-6-matches.test.tsx
+```
+
+- **T028** verified Chrome and Edge with synthetic HTTP responses at 360×800,
+  768×1024 and 1366×768. The browser applied a round filter, navigated to matches and opened an official result. Schedule, matches and detail fit the viewport at all six combinations.
+- **T029** initially could not find the postponed state on the empty route. All
+  five router tests passed for whole Vietnam days, historical and official timing,
+  changed-basis traversal, retry, missing detail and a late response after changing seasons.
+- Standards review led to shared Nest test setup and comparison of record contents.
+  Spec review led to page size selection, recovery on changed club choice data,
+  and explicit empty and late-response checks.
