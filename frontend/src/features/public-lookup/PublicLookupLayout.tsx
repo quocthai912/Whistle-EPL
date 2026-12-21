@@ -1,4 +1,5 @@
-import { Link, NavLink, Outlet, useParams } from 'react-router';
+import { Link, NavLink, useParams } from 'react-router';
+import { SeasonSelector } from './SeasonSelector';
 import css from './PublicLookup.module.css';
 
 const sections = [
@@ -31,7 +32,7 @@ export function PublicLookupLayout() {
           ))}
         </nav>
       )}
-      <Outlet />
+      <SeasonSelector />
     </main>
   );
 }

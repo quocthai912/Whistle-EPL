@@ -1,3 +1,4 @@
+import { SeasonsPublicReadService } from './season-regulations/seasons-public-read.service';
 import { PublicQueriesController } from './public-queries/public-queries.controller';
 import { PublicQueriesService } from './public-queries/public-queries.service';
 import { StatisticsPublicReadService } from './statistics-reporting/statistics-public-read.service';
@@ -235,6 +236,7 @@ class ReadinessController {
         new SummaryEligibilityService(audit, dependencies),
     },
     PublicQueriesService,
+    SeasonsPublicReadService,
     {
       provide: StatisticsPublicReadService,
       inject: [SeasonStatistics, StatisticsQueryService],

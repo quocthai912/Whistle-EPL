@@ -1,3 +1,4 @@
+import { SeasonOverview } from '../features/public-lookup/SeasonOverview';
 import { PublicLookupLayout } from '../features/public-lookup/PublicLookupLayout';
 import { Alert, Empty, Spin } from 'antd';
 import { Route, Routes } from 'react-router';
@@ -20,8 +21,10 @@ export function ErrorState() {
 export function FoundationRouter() {
   return (
     <Routes>
-      <Route path="/" element={<PublicLookupLayout />} />
+      {/* Returning home must sample the current server default, even across Vietnam midnight. */}
+      <Route path="/" element={<PublicLookupLayout key="default-season" />} />
       <Route path="/seasons/:seasonId" element={<PublicLookupLayout />}>
+        <Route index element={<SeasonOverview />} />
         {[
           'schedule',
           'matches',

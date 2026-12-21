@@ -43,3 +43,102 @@
 .lookup nav a[aria-current] {
   background: #eee7fb;
 }
+.bar,
+.paging {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.bar {
+  padding: 16px 0;
+  align-items: flex-end;
+}
+.choice {
+  flex: 1 1 268px;
+  min-width: 0;
+  max-width: 100%;
+}
+.bar small {
+  flex-basis: 100%;
+}
+.lookup small {
+  color: #586079;
+}
+.paging {
+  font-size: 14px;
+}
+.lookup button {
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  min-height: 40px;
+  border: 1px solid #ded5f3;
+  background: white;
+  color: #552cb6;
+  padding: 8px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.lookup button:disabled {
+  color: #72748a;
+  cursor: default;
+}
+.lookup button:enabled:hover {
+  background: #f4efff;
+}
+.overview {
+  margin-top: 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+  border: 1px solid #e6eaf3;
+  border-radius: 16px;
+  padding: clamp(16px, 3vw, 32px);
+  background: white;
+  overflow-wrap: anywhere;
+}
+.overview strong {
+  color: #552cb6;
+}
+.overview h1 {
+  margin: 8px 0;
+  font-size: clamp(24px, 3vw, 36px);
+  line-height: 1.3;
+}
+.overview dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.overview dl div {
+  padding: 14px;
+  background: #f6f3fd;
+  border-radius: 10px;
+}
+.overview dt {
+  font-size: 14px;
+  color: #514965;
+}
+.overview dd {
+  margin: 6px 0 0;
+  font-weight: 700;
+  font-size: 22px;
+  color: #552cb6;
+}
+@media (max-width: 760px) {
+  .overview {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .paging {
+    gap: 6px;
+  }
+  .lookup button {
+    padding-inline: 9px;
+  }
+  .overview dl div {
+    padding: 10px;
+  }
+}

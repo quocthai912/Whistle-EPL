@@ -46,6 +46,8 @@ const unavailable = () =>
   );
 
 export class PublicReadExecutionService {
+  private activeDiscoveries = 0;
+
   constructor(private readonly database: DatabaseService) {}
   async read<T>(
     request: { method: string },
@@ -65,6 +67,17 @@ export class PublicReadExecutionService {
     const dependencies = async (db: Prisma.TransactionClient) =>
       shared((await discover?.(db)) ?? []);
     let asOf: string;
+    // Leave at least one pool slot outside discovery, including while waiting for locks.
+    const discovery = scope.seasonCollection === true;
+    if (discovery) {
+      if (this.activeDiscoveries >= this.database.poolSize - 1)
+        throw new ApplicationError(
+          503,
+          'TRANSACTION_UNAVAILABLE',
+          'Không thể hoàn tất giao dịch. Vui lòng thử lại sau.',
+        );
+      this.activeDiscoveries++;
+    }
     try {
       return await this.database.write(
         requested,
@@ -110,6 +123,8 @@ export class PublicReadExecutionService {
       )
         throw error;
       throw unavailable();
+    } finally {
+      if (discovery) this.activeDiscoveries--;
     }
   }
 }
