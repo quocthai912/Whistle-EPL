@@ -98,15 +98,19 @@ export function useMatchHttp() {
   const get = (suffix = '') => request(app.getHttpServer()).get('/api/v1/public' + suffix);
   return { fixture, get };
 }
-export async function snapshotLookup(db: DatabaseService['client']) {
+export async function snapshotLookup(
+  db: import('../../src/generated/prisma/client').Prisma.TransactionClient,
+) {
   const orderBy = { id: 'asc' } as const;
   return {
     matches: await db.match.findMany({ orderBy }),
     sessions: await db.session.findMany({ orderBy }),
-    receipts: await db.commandReceipt.findMany(),
+    receipts: await db.commandReceipt.findMany({ orderBy }),
     audits: await db.auditRecord.findMany({ orderBy }),
     revisions: await db.matchScheduleRevision.findMany({ orderBy }),
     reports: await db.matchReportVersion.findMany({ orderBy }),
     seasons: await db.season.findMany({ orderBy }),
+    changes: await db.scheduleChangeVersion.findMany({ orderBy }),
+    proposals: await db.scheduleChangeItem.findMany({ orderBy }),
   };
 }

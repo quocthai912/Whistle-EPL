@@ -25,12 +25,15 @@ lookupSuite('US2 public matches', () => {
         tx: import('../../src/generated/prisma/client').Prisma.TransactionClient,
       ) => Promise<void>,
     ) {
+      let expected: Awaited<ReturnType<typeof snapshotLookup>> | undefined;
       let pending: Promise<request.Response> | undefined;
       await fixture.db.write(
         [{ kind: 'season', key: seasonId, mode: 'exclusive' }],
         async () => {},
         async ({ db: tx }) => {
           await write(tx);
+          // Capture the writer's final state before the blocked public read can proceed.
+          expected = await snapshotLookup(tx);
           pending = get('/matches/' + matchId).then((r) => r);
           const deadline = Date.now() + 5000;
           while (Date.now() < deadline) {
@@ -45,6 +48,7 @@ lookupSuite('US2 public matches', () => {
       );
       const response = await pending!;
       expect(response.status).toBe(200);
+      expect(await snapshotLookup(db)).toEqual(expected);
       expect(response.body.data).toEqual((await get('/matches/' + matchId).expect(200)).body.data);
       return response.body.data;
     }
