@@ -150,28 +150,37 @@ lookupSuite('US1 public seasons', () => {
     expect(list.body.meta.defaultSeasonId).toBe(run.seasonId);
     expect(await snapshot()).toEqual(before);
   }, 60000);
-  it('leaves room for a writer while discovery is saturated and resumes after release', async () => {
+  it('reserves writer capacity across match and discovery reads and resumes after release', async () => {
     const execution = app.get(PublicReadExecutionService);
     const { seasonId } = await fixture.seed();
+    const otherSeason = fixture.manifest.facts.seasons[0].id;
     const gate = barrier();
     const started = Array.from({ length: fixture.db.poolSize - 1 }, barrier);
-    const readers = started.map((ready) =>
-      execution.read({ method: 'GET' }, { requested: [], seasonCollection: true }, async () => {
-        ready.release();
-        await gate.reached;
-      }),
+    const readers = started.map((ready, index) =>
+      execution.read(
+        { method: 'GET' },
+        index % 2
+          ? { requested: [], seasonCollection: true }
+          : { requested: [{ kind: 'season', key: seasonId }] },
+        async () => {
+          ready.release();
+          await gate.reached;
+        },
+      ),
     );
     try {
       await Promise.race([
         Promise.all(started.map((ready) => ready.reached)),
         Promise.all(readers),
       ]);
+      await get('/' + seasonId + '/matches').expect(503);
+      await get('/' + seasonId + '/schedule').expect(503);
       const busy = await get().expect(503);
       expect(busy.body.error.code).toBe('TRANSACTION_UNAVAILABLE');
       await fixture.db.write(
-        [{ kind: 'season', key: seasonId, mode: 'exclusive' }],
+        [{ kind: 'season', key: otherSeason, mode: 'exclusive' }],
         async () => {},
-        async (context) => context.db.season.findUniqueOrThrow({ where: { id: seasonId } }),
+        async (context) => context.db.season.findUniqueOrThrow({ where: { id: otherSeason } }),
       );
     } finally {
       gate.release();
