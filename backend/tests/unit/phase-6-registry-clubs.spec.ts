@@ -376,4 +376,73 @@ describe('RegistryPublicReadService (clubs)', () => {
       code: 'NOT_FOUND',
     });
   });
+
+  it('scopes clubDetail queries to the target club so unrelated corrupt clubs do not fail it', async () => {
+    const clubA = id(10);
+    const clubB = id(11);
+    const appA = makeClubApplication(
+      clubA,
+      id(20),
+      id(30),
+      id(40),
+      'CLB A',
+      'CLA',
+      'HLV A',
+      'Sân A',
+    );
+    const appB = {
+      ...makeClubApplication(clubB, id(21), id(31), id(41), 'CLB B', 'CLB', 'HLV B', 'Sân B'),
+      currentAcceptedVersion: {
+        ...makeClubApplication(clubB, id(21), id(31), id(41), 'CLB B', 'CLB', 'HLV B', 'Sân B')
+          .currentAcceptedVersion,
+        officialSnapshot: {},
+      },
+    };
+    const assertLockCoverage = jest.fn();
+    const clubAppFindMany = jest.fn(async (args: { where?: { clubId?: { in?: string[] } } }) => {
+      const ids = args?.where?.clubId?.in;
+      const all = [appA, appB];
+      return ids ? all.filter((row) => ids.includes(row.clubId)) : all;
+    });
+    const regFindMany = jest.fn(async () => []);
+    const db = {
+      clubApplication: { findMany: clubAppFindMany },
+      playerRegistration: { findMany: regFindMany },
+      position: { findMany: jest.fn(async () => []) },
+      nationality: { findMany: jest.fn(async () => []) },
+      club: { findMany: jest.fn(async () => [{ id: clubA, currentLogo: null }]) },
+    };
+    const context = Object.freeze({
+      db,
+      asOf: '2027-01-01T00:00:00.000Z',
+      assertLockCoverage,
+    }) as unknown as PublicReadContext;
+
+    const detail = await service.clubDetail(context, seasonId, clubA);
+    expect(detail.id).toBe(clubA);
+    expect(clubAppFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ seasonId, clubId: { in: [clubA] } }),
+      }),
+    );
+    expect(regFindMany).toHaveBeenCalledWith(
+      expect.objectContaining({
+        where: expect.objectContaining({ seasonId, clubId: clubA }),
+      }),
+    );
+    await expect(service.clubDetail(context, seasonId, clubB)).rejects.toMatchObject({
+      status: 503,
+      code: 'DEPENDENCY_UNAVAILABLE',
+    });
+    await expect(service.clubDetail(context, seasonId, id(999))).rejects.toMatchObject({
+      status: 404,
+      code: 'NOT_FOUND',
+    });
+    await expect(
+      service.listClubs(context, seasonId, { page: 1, pageSize: 20, sort: 'nameAsc' }),
+    ).rejects.toMatchObject({
+      status: 503,
+      code: 'DEPENDENCY_UNAVAILABLE',
+    });
+  });
 });

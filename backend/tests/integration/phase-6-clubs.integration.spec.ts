@@ -253,6 +253,12 @@ lookupSuite('US3 public clubs', () => {
     expect(corruptList.body.error.code).toBe('DEPENDENCY_UNAVAILABLE');
     const corruptDetail = await get(base + '/clubs/' + clubIdsByCode.A).expect(503);
     expect(corruptDetail.body.error.code).toBe('DEPENDENCY_UNAVAILABLE');
+
+    // Single-club detail isolates unrelated corrupt clubs and preserves 404 for absent clubs
+    const healthyDetail = await get(base + '/clubs/' + clubIdsByCode.H).expect(200);
+    expect(healthyDetail.body.data).toEqual(clubH);
+    await get(base + '/clubs/' + cases.pendingClub.id).expect(404);
+    await get(base + '/clubs/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaaa').expect(404);
   }, 60000);
 
   it('matches Vietnamese accents and literal wildcard characters in approved club names', async () => {

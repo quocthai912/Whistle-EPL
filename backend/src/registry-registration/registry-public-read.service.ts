@@ -15,6 +15,7 @@ import {
   type PublicSourcePointer,
 } from './public-player-membership';
 import {
+  loadApprovedClubDetailPublicFacts,
   loadSeasonRegistryPublicFacts,
   type ApprovedSeasonalClubFact,
 } from './registry-public-facts';
@@ -177,12 +178,15 @@ export class RegistryPublicReadService {
   ): Promise<PublicClub> {
     const seasonId = canonicalSourceId(rawSeasonId);
     const clubId = canonicalSourceId(rawClubId);
-    const facts = await loadSeasonRegistryPublicFacts(context, seasonId);
-    const club = facts.clubsById.get(clubId);
-    if (!club) throw missingClub();
+    const detail = await loadApprovedClubDetailPublicFacts(context, seasonId, clubId);
+    if (!detail) throw missingClub();
 
-    const counts = countDistinctSeasonalPlayersByClub(facts.memberships);
-    const logos = await this.loadClubLogos(context, seasonId, [club.clubId]);
-    return buildPublicClub(club, counts.get(club.clubId) ?? 0, logos.get(club.clubId) ?? null);
+    const counts = countDistinctSeasonalPlayersByClub(detail.memberships);
+    const logos = await this.loadClubLogos(context, seasonId, [detail.club.clubId]);
+    return buildPublicClub(
+      detail.club,
+      counts.get(detail.club.clubId) ?? 0,
+      logos.get(detail.club.clubId) ?? null,
+    );
   }
 }
