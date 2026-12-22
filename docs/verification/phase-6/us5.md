@@ -47,3 +47,9 @@ On 2026-12-23 (+07), `refs/heads/feat/phase-6-statistics-lookup` resolved to [0e
 | [T048 · #353](https://github.com/quocthai912/Whistle-EPL/issues/353) | [7d5afb2](https://github.com/quocthai912/Whistle-EPL/commit/7d5afb2d6483c1f2ec3b2e23623d26b0af8eb2b9) | The PostgreSQL race preserved pending results and blocked a reader until the correction and projection committed. P01 retained only the A goal, B drew and seven keepers recorded clean sheets. All seven integration tests passed with a controlled writer. | [Verified](https://github.com/quocthai912/Whistle-EPL/issues/353#issuecomment-7961027449) |
 
 GitHub read-back verified all six Issues CLOSED with reason COMPLETED. All six acceptance criteria are checked. Each Issue has the completed label, no ready-for-agent label and one pinned completion comment. The original descriptions outside the acceptance marks, titles, assignees and dependencies were preserved. The PHASE 6 Task register totals 48 CLOSED and 21 OPEN. PHASE 6 remains IN_PROGRESS.
+
+## PR #386 follow-up · 2026-12-23 (+07)
+
+The [SC-006 review](https://github.com/quocthai912/Whistle-EPL/pull/386#discussion_r5021483249) identified that the original race checked only part of B's row and the number of goalkeepers. The [T048 race](../../../backend/tests/integration/phase-6-statistics-races.integration.spec.ts) now checks every numeric field and shared-rank flag for all eight clubs in order. After the B–G draw, A ranks first, C/D/E/F share second, B/G share sixth and H ranks eighth. It also checks each scorer (P01, S04, S05, S06) on one goal and each goalkeeper (KA through KG) on one clean sheet by ID.
+
+The three integration suites above passed 7/7 locally on PostgreSQL 17.11. Backend type checking and ESLint on the revised test passed. Application code and the T048 completion status are unchanged.

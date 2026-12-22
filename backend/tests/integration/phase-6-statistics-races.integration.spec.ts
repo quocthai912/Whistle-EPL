@@ -72,24 +72,84 @@ lookupSuite('US5 official replacement', () => {
     const after = await blocked!;
     expect(after.status).toBe(200);
     expect(after.body.data).toEqual((await get(scorers).expect(200)).body.data);
-    expect(after.body.data).toHaveLength(4);
+    expect(after.body.data).toEqual(
+      [players.P01, players.S04, players.S05, players.S06]
+        .sort()
+        .map((id) => expect.objectContaining({ id, goals: 1 })),
+    );
     expect(after.body.data[0]).toMatchObject({
       id: players.P01,
       goals: 1,
       clubContributions: [{ club: { id: clubs.A }, goals: 1 }],
       officialDescriptionContexts: [{ club: { id: clubs.A }, fullName: 'Official P01' }],
     });
-    for (const row of after.body.data) expect(row.goals).toBe(1);
+    // A beat H 1–0. C/F and D/E split their games. B and G now share a 0–0 draw.
     const next = await get(standings).expect(200);
-    expect(next.body.data).toContainEqual(
-      expect.objectContaining({
-        club: expect.objectContaining({ id: clubs.B }),
-        points: '1',
+    const correctedStandings = [
+      {
+        teams: [clubs.A],
+        rank: 1,
+        sharedRank: false,
+        played: 1,
+        wins: 1,
+        draws: 0,
+        losses: 0,
+        goalsFor: 1,
+        goalsAgainst: 0,
+        goalDifference: 1,
+        points: '3',
+      },
+      {
+        teams: [clubs.C, clubs.D, clubs.E, clubs.F],
+        rank: 2,
+        sharedRank: true,
+        played: 2,
+        wins: 1,
+        draws: 0,
+        losses: 1,
+        goalsFor: 1,
+        goalsAgainst: 1,
+        goalDifference: 0,
+        points: '3',
+      },
+      {
+        teams: [clubs.B, clubs.G],
+        rank: 6,
+        sharedRank: true,
+        played: 1,
+        wins: 0,
         draws: 1,
+        losses: 0,
         goalsFor: 0,
-      }),
+        goalsAgainst: 0,
+        goalDifference: 0,
+        points: '1',
+      },
+      {
+        teams: [clubs.H],
+        rank: 8,
+        sharedRank: false,
+        played: 1,
+        wins: 0,
+        draws: 0,
+        losses: 1,
+        goalsFor: 0,
+        goalsAgainst: 1,
+        goalDifference: -1,
+        points: '0',
+      },
+    ];
+    expect(next.body.data).toEqual(
+      correctedStandings.flatMap(({ teams, ...stats }) =>
+        teams.map((id) => ({ club: expect.objectContaining({ id }), ...stats })),
+      ),
     );
-    expect((await get(scorers + '?kind=cleanSheets').expect(200)).body.data).toHaveLength(7);
+    const keepers = await get(scorers + '?kind=cleanSheets').expect(200);
+    expect(keepers.body.data).toEqual(
+      [players.KA, players.KB, players.KC, players.KD, players.KE, players.KF, players.KG]
+        .sort()
+        .map((id) => expect.objectContaining({ id, cleanSheets: 1 })),
+    );
     await get(scorers)
       .query({ pageSize: 1, page: 2, readBasis: first.body.meta.readBasis })
       .expect(409);
