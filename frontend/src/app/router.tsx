@@ -1,3 +1,5 @@
+import { StatisticsLookup } from '../features/public-lookup/StatisticsLookup';
+import { StandingsLookup } from '../features/public-lookup/StandingsLookup';
 import { ScheduleLookup } from '../features/public-lookup/ScheduleLookup';
 import { MatchDetails } from '../features/public-lookup/MatchDetails';
 import { ClubLookup } from '../features/public-lookup/ClubLookup';
@@ -37,9 +39,8 @@ export function FoundationRouter() {
         <Route path="clubs/:clubId" element={<ClubDetails />} />
         <Route path="players" element={<PlayerLookup />} />
         <Route path="players/:playerId" element={<PlayerDetails />} />
-        {['standings', 'statistics'].map((path) => (
-          <Route key={path} path={path} element={null} />
-        ))}
+        <Route path="standings" element={<StandingsLookup />} />
+        <Route path="statistics" element={<StatisticsLookup />} />
       </Route>
       <Route path="/login" element={<AuthRoute page="login" />} />
       <Route path="/change-password" element={<AuthRoute page="change" />} />

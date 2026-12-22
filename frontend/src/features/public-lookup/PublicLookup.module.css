@@ -365,3 +365,41 @@
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.8fr) auto;
   }
 }
+
+.statistics h1 {
+  font-size: 22px;
+}
+.statistics table {
+  background: white;
+  margin-top: 12px;
+  line-height: 1.5;
+}
+.statistics table:not(.achievements) td:first-child {
+  white-space: nowrap;
+}
+.statistics table td > div + div,
+.statistics .clubIdentity div + div {
+  margin-top: 6px;
+}
+.statistics .clubIdentity {
+  align-items: flex-start;
+  gap: 8px;
+}
+.statistics .achievements {
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+}
+.statistics .achievements th:nth-child(2) {
+  width: 120px;
+}
+@media (max-width: 760px) {
+  .statistics .achievements th:first-child {
+    width: 212px;
+  }
+  .statistics .achievements th:nth-child(2) {
+    width: 108px;
+  }
+  .statistics table {
+    font-size: 14px;
+  }
+}
