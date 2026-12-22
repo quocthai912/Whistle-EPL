@@ -157,7 +157,7 @@ export function ClubLookup() {
     setParams(next, { replace });
   }
 
-  const sort: 'nameAsc' | 'nameDesc' = params.get('sort') === 'nameDesc' ? 'nameDesc' : 'nameAsc';
+  const sort = params.get('sort') ?? 'nameAsc';
   const q = params.get('q') ?? undefined;
   const pageSize = Number(params.get('pageSize') ?? 20);
 
@@ -169,7 +169,7 @@ export function ClubLookup() {
       query: {
         page,
         pageSize,
-        sort,
+        sort: sort as 'nameAsc' | 'nameDesc',
         ...(q ? { q } : {}),
       },
     },

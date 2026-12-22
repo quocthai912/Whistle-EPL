@@ -278,3 +278,28 @@ test('ignores a late previous-season club response after changing season', async
   expect(screen.queryByText('Sông Hồng %_ FC')).toBeNull();
   expect(screen.getByText('Không có câu lạc bộ phù hợp.')).toBeTruthy();
 });
+
+test('navigating to staged players link shows an explicit unavailable notice without calling /players', async () => {
+  const calls = mount('clubs?q=' + encodeURIComponent('%_'));
+  const listPlayerLink = await screen.findByRole(
+    'link',
+    { name: /28 cầu thủ đăng ký trong mùa/ },
+    { timeout: 5000 },
+  );
+  fireEvent.click(listPlayerLink);
+  await screen.findByRole('heading', { name: 'Cầu thủ' });
+  expect(
+    screen.getByText('Danh sách cầu thủ đang được triển khai ở giai đoạn tiếp theo.'),
+  ).toBeTruthy();
+  const backLink = screen.getByRole('link', { name: 'Quay lại danh sách câu lạc bộ' });
+  expect(backLink.getAttribute('href')).toBe(`/seasons/${season.id}/clubs`);
+  expect(calls.some((u) => /\/players/.test(u.pathname))).toBe(false);
+}, 15000);
+
+test('forwards invalid sort query parameter verbatim instead of defaulting to nameAsc', async () => {
+  const calls = mount('clubs?sort=bogus', { failures: [400] });
+  await screen.findByText('Bộ lọc không hợp lệ.');
+  expect(calls.length).toBeGreaterThanOrEqual(1);
+  expect(calls[0].searchParams.get('sort')).toBe('bogus');
+  expect(screen.queryByText('Sông Hồng %_ FC')).toBeNull();
+});
