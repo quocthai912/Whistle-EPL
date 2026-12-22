@@ -18,6 +18,7 @@ import {
   type PublicListQuery,
 } from './public-query.dto';
 import { StatisticsPublicReadService } from '../statistics-reporting/statistics-public-read.service';
+import { RegistryPublicReadService } from '../registry-registration/registry-public-read.service';
 
 const missing = () => new ApplicationError(404, 'NOT_FOUND', 'Không tìm thấy trận đấu.');
 
@@ -28,6 +29,7 @@ export class PublicQueriesService {
     @Inject(SchedulePublicReadService) private readonly schedule: SchedulePublicReadService,
     @Inject(ResultsPublicReadService) private readonly results: ResultsPublicReadService,
     @Inject(SeasonsPublicReadService) private readonly seasons: SeasonsPublicReadService,
+    @Inject(RegistryPublicReadService) private readonly registry: RegistryPublicReadService,
     @Inject(StatisticsPublicReadService) protected readonly statistics: StatisticsPublicReadService,
   ) {}
   async listSeasons(request: { method: string }, query: unknown) {
@@ -40,6 +42,36 @@ export class PublicQueriesService {
   async season(request: { method: string }, id: string, query: unknown) {
     parsePublicDetail('season', query);
     const { data, meta } = await this.seasons.detail(request, publicId(id));
+    return withPublicMeta(data, meta);
+  }
+  async listClubs(request: { method: string }, rawSeasonId: string, input: unknown) {
+    const seasonId = publicId(rawSeasonId);
+    const query = parsePublicList('clubs', input);
+    const { data, meta } = await this.execution.read(
+      request,
+      {
+        requested: [{ kind: 'season', key: seasonId }],
+        discover: (db) => this.registry.clubDependencies(db, seasonId),
+      },
+      async (context) => {
+        const population = await this.registry.listClubs(context, seasonId, query);
+        return publicPage({ collection: 'clubs', seasonId }, query, () => population);
+      },
+    );
+    return withPublicMeta(data.data, { ...meta, ...data.meta });
+  }
+  async club(request: { method: string }, rawSeasonId: string, rawClubId: string, input: unknown) {
+    const seasonId = publicId(rawSeasonId);
+    const clubId = publicId(rawClubId);
+    parsePublicDetail('club', input);
+    const { data, meta } = await this.execution.read(
+      request,
+      {
+        requested: [{ kind: 'season', key: seasonId }],
+        discover: (db) => this.registry.clubDependencies(db, seasonId, clubId),
+      },
+      (context) => this.registry.clubDetail(context, seasonId, clubId),
+    );
     return withPublicMeta(data, meta);
   }
   async listMatches(

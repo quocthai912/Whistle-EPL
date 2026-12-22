@@ -1,5 +1,6 @@
 import { SchedulePublicReadService } from './scheduling/schedule-public-read.service';
 import { ResultsPublicReadService } from './match-results/results-public-read.service';
+import { RegistryPublicReadService } from './registry-registration/registry-public-read.service';
 import { SeasonsPublicReadService } from './season-regulations/seasons-public-read.service';
 import { PublicQueriesController } from './public-queries/public-queries.controller';
 import { PublicQueriesService } from './public-queries/public-queries.service';
@@ -239,6 +240,7 @@ class ReadinessController {
     },
     SchedulePublicReadService,
     ResultsPublicReadService,
+    RegistryPublicReadService,
     PublicQueriesService,
     SeasonsPublicReadService,
     {
