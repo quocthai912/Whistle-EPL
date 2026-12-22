@@ -4,7 +4,7 @@ Local verification on 2026-12-22 (+07) from `423650fd02d1481bc05802f42e07889fafe
 Scope covers [T037–T042](../../../specs/006-phase-6-competition-lookup/tasks.md),
 [US4](../../../specs/006-phase-6-competition-lookup/spec.md), the [REST contract](../../../specs/006-phase-6-competition-lookup/contracts/rest.md),
 [execution](../../../specs/006-phase-6-competition-lookup/contracts/execution.md) and [approved UI](ui-review.md).
-No schema or migration changes. PHASE 6 remains IN_PROGRESS. Publication, GitHub Issue reconciliation, hosted CI, load qualification and Phase acceptance are separate.
+No schema or migration changes. PHASE 6 remains IN_PROGRESS. Hosted CI, merge, load qualification and Phase acceptance are separate.
 
 ## Environment and reproduction
 
@@ -30,3 +30,18 @@ The [T002 audit](ui-review.md) covers the list, detail and club-count flow. Loca
 ## Final checks and review
 
 The complete PHASE 6 backend unit selection passed 87/87 across eight suites with `pnpm --filter @whistle-epl/backend test:unit phase-6-`. Workspace `pnpm typecheck` passed, including the E2E TypeScript project. ESLint emitted no diagnostics for the changed TypeScript files. The scoped review against the initial working tree addressed shared goal projection, explicit link checks, sub-minute period formatting, order and UUID ties, and late-response isolation. No new US4 remediation task was identified. T043–T069 remain outside this change.
+
+## Publication and tracker reconciliation
+
+On 2026-12-22 (+07), `refs/heads/feat/phase-6-player-lookup` resolved to [d07f29b044b7e60b5a11e25448a3c63578adaaf1](https://github.com/quocthai912/Whistle-EPL/commit/d07f29b044b7e60b5a11e25448a3c63578adaaf1). All 25 changed files relative to the original review base matched the published tree. All 493 tracked backend and frontend source and test files were unchanged from the tested working tree. The documentation synchronization commit is separate from that publication.
+
+| Task and Issue | Implementation | Criterion evidence | Comment |
+|---|---|---|---|
+| [T037 · #342](https://github.com/quocthai912/Whistle-EPL/issues/342) | [ab2ce91](https://github.com/quocthai912/Whistle-EPL/commit/ab2ce91ed824ec3030416d45bc78bbaa34bdde38) | The initial 404 became 2/2 passing HTTP contracts covering 21 players, independent name and club filters, calendar dates, anonymous and signed-in U21 privacy, and distinct insufficient and failed sources. | [Verified](https://github.com/quocthai912/Whistle-EPL/issues/342#issuecomment-7952180060) |
+| [T038 · #343](https://github.com/quocthai912/Whistle-EPL/issues/343) | [ab2ce91](https://github.com/quocthai912/Whistle-EPL/commit/ab2ce91ed824ec3030416d45bc78bbaa34bdde38) | Grouped approved memberships supply the representative, aliases, next boundary and qualified portraits. One verified statistical snapshot supplies goals and combined club contributions. Both HTTP contracts and five temporal and writer tests passed. | [Verified](https://github.com/quocthai912/Whistle-EPL/issues/343#issuecomment-7952192434) |
+| [T039 · #344](https://github.com/quocthai912/Whistle-EPL/issues/344) | [ab2ce91](https://github.com/quocthai912/Whistle-EPL/commit/ab2ce91ed824ec3030416d45bc78bbaa34bdde38) | Both HTTP contracts passed for the public list and detail, including season isolation, roster qualification independent of statistics and stable traversal. Transfer and return boundaries invalidated stale tokens. | [Verified](https://github.com/quocthai912/Whistle-EPL/issues/344#issuecomment-7952209758) |
+| [T040 · #345](https://github.com/quocthai912/Whistle-EPL/issues/345) | [b7ab23e](https://github.com/quocthai912/Whistle-EPL/commit/b7ab23e1a18d390cb60222b98b813f2eed36d9c3) | The approved T002 player list and detail showed contextual names, periods, portrait fallback and separate season and club totals. Chrome and Edge passed at 360×800, 768×1024 and 1366×768 with synthetic HTTP responses. | [Verified](https://github.com/quocthai912/Whistle-EPL/issues/345#issuecomment-7952221951) |
+| [T041 · #346](https://github.com/quocthai912/Whistle-EPL/issues/346) | [b7ab23e](https://github.com/quocthai912/Whistle-EPL/commit/b7ab23e1a18d390cb60222b98b813f2eed36d9c3) | All five player tests and 22/22 combined player, club and match tests passed. Coverage includes count navigation, precise times, aliases, contributions without extra profile links, errors, late responses and basis restart. | [Verified](https://github.com/quocthai912/Whistle-EPL/issues/346#issuecomment-7952234531) |
+| [T042 · #347](https://github.com/quocthai912/Whistle-EPL/issues/347) | [ff12c84](https://github.com/quocthai912/Whistle-EPL/commit/ff12c844369a8045599197af69e7203bb705a700) | All five PostgreSQL tests passed for transfer, paired rescheduling, termination, retained and erroneous corrections, exact boundaries and distinct A/B/C roster counts of 21/1/0. | [Verified](https://github.com/quocthai912/Whistle-EPL/issues/347#issuecomment-7952246507) |
+
+GitHub read-back verified all six Issues CLOSED with reason COMPLETED. All six acceptance criteria are checked. Each Issue has the completed label, no ready-for-agent label and one pinned completion comment. The original descriptions outside the acceptance marks, titles, assignees and dependencies were preserved. The PHASE 6 Task register totals 42 CLOSED and 27 OPEN. PHASE 6 remains IN_PROGRESS.
