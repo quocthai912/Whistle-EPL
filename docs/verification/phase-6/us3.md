@@ -8,7 +8,7 @@ Scope is [T031–T036](../../../specs/006-phase-6-competition-lookup/tasks.md),
 [UI](../../../specs/006-phase-6-competition-lookup/contracts/ui.md).
 Migrations tree (`e262b11a6caa1affd6c97a4cb59172bd68e58bdd`) and Prisma schema
 (`23d96a2756f8b1143119385d78f33f0e08e502fa`) are unchanged (C20).
-No commit, push, GitHub Issue closure, hosted CI run, or PHASE 6 acceptance is claimed here.
+No commit, push, GitHub Issue closure, hosted CI run, or PHASE 6 acceptance is claimed by the local execution above. Publication and tracker reconciliation are recorded below; hosted CI, merge, performance, and Phase acceptance remain separate.
 
 ## Environment and versions
 
@@ -127,4 +127,25 @@ Reviewed against `5e14edc` by parallel Standards and Spec sub-agents:
 | T035 | #340 | Complete locally (`phase-6-clubs.test.tsx`) |
 | T036 | #341 | Complete locally (`phase-6-club-races.integration.spec.ts`, `docs/verification/phase-6/us3.md`) |
 
-T037–T069, US4–US6, security/load/acceptance gates, commit/push, and GitHub Issue synchronization remain open.
+T037–T069, US4–US6, and security/load/acceptance gates remain open.
+
+## Publication and tracker reconciliation
+
+The live [feature branch](https://github.com/quocthai912/Whistle-EPL/tree/feat/phase-6-club-lookup)
+matched [8d17235c237e2f2f207c64e7d83a52ee826fde31](https://github.com/quocthai912/Whistle-EPL/commit/8d17235c237e2f2f207c64e7d83a52ee826fde31)
+on 2026-12-22 (+07). All 14 changed/added files matched the published tree
+`d29ddda18096d5fcfcbb68eda41c84a0a578bb51`. Backend and frontend source trees were
+`e9f9f469c85fe79212c227695ac17b7f1d0541ca` and `f58ca264fe4fe5c7924146801ebf2d51428bacb6`.
+The migrations tree remained `e262b11a6caa1affd6c97a4cb59172bd68e58bdd`.
+This synchronization update is separate from the tested publication.
+
+| Task and Issue | Implementation | Criterion evidence |
+|---|---|---|
+| [T031 · #336](https://github.com/quocthai912/Whistle-EPL/issues/336) | [4c081f7](https://github.com/quocthai912/Whistle-EPL/commit/4c081f70c38b47121a7a6e2566178aa66c9e8051) | Unit test failed RED on `TS2307` then passed 5/5; integration test failed RED with `404` then passed 2/2 against UTC PG 17.11 covering approved snapshots, discontinued master, `expectedLookup.rosters` distinct counts (including VALID U21 with `homegrownFinding: null`), zero-member logo, literal Vietnamese/`%_` search, allowlist, and `503` before `409`. |
+| [T032 · #337](https://github.com/quocthai912/Whistle-EPL/issues/337) | [4c081f7](https://github.com/quocthai912/Whistle-EPL/commit/4c081f70c38b47121a7a6e2566178aa66c9e8051) | `RegistryPublicReadService` composes club list/detail from owner facts, distinct counts, batched logos with shared `club`/`mediaAsset` lock assertions, `Intl.Collator('vi', { sensitivity: 'accent' })` with ascending UUID ties, and explicit field allowlisting. Unit 5/5 and integration 2/2 passed. |
+| [T033 · #338](https://github.com/quocthai912/Whistle-EPL/issues/338) | [4c081f7](https://github.com/quocthai912/Whistle-EPL/commit/4c081f70c38b47121a7a6e2566178aa66c9e8051) | Wired `RegistryPublicReadService` in `app.module.ts` and `GET /api/v1/public/seasons/:seasonId/clubs` + `clubs/:clubId` in `public-queries.service.ts` and `public-queries.controller.ts`. HTTP checks passed for allowlists, `readBasis` pagination (`3+3+2`), error precedence, and zero DB writes. |
+| [T034 · #339](https://github.com/quocthai912/Whistle-EPL/issues/339) | [9012fd8](https://github.com/quocthai912/Whistle-EPL/commit/9012fd83c9387245efa83cc1123516c25e8937e7) | `ClubLookup.tsx` and `ClubDetails.tsx` wired in `router.tsx` and styled per T002 Boards 5 & 6. Reused shared controls/logo, seasonal count labels, un-narrowed player link, distinct `400`/`404` copy, and Chrome/Edge checks at 360×800, 768×1024, and 1366×768 with synthetic HTTP responses. |
+| [T035 · #340](https://github.com/quocthai912/Whistle-EPL/issues/340) | [9012fd8](https://github.com/quocthai912/Whistle-EPL/commit/9012fd83c9387245efa83cc1123516c25e8937e7) | `phase-6-clubs.test.tsx` failed RED 6/6 before wiring, then passed 10/10 covering BM4.2 fields, count labels (`>25` and `0`), literal `%_` search, sort, page-2 `readBasis`, `409` restart, `400`/`404`/`503` recovery, late-response suppression, and un-narrowed player link without calling `/players`. |
+| [T036 · #341](https://github.com/quocthai912/Whistle-EPL/issues/341) | [483d050](https://github.com/quocthai912/Whistle-EPL/commit/483d050ec86af6c08df8d31c7531213e428e8da4) | `phase-6-club-races.integration.spec.ts` verified lock waits, pre-read writer snapshots, and post-commit `409` across approval, D100 correction, registration count coherence (including repeated non-overlapping `P03` stints), and logo replacement/removal. Full PHASE 6 integration passed 8/8 suites (17/17 tests). Controlled lock-holding writer scope limit retained above. |
+
+GitHub read-back verified `#336`–`#341` CLOSED/COMPLETED with 6/6 criteria checked. Each Issue retained its original body outside the acceptance checkbox, title, and dependencies. Each carries the `completed` label in place of `ready-for-agent` and exactly one commit-pinned evidence comment. The 69 PHASE 6 Task Issues total **36 CLOSED / 33 OPEN**. PHASE 6 remains `IN_PROGRESS`.
