@@ -28,7 +28,8 @@ function registration(shirt: number, homegrownFinding: boolean | null, u21 = tru
     code: player,
     club: 'A',
     shirt,
-    name: 'Cầu thủ ' + player,
+    // P20 and P21 share an approved name to exercise ascending UUID ties in both directions.
+    name: 'Cầu thủ ' + (shirt === 21 ? 'P20' : player),
     birthDate: u21 ? '2007-02-03' : '1998-03-12',
     nationality: 'VN',
     position: 'ST',

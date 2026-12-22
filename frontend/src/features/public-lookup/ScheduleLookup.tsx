@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { useSession } from '../../shared/http/use-session';
 import { DateOnlyPicker } from '../../shared/DatePickers';
@@ -8,7 +8,7 @@ import { AdminSelect } from '../accounts/AdminSelect';
 import { Pagination } from '../accounts/AdminLists';
 import { Fixture } from './MatchDetails';
 import { loadedTime } from './season-display';
-import { readPage } from './public-api';
+
 import { usePublicRead } from './use-public-read';
 import css from './PublicLookup.module.css';
 
@@ -23,89 +23,7 @@ function midnight(value: string, end = false) {
   if (!instant) return 'invalid';
   return new Date(Date.parse(instant) + (end ? 86400000 : 0)).toISOString();
 }
-// Until club profiles are available, derive the choices only from published pairings.
-function ClubFilter({
-  seasonId,
-  value,
-  onChange,
-}: {
-  seasonId: string;
-  value: string;
-  onChange: (id: string) => void;
-}) {
-  const { client } = useSession();
-  const [options, setOptions] = useState<{ value: string; label: string }[]>();
-  const [attempt, retry] = useState(0);
-  const [changed, announce] = useState(false);
-  const [failed, fail] = useState(false);
-  useEffect(() => {
-    const controller = new AbortController();
-    async function load() {
-      const names = new Map<string, string>();
-      let basis: string | undefined;
-      for (let page = 1; ; page++) {
-        const result = await readPage(
-          client,
-          { collection: 'schedule', seasonId, query: { page, pageSize: 100, sort: 'roundAsc' } },
-          page,
-          controller.signal,
-          basis,
-        );
-        if (controller.signal.aborted) return;
-        for (const row of result.data)
-          for (const team of [row.homeClub, row.awayClub]) names.set(team.id, team.name);
-        basis = result.meta.readBasis;
-        if (page * 100 >= result.meta.total) break;
-      }
-      setOptions(
-        Array.from(names, ([value, label]) => ({ value, label })).sort((a, b) =>
-          a.label.localeCompare(b.label, 'vi'),
-        ),
-      );
-    }
-    void load()
-      .catch(async (error) => {
-        if (!controller.signal.aborted && error.code === 'BASIS_CHANGED') {
-          announce(true);
-          await load();
-        } else throw error;
-      })
-      .catch(() => {
-        if (!controller.signal.aborted) fail(true);
-      });
-    return () => controller.abort();
-  }, [client, seasonId, attempt]);
-  return (
-    <div>
-      <AdminSelect
-        label="Câu lạc bộ"
-        searchable
-        hideLabel={false}
-        value={value}
-        options={[
-          { value: '', label: 'Tất cả CLB' },
-          ...(options ?? []),
-          ...(value && !options?.some((o) => o.value === value)
-            ? [{ value, label: options ? 'CLB ngoài danh sách' : 'CLB đã chọn' }]
-            : []),
-        ]}
-        onChange={onChange}
-      />
-      {changed && <small role="status">Danh sách CLB đã thay đổi.</small>}
-      {failed && (
-        <button
-          type="button"
-          onClick={() => {
-            fail(false);
-            retry((n) => n + 1);
-          }}
-        >
-          Tải lại danh sách CLB
-        </button>
-      )}
-    </div>
-  );
-}
+import { ClubFilter } from './ClubFilter';
 function Filters({
   refreshKey,
   seasonId,
