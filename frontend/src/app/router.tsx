@@ -1,5 +1,7 @@
 import { ScheduleLookup } from '../features/public-lookup/ScheduleLookup';
 import { MatchDetails } from '../features/public-lookup/MatchDetails';
+import { ClubLookup } from '../features/public-lookup/ClubLookup';
+import { ClubDetails } from '../features/public-lookup/ClubDetails';
 import { SeasonOverview } from '../features/public-lookup/SeasonOverview';
 import { PublicLookupLayout } from '../features/public-lookup/PublicLookupLayout';
 import { Alert, Empty, Spin } from 'antd';
@@ -30,11 +32,11 @@ export function FoundationRouter() {
         <Route path="schedule" element={<ScheduleLookup collection="schedule" />} />
         <Route path="matches" element={<ScheduleLookup collection="matches" />} />
         <Route path="matches/:matchId" element={<MatchDetails />} />
-        {['clubs', 'clubs/:clubId', 'players', 'players/:playerId', 'standings', 'statistics'].map(
-          (path) => (
-            <Route key={path} path={path} element={null} />
-          ),
-        )}
+        <Route path="clubs" element={<ClubLookup />} />
+        <Route path="clubs/:clubId" element={<ClubDetails />} />
+        {['players', 'players/:playerId', 'standings', 'statistics'].map((path) => (
+          <Route key={path} path={path} element={null} />
+        ))}
       </Route>
       <Route path="/login" element={<AuthRoute page="login" />} />
       <Route path="/change-password" element={<AuthRoute page="change" />} />
