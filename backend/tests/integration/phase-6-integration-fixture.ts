@@ -37,9 +37,9 @@ export function useLookupFixture() {
     await resetPhase1Fixtures(url, 'RESET_ISOLATED_TEST_DATABASE');
     db = new DatabaseService(url, fixture.clock);
   });
-  async function seed() {
+  async function seed(options?: Parameters<typeof fixture.seed>[0]) {
     try {
-      committed = await fixture.seed();
+      committed = await fixture.seed(options);
       return committed;
     } catch (error) {
       if (error instanceof CommittedLookupSeedError) committed = error.run;

@@ -44,6 +44,40 @@ export class PublicQueriesService {
     const { data, meta } = await this.seasons.detail(request, publicId(id));
     return withPublicMeta(data, meta);
   }
+  async listStatistics(
+    request: { method: string },
+    rawSeason: string,
+    collection: 'standings' | 'player-statistics',
+    input: unknown,
+  ) {
+    const seasonId = publicId(rawSeason);
+    const query = parsePublicList(collection, input);
+    const { data, meta } = await this.execution.read(
+      request,
+      {
+        requested: [{ kind: 'season', key: seasonId }],
+        discover:
+          collection === 'standings'
+            ? undefined
+            : (db) => this.registry.playerDependencies(db, seasonId),
+      },
+      async (context) => {
+        if (collection === 'standings') {
+          const snapshot = await this.statistics.readStandings(context, seasonId);
+          return publicPage({ collection, seasonId }, query, () => ({
+            rows: snapshot.standings,
+            sources: snapshot.standingsSources,
+          }));
+        }
+        const snapshot = await this.statistics.readSeason(context, seasonId);
+        return publicPage({ collection, seasonId }, query, () => ({
+          rows: query.kind === 'cleanSheets' ? snapshot.cleanSheets : snapshot.scorers,
+          sources: snapshot.playerStatisticsSources,
+        }));
+      },
+    );
+    return withPublicMeta(data.data, { ...meta, ...data.meta });
+  }
   async players(
     request: { method: string },
     rawSeason: string,
