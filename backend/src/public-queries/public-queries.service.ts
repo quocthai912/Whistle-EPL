@@ -5,7 +5,7 @@ import {
   type PublicReadContext,
 } from '../platform/public-read-execution';
 import { ApplicationError } from '../platform/application-error';
-import { publicPage } from './public-page-basis';
+import { publicPage, publicPlayerDetail } from './public-page-basis';
 
 import { Inject, Injectable } from '@nestjs/common';
 import { SeasonsPublicReadService } from '../season-regulations/seasons-public-read.service';
@@ -43,6 +43,38 @@ export class PublicQueriesService {
     parsePublicDetail('season', query);
     const { data, meta } = await this.seasons.detail(request, publicId(id));
     return withPublicMeta(data, meta);
+  }
+  async players(
+    request: { method: string },
+    rawSeason: string,
+    input: unknown,
+    rawPlayer?: string,
+  ) {
+    const seasonId = publicId(rawSeason);
+    const playerId = rawPlayer === undefined ? undefined : publicId(rawPlayer);
+    const query = playerId ? undefined : parsePublicList('players', input);
+    if (playerId) parsePublicDetail('player', input);
+    const { data, meta } = await this.execution.read(
+      request,
+      {
+        requested: [{ kind: 'season', key: seasonId }],
+        discover: (db) => this.registry.playerDependencies(db, seasonId, playerId),
+      },
+      async (context) => {
+        const population = await this.registry.players(
+          context,
+          seasonId,
+          query ?? {},
+          (clubs) => this.statistics.readPlayerGoals(context, seasonId, clubs),
+          playerId,
+        );
+        const timing = population.nextChangeAt ? { nextChangeAt: population.nextChangeAt } : {};
+        if (!query) return { data: publicPlayerDetail(population.rows[0], seasonId), meta: timing };
+        const page = publicPage({ collection: 'players', seasonId }, query, () => population);
+        return { data: page.data, meta: { ...page.meta, ...timing } };
+      },
+    );
+    return withPublicMeta(data.data, { ...meta, ...data.meta });
   }
   async listClubs(request: { method: string }, rawSeasonId: string, input: unknown) {
     const seasonId = publicId(rawSeasonId);

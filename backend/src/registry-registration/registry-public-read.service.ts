@@ -5,11 +5,14 @@ import {
   invalidPublicSource,
   publicNameMatches,
   type PublicClub,
+  type PlayerSeasonEntry,
   type PublicListQuery,
   type PublicMediaReference,
 } from '../public-queries/public-query.dto';
 import {
   canonicalSourceId,
+  groupPlayerMemberships,
+  filterPlayerSeasonGroups,
   compareText,
   countDistinctSeasonalPlayersByClub,
   type PublicSourcePointer,
@@ -18,9 +21,10 @@ import {
   loadApprovedClubDetailPublicFacts,
   loadSeasonRegistryPublicFacts,
   type ApprovedSeasonalClubFact,
+  type SeasonRegistryPublicFacts,
 } from './registry-public-facts';
 
-const clubNameCollator = new Intl.Collator('vi', { sensitivity: 'accent' });
+const nameCollator = new Intl.Collator('vi', { sensitivity: 'accent' });
 
 const missingClub = () => new ApplicationError(404, 'NOT_FOUND', 'Không tìm thấy câu lạc bộ.');
 
@@ -42,6 +46,92 @@ function buildPublicClub(
 
 @Injectable()
 export class RegistryPublicReadService {
+  async playerDependencies(db: ReadDatabase, seasonId: string, playerId?: string) {
+    const registrations = await db.playerRegistration.findMany({
+      where: {
+        seasonId,
+        currentValidatedVersionId: { not: null },
+        ...(playerId ? { playerId } : {}),
+      },
+      select: { playerId: true },
+    });
+    const owners = await db.player.findMany({
+      where: { id: { in: registrations.map((r) => r.playerId) } },
+      select: { id: true, currentPortraitId: true },
+    });
+    return owners.flatMap((p) => [
+      { kind: 'player' as const, key: p.id },
+      ...(p.currentPortraitId ? [{ kind: 'mediaAsset' as const, key: p.currentPortraitId }] : []),
+    ]);
+  }
+
+  async players(
+    context: PublicReadContext,
+    seasonId: string,
+    filter: { q?: string; clubId?: string; sort?: string },
+    goals: (clubs: SeasonRegistryPublicFacts['clubsById']) => Promise<SeasonGoals>,
+    playerId?: string,
+  ) {
+    const facts = await loadSeasonRegistryPublicFacts(context, seasonId);
+    const groups = filterPlayerSeasonGroups(
+      groupPlayerMemberships(facts.memberships, context.asOf),
+      filter,
+    ).filter((group) => !playerId || group.playerId === playerId);
+    if (!groups.length) {
+      if (playerId) throw new ApplicationError(404, 'NOT_FOUND', 'Không tìm thấy cầu thủ.');
+      return { rows: [], sources: [], nextChangeAt: undefined };
+    }
+    const direction = filter.sort === 'nameDesc' ? -1 : 1;
+    groups.sort(
+      (a, b) =>
+        direction * nameCollator.compare(a.representative.fullName, b.representative.fullName) ||
+        compareText(a.playerId, b.playerId),
+    );
+    const ids = groups.map((g) => g.playerId);
+    context.assertLockCoverage(ids.map((key) => ({ kind: 'player', key, mode: 'shared' })));
+    const { portraitsByPlayerId, portraitSources } = await loadQualifiedPlayerPortraits(
+      context,
+      seasonId,
+      facts.qualifiedPlayerIds,
+      ids,
+    );
+    context.assertLockCoverage(
+      portraitSources.map((s) => ({ kind: 'mediaAsset', key: s.currentId, mode: 'shared' })),
+    );
+    const { byId, reportSources } = await goals(facts.clubsById);
+    let nextChangeAt: string | undefined;
+    const rows = groups.map(
+      ({
+        playerId: id,
+        representative,
+        memberships,
+        matchedNameContexts,
+        nextChangeAt: boundary,
+      }) => {
+        if (boundary && (!nextChangeAt || boundary < nextChangeAt)) nextChangeAt = boundary;
+        const stats = byId.get(id);
+        return {
+          id,
+          representative,
+          memberships,
+          matchedNameContexts,
+          seasonGoals: stats?.seasonGoals ?? 0,
+          clubContributions: stats?.clubContributions ?? [],
+          portrait: portraitsByPlayerId.get(id) ?? null,
+        };
+      },
+    );
+    return {
+      rows,
+      sources: [
+        ...facts.clubSources,
+        ...facts.membershipSources,
+        ...portraitSources,
+        ...reportSources,
+      ],
+      nextChangeAt,
+    };
+  }
   async clubDependencies(db: ReadDatabase, seasonId: string, clubId?: string) {
     const applications = await db.clubApplication.findMany({
       where: {
@@ -143,8 +233,7 @@ export class RegistryPublicReadService {
 
     const direction = query.sort === 'nameDesc' ? -1 : 1;
     matched.sort(
-      (a, b) =>
-        direction * clubNameCollator.compare(a.name, b.name) || compareText(a.clubId, b.clubId),
+      (a, b) => direction * nameCollator.compare(a.name, b.name) || compareText(a.clubId, b.clubId),
     );
 
     const matchedClubIds = matched.map((club) => club.clubId);
@@ -190,3 +279,78 @@ export class RegistryPublicReadService {
     );
   }
 }
+export async function loadQualifiedPlayerPortraits(
+  context: PublicReadContext,
+  seasonId: string,
+  qualifiedPlayerIds: ReadonlySet<string>,
+  statPlayerIds: readonly string[],
+): Promise<{
+  portraitsByPlayerId: Map<string, PublicMediaReference | null>;
+  portraitSources: PublicSourcePointer[];
+}> {
+  const targets = statPlayerIds
+    .map(canonicalSourceId)
+    .filter((playerId) => qualifiedPlayerIds.has(playerId))
+    .sort(compareText);
+  const portraitsByPlayerId = new Map<string, PublicMediaReference | null>();
+  const portraitSources: PublicSourcePointer[] = [];
+  if (!targets.length) return { portraitsByPlayerId, portraitSources };
+
+  const rows = await context.db.player.findMany({
+    where: { id: { in: targets } },
+    select: {
+      id: true,
+      currentPortraitId: true,
+      currentPortrait: {
+        select: {
+          id: true,
+          playerId: true,
+          width: true,
+          height: true,
+          unreferencedAt: true,
+          contentDeletedAt: true,
+        },
+      },
+    },
+  });
+
+  for (const row of rows) {
+    const playerId = canonicalSourceId(row.id);
+    if (!qualifiedPlayerIds.has(playerId)) continue;
+    if (!row.currentPortraitId) {
+      portraitsByPlayerId.set(playerId, null);
+      continue;
+    }
+    const asset = row.currentPortrait;
+    if (!asset || asset.id !== row.currentPortraitId || asset.playerId !== playerId) {
+      invalidPublicSource();
+    }
+    if (asset.unreferencedAt !== null || asset.contentDeletedAt !== null) {
+      portraitsByPlayerId.set(playerId, null);
+      continue;
+    }
+    const assetId = canonicalSourceId(asset.id);
+    if (
+      !Number.isSafeInteger(asset.width) ||
+      !Number.isSafeInteger(asset.height) ||
+      asset.width < 1 ||
+      asset.height < 1
+    ) {
+      invalidPublicSource();
+    }
+    portraitsByPlayerId.set(playerId, {
+      id: assetId,
+      seasonId,
+      url: `/api/v1/public/seasons/${seasonId}/media/${assetId}`,
+      width: asset.width,
+      height: asset.height,
+    });
+    portraitSources.push({ ownerId: playerId, currentId: assetId });
+  }
+  return { portraitsByPlayerId, portraitSources };
+}
+
+export type SeasonGoals = {
+  byId: ReadonlyMap<string, Pick<PlayerSeasonEntry, 'seasonGoals' | 'clubContributions'>>;
+  reportSources: PublicSourcePointer[];
+};

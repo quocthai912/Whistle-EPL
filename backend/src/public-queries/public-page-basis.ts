@@ -261,6 +261,10 @@ const project: { [K in PublicCollection]: (row: InputRows[K], scope: Scope) => R
   }),
 };
 
+export function publicPlayerDetail(row: InputRows['players'], seasonId: string) {
+  return project.players(row, { collection: 'players', seasonId });
+}
+
 /** Resolve qualification and integrity before comparing even a stale traversal. */
 export function publicPage<K extends PublicCollection>(
   scope: Scope & { collection: K },

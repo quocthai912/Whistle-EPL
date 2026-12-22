@@ -1,3 +1,7 @@
+import {
+  loadQualifiedPlayerPortraits,
+  type SeasonGoals,
+} from '../registry-registration/registry-public-read.service';
 import { ApplicationError } from '../platform/application-error';
 import { isKnownRollback } from '../platform/database.service';
 import type { PublicReadContext } from '../platform/public-read-execution';
@@ -230,77 +234,14 @@ async function loadCurrentOfficialDescriptions(
   };
 }
 
-async function loadQualifiedPlayerPortraits(
-  context: PublicReadContext,
-  seasonId: string,
-  qualifiedPlayerIds: ReadonlySet<string>,
-  statPlayerIds: readonly string[],
-): Promise<{
-  portraitsByPlayerId: Map<string, PublicMediaReference | null>;
-  portraitSources: PublicSourcePointer[];
-}> {
-  const targets = statPlayerIds
-    .map(canonicalSourceId)
-    .filter((playerId) => qualifiedPlayerIds.has(playerId))
-    .sort(compareText);
-  const portraitsByPlayerId = new Map<string, PublicMediaReference | null>();
-  const portraitSources: PublicSourcePointer[] = [];
-  if (!targets.length) return { portraitsByPlayerId, portraitSources };
-
-  const rows = await context.db.player.findMany({
-    where: { id: { in: targets } },
-    select: {
-      id: true,
-      currentPortraitId: true,
-      currentPortrait: {
-        select: {
-          id: true,
-          playerId: true,
-          width: true,
-          height: true,
-          unreferencedAt: true,
-          contentDeletedAt: true,
-        },
-      },
-    },
-  });
-
-  for (const row of rows) {
-    const playerId = canonicalSourceId(row.id);
-    if (!qualifiedPlayerIds.has(playerId)) continue;
-    if (!row.currentPortraitId) {
-      portraitsByPlayerId.set(playerId, null);
-      continue;
-    }
-    const asset = row.currentPortrait;
-    if (!asset || asset.id !== row.currentPortraitId || asset.playerId !== playerId) {
-      invalidPublicSource();
-    }
-    if (asset.unreferencedAt !== null || asset.contentDeletedAt !== null) {
-      portraitsByPlayerId.set(playerId, null);
-      continue;
-    }
-    const assetId = canonicalSourceId(asset.id);
-    if (
-      !Number.isSafeInteger(asset.width) ||
-      !Number.isSafeInteger(asset.height) ||
-      asset.width < 1 ||
-      asset.height < 1
-    ) {
-      invalidPublicSource();
-    }
-    portraitsByPlayerId.set(playerId, {
-      id: assetId,
-      seasonId,
-      url: `/api/v1/public/seasons/${seasonId}/media/${assetId}`,
-      width: asset.width,
-      height: asset.height,
-    });
-    portraitSources.push({ ownerId: playerId, currentId: assetId });
-  }
-  return { portraitsByPlayerId, portraitSources };
+function goalContribution(
+  clubs: ReadonlyMap<string, ApprovedSeasonalClubFact>,
+  contribution: { clubId: string; goals: number },
+) {
+  const club = clubs.get(canonicalSourceId(contribution.clubId));
+  if (!club) invalidPublicSource();
+  return { club: toClubLabel(club), goals: requireNonnegativeInt(contribution.goals) };
 }
-
 function projectPlayerStatistics(
   snapshot: StatisticsSnapshot,
   clubsById: ReadonlyMap<string, ApprovedSeasonalClubFact>,
@@ -316,12 +257,8 @@ function projectPlayerStatistics(
 
       const clubContributions = row.clubContributions
         .map((contribution) => {
-          const clubId = canonicalSourceId(contribution.clubId);
-          const approvedClub = clubsById.get(clubId);
-          if (!approvedClub) invalidPublicSource();
           return {
-            club: toClubLabel(approvedClub),
-            goals: requireNonnegativeInt(contribution.goals),
+            ...goalContribution(clubsById, contribution),
             cleanSheets: requireNonnegativeInt(contribution.cleanSheets),
           };
         })
@@ -413,6 +350,28 @@ export class StatisticsPublicReadService {
     };
   }
 
+  async readPlayerGoals(
+    context: PublicReadContext,
+    seasonId: string,
+    clubs: ReadonlyMap<string, ApprovedSeasonalClubFact>,
+  ): Promise<SeasonGoals> {
+    const snapshot = await this.loadVerifiedSnapshot(context, seasonId);
+    const reportSources = await loadCurrentOfficialReportSources(
+      context,
+      seasonId,
+      snapshot.currentOfficialReportVersionIds,
+    );
+    const byId = new Map(
+      snapshot.playerRows.map((row) => [
+        canonicalSourceId(row.playerId),
+        {
+          seasonGoals: requireNonnegativeInt(row.goals),
+          clubContributions: row.clubContributions.map((c) => goalContribution(clubs, c)),
+        },
+      ]),
+    );
+    return { byId, reportSources };
+  }
   async readSeason(
     context: PublicReadContext,
     rawSeasonId: string,

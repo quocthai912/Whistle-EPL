@@ -22,6 +22,19 @@ export class PublicQueriesController {
   matches(@Req() req: Request, @Param('seasonId') id: string, @Query() query: unknown) {
     return this.queries.listMatches(req, id, 'matches', query);
   }
+  @Get('seasons/:seasonId/players')
+  players(@Req() req: Request, @Param('seasonId') seasonId: string, @Query() query: unknown) {
+    return this.queries.players(req, seasonId, query);
+  }
+  @Get('seasons/:seasonId/players/:playerId')
+  player(
+    @Req() req: Request,
+    @Param('seasonId') seasonId: string,
+    @Param('playerId') playerId: string,
+    @Query() query: unknown,
+  ) {
+    return this.queries.players(req, seasonId, query, playerId);
+  }
   @Get('seasons/:seasonId/clubs')
   clubs(@Req() req: Request, @Param('seasonId') id: string, @Query() query: unknown) {
     return this.queries.listClubs(req, id, query);
