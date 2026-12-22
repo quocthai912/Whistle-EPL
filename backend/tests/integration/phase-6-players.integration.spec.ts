@@ -127,4 +127,36 @@ lookupSuite('US4 seasonal players', () => {
     for (const url of [path, path + '/' + player])
       expect((await get(url).expect(503)).body.error.code).toBe('DEPENDENCY_UNAVAILABLE');
   }, 40000);
+  it('preserves filtered traversal on an unrelated approval but invalidates equal-value replacement outside the page', async () => {
+    const {
+      seasonId,
+      bindings: { players, clubs },
+    } = await fixture.seed();
+    const path = '/seasons/' + seasonId + '/players';
+    const filtered = { clubId: clubs.A, q: 'Cầu thủ P0', pageSize: 1 };
+    const first = await get(path).query(filtered).expect(200);
+    const other = { clubId: clubs.A, q: 'P1', pageSize: 1 };
+    const unrelated = await get(path).query(other).expect(200);
+    const db = fixture.db.client;
+    const next = randomUUID();
+    // A replacement with identical public values exercises source identity independently of row hashing.
+    await db.$executeRaw`INSERT INTO registration_version(id,season_id,case_id,version_number,prepared_by,state,shirt_number,playing_start,u21_finding,homegrown_finding,playing_disposition,official_snapshot)
+SELECT ${next}::uuid,v.season_id,v.case_id,2,v.prepared_by,v.state,v.shirt_number,v.playing_start,v.u21_finding,v.homegrown_finding,v.playing_disposition,
+jsonb_set(jsonb_set(v.official_snapshot,'{registration,versionId}',to_jsonb(${next}::text)),'{registration,versionNumber}','2')
+FROM player_registration r JOIN registration_version v ON v.id=r.current_validated_version_id WHERE r.season_id=${seasonId}::uuid AND r.player_id=${players.P04}::uuid`;
+    expect(
+      await db.$executeRaw`UPDATE player_registration SET current_validated_version_id=${next}::uuid WHERE season_id=${seasonId}::uuid AND player_id=${players.P04}::uuid`,
+    ).toBe(1);
+    const second = await get(path)
+      .query({ ...other, page: 2, readBasis: unrelated.body.meta.readBasis })
+      .expect(200);
+    expect(second.body.data[0].id).toBe(players.P11);
+    expect(
+      (
+        await get(path)
+          .query({ ...filtered, page: 2, readBasis: first.body.meta.readBasis })
+          .expect(409)
+      ).body.error.code,
+    ).toBe('BASIS_CHANGED');
+  }, 40000);
 });

@@ -69,7 +69,10 @@ export class RegistryPublicReadService {
     context: PublicReadContext,
     seasonId: string,
     filter: { q?: string; clubId?: string; sort?: string },
-    goals: (clubs: SeasonRegistryPublicFacts['clubsById']) => Promise<SeasonGoals>,
+    goals: (
+      clubs: SeasonRegistryPublicFacts['clubsById'],
+      playerIds: string[],
+    ) => Promise<SeasonGoals>,
     playerId?: string,
   ) {
     const facts = await loadSeasonRegistryPublicFacts(context, seasonId);
@@ -98,7 +101,7 @@ export class RegistryPublicReadService {
     context.assertLockCoverage(
       portraitSources.map((s) => ({ kind: 'mediaAsset', key: s.currentId, mode: 'shared' })),
     );
-    const { byId, reportSources } = await goals(facts.clubsById);
+    const { byId, reportSources } = await goals(facts.clubsById, ids);
     let nextChangeAt: string | undefined;
     const rows = groups.map(
       ({
@@ -121,11 +124,24 @@ export class RegistryPublicReadService {
         };
       },
     );
+    // Hash all matching stints and historical club contributions, even beyond this page.
+    const clubs = new Set<string>();
+    const membershipSources: PublicSourcePointer[] = [];
+    for (const row of rows) {
+      for (const membership of row.memberships) {
+        clubs.add(membership.club.id);
+        membershipSources.push({
+          ownerId: membership.registrationId,
+          currentId: membership.currentVersionId,
+        });
+      }
+      for (const contribution of row.clubContributions) clubs.add(contribution.club.id);
+    }
     return {
       rows,
       sources: [
-        ...facts.clubSources,
-        ...facts.membershipSources,
+        ...facts.clubSources.filter((source) => clubs.has(source.ownerId)),
+        ...membershipSources,
         ...portraitSources,
         ...reportSources,
       ],

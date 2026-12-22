@@ -65,7 +65,7 @@ export class PublicQueriesService {
           context,
           seasonId,
           query ?? {},
-          (clubs) => this.statistics.readPlayerGoals(context, seasonId, clubs),
+          (clubs, ids) => this.statistics.readPlayerGoals(context, seasonId, clubs, ids),
           playerId,
         );
         const timing = population.nextChangeAt ? { nextChangeAt: population.nextChangeAt } : {};

@@ -193,18 +193,28 @@ async function loadCurrentOfficialReportSources(
   context: PublicReadContext,
   seasonId: string,
   currentOfficialReportVersionIds: readonly string[],
+  playerIds?: string[],
 ): Promise<PublicSourcePointer[]> {
   const reportIds = [...new Set(currentOfficialReportVersionIds.map(canonicalSourceId))];
   if (!reportIds.length) return [];
   const reports = await context.db.matchReportVersion.findMany({
     where: { id: { in: reportIds }, seasonId, state: 'CONFIRMED' },
-    select: { id: true, matchId: true },
+    select: {
+      id: true,
+      matchId: true,
+      ...(playerIds
+        ? { _count: { select: { appearances: { where: { playerId: { in: playerIds } } } } } }
+        : {}),
+    },
   });
   if (reports.length !== reportIds.length) invalidPublicSource();
-  return reports.map((report) => ({
-    ownerId: canonicalSourceId(report.matchId),
-    currentId: canonicalSourceId(report.id),
-  }));
+  // Validate every current report before narrowing the traversal to historical appearances.
+  return reports
+    .filter((report) => !playerIds || report._count.appearances > 0)
+    .map((report) => ({
+      ownerId: canonicalSourceId(report.matchId),
+      currentId: canonicalSourceId(report.id),
+    }));
 }
 
 async function loadCurrentOfficialDescriptions(
@@ -354,12 +364,14 @@ export class StatisticsPublicReadService {
     context: PublicReadContext,
     seasonId: string,
     clubs: ReadonlyMap<string, ApprovedSeasonalClubFact>,
+    playerIds: string[],
   ): Promise<SeasonGoals> {
     const snapshot = await this.loadVerifiedSnapshot(context, seasonId);
     const reportSources = await loadCurrentOfficialReportSources(
       context,
       seasonId,
       snapshot.currentOfficialReportVersionIds,
+      playerIds,
     );
     const byId = new Map(
       snapshot.playerRows.map((row) => [
