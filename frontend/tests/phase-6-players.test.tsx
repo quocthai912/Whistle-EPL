@@ -71,7 +71,7 @@ const player = {
   ],
 };
 const root = '/seasons/' + season.id;
-function mount(path: string, sequence: string[] = [], late?: Promise<void>) {
+function mount(path: string, sequence: string[] = [], late?: Promise<void>, clubs = [a, b]) {
   const calls: URL[] = [];
   vi.stubGlobal('fetch', async (input: RequestInfo | URL) => {
     const url = new URL(String(input), 'http://localhost');
@@ -105,7 +105,7 @@ function mount(path: string, sequence: string[] = [], late?: Promise<void>) {
           : [player]
         : player
       : url.pathname.endsWith('/clubs')
-        ? [a, b]
+        ? clubs
         : page
           ? [season]
           : { ...season, id: url.pathname.split('/').at(-1) };
@@ -216,4 +216,19 @@ test('late player data cannot replace a newly selected season', async () => {
   });
   expect(screen.queryByText('Trần An')).toBeNull();
   expect(document.querySelector('article')).toBeNull();
+}, 30000);
+test('refreshes approved club choices without discarding the active filters or draft name', async () => {
+  const clubs = [a, b];
+  const calls = mount('/players?clubId=' + a.id + '&q=An', [], undefined, clubs);
+  await screen.findByText('Trần An', {}, { timeout: 10000 });
+  const input = screen.getByLabelText('Tên cầu thủ') as HTMLInputElement;
+  fireEvent.change(input, { target: { value: 'An mới' } });
+  clubs.push({ ...a, id: id('8'), name: 'CLB mới duyệt' });
+  fireEvent.click(screen.getByText('Cập nhật danh sách'));
+  await waitFor(() => expect(calls).toHaveLength(2));
+  expect(calls[1].searchParams.get('clubId')).toBe(a.id);
+  expect(calls[1].searchParams.get('q')).toBe('An');
+  expect(input.value).toBe('An mới');
+  fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Câu lạc bộ' }));
+  expect(await screen.findByText('CLB mới duyệt')).toBeTruthy();
 }, 30000);

@@ -19,10 +19,12 @@ function normalizeSearchQuery(raw: string) {
 }
 
 function DirectoryFilters({
+  refreshKey,
   players,
   params,
   apply,
 }: {
+  refreshKey: number;
   players: boolean;
   params: URLSearchParams;
   apply: (next: URLSearchParams) => void;
@@ -66,7 +68,13 @@ function DirectoryFilters({
         />
       </label>
       {players && (
-        <ClubFilter source="clubs" seasonId={seasonId} value={clubId} onChange={setClub} />
+        <ClubFilter
+          key={refreshKey}
+          source="clubs"
+          seasonId={seasonId}
+          value={clubId}
+          onChange={setClub}
+        />
       )}
       <AdminSelect
         label="Sắp xếp"
@@ -93,6 +101,7 @@ export function Directory<K extends 'players' | 'clubs'>({
   const { seasonId = '' } = useParams();
   const { client } = useSession();
   const [params, setParams] = useSearchParams();
+  const [refreshKey, refreshClubs] = useState(0);
   const page = Number(params.get('page') ?? 1);
   const filters = new URLSearchParams(params);
   filters.delete('page');
@@ -127,6 +136,7 @@ export function Directory<K extends 'players' | 'clubs'>({
     <section>
       <h1>{players ? 'Cầu thủ' : 'Câu lạc bộ'}</h1>
       <DirectoryFilters
+        refreshKey={refreshKey}
         players={players}
         key={JSON.stringify([seasonId, filters.toString()])}
         params={filters}
@@ -145,7 +155,13 @@ export function Directory<K extends 'players' | 'clubs'>({
             setParams(next);
           }}
         />
-        <button type="button" onClick={retry}>
+        <button
+          type="button"
+          onClick={() => {
+            if (players) refreshClubs((n) => n + 1);
+            retry();
+          }}
+        >
           Cập nhật danh sách
         </button>
       </div>
