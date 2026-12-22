@@ -45,3 +45,11 @@ On 2026-12-22 (+07), `refs/heads/feat/phase-6-player-lookup` resolved to [d07f29
 | [T042 · #347](https://github.com/quocthai912/Whistle-EPL/issues/347) | [ff12c84](https://github.com/quocthai912/Whistle-EPL/commit/ff12c844369a8045599197af69e7203bb705a700) | All five PostgreSQL tests passed for transfer, paired rescheduling, termination, retained and erroneous corrections, exact boundaries and distinct A/B/C roster counts of 21/1/0. | [Verified](https://github.com/quocthai912/Whistle-EPL/issues/347#issuecomment-7952246507) |
 
 GitHub read-back verified all six Issues CLOSED with reason COMPLETED. All six acceptance criteria are checked. Each Issue has the completed label, no ready-for-agent label and one pinned completion comment. The original descriptions outside the acceptance marks, titles, assignees and dependencies were preserved. The PHASE 6 Task register totals 42 CLOSED and 27 OPEN. PHASE 6 remains IN_PROGRESS.
+
+## PR #385 follow-up · 2026-12-22 (+07)
+
+Reviewed against `bec1e8e`. The original publication and Issue evidence above remain pinned to their tested versions.
+
+- [Player traversal](https://github.com/quocthai912/Whistle-EPL/commit/c9c2e5b4c31b07d994d1b1df57c0b2baf98e5b30) initially returned 409 for page 2 after an unrelated registration replacement. The PostgreSQL regression now gets 200 for the unaffected query and 409 for the query containing the replaced registration outside page 1, even when the public values are identical. All three player HTTP contracts passed. Season-wide validation remains in place.
+- [Club choices](https://github.com/quocthai912/Whistle-EPL/commit/f3257d27bcdc00e45a9695c04449941bd2501c98) initially omitted a newly approved club on refresh. All 23 player, club and match UI tests passed after the fix. Chrome and Edge showed the new option and retained the draft search at all three viewport sizes above with synthetic responses.
+- Local checks passed for the 87 PHASE 6 backend unit tests, backend and frontend typechecks, Prettier and ESLint on changed TypeScript files, and Git whitespace checks. The README table now leaves the current counts to its status summary.
