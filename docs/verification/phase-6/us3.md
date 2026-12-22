@@ -149,3 +149,62 @@ This synchronization update is separate from the tested publication.
 | [T036 · #341](https://github.com/quocthai912/Whistle-EPL/issues/341) | [483d050](https://github.com/quocthai912/Whistle-EPL/commit/483d050ec86af6c08df8d31c7531213e428e8da4) | `phase-6-club-races.integration.spec.ts` verified lock waits, pre-read writer snapshots, and post-commit `409` across approval, D100 correction, registration count coherence (including repeated non-overlapping `P03` stints), and logo replacement/removal. Full PHASE 6 integration passed 8/8 suites (17/17 tests). Controlled lock-holding writer scope limit retained above. |
 
 GitHub read-back verified `#336`–`#341` CLOSED/COMPLETED with 6/6 criteria checked. Each Issue retained its original body outside the acceptance checkbox, title, and dependencies. Each carries the `completed` label in place of `ready-for-agent` and exactly one commit-pinned evidence comment. The 69 PHASE 6 Task Issues total **36 CLOSED / 33 OPEN**. PHASE 6 remains `IN_PROGRESS`.
+
+## PR 384 follow-up
+
+The [PR #384 review](https://github.com/quocthai912/Whistle-EPL/pull/384#pullrequestreview-6458437452)
+covered `55dbdc6`. The original publication results above remain historical.
+Four minor review findings were addressed and verified locally for PR #384:
+
+- **Staged players destination** · `frontend/src/app/router.tsx` now renders
+  `StagedPlayersRoute` on `/seasons/:seasonId/players` and `/seasons/:seasonId/players/:playerId`
+  with an explicit Vietnamese notice (*"Danh sách cầu thủ đang được triển khai ở giai đoạn tiếp
+  theo."*) and a link back to `/seasons/:seasonId/clubs`. Player links in `ClubLookup.tsx`
+  remain `/seasons/:seasonId/players?clubId=:clubId`, no `/players` API calls are issued, and no
+  placeholder player data is shown. `standings` and `statistics` remain `null`.
+- **Sort parameter forwarding** · `frontend/src/features/public-lookup/ClubLookup.tsx` now
+  defaults `sort` to `'nameAsc'` only when the query parameter is absent
+  (`params.get('sort') ?? 'nameAsc'`), matching `ScheduleLookup.tsx`. Unknown values such as
+  `?sort=bogus` are forwarded verbatim so the backend rejects them with `400 INVALID_INPUT` and
+  the UI renders `Bộ lọc không hợp lệ.`.
+- **Single-club detail isolation** · `backend/src/registry-registration/registry-public-facts.ts`
+  extracts shared `PLAYER_REGISTRATION_PUBLIC_SELECT` and `validatePlayerRegistrations` helpers
+  and adds `loadApprovedClubDetailPublicFacts(context, rawSeasonId, rawClubId)`.
+  `RegistryPublicReadService.clubDetail` now validates only the target club application and its
+  own validated registrations under the shared Season lock, so an unrelated club's corrupt
+  snapshot no longer turns a healthy club detail read into `503` or masks `404` for absent/pending
+  clubs. Full-season `loadSeasonRegistryPublicFacts` (used by `listClubs`, future US4/US5 lists,
+  and statistics) and `qualifiesForPublicMedia` remain unchanged.
+- **Real production writers (T036)** · Added
+  [phase-6-club-writers.integration.spec.ts](../../../backend/tests/integration/phase-6-club-writers.integration.spec.ts)
+  following the PR #383 `phase-6-schedule-approval.integration.spec.ts` pattern. Each scenario
+  holds a lower-level row lock in a blocker connection, invokes the real HTTP production writer,
+  verifies via `pg_stat_activity`/`pg_blocking_pids` that the writer acquired its canonical
+  higher-order lock and blocked the competing `GET /api/v1/public/seasons/:seasonId/clubs/:clubId`
+  read, then releases the blocker and verifies coherent post-commit output across:
+  1. Club application approval (`ClubApplicationsService`, `season` lock, `404 → 200`).
+  2. D100 descriptive club correction approval (`ClubApplicationCorrectionsService`, `season` lock).
+  3. Player registration validation (`PlayerRegistrationsService`, `season` lock, `count 0 → 1`).
+  4. Club logo replacement (`MediaService.upload`, `club` + `mediaAsset` locks).
+  5. Club logo removal (`MediaService.remove`, `club` + `mediaAsset` locks, `logo → null`).
+  Existing controlled races in `phase-6-club-races.integration.spec.ts` remain in place.
+
+### Follow-up verification (local, UTC embedded PostgreSQL `17.11`)
+
+- Backend unit: `phase-6-registry-clubs.spec.ts` (**6/6 PASS**, including target-club scoping
+  and unrelated corrupt club isolation), `phase-6-registry-facts.spec.ts` (**8/8 PASS**).
+- Backend PostgreSQL integration: `phase-6-seasons`, `phase-6-clubs` (with healthy-club `200`
+  and pending/absent `404` assertions under corrupt `CLB A`), `phase-6-club-races`,
+  `phase-6-matches`, `phase-6-media` (**5/5 suites, 11/11 tests PASS**), and
+  `phase-6-club-writers.integration.spec.ts` (**1/1 suite, 5/5 real-writer scenarios PASS**
+  after setting `playingStart: '2026-08-20T10:00:00.000Z'` past the fixture clock
+  `'2026-08-19T12:00:00.000Z'` and matching created club/stadium names).
+  (Pre-existing `pg` concurrent `client.query()` deprecation warning remained.)
+- Frontend Vitest (sequential): `phase-6-clubs.test.tsx` (**12/12 PASS**, adding staged players
+  notice and `?sort=bogus` forwarding checks), `phase-6-matches.test.tsx` (**6/6 PASS**),
+  `phase-6-seasons.test.tsx` (**6/6 PASS**).
+- Workspace checks: `pnpm format:check` (**EXIT 0** after Prettier on
+  `phase-6-registry-clubs.spec.ts`), `pnpm lint` (**EXIT 0**), `pnpm typecheck` (**EXIT 0**),
+  `pnpm build` + `verify:client` (**EXIT 0**).
+- `git diff --name-only backend/prisma` returned empty (C20 unchanged). Hosted CI, merge, and
+  PHASE 6 acceptance remain separate.
