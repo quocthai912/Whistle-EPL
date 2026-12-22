@@ -21,7 +21,7 @@ type Lists = {
   standings: PublicStanding;
   'player-statistics': PublicPlayerStatistics;
 };
-type Details = {
+export type Details = {
   season: SeasonOverview;
   dashboard: PublicDashboard;
   clubs: PublicClub;

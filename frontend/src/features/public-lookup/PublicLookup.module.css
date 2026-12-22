@@ -359,3 +359,9 @@
     padding: 14px;
   }
 }
+
+@media (min-width: 761px) {
+  .clubFilters.playerFilters {
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 0.8fr) auto;
+  }
+}
