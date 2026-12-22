@@ -40,6 +40,35 @@ export type SeasonRegistryPublicFacts = SeasonApprovedClubFacts &
     membershipSources: readonly PublicSourcePointer[];
   }>;
 
+export type ApprovedClubDetailPublicFacts = Readonly<{
+  seasonId: string;
+  club: ApprovedSeasonalClubFact;
+  memberships: readonly IncludedMembershipFact[];
+}>;
+
+const PLAYER_REGISTRATION_PUBLIC_SELECT = {
+  id: true,
+  seasonId: true,
+  clubId: true,
+  playerId: true,
+  currentValidatedVersionId: true,
+  currentValidatedVersion: {
+    select: {
+      id: true,
+      seasonId: true,
+      caseId: true,
+      state: true,
+      shirtNumber: true,
+      playingStart: true,
+      playingEnd: true,
+      u21Finding: true,
+      homegrownFinding: true,
+      playingDisposition: true,
+      officialSnapshot: true,
+    },
+  },
+} as const;
+
 const APPROVED_CLUB_APPLICATION_SELECT = {
   id: true,
   seasonId: true,
@@ -193,7 +222,7 @@ function approvedClubRows(context: PublicReadContext, seasonId: string, clubIds?
   });
 }
 
-/** Only media reads may narrow the population. Lists and statistics keep full-season validation. */
+/** Only media reads and single-club detail may narrow the population. Lists and statistics keep full-season validation. */
 export async function qualifiesForPublicMedia(
   context: PublicReadContext,
   rawSeasonId: string,
@@ -213,6 +242,44 @@ export async function qualifiesForPublicMedia(
   const playerId = canonicalSourceId(owner.playerId);
   context.assertLockCoverage([{ kind: 'player', key: playerId, mode: 'shared' }]);
   return (await registryFacts(context, seasonId, playerId)).qualifiedPlayerIds.has(playerId);
+}
+
+/**
+ * Loads and validates a single current-approved seasonal club and its validated registrations
+ * under the caller's shared Season lock. Returns null when the target club is absent or
+ * unapproved without depending on unrelated clubs' snapshots.
+ */
+export async function loadApprovedClubDetailPublicFacts(
+  context: PublicReadContext,
+  rawSeasonId: string,
+  rawClubId: string,
+): Promise<ApprovedClubDetailPublicFacts | null> {
+  const seasonId = canonicalSourceId(rawSeasonId);
+  const clubId = canonicalSourceId(rawClubId);
+  context.assertLockCoverage([{ kind: 'season', key: seasonId, mode: 'shared' }]);
+
+  const applications = await approvedClubRows(context, seasonId, [clubId]);
+  if (!applications.length) return null;
+
+  const { clubsById } = buildApprovedClubFacts(seasonId, applications);
+  const club = clubsById.get(clubId);
+  if (!club) return null;
+
+  const registrations = await context.db.playerRegistration.findMany({
+    where: {
+      seasonId,
+      clubId,
+      currentValidatedVersionId: { not: null },
+    },
+    select: PLAYER_REGISTRATION_PUBLIC_SELECT,
+  });
+  const memberships = await validatePlayerRegistrations(
+    context,
+    seasonId,
+    registrations,
+    clubsById,
+  );
+  return { seasonId, club, memberships };
 }
 
 /**
@@ -240,28 +307,7 @@ async function registryFacts(
         currentValidatedVersionId: { not: null },
         ...(onlyPlayerId ? { playerId: onlyPlayerId } : {}),
       },
-      select: {
-        id: true,
-        seasonId: true,
-        clubId: true,
-        playerId: true,
-        currentValidatedVersionId: true,
-        currentValidatedVersion: {
-          select: {
-            id: true,
-            seasonId: true,
-            caseId: true,
-            state: true,
-            shirtNumber: true,
-            playingStart: true,
-            playingEnd: true,
-            u21Finding: true,
-            homegrownFinding: true,
-            playingDisposition: true,
-            officialSnapshot: true,
-          },
-        },
-      },
+      select: PLAYER_REGISTRATION_PUBLIC_SELECT,
     }),
   );
   const [registrations, applications] = await Promise.all([
@@ -273,7 +319,54 @@ async function registryFacts(
       : approvedClubRows(context, seasonId),
   ]);
   const { clubs, clubsById, clubSources } = buildApprovedClubFacts(seasonId, applications);
+  const memberships = await validatePlayerRegistrations(
+    context,
+    seasonId,
+    registrations,
+    clubsById,
+  );
 
+  return {
+    seasonId,
+    clubs,
+    clubsById,
+    memberships,
+    qualifiedPlayerIds: new Set(memberships.map((m) => m.playerId)),
+    clubSources,
+    membershipSources: memberships.map((m) => ({
+      ownerId: m.registrationId,
+      currentId: m.currentVersionId,
+    })),
+  };
+}
+
+type ValidatedRegistrationRow = {
+  id: string;
+  seasonId: string;
+  clubId: string;
+  playerId: string;
+  currentValidatedVersionId: string | null;
+  currentValidatedVersion: {
+    id: string;
+    seasonId: string;
+    caseId: string;
+    state: string;
+    shirtNumber: number | null;
+    playingStart: Date | null;
+    playingEnd: Date | null;
+    u21Finding: boolean | null;
+    homegrownFinding: boolean | null;
+    playingDisposition: string | null;
+    officialSnapshot: unknown;
+  } | null;
+};
+
+async function validatePlayerRegistrations(
+  context: PublicReadContext,
+  seasonId: string,
+  registrations: readonly ValidatedRegistrationRow[],
+  clubsById: ReadonlyMap<string, ApprovedSeasonalClubFact>,
+): Promise<IncludedMembershipFact[]> {
   const pending: PendingMembership[] = [];
   const positionCodes = new Set<string>();
   const nationalityCodes = new Set<string>();
@@ -387,64 +480,51 @@ async function registryFacts(
     });
   }
 
-  let memberships: IncludedMembershipFact[] = [];
-  if (pending.length) {
-    const [positions, nationalities] = await Promise.all([
-      context.db.position.findMany({
-        where: { code: { in: [...positionCodes] } },
-        select: { code: true, vietnameseLabel: true },
-      }),
-      context.db.nationality.findMany({
-        where: { code: { in: [...nationalityCodes] } },
-        select: { code: true, vietnameseLabel: true },
-      }),
-    ]);
+  if (!pending.length) return [];
 
-    const positionLabels = new Map(
-      positions.map((row) => [row.code, publicText(row.vietnameseLabel, 'name')]),
-    );
-    const nationalityLabels = new Map(
-      nationalities.map((row) => [row.code, publicText(row.vietnameseLabel, 'name')]),
-    );
+  const [positions, nationalities] = await Promise.all([
+    context.db.position.findMany({
+      where: { code: { in: [...positionCodes] } },
+      select: { code: true, vietnameseLabel: true },
+    }),
+    context.db.nationality.findMany({
+      where: { code: { in: [...nationalityCodes] } },
+      select: { code: true, vietnameseLabel: true },
+    }),
+  ]);
 
-    memberships = pending.map((item) => {
-      const positionLabel = positionLabels.get(item.positionCode);
-      const nationalityLabel = nationalityLabels.get(item.nationalityCode);
-      if (!positionLabel || !nationalityLabel || !isValidPublicPositionCode(item.positionCode)) {
-        invalidPublicSource();
-      }
-      return {
-        playerId: item.playerId,
-        registrationId: item.registrationId,
-        currentVersionId: item.currentVersionId,
-        club: item.club,
-        playingStart: item.playingStart,
-        playingEnd: item.playingEnd,
-        shirtNumber: item.shirtNumber,
-        u21: item.u21,
-        homegrownFinding: item.homegrownFinding,
-        descriptor: {
-          fullName: item.fullName,
-          birthDate: item.birthDate,
-          nationality: { code: item.nationalityCode, label: nationalityLabel },
-          position: { code: item.positionCode, label: positionLabel },
-        },
-      };
-    });
+  const positionLabels = new Map(
+    positions.map((row) => [row.code, publicText(row.vietnameseLabel, 'name')]),
+  );
+  const nationalityLabels = new Map(
+    nationalities.map((row) => [row.code, publicText(row.vietnameseLabel, 'name')]),
+  );
 
-    assertValidIncludedMemberships(memberships);
-  }
+  const memberships: IncludedMembershipFact[] = pending.map((item) => {
+    const positionLabel = positionLabels.get(item.positionCode);
+    const nationalityLabel = nationalityLabels.get(item.nationalityCode);
+    if (!positionLabel || !nationalityLabel || !isValidPublicPositionCode(item.positionCode)) {
+      invalidPublicSource();
+    }
+    return {
+      playerId: item.playerId,
+      registrationId: item.registrationId,
+      currentVersionId: item.currentVersionId,
+      club: item.club,
+      playingStart: item.playingStart,
+      playingEnd: item.playingEnd,
+      shirtNumber: item.shirtNumber,
+      u21: item.u21,
+      homegrownFinding: item.homegrownFinding,
+      descriptor: {
+        fullName: item.fullName,
+        birthDate: item.birthDate,
+        nationality: { code: item.nationalityCode, label: nationalityLabel },
+        position: { code: item.positionCode, label: positionLabel },
+      },
+    };
+  });
 
-  return {
-    seasonId,
-    clubs,
-    clubsById,
-    memberships,
-    qualifiedPlayerIds: new Set(memberships.map((m) => m.playerId)),
-    clubSources,
-    membershipSources: memberships.map((m) => ({
-      ownerId: m.registrationId,
-      currentId: m.currentVersionId,
-    })),
-  };
+  assertValidIncludedMemberships(memberships);
+  return memberships;
 }

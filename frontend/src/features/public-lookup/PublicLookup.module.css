@@ -222,3 +222,140 @@
   gap: 12px;
   margin-bottom: 10px;
 }
+.clubHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 8px;
+}
+.clubHeader h1 {
+  margin: 0;
+}
+.clubFilters,
+.clubCard,
+.clubDetail {
+  display: grid;
+  gap: 16px;
+  margin: 14px 0;
+  padding: 18px;
+  border: 1px solid #e6eaf3;
+  border-radius: 14px;
+  background: white;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.clubFilters {
+  grid-template-columns: minmax(0, 1.8fr) minmax(0, 0.9fr) auto;
+  align-items: end;
+  background: #f6f3fd;
+}
+.clubFilters > label {
+  display: grid;
+  gap: 7px;
+  min-width: 0;
+}
+.clubFilters input[type='search'] {
+  box-sizing: border-box;
+  width: 100%;
+  height: 38px;
+  border: 1px solid #d9d9d9;
+  border-radius: 7px;
+  padding: 8px 10px;
+  font: inherit;
+}
+.clubFilters > button {
+  background: #552cb6;
+  color: white;
+}
+.clubFilters > button:enabled:hover {
+  background: #442195;
+}
+.clubFilters > [role='alert'] {
+  grid-column: 1 / -1;
+  color: #9b1834;
+}
+.clubCard {
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  align-items: center;
+}
+.clubDetail {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+  padding: clamp(16px, 3vw, 28px);
+}
+.clubIdentity {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 0;
+}
+.clubIdentity > :first-child {
+  flex: none;
+  overflow: hidden;
+}
+.clubIdentity h2 {
+  margin: 0 0 6px;
+  font-size: clamp(17px, 2vw, 21px);
+  line-height: 1.35;
+}
+.clubIdentity h2 small {
+  font-weight: 600;
+  font-size: 0.85em;
+}
+.clubMeta {
+  margin: 0;
+  color: #514965;
+  line-height: 1.55;
+}
+.clubActions {
+  display: grid;
+  gap: 10px;
+  justify-items: start;
+  min-width: 0;
+}
+.clubCard .clubActions {
+  justify-items: end;
+  text-align: right;
+}
+.clubStats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  width: 100%;
+  margin: 0;
+}
+.clubStats div {
+  padding: 14px;
+  background: #f6f3fd;
+  border-radius: 10px;
+}
+.clubStats dt {
+  font-size: 13px;
+  color: #514965;
+}
+.clubStats dd {
+  margin: 6px 0 0;
+  font-weight: 700;
+  font-size: 16px;
+  color: #252040;
+}
+@media (max-width: 760px) {
+  .clubFilters,
+  .clubCard,
+  .clubStats {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .clubCard .clubActions {
+    justify-items: start;
+    text-align: left;
+  }
+}
+@media (max-width: 580px) {
+  .clubFilters,
+  .clubCard,
+  .clubDetail {
+    padding: 14px;
+  }
+}

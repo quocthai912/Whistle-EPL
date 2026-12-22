@@ -1,9 +1,11 @@
 import { ScheduleLookup } from '../features/public-lookup/ScheduleLookup';
 import { MatchDetails } from '../features/public-lookup/MatchDetails';
+import { ClubLookup } from '../features/public-lookup/ClubLookup';
+import { ClubDetails } from '../features/public-lookup/ClubDetails';
 import { SeasonOverview } from '../features/public-lookup/SeasonOverview';
 import { PublicLookupLayout } from '../features/public-lookup/PublicLookupLayout';
 import { Alert, Empty, Spin } from 'antd';
-import { Route, Routes } from 'react-router';
+import { Link, Route, Routes, useParams } from 'react-router';
 import { AuthRoute } from '../features/auth/auth-routes';
 
 export function LoadingState() {
@@ -19,6 +21,22 @@ export function EmptyState() {
 export function ErrorState() {
   return <Alert type="error" title="Không thể tải dữ liệu. Vui lòng thử lại." />;
 }
+function StagedPlayersRoute() {
+  const { seasonId } = useParams();
+  return (
+    <section>
+      <h1>Cầu thủ</h1>
+      <p>Danh sách cầu thủ đang được triển khai ở giai đoạn tiếp theo.</p>
+      {seasonId && (
+        <p>
+          <Link to={'/seasons/' + encodeURIComponent(seasonId) + '/clubs'}>
+            Quay lại danh sách câu lạc bộ
+          </Link>
+        </p>
+      )}
+    </section>
+  );
+}
 
 export function FoundationRouter() {
   return (
@@ -30,11 +48,13 @@ export function FoundationRouter() {
         <Route path="schedule" element={<ScheduleLookup collection="schedule" />} />
         <Route path="matches" element={<ScheduleLookup collection="matches" />} />
         <Route path="matches/:matchId" element={<MatchDetails />} />
-        {['clubs', 'clubs/:clubId', 'players', 'players/:playerId', 'standings', 'statistics'].map(
-          (path) => (
-            <Route key={path} path={path} element={null} />
-          ),
-        )}
+        <Route path="clubs" element={<ClubLookup />} />
+        <Route path="clubs/:clubId" element={<ClubDetails />} />
+        <Route path="players" element={<StagedPlayersRoute />} />
+        <Route path="players/:playerId" element={<StagedPlayersRoute />} />
+        {['standings', 'statistics'].map((path) => (
+          <Route key={path} path={path} element={null} />
+        ))}
       </Route>
       <Route path="/login" element={<AuthRoute page="login" />} />
       <Route path="/change-password" element={<AuthRoute page="change" />} />
