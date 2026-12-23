@@ -132,7 +132,31 @@ export type PublicPlayerStatistics = {
   profileAvailable: boolean;
   portrait: PublicMediaReference | null;
 };
-type UnavailableNews = { state: 'unavailable'; reason: 'CAPABILITY_NOT_IMPLEMENTED' };
+export type PublicDashboardCounters = {
+  published: number;
+  official: number;
+  unplayed: number;
+  notStarted: number;
+  postponed: number;
+  inProgress: number;
+  endedUnofficial: number;
+};
+export type PublicDashboardPreview<T> = {
+  items: T[];
+  total: number;
+  remainingCount: number;
+  fullViewPath: string;
+};
+export type PublicLeaderPreview = PublicDashboardPreview<PublicPlayerStatistics> & {
+  tiedLeaderCount: number;
+  omittedLeaderCount: number;
+  leadingTotal: number | null;
+};
+export type PublicProfileNavigation = {
+  clubsPath: string;
+  playersPath: string;
+};
+export type UnavailableNews = { state: 'unavailable'; reason: 'CAPABILITY_NOT_IMPLEMENTED' };
 export type PublicBlock<T> =
   | { state: 'ready' | 'empty'; data: T; meta: PublicReadMeta }
   | { state: 'error'; error: { code: string; message: string }; requestId: string }
@@ -140,12 +164,14 @@ export type PublicBlock<T> =
   | UnavailableNews;
 export type PublicDashboard = {
   season: PublicBlock<SeasonOverview>;
-  upcoming: PublicBlock<PublicMatch[]>;
-  postponed: PublicBlock<PublicMatch[]>;
-  recent: PublicBlock<PublicMatch[]>;
-  standings: PublicBlock<PublicStanding[]>;
-  scorers: PublicBlock<PublicPlayerStatistics[]>;
-  cleanSheets: PublicBlock<PublicPlayerStatistics[]>;
+  counters: PublicBlock<PublicDashboardCounters>;
+  upcoming: PublicBlock<PublicDashboardPreview<PublicMatch>>;
+  postponed: PublicBlock<PublicDashboardPreview<PublicMatch>>;
+  recentResults: PublicBlock<PublicDashboardPreview<PublicMatch>>;
+  standings: PublicBlock<PublicDashboardPreview<PublicStanding>>;
+  scoringLeaders: PublicBlock<PublicLeaderPreview>;
+  cleanSheetLeaders: PublicBlock<PublicLeaderPreview>;
+  profileNavigation: PublicBlock<PublicProfileNavigation>;
   news: UnavailableNews;
 };
 

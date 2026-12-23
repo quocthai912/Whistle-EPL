@@ -1,11 +1,15 @@
-import { Controller, Inject, Get, Req, Query, Param } from '@nestjs/common';
-import type { Request } from 'express';
+import { Controller, Inject, Get, Req, Res, Query, Param } from '@nestjs/common';
+import type { Request, Response } from 'express';
 import { PublicQueriesService } from './public-queries.service';
+import { DashboardQueryService } from './dashboard-query.service';
 
 // Each story adds its GET handlers only when the corresponding projection is ready.
 @Controller('api/v1/public')
 export class PublicQueriesController {
-  constructor(@Inject(PublicQueriesService) protected readonly queries: PublicQueriesService) {}
+  constructor(
+    @Inject(PublicQueriesService) protected readonly queries: PublicQueriesService,
+    @Inject(DashboardQueryService) private readonly dashboardQueries: DashboardQueryService,
+  ) {}
   @Get('seasons')
   list(@Req() request: Request, @Query() query: unknown) {
     return this.queries.listSeasons(request, query);
@@ -13,6 +17,15 @@ export class PublicQueriesController {
   @Get('seasons/:seasonId')
   detail(@Req() request: Request, @Param('seasonId') id: string, @Query() query: unknown) {
     return this.queries.season(request, id, query);
+  }
+  @Get('seasons/:seasonId/dashboard')
+  dashboard(
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+    @Param('seasonId') id: string,
+    @Query() query: unknown,
+  ) {
+    return this.dashboardQueries.read(req, id, query, res.locals.requestId as string | undefined);
   }
   @Get('seasons/:seasonId/schedule')
   schedule(@Req() req: Request, @Param('seasonId') id: string, @Query() query: unknown) {

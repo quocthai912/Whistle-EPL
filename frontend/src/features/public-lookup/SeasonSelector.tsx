@@ -110,7 +110,10 @@ export function SeasonSelector() {
           Không tìm thấy mùa giải. <button onClick={() => navigate('/')}>Về mùa mặc định</button>
         </p>
       ) : detail.error ? (
-        <p role="alert">Không thể tải thông tin mùa giải.</p>
+        <>
+          <p role="alert">Không thể tải thông tin mùa giải.</p>
+          <Outlet context={undefined} />
+        </>
       ) : seasonId && !chosen ? (
         <p role="status">Đang tải mùa giải…</p>
       ) : chosen ? (

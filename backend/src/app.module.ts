@@ -4,6 +4,7 @@ import { RegistryPublicReadService } from './registry-registration/registry-publ
 import { SeasonsPublicReadService } from './season-regulations/seasons-public-read.service';
 import { PublicQueriesController } from './public-queries/public-queries.controller';
 import { PublicQueriesService } from './public-queries/public-queries.service';
+import { DashboardQueryService } from './public-queries/dashboard-query.service';
 import { StatisticsPublicReadService } from './statistics-reporting/statistics-public-read.service';
 import { PublicMediaController } from './media/public-media.controller';
 import { PublicMediaReadService } from './media/public-media-read.service';
@@ -242,6 +243,7 @@ class ReadinessController {
     ResultsPublicReadService,
     RegistryPublicReadService,
     PublicQueriesService,
+    DashboardQueryService,
     SeasonsPublicReadService,
     {
       provide: StatisticsPublicReadService,
