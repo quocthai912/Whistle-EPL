@@ -1,3 +1,7 @@
+import {
+  pendingScorelessCorrection,
+  confirmScorelessCorrection,
+} from './phase-6-correction-fixture';
 import type request from 'supertest';
 import { lookupSuite, useMatchHttp, snapshotLookup } from './phase-6-integration-fixture';
 lookupSuite('US2 public matches', () => {
@@ -146,68 +150,13 @@ lookupSuite('US2 public matches', () => {
       previousSchedule: postponed.previousSchedule,
     });
     const official = before.body.data[1];
-    const { officialReportVersionId } = await db.match.findUniqueOrThrow({
-      where: { id: official.id },
-    });
-    const report = await db.matchReportVersion.findUniqueOrThrow({
-      where: { id: officialReportVersionId! },
-    });
-    const corrected = await db.matchReportVersion.create({
-      data: {
-        caseId: report.caseId,
-        seasonId,
-        matchId: official.id,
-        versionNumber: report.versionNumber + 1,
-        preparedBy: report.preparedBy,
-        baseOfficialReportVersionId: report.id,
-        correctionReason: 'Private correction',
-        actualKickoff: report.actualKickoff,
-        actualEnd: report.actualEnd,
-        regulationVersionId: report.regulationVersionId,
-        enteredHomeScore: 0,
-        enteredAwayScore: 0,
-        refereeName: report.refereeName,
-        originalReportReference: report.originalReportReference,
-        signatureCheckedBy: report.signatureCheckedBy,
-        signatureCheckedAt: report.signatureCheckedAt,
-      },
-    });
-    const basis = await db.matchReportScheduleBasis.findFirstOrThrow({
-      where: { reportVersionId: report.id },
-    });
-    await db.matchReportScheduleBasis.create({ data: { ...basis, reportVersionId: corrected.id } });
-    await db.matchReportVersion.update({
-      where: { id: corrected.id },
-      data: { state: 'PENDING', submittedAt: new Date() },
-    });
+    const correction = await pendingScorelessCorrection(db, seasonId, official.id);
     const pendingPage = await get(list).expect(200);
     expect(pendingPage.body.data[1]).toEqual(official);
-    const snapshot = report.officialSnapshot as Record<string, object>;
-    expect(
-      await race(official.id, async (tx) => {
-        await tx.matchReportVersion.update({
-          where: { id: corrected.id },
-          data: {
-            state: 'CONFIRMED',
-            decidedAt: new Date(),
-            decidedBy: report.decidedBy,
-            officialSnapshot: JSON.parse(
-              JSON.stringify({
-                ...snapshot,
-                source: { ...snapshot.source, reportVersionId: corrected.id },
-                appearances: [],
-                goals: [],
-                cards: [],
-              }),
-            ),
-          },
-        });
-        await tx.match.update({
-          where: { id: official.id },
-          data: { officialReportVersionId: corrected.id, revision: { increment: 1 } },
-        });
-      }),
-    ).toEqual({ ...official, officialResult: { ...official.officialResult, homeScore: 0 } });
+    expect(await race(official.id, (tx) => confirmScorelessCorrection(tx, correction))).toEqual({
+      ...official,
+      officialResult: { ...official.officialResult, homeScore: 0 },
+    });
     const after = await snapshotLookup(db);
     await get(list + '&readBasis=' + pendingPage.body.meta.readBasis).expect(409);
     await get(list).expect(200);

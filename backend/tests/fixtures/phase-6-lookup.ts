@@ -264,13 +264,13 @@ function prepareProfile(env: NodeJS.ProcessEnv, browser: boolean): LookupFixture
   return new LookupFixture(
     () => prepareProfile(env, browser),
     () => ensureLookupMediaRoot(path),
-    async () => {
-      const run = await seedDatabase(url, path, browser || integration);
+    async (options) => {
+      const run = await seedDatabase(url, path, browser || integration, options);
       // The owner reads through a separate connection and must see committed reports.
       try {
         const database = new DatabaseService(url, new TestClock(new Date(trustedNow)));
         try {
-          await prepareInitialStatistics(database, run.seasonId);
+          if (!options?.noResults) await prepareInitialStatistics(database, run.seasonId);
         } finally {
           await database.close();
         }
@@ -311,7 +311,7 @@ class LookupFixture {
   constructor(
     private readonly recreate: () => LookupFixture,
     readonly ensureMediaRoot: () => Promise<string>,
-    readonly seed: () => ReturnType<typeof seedDatabase>,
+    readonly seed: (options?: StatisticsFixture) => ReturnType<typeof seedDatabase>,
   ) {}
   reset(ack: string): LookupFixture {
     if (ack !== 'RESET_PHASE6_ISOLATED_FIXTURES')
@@ -345,7 +345,13 @@ export async function abortLookupSeed(
   throw cause;
 }
 
-async function seedDatabase(url: string, path: string, createAccounts: boolean) {
+type StatisticsFixture = { noResults?: boolean; lossPoints?: number };
+async function seedDatabase(
+  url: string,
+  path: string,
+  createAccounts: boolean,
+  options?: StatisticsFixture,
+) {
   if (process.env.NODE_ENV !== 'test') throw new Error('Expected isolated test process.');
   assertIsolatedTarget(url);
   const root = resolve(__dirname, '../../..', path);
@@ -374,6 +380,7 @@ async function seedDatabase(url: string, path: string, createAccounts: boolean) 
         clubCount: facts.clubs.length,
         homeGrounds: facts.clubs.map((club) => club.ground),
         includeOwnGoal: true,
+        lossPoints: options?.lossPoints,
         fixtures: facts.matches.map((m) => ({
           home: index(m.home),
           away: index(m.away),
@@ -428,7 +435,14 @@ async function seedDatabase(url: string, path: string, createAccounts: boolean) 
         ],
       );
       const players = await seedRegistry(db, season, facts, actor.id);
-      await seedMatches(db, season, facts, actor.id, decider.id, players);
+      if (options?.noResults) {
+        // The statistics-only portrait still needs a master owner without any appearances.
+        players.set('S04', id(803));
+        await db.query(
+          "INSERT INTO player(id,code,full_name,birth_date,nationality_code,position_code) VALUES($1,'S04','S04','1998-01-01','VN','ST')",
+          [id(803)],
+        );
+      } else await seedMatches(db, season, facts, actor.id, decider.id, players);
       for (const asset of facts.media) {
         const club = asset.code === 'logo' ? season.clubs[index(asset.owner)].clubId : null;
         const player = club ? null : players.get(asset.owner);
