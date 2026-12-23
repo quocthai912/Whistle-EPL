@@ -22,6 +22,7 @@ import {
   type PublicMatch,
   type PublicReadMeta,
   type PublicStanding,
+  type SeasonOverview,
 } from './public-query.dto';
 
 const PREVIEW_LIMIT = 5;
@@ -290,6 +291,24 @@ export class DashboardQueryService {
       2,
     );
 
+    return this.assembleDashboard(
+      seasonId,
+      safeRequestId,
+      precheck.meta,
+      seasonResult,
+      matchesResult,
+      statisticsResult,
+    );
+  }
+
+  assembleDashboard(
+    seasonId: string,
+    safeRequestId: string,
+    precheckMeta: PublicReadMeta,
+    seasonResult: PromiseSettledResult<{ data: SeasonOverview; meta: PublicReadMeta }>,
+    matchesResult: PromiseSettledResult<{ data: readonly PublicMatch[]; meta: PublicReadMeta }>,
+    statisticsResult: PromiseSettledResult<{ data: PublicSeasonStatistics; meta: PublicReadMeta }>,
+  ): PublicDashboard {
     const seasonBlock: PublicDashboard['season'] =
       seasonResult.status === 'fulfilled'
         ? { state: 'ready', data: seasonResult.value.data, meta: seasonResult.value.meta }
@@ -327,7 +346,7 @@ export class DashboardQueryService {
             ),
           };
 
-    const navMeta = seasonResult.status === 'fulfilled' ? seasonResult.value.meta : precheck.meta;
+    const navMeta = seasonResult.status === 'fulfilled' ? seasonResult.value.meta : precheckMeta;
 
     return {
       season: seasonBlock,

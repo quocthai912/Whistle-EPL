@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { DashboardQueryService } from '../../src/public-queries/dashboard-query.service';
 import { StatisticsQueryService } from '../../src/statistics-reporting/statistics-query.service';
 import { PublicReadExecutionService } from '../../src/platform/public-read-execution';
 import { expectedLookup } from '../fixtures/phase-6-expected-results';
@@ -167,34 +168,71 @@ lookupSuite('US6 shared season overview dashboard', () => {
     expect(d.cleanSheetLeaders.state).toBe('empty');
   }, 40000);
 
-  it('invokes StatisticsQueryService.snapshot exactly once per dashboard read with separate bundle admissions', async () => {
+  it('invokes StatisticsQueryService.snapshot exactly once per dashboard read with separate bundle admissions and stage timings', async () => {
     const { seasonId } = await fixture.seed();
+    const round2 = (ms: number) => Math.round(ms * 100) / 100;
+    const stageNames = ['precheck', 'season', 'matches', 'statistics'] as const;
     const snapshotSpy = jest.spyOn(StatisticsQueryService.prototype, 'snapshot');
     const originalRead = PublicReadExecutionService.prototype.read;
-    const bundleTimingsMs: number[] = [];
+    const originalAssemble = DashboardQueryService.prototype.assembleDashboard;
+    const stageMs: Record<string, number> = {};
+    let readIndex = 0;
+    let firstSourceStart: number | null = null;
+    let lastSourceEnd: number | null = null;
+    let aggregationMs = -1;
+
     const readSpy = jest
       .spyOn(PublicReadExecutionService.prototype, 'read')
       .mockImplementation(async function (this: PublicReadExecutionService, ...args) {
+        const index = readIndex++;
+        const stage = stageNames[index] ?? `read-${index}`;
         const started = performance.now();
+        if (index > 0 && firstSourceStart === null) firstSourceStart = started;
         try {
           return await originalRead.apply(this, args);
         } finally {
-          bundleTimingsMs.push(Math.round(performance.now() - started));
+          const ended = performance.now();
+          stageMs[stage] = round2(ended - started);
+          if (index > 0) lastSourceEnd = Math.max(lastSourceEnd ?? ended, ended);
         }
       });
+
+    const assembleSpy = jest
+      .spyOn(DashboardQueryService.prototype, 'assembleDashboard')
+      .mockImplementation(function (this: DashboardQueryService, ...args) {
+        const started = performance.now();
+        try {
+          return originalAssemble.apply(this, args);
+        } finally {
+          aggregationMs = round2(performance.now() - started);
+        }
+      });
+
     try {
       const totalStart = performance.now();
       await get(`/seasons/${seasonId}/dashboard`).expect(200);
-      const totalMs = Math.round(performance.now() - totalStart);
+      const httpTotalMs = round2(performance.now() - totalStart);
+      const precheckMs = stageMs.precheck ?? -1;
+      const sourcesWallMs =
+        firstSourceStart !== null && lastSourceEnd !== null
+          ? round2(lastSourceEnd - firstSourceStart)
+          : -1;
+
       expect(snapshotSpy).toHaveBeenCalledTimes(1);
       // Precheck + season metadata + matches + statistics = 4 admitted reads.
       expect(readSpy).toHaveBeenCalledTimes(4);
+      expect(assembleSpy).toHaveBeenCalledTimes(1);
+      expect(precheckMs).toBeGreaterThanOrEqual(0);
+      expect(sourcesWallMs).toBeGreaterThanOrEqual(0);
+      expect(aggregationMs).toBeGreaterThanOrEqual(0);
+      expect(httpTotalMs).toBeGreaterThanOrEqual(sourcesWallMs);
       process.stdout.write(
-        `dashboard-timing totalMs=${totalMs} admittedReadMs=${JSON.stringify(bundleTimingsMs)}\n`,
+        `dashboard-timing httpTotalMs=${httpTotalMs} precheckMs=${precheckMs} sourcesWallMs=${sourcesWallMs} aggregationMs=${aggregationMs} stageMs=${JSON.stringify(stageMs)}\n`,
       );
     } finally {
       snapshotSpy.mockRestore();
       readSpy.mockRestore();
+      assembleSpy.mockRestore();
     }
   }, 40000);
 });

@@ -579,11 +579,13 @@ describe('DashboardQueryService (T049)', () => {
       state: 'ready',
       data: { published: 6, official: 2, notStarted: 4, postponed: 0, unplayed: 4 },
     });
+    expect(dashboard.upcoming.state).toBe('ready');
     if (dashboard.upcoming.state === 'ready') {
       // Round 1 (402) precedes Round 2; within Round 2, A vs B (403) precedes A vs C (401) by awayClub.id.
       expect(dashboard.upcoming.data.items.map((m) => m.id)).toEqual([id(402), id(403), id(401)]);
       expect(dashboard.upcoming.data.total).toBe(3);
     }
+    expect(dashboard.recentResults.state).toBe('ready');
     if (dashboard.recentResults.state === 'ready') {
       // Ordered by actualKickoff descending so displayed timestamps are monotonic even if durations differ.
       expect(dashboard.recentResults.data.items.map((m) => m.id)).toEqual([id(406), id(405)]);
@@ -669,9 +671,11 @@ describe('DashboardQueryService (T049)', () => {
       state: 'ready',
       data: { published: 4, official: 2, postponed: 2, unplayed: 2 },
     });
+    expect(dashboard.postponed.state).toBe('ready');
     if (dashboard.postponed.state === 'ready') {
       expect(dashboard.postponed.data.items.map((m) => m.id)).toEqual([id(410)]);
     }
+    expect(dashboard.recentResults.state).toBe('ready');
     if (dashboard.recentResults.state === 'ready') {
       expect(dashboard.recentResults.data.items.map((m) => m.id)).toEqual([id(413), id(412)]);
     }

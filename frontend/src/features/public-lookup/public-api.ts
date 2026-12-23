@@ -106,6 +106,148 @@ function isNonNegativeInt(value: unknown): value is number {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0;
 }
 
+function isMediaRefOrNull(value: unknown): boolean {
+  if (value === null) return true;
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.seasonId === 'string' &&
+    typeof value.url === 'string' &&
+    typeof value.width === 'number' &&
+    Number.isFinite(value.width) &&
+    value.width > 0 &&
+    typeof value.height === 'number' &&
+    Number.isFinite(value.height) &&
+    value.height > 0
+  );
+}
+
+function isGround(value: unknown): boolean {
+  return isRecord(value) && typeof value.id === 'string' && typeof value.name === 'string';
+}
+
+function isClubLabel(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.name === 'string' &&
+    typeof value.abbreviation === 'string'
+  );
+}
+
+function isClubRef(value: unknown): boolean {
+  return isClubLabel(value) && isMediaRefOrNull((value as Record<string, unknown>).logo);
+}
+
+function isSeasonOverview(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    typeof value.competitionName === 'string' &&
+    typeof value.name === 'string' &&
+    (value.state === 'OPEN' || value.state === 'CLOSED') &&
+    typeof value.startDate === 'string' &&
+    typeof value.endDate === 'string' &&
+    isNonNegativeInt(value.approvedClubCount) &&
+    isNonNegativeInt(value.publishedRoundCount) &&
+    isNonNegativeInt(value.publishedFixtureCount) &&
+    (value.configuredSize === undefined || isNonNegativeInt(value.configuredSize))
+  );
+}
+
+function isDashboardCounters(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    isNonNegativeInt(value.published) &&
+    isNonNegativeInt(value.official) &&
+    isNonNegativeInt(value.unplayed) &&
+    isNonNegativeInt(value.notStarted) &&
+    isNonNegativeInt(value.postponed) &&
+    isNonNegativeInt(value.inProgress) &&
+    isNonNegativeInt(value.endedUnofficial)
+  );
+}
+
+const MATCH_STATES = new Set(['NOT_STARTED', 'POSTPONED', 'IN_PROGRESS', 'ENDED']);
+
+function isPublicMatchItem(value: unknown): boolean {
+  if (!isRecord(value)) return false;
+  if (
+    typeof value.id !== 'string' ||
+    typeof value.roundNumber !== 'number' ||
+    !Number.isSafeInteger(value.roundNumber) ||
+    !isClubRef(value.homeClub) ||
+    !isClubRef(value.awayClub) ||
+    typeof value.state !== 'string' ||
+    !MATCH_STATES.has(value.state) ||
+    !(value.scheduledAt === null || typeof value.scheduledAt === 'string') ||
+    !(value.stadium === null || isGround(value.stadium))
+  ) {
+    return false;
+  }
+  if (
+    value.previousSchedule !== undefined &&
+    value.previousSchedule !== null &&
+    (!isRecord(value.previousSchedule) ||
+      typeof value.previousSchedule.scheduledAt !== 'string' ||
+      !isGround(value.previousSchedule.stadium))
+  ) {
+    return false;
+  }
+  if (
+    value.officialResult !== null &&
+    (!isRecord(value.officialResult) ||
+      !isNonNegativeInt(value.officialResult.homeScore) ||
+      !isNonNegativeInt(value.officialResult.awayScore) ||
+      typeof value.officialResult.actualKickoff !== 'string' ||
+      typeof value.officialResult.actualEnd !== 'string')
+  ) {
+    return false;
+  }
+  return true;
+}
+
+function isPublicStandingItem(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    isClubLabel(value.club) &&
+    isNonNegativeInt(value.rank) &&
+    isNonNegativeInt(value.played) &&
+    isNonNegativeInt(value.wins) &&
+    isNonNegativeInt(value.draws) &&
+    isNonNegativeInt(value.losses) &&
+    isNonNegativeInt(value.goalsFor) &&
+    isNonNegativeInt(value.goalsAgainst) &&
+    typeof value.goalDifference === 'number' &&
+    Number.isSafeInteger(value.goalDifference) &&
+    typeof value.points === 'string' &&
+    typeof value.sharedRank === 'boolean'
+  );
+}
+
+function isLeaderItem(value: unknown): boolean {
+  return (
+    isRecord(value) &&
+    typeof value.id === 'string' &&
+    Array.isArray(value.officialDescriptionContexts) &&
+    value.officialDescriptionContexts.every(
+      (ctx) => isRecord(ctx) && typeof ctx.fullName === 'string' && isClubLabel(ctx.club),
+    ) &&
+    isNonNegativeInt(value.goals) &&
+    isNonNegativeInt(value.cleanSheets) &&
+    Array.isArray(value.clubContributions) &&
+    value.clubContributions.every(
+      (entry) =>
+        isRecord(entry) &&
+        isClubLabel(entry.club) &&
+        isNonNegativeInt(entry.goals) &&
+        isNonNegativeInt(entry.cleanSheets),
+    ) &&
+    typeof value.profileAvailable === 'boolean' &&
+    isMediaRefOrNull(value.portrait)
+  );
+}
+
 function isValidPreviewPath(key: string, path: unknown, seasonId: string): boolean {
   if (typeof path !== 'string') return false;
   const base = `/seasons/${seasonId}`;
@@ -132,6 +274,14 @@ function isValidBlock(key: string, value: unknown, seasonId: string): boolean {
     ) {
       return false;
     }
+    if (key === 'season') {
+      return value.state === 'ready'
+        ? isSeasonOverview(value.data)
+        : value.data === null || isSeasonOverview(value.data);
+    }
+    if (key === 'counters') {
+      return isDashboardCounters(value.data);
+    }
     if ((DASHBOARD_PREVIEW_KEYS as readonly string[]).includes(key)) {
       if (
         !isRecord(value.data) ||
@@ -142,6 +292,18 @@ function isValidBlock(key: string, value: unknown, seasonId: string): boolean {
       ) {
         return false;
       }
+      if (key === 'upcoming' || key === 'postponed' || key === 'recentResults') {
+        return value.data.items.every(isPublicMatchItem);
+      }
+      if (key === 'standings') {
+        return value.data.items.every(isPublicStandingItem);
+      }
+      return (
+        isNonNegativeInt(value.data.tiedLeaderCount) &&
+        isNonNegativeInt(value.data.omittedLeaderCount) &&
+        (value.data.leadingTotal === null || isNonNegativeInt(value.data.leadingTotal)) &&
+        value.data.items.every(isLeaderItem)
+      );
     }
     if (key === 'profileNavigation') {
       if (

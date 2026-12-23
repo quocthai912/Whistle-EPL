@@ -24,10 +24,31 @@ import { loadedTime, seasonState } from './season-display';
 import css from './PublicLookup.module.css';
 
 type BlockGroup = 'all' | 'season' | 'matches' | 'statistics';
+type RefreshableBlockKey = Exclude<keyof PublicDashboard, 'news'>;
+type BlockErrorState = Extract<PublicBlock<unknown>, { state: 'error' }>;
+type BlockRefreshErrors = Partial<Record<RefreshableBlockKey, BlockErrorState>>;
+
+const GROUP_KEYS: Record<BlockGroup, readonly RefreshableBlockKey[]> = {
+  all: [
+    'season',
+    'counters',
+    'upcoming',
+    'postponed',
+    'recentResults',
+    'standings',
+    'scoringLeaders',
+    'cleanSheetLeaders',
+    'profileNavigation',
+  ],
+  season: ['season', 'profileNavigation'],
+  matches: ['counters', 'upcoming', 'postponed', 'recentResults'],
+  statistics: ['standings', 'scoringLeaders', 'cleanSheetLeaders'],
+};
 
 type DashboardState = {
   seasonId: string;
   data?: PublicDashboard;
+  blockErrors: BlockRefreshErrors;
   fatalError?: HttpFailure;
   transientError?: { group: BlockGroup; error: HttpFailure };
   loading: boolean;
@@ -40,32 +61,32 @@ function LoadedStamp({ loadedAt }: { loadedAt: string }) {
   );
 }
 
-function mergeDashboardGroup(
+function hasUsableBlockData(block: PublicBlock<unknown>): boolean {
+  return block.state === 'ready' || block.state === 'empty';
+}
+
+function mergeDashboardResponse(
   previous: PublicDashboard,
+  prevErrors: BlockRefreshErrors,
   fresh: PublicDashboard,
   group: BlockGroup,
-): PublicDashboard {
-  if (group === 'season') {
-    return { ...previous, season: fresh.season, profileNavigation: fresh.profileNavigation };
+): { data: PublicDashboard; blockErrors: BlockRefreshErrors } {
+  const nextData: Record<string, PublicBlock<unknown>> = { ...previous };
+  const nextErrors: BlockRefreshErrors = { ...prevErrors };
+  for (const key of GROUP_KEYS[group]) {
+    const incoming = fresh[key];
+    if (incoming.state === 'error' && hasUsableBlockData(previous[key])) {
+      nextData[key] = previous[key];
+      nextErrors[key] = incoming;
+    } else {
+      nextData[key] = incoming;
+      delete nextErrors[key];
+    }
   }
-  if (group === 'matches') {
-    return {
-      ...previous,
-      counters: fresh.counters,
-      upcoming: fresh.upcoming,
-      postponed: fresh.postponed,
-      recentResults: fresh.recentResults,
-    };
+  if (group === 'all') {
+    nextData.news = fresh.news;
   }
-  if (group === 'statistics') {
-    return {
-      ...previous,
-      standings: fresh.standings,
-      scoringLeaders: fresh.scoringLeaders,
-      cleanSheetLeaders: fresh.cleanSheetLeaders,
-    };
-  }
-  return fresh;
+  return { data: nextData as PublicDashboard, blockErrors: nextErrors };
 }
 
 function SeasonSummaryCard({
@@ -114,18 +135,30 @@ function SeasonSummaryCard({
 
 function BlockStatusNotice({
   block,
+  refreshError,
   loading,
   loadingLabel,
   errorLabel,
   onRetry,
 }: {
   block?: PublicBlock<unknown>;
+  refreshError?: BlockErrorState;
   loading: boolean;
   loadingLabel: string;
   errorLabel: string;
   onRetry: () => void;
 }) {
   if (loading) return <p role="status">{loadingLabel}</p>;
+  if (refreshError) {
+    return (
+      <div className={css.dashboardAlert} role="alert">
+        <span>{errorLabel} Dữ liệu hiển thị bên dưới là từ lần tải thành công trước đó.</span>
+        <button type="button" onClick={onRetry}>
+          Thử lại
+        </button>
+      </div>
+    );
+  }
   if (!block) return null;
   if (block.state === 'unavailable' && block.reason === 'STATISTICS_NOT_READY') {
     return (
@@ -216,6 +249,7 @@ function LeaderBlock({
   unit,
   emptyText,
   block,
+  refreshError,
   seasonId,
   loading,
   fullPathFallback,
@@ -226,6 +260,7 @@ function LeaderBlock({
   unit: string;
   emptyText: string;
   block?: PublicBlock<PublicLeaderPreview>;
+  refreshError?: BlockErrorState;
   seasonId: string;
   loading: boolean;
   fullPathFallback: string;
@@ -246,6 +281,7 @@ function LeaderBlock({
       </div>
       <BlockStatusNotice
         block={block}
+        refreshError={refreshError}
         loading={loading}
         loadingLabel="Đang tải thống kê…"
         errorLabel={`Không thể tải ${title.toLowerCase()}.`}
@@ -318,6 +354,7 @@ export function SeasonDashboard({
 
   const [state, setState] = useState<DashboardState>(() => ({
     seasonId,
+    blockErrors: {},
     loading: true,
     retryingGroup: null,
   }));
@@ -344,6 +381,7 @@ export function SeasonDashboard({
       }
       return {
         seasonId,
+        blockErrors: {},
         loading: true,
         retryingGroup: group === 'all' ? null : group,
       };
@@ -358,15 +396,30 @@ export function SeasonDashboard({
         ) {
           return;
         }
-        setState((prev) => ({
-          seasonId,
-          data:
-            prev.seasonId === seasonId && prev.data && group !== 'all'
-              ? mergeDashboardGroup(prev.data, response.data, group)
-              : response.data,
-          loading: false,
-          retryingGroup: null,
-        }));
+        setState((prev) => {
+          if (prev.seasonId === seasonId && prev.data) {
+            const merged = mergeDashboardResponse(
+              prev.data,
+              prev.blockErrors,
+              response.data,
+              group,
+            );
+            return {
+              seasonId,
+              data: merged.data,
+              blockErrors: merged.blockErrors,
+              loading: false,
+              retryingGroup: null,
+            };
+          }
+          return {
+            seasonId,
+            data: response.data,
+            blockErrors: {},
+            loading: false,
+            retryingGroup: null,
+          };
+        });
       })
       .catch((error: HttpFailure) => {
         if (
@@ -379,6 +432,7 @@ export function SeasonDashboard({
         if (error.status === 404 || error.status === 400) {
           setState({
             seasonId,
+            blockErrors: {},
             loading: false,
             retryingGroup: null,
             fatalError: error,
@@ -395,6 +449,7 @@ export function SeasonDashboard({
               }
             : {
                 seasonId,
+                blockErrors: {},
                 loading: false,
                 retryingGroup: null,
                 fatalError: error,
@@ -423,6 +478,7 @@ export function SeasonDashboard({
         setState({
           seasonId,
           data: response.data,
+          blockErrors: {},
           loading: false,
           retryingGroup: null,
         });
@@ -437,6 +493,7 @@ export function SeasonDashboard({
         }
         setState({
           seasonId,
+          blockErrors: {},
           loading: false,
           retryingGroup: null,
           fatalError: error,
@@ -450,6 +507,7 @@ export function SeasonDashboard({
 
   const current = state.seasonId === seasonId ? state : undefined;
   const dashboard = current?.data;
+  const blockErrors = current?.blockErrors ?? {};
   const loadingAll = !current || (current.loading && !dashboard);
   const seasonLoading =
     loadingAll || current?.retryingGroup === 'season' || current?.retryingGroup === 'all';
@@ -488,6 +546,27 @@ export function SeasonDashboard({
 
   const fallbackSeason =
     !dashboard && initialSeason?.data.id === seasonId ? initialSeason : undefined;
+
+  if (current?.fatalError && !dashboard && !fallbackSeason) {
+    return (
+      <section aria-label="Tổng quan mùa giải" className={css.dashboard}>
+        <div className={css.dashboardAlert} role="alert">
+          <span>Không thể tải tổng quan mùa giải.</span>
+          <button type="button" onClick={() => refresh('all')}>
+            Thử lại
+          </button>
+        </div>
+      </section>
+    );
+  }
+
+  if (loadingAll && !fallbackSeason) {
+    return (
+      <section aria-label="Tổng quan mùa giải" className={css.dashboard}>
+        <p role="status">Đang tải tổng quan mùa giải…</p>
+      </section>
+    );
+  }
 
   const lastStanding =
     standingsBlock?.state === 'ready'
@@ -528,13 +607,31 @@ export function SeasonDashboard({
         aria-label="Thông tin mùa giải"
       >
         {seasonBlock?.state === 'ready' && !seasonLoading ? (
-          <SeasonSummaryCard
-            data={seasonBlock.data}
-            asOf={seasonBlock.meta.asOf}
-            loadedAt={seasonBlock.meta.loadedAt}
-          />
+          <>
+            <BlockStatusNotice
+              block={seasonBlock}
+              refreshError={blockErrors.season}
+              loading={false}
+              loadingLabel="Đang tải thông tin mùa giải…"
+              errorLabel="Không thể tải thông tin mùa giải."
+              onRetry={() => refresh('season')}
+            />
+            <SeasonSummaryCard
+              data={seasonBlock.data}
+              asOf={seasonBlock.meta.asOf}
+              loadedAt={seasonBlock.meta.loadedAt}
+            />
+          </>
         ) : seasonBlock?.state === 'empty' && !seasonLoading ? (
           <>
+            <BlockStatusNotice
+              block={seasonBlock}
+              refreshError={blockErrors.season}
+              loading={false}
+              loadingLabel="Đang tải thông tin mùa giải…"
+              errorLabel="Không thể tải thông tin mùa giải."
+              onRetry={() => refresh('season')}
+            />
             <LoadedStamp loadedAt={seasonBlock.meta.loadedAt} />
             <p className={css.dashboardMuted}>Chưa có thông tin mùa giải.</p>
           </>
@@ -560,6 +657,7 @@ export function SeasonDashboard({
           <h2>Tiến độ trận đấu</h2>
           <BlockStatusNotice
             block={countersBlock}
+            refreshError={blockErrors.counters}
             loading={matchLoading}
             loadingLabel="Đang tải bộ đếm trận đấu…"
             errorLabel="Không thể tải bộ đếm trận đấu."
@@ -613,6 +711,7 @@ export function SeasonDashboard({
         </div>
         <BlockStatusNotice
           block={upcomingBlock}
+          refreshError={blockErrors.upcoming}
           loading={matchLoading}
           loadingLabel="Đang tải lịch thi đấu sắp diễn ra…"
           errorLabel="Không thể tải lịch thi đấu sắp diễn ra."
@@ -645,6 +744,7 @@ export function SeasonDashboard({
           <h3>Trận hoãn chưa có lịch mới</h3>
           <BlockStatusNotice
             block={postponedBlock}
+            refreshError={blockErrors.postponed}
             loading={matchLoading}
             loadingLabel="Đang tải trận hoãn…"
             errorLabel="Không thể tải danh sách trận hoãn."
@@ -682,6 +782,7 @@ export function SeasonDashboard({
         </div>
         <BlockStatusNotice
           block={recentBlock}
+          refreshError={blockErrors.recentResults}
           loading={matchLoading}
           loadingLabel="Đang tải kết quả gần đây…"
           errorLabel="Không thể tải kết quả gần đây."
@@ -719,6 +820,7 @@ export function SeasonDashboard({
         </div>
         <BlockStatusNotice
           block={standingsBlock}
+          refreshError={blockErrors.standings}
           loading={statsLoading}
           loadingLabel="Đang tải bảng xếp hạng…"
           errorLabel="Không thể tải bảng xếp hạng."
@@ -788,6 +890,7 @@ export function SeasonDashboard({
           unit="bàn"
           emptyText="Chưa có cầu thủ ghi bàn."
           block={dashboard?.scoringLeaders}
+          refreshError={blockErrors.scoringLeaders}
           seasonId={seasonId}
           loading={statsLoading}
           fullPathFallback={`/seasons/${seasonId}/statistics?kind=scorers`}
@@ -799,6 +902,7 @@ export function SeasonDashboard({
           unit="trận"
           emptyText="Chưa có thủ môn giữ sạch lưới."
           block={dashboard?.cleanSheetLeaders}
+          refreshError={blockErrors.cleanSheetLeaders}
           seasonId={seasonId}
           loading={statsLoading}
           fullPathFallback={`/seasons/${seasonId}/statistics?kind=cleanSheets`}
@@ -811,6 +915,7 @@ export function SeasonDashboard({
         <h2>Hồ sơ câu lạc bộ và cầu thủ</h2>
         <BlockStatusNotice
           block={profileNav}
+          refreshError={blockErrors.profileNavigation}
           loading={seasonLoading}
           loadingLabel="Đang tải liên kết hồ sơ…"
           errorLabel="Không thể tải liên kết hồ sơ."
