@@ -1,22 +1,14 @@
 import { SchedulePublicReadService } from '../scheduling/schedule-public-read.service';
 import { ResultsPublicReadService } from '../match-results/results-public-read.service';
-import {
-  PublicReadExecutionService,
-  type PublicReadContext,
-} from '../platform/public-read-execution';
+import { PublicReadExecutionService } from '../platform/public-read-execution';
 import { ApplicationError } from '../platform/application-error';
 import { publicPage, publicPlayerDetail } from './public-page-basis';
+import { loadSeasonPublicMatches } from './public-match-projection';
 
 import { Inject, Injectable } from '@nestjs/common';
 import { SeasonsPublicReadService } from '../season-regulations/seasons-public-read.service';
 import { withPublicMeta } from '../platform/response-envelope.interceptor';
-import {
-  parsePublicDetail,
-  parsePublicList,
-  publicId,
-  publicText,
-  type PublicListQuery,
-} from './public-query.dto';
+import { parsePublicDetail, parsePublicList, publicId } from './public-query.dto';
 import { StatisticsPublicReadService } from '../statistics-reporting/statistics-public-read.service';
 import { RegistryPublicReadService } from '../registry-registration/registry-public-read.service';
 
@@ -155,7 +147,13 @@ export class PublicQueriesService {
         discover: (db) => this.schedule.dependencies(db, seasonId),
       },
       async (context) => {
-        const population = await this.population(context, seasonId, query);
+        const population = await loadSeasonPublicMatches(
+          context,
+          this.schedule,
+          this.results,
+          seasonId,
+          query,
+        );
         return publicPage({ collection, seasonId }, query, () => population);
       },
     );
@@ -178,71 +176,18 @@ export class PublicQueriesService {
       async (context) => {
         const seasonId = await this.schedule.owner(context.db, id);
         if (!seasonId || (expected && seasonId !== expected)) throw missing();
-        const { rows } = await this.population(context, seasonId, undefined, id);
+        const { rows } = await loadSeasonPublicMatches(
+          context,
+          this.schedule,
+          this.results,
+          seasonId,
+          undefined,
+          id,
+        );
         if (!rows.length) throw missing();
         return rows[0];
       },
     );
     return withPublicMeta(data, meta);
-  }
-  private async population(
-    context: PublicReadContext,
-    seasonId: string,
-    query?: PublicListQuery,
-    id?: string,
-  ) {
-    const fixtures = await this.schedule.fixtures(context, seasonId, query, id);
-    const results = await this.results.official(
-      context,
-      seasonId,
-      fixtures.map((m) => m.id),
-    );
-    const clubs = await context.db.club.findMany({
-      where: { id: { in: fixtures.flatMap((m) => [m.homeClub.id, m.awayClub.id]) } },
-      select: {
-        id: true,
-        currentLogo: {
-          select: {
-            id: true,
-            width: true,
-            height: true,
-            contentDeletedAt: true,
-            unreferencedAt: true,
-          },
-        },
-      },
-    });
-    const logos = new Map(clubs.map((c) => [c.id, c.currentLogo]));
-    function team(c: { id: string; name: string; abbreviation: string }) {
-      const logo = logos.get(c.id);
-      return {
-        id: c.id,
-        name: publicText(c.name),
-        abbreviation: publicText(c.abbreviation, 'abbreviation'),
-        logo:
-          logo && !logo.contentDeletedAt && !logo.unreferencedAt
-            ? {
-                id: logo.id,
-                seasonId,
-                width: logo.width,
-                height: logo.height,
-                url: '/api/v1/public/seasons/' + seasonId + '/media/' + logo.id,
-              }
-            : null,
-      };
-    }
-    const sources: { ownerId: string; currentId: string }[] = [];
-    const rows = fixtures.map(({ pointer, homeClub, awayClub, ...fixture }) => {
-      const official = results.get(fixture.id);
-      sources.push({ ownerId: fixture.id, currentId: pointer });
-      if (official) sources.push({ ownerId: fixture.id, currentId: official.pointer });
-      return {
-        ...fixture,
-        homeClub: team(homeClub),
-        awayClub: team(awayClub),
-        officialResult: official?.result ?? null,
-      };
-    });
-    return { rows, sources };
   }
 }

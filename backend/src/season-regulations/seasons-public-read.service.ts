@@ -1,6 +1,9 @@
 import { publishedScheduleCounts } from '../scheduling/published-schedule-counts';
 import { Inject, Injectable } from '@nestjs/common';
-import { PublicReadExecutionService } from '../platform/public-read-execution';
+import {
+  PublicReadExecutionService,
+  type PublicReadContext,
+} from '../platform/public-read-execution';
 import { publicPage } from '../public-queries/public-page-basis';
 import {
   publicDate,
@@ -87,6 +90,10 @@ export class SeasonsPublicReadService {
         }));
       },
     );
+  }
+  async exists(context: PublicReadContext, id: string): Promise<boolean> {
+    const found = await context.db.season.findUnique({ where: { id }, select: { id: true } });
+    return found !== null;
   }
   detail(request: { method: string }, id: string) {
     return this.execution.read(
