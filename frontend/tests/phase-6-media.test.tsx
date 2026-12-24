@@ -54,6 +54,29 @@ test('public logo loads during bootstrap, mismatched portrait falls back without
     expect(await screen.findByAltText('Logo của A')).toBeTruthy();
     expect(screen.getByRole('img', { name: /B chưa có ảnh/ })).toBeTruthy();
     expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(fetcher.mock.calls[0][0]).toBe(asset.url);
+    // The same controls also render inside protected management screens.
+    fetcher.mockResolvedValueOnce(
+      new Response('portrait', { headers: { 'Content-Type': 'image/webp' } }),
+    );
+    view.rerender(
+      <SessionContext.Provider
+        value={{
+          store,
+          client: new HttpClient(store, fetcher),
+          ready: true,
+          bootstrapError: null,
+          retry: vi.fn(),
+        }}
+      >
+        <ClubLogo name="A" logo={asset} />
+        <PlayerPortrait name="B" portrait={legacy} />
+        <ClubLogo name="C" logo={legacy} seasonId={seasonId} />
+      </SessionContext.Provider>,
+    );
+    expect(await screen.findByAltText(/B/)).toBeTruthy();
+    expect(screen.queryByAltText('Logo của A')).toBeNull();
+    expect(fetcher.mock.calls.map(([url]) => url)).toEqual([asset.url, legacy.url]);
     view.unmount();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:logo');
   } finally {
