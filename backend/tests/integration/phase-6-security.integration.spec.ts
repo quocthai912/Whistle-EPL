@@ -146,19 +146,25 @@ lookupSuite('PHASE 6 direct HTTP privacy', () => {
     for (const suffix of ['?export=' + probe, '?page=1&page=2', '?page=2']) {
       record('U12', await http.get(season + '/players' + suffix).expect(400));
     }
-    await http.head(season + '/players').expect(405);
+    await http
+      .head(season + '/players')
+      .expect(405)
+      .expect('Allow', 'GET');
     record(
       'U12',
       await http
         .post(season + '/players')
         .send({ name: probe })
-        .expect(405),
+        .expect(405)
+        .expect('Allow', 'GET'),
     );
     expect(await fixture.db.client.$transaction(snapshotLookup)).toEqual(before);
   }, 60000);
 
   it('U11 exposes the same scoped facts, counts and nested fields with or without a session', async () => {
     const cookie = await viewerCookie(fixture);
+    // A session touch must be distinguishable from the creation timestamp.
+    fixture.clock.set(new Date((await fixture.clock.now()).getTime() + 1000));
     const { players, clubs, matches } = fixture.committed!.bindings;
     const db = fixture.db.client;
     const before = await db.$transaction(snapshotLookup);
