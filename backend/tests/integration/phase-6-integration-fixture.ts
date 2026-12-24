@@ -106,6 +106,21 @@ export async function snapshotLookup(
 ) {
   const orderBy = { id: 'asc' } as const;
   return {
+    clubs: await db.club.findMany({ orderBy }),
+    stadiums: await db.stadium.findMany({ orderBy }),
+    applications: await db.clubApplication.findMany({ orderBy }),
+    applicationVersions: await db.clubApplicationVersion.findMany({ orderBy }),
+    players: await db.player.findMany({ orderBy }),
+    registrations: await db.playerRegistration.findMany({ orderBy }),
+    registrationVersions: await db.registrationVersion.findMany({ orderBy }),
+    media: await db.mediaAsset.findMany({ orderBy }),
+    clubStats: await db.clubSeasonStats.findMany({
+      orderBy: [{ seasonId: 'asc' }, { clubId: 'asc' }],
+    }),
+    playerStats: await db.playerSeasonStats.findMany({
+      orderBy: [{ seasonId: 'asc' }, { playerId: 'asc' }],
+    }),
+    rounds: await db.round.findMany({ orderBy }),
     matches: await db.match.findMany({ orderBy }),
     sessions: await db.session.findMany({ orderBy }),
     receipts: await db.commandReceipt.findMany({ orderBy }),
