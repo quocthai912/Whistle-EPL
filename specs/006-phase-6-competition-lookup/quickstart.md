@@ -42,7 +42,7 @@ lookup fixtures on its separate target. See [PR #383 verification](../../docs/ve
 
 ## Functional fixture and automated tests
 
-Keep the manual smoke fixture and the opt-in reset test separate. For each first run, use an empty migrated database, an empty or new private media directory and an unused manifest path. On repeat runs keep the same three bindings together.
+Keep the manual smoke fixture and the opt-in reset test separate. For each first run, use an empty migrated database, an empty or new private media directory and an unused manifest path. Reuse the same database, media directory and manifest only while the database and files still match the recorded fingerprint.
 
 | Driver | Example database | PHASE6_MEDIA_ROOT | Manifest under .verification/phase-6/ |
 |---|---|---|---|
@@ -51,7 +51,7 @@ Keep the manual smoke fixture and the opt-in reset test separate. For each first
 
 Leave `PHASE6_CYCLE_TEST` unset for the manual commands below. For the [opt-in test](../../docs/verification/phase-6/t055-t058.md#fixture-preparation), switch both the database URL and media root to the cycle row before setting `PHASE6_CYCLE_TEST=true`. The cycle refuses a nonempty manual target because its ownership record belongs to a different manifest.
 
-Set `NODE_ENV=test` in the fixture/test-driver process. Leave its `DATABASE_URL` unset or set to a distinct operational reference, preserving the existing isolation guard. Set `PHASE6_TEST_DATABASE_URL` and `PHASE6_MEDIA_ROOT` to dedicated test locations, plus `PHASE6_RESET_ACK=RESET_PHASE6_ISOLATED_FIXTURES` only when intentionally resetting that target. Use a dedicated `whistle_test_phase6_functional*` database and `.verification/phase-6/media-functional`. Reuse the same manifest and media root on reset.
+Set `NODE_ENV=test` in the fixture/test-driver process. Leave its `DATABASE_URL` unset or set to a distinct operational reference, preserving the existing isolation guard. Set `PHASE6_TEST_DATABASE_URL` and `PHASE6_MEDIA_ROOT` to dedicated test locations, plus `PHASE6_RESET_ACK=RESET_PHASE6_ISOLATED_FIXTURES` only when intentionally resetting that target. Use a dedicated `whistle_test_phase6_functional*` database and `.verification/phase-6/media-functional`. The reset acknowledgement does not override the fingerprint check.
 
 ```powershell
 node backend/scripts/prepare-phase6-lookup.cjs --profile functional --reset --manifest .verification/phase-6/functional.json
@@ -61,6 +61,8 @@ pnpm --filter @whistle-epl/backend exec jest --config jest.integration.config.cj
 ```
 
 Before the integration command, bind its separate TEST_DATABASE_URL as specified by the verification runtime table; suites prepare their own functional facts after reset. The manual fixture target is for separate smoke checks. Integration tests additionally use the existing isolated `TEST_DATABASE_URL`/guard/reset conventions with a target separate from browser/performance/restore tests. Expected outcome: safe anonymous reads; exact source/field/set/count/order/temporal/statistical oracles; no writes/repair; direct-access denials; stable full traversal and 409 changed-basis behavior; deterministic race assertions. A successful fixture command alone is not a real-UC workflow result.
+
+The approved correction below changes the database fingerprint. To repeat the smoke test after that correction or any other write, start with a fresh empty migrated database (for example, `whistle_test_phase6_functional_manual2`), a new media root (`.verification/phase-6/media-functional-manual2`) and an unused manifest (`.verification/phase-6/functional-manual2.json`). Update `PHASE6_TEST_DATABASE_URL`, `PHASE6_MEDIA_ROOT` and the `--manifest` argument together. Point the isolated application at the new database and media root and use the new IDs. Leave the previous ownership record intact.
 
 For manual contract smoke checks, take season/club/player/Match IDs from the manifest and call the documented public endpoints through trusted HTTPS. Traverse more than 20 players, retaining returned token. Perform the designated approved correction via its real internal UC, then retry a later page: expect BASIS_CHANGED, preserved filters and fresh page 1. Confirm no unofficial score, contact/evidence/report ID, provider URL or unqualified profile/image is exposed. Compare explicit empty/future/Closed seasons and missing targets; test A-club+B-name and transfer time boundaries from independent expectations.
 
