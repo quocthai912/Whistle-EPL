@@ -528,6 +528,7 @@ async function seedRegistry(
       code: club.code,
       abbreviation: c.abbreviation,
       acceptedApplicationVersionId: c.applicationVersionId,
+      representativeContact: 'synthetic-private-canary',
     };
     await db.query(
       `UPDATE club_application_version v SET state='APPROVED',coach_name=$2,official_snapshot=jsonb_build_object('club',$3::jsonb,'coachName',$2::text,'homeStadium',jsonb_build_object('id',s.id,'code',s.code,'name',s.name)) FROM stadium s WHERE v.id=$1 AND v.home_stadium_id=s.id`,
@@ -563,6 +564,7 @@ async function seedRegistry(
         playingEnd: r.playingEnd,
         u21Finding: r.u21,
         homegrownFinding: r.homegrownFinding,
+        trainingEvidence: 'synthetic-private-canary',
       };
       await db.query(
         'INSERT INTO player_registration(id,season_id,club_id,player_id) VALUES($1,$2,$3,$4)',

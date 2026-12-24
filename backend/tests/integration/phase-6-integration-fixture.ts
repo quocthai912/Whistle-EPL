@@ -1,3 +1,5 @@
+import { SESSION_COOKIE } from '../../src/identity-access/csrf.service';
+import { SecurityPrimitivesService } from '../../src/identity-access/security-primitives.service';
 import request from 'supertest';
 import { Test } from '@nestjs/testing';
 import { AppModule } from '../../src/app.module';
@@ -114,4 +116,44 @@ export async function snapshotLookup(
     changes: await db.scheduleChangeVersion.findMany({ orderBy }),
     proposals: await db.scheduleChangeItem.findMany({ orderBy }),
   };
+}
+
+export async function viewerCookie(
+  fixture: ReturnType<typeof useLookupFixture>,
+  seasonId?: string,
+) {
+  const security = new SecurityPrimitivesService();
+  const tokens = security.createSessionTokens();
+  const createdAt = await fixture.clock.now();
+  const account = await fixture.db.client.account.update({
+    where: { username: 'synthetic1' },
+    data: { mustChangePassword: false, passwordChangedAt: createdAt },
+  });
+  if (seasonId) {
+    const manager = await fixture.db.client.account.findUniqueOrThrow({
+      where: { username: 'synthetic2' },
+    });
+    await fixture.db.client.seasonRoleAssignment.create({
+      data: {
+        accountId: account.id,
+        seasonId,
+        roleCode: 'SEASON_MANAGER',
+        grantedBy: manager.id,
+        grantedAt: createdAt,
+      },
+    });
+  }
+  await fixture.db.client.session.create({
+    data: {
+      id: randomUUID(),
+      accountId: account.id,
+      tokenHash: tokens.tokenHash,
+      csrfToken: tokens.csrfToken,
+      accountAuthRevision: account.authRevision,
+      createdAt,
+      lastActivityAt: createdAt,
+      absoluteExpiresAt: security.sessionExpiry(createdAt),
+    },
+  });
+  return SESSION_COOKIE + '=' + tokens.token;
 }
