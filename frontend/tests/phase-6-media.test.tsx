@@ -34,7 +34,10 @@ test('public logo loads during bootstrap, mismatched portrait falls back without
     .mockResolvedValue(new Response('image', { headers: { 'Content-Type': 'image/webp' } }));
   const create = URL.createObjectURL,
     revoke = URL.revokeObjectURL;
-  URL.createObjectURL = () => 'blob:logo';
+  URL.createObjectURL = vi
+    .fn<typeof URL.createObjectURL>()
+    .mockReturnValueOnce('blob:logo')
+    .mockReturnValueOnce('blob:portrait');
   URL.revokeObjectURL = vi.fn();
   try {
     const view = render(
@@ -51,7 +54,8 @@ test('public logo loads during bootstrap, mismatched portrait falls back without
         <PlayerPortrait name="B" portrait={asset} seasonId={id} />
       </SessionContext.Provider>,
     );
-    expect(await screen.findByAltText('Logo của A')).toBeTruthy();
+    expect((await screen.findByAltText('Logo của A')).getAttribute('src')).toBe('blob:logo');
+    expect(URL.revokeObjectURL).not.toHaveBeenCalled();
     expect(screen.getByRole('img', { name: /B chưa có ảnh/ })).toBeTruthy();
     expect(fetcher).toHaveBeenCalledTimes(1);
     expect(fetcher.mock.calls[0][0]).toBe(asset.url);
@@ -74,11 +78,14 @@ test('public logo loads during bootstrap, mismatched portrait falls back without
         <ClubLogo name="C" logo={legacy} seasonId={seasonId} />
       </SessionContext.Provider>,
     );
-    expect(await screen.findByAltText(/B/)).toBeTruthy();
+    expect((await screen.findByAltText(/B/)).getAttribute('src')).toBe('blob:portrait');
     expect(screen.queryByAltText('Logo của A')).toBeNull();
     expect(fetcher.mock.calls.map(([url]) => url)).toEqual([asset.url, legacy.url]);
-    view.unmount();
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(1);
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:logo');
+    view.unmount();
+    expect(URL.revokeObjectURL).toHaveBeenCalledTimes(2);
+    expect(URL.revokeObjectURL).toHaveBeenNthCalledWith(2, 'blob:portrait');
   } finally {
     URL.createObjectURL = create;
     URL.revokeObjectURL = revoke;
