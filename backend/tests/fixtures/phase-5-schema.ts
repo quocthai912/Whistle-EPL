@@ -73,6 +73,9 @@ export async function createPhase5SchemaSeason(
   label: string,
   scoring: {
     includeOwnGoal?: boolean;
+    loadYear?: number;
+    keeperCodes?: string[];
+    winterWindow?: { opensAt: string; closesAt: string };
     winPoints?: number;
     lossPoints?: number;
     clubCount?: number;
@@ -84,6 +87,9 @@ export async function createPhase5SchemaSeason(
     clubWindow?: { opensAt: string; closesAt: string };
   } = {},
 ) {
+  const year = scoring.loadYear ?? 2026;
+  if (!Number.isInteger(year) || year < 1900 || year > 2100)
+    throw new Error('Invalid fixture year');
   const seasonId = randomUUID();
   const regulationCaseId = randomUUID();
   const regulationId = randomUUID();
@@ -100,7 +106,7 @@ export async function createPhase5SchemaSeason(
   const homeGrounds = new Map<string, (typeof stadiums)[number]>();
   await db.query(
     `INSERT INTO season(id,code,name,competition_name,start_date,end_date)
-     VALUES($1,$2,$2,'Schema fixture','2026-08-01','2027-05-31')`,
+     VALUES($1,$2,$2,'Schema fixture','${year}-08-01','${year + 1}-05-31')`,
     [seasonId, `P5_${label}`],
   );
   await db.query('INSERT INTO regulation_case(id,season_id) VALUES($1,$2)', [
@@ -140,22 +146,18 @@ export async function createPhase5SchemaSeason(
       "INSERT INTO registration_window(id,regulation_version_id,intake_kind,opens_at,closes_at) VALUES($1,$2,'CLUB_APPLICATION',$3,$4)",
       [randomUUID(), regulationId, scoring.clubWindow.opensAt, scoring.clubWindow.closesAt],
     );
-  if (scoring.registrationWindow)
-    await db.query(
-      "INSERT INTO registration_window(id,regulation_version_id,intake_kind,opens_at,closes_at) VALUES($1,$2,'PLAYER_CHANGE',$3,$4)",
-      [
-        randomUUID(),
-        regulationId,
-        scoring.registrationWindow.opensAt,
-        scoring.registrationWindow.closesAt,
-      ],
-    );
+  for (const window of [scoring.registrationWindow, scoring.winterWindow])
+    if (window)
+      await db.query(
+        "INSERT INTO registration_window(id,regulation_version_id,intake_kind,opens_at,closes_at) VALUES($1,$2,'PLAYER_CHANGE',$3,$4)",
+        [randomUUID(), regulationId, window.opensAt, window.closesAt],
+      );
   await db.query(
     `UPDATE regulation_version SET state='EFFECTIVE',effective_mode='IMMEDIATE',
-     submitted_at='2026-07-19T00:00:00Z',approved_at='2026-07-20T00:00:00Z',
-     decided_at='2026-07-20T00:00:00Z',decided_by=$2,active_from='2026-08-01T00:00:00Z',
+     submitted_at='${year}-07-19T00:00:00Z',approved_at='${year}-07-20T00:00:00Z',
+     decided_at='${year}-07-20T00:00:00Z',decided_by=$2,active_from='${year}-08-01T00:00:00Z',
      squad_limit=25,non_homegrown_limit=17,homegrown_seasons=3,homegrown_months=36,
-     homegrown_age_start=15,homegrown_age_end=21,u21_cutoff='2005-01-01',club_count=$5,
+     homegrown_age_start=15,homegrown_age_end=21,u21_cutoff='${year - 21}-01-01',club_count=$5,
      format_code='DOUBLE_ROUND_ROBIN',legs=2,planned_minutes=120,preparation_minutes=30,
      release_minutes=30,win_points=$3,draw_points=1,loss_points=$4,
      qualification_count=$6,relegation_count=$7 WHERE id=$1`,
@@ -191,9 +193,9 @@ export async function createPhase5SchemaSeason(
   );
   await db.query(
     `UPDATE regulation_version SET state='SUPERSEDED',effective_mode='IMMEDIATE',
-     submitted_at='2026-07-01T00:00:00Z',approved_at='2026-07-02T00:00:00Z',
-     decided_at='2026-07-02T00:00:00Z',decided_by=$2,
-     active_from='2026-07-02T00:00:00Z',active_until='2026-08-01T00:00:00Z' WHERE id=$1`,
+     submitted_at='${year}-07-01T00:00:00Z',approved_at='${year}-07-02T00:00:00Z',
+     decided_at='${year}-07-02T00:00:00Z',decided_by=$2,
+     active_from='${year}-07-02T00:00:00Z',active_until='${year}-08-01T00:00:00Z' WHERE id=$1`,
     [otherRegulationId, decider],
   );
   for (const stadium of stadiums)
@@ -249,18 +251,19 @@ export async function createPhase5SchemaSeason(
     await db.query(
       `INSERT INTO player(id,code,full_name,birth_date,nationality_code,position_code)
        VALUES($1,$2,$2,'2000-01-01','ENG','GK')`,
-      [playerId, `P5_${label}${index}`],
+      [playerId, scoring.keeperCodes?.[index] ?? `P5_${label}${index}`],
     );
     await db.query(
       'INSERT INTO player_registration(id,season_id,club_id,player_id) VALUES($1,$2,$3,$4)',
       [registrationId, seasonId, clubId, playerId],
     );
-    await db.query(
-      `INSERT INTO registration_version(id,season_id,case_id,version_number,prepared_by,state,
+    if (!scoring.keeperCodes)
+      await db.query(
+        `INSERT INTO registration_version(id,season_id,case_id,version_number,prepared_by,state,
        shirt_number,playing_start,playing_end)
-       VALUES($1,$2,$3,1,$4,'VALID',1,'2026-08-01T00:00:00Z','2027-06-01T00:00:00Z')`,
-      [registrationVersionId, seasonId, registrationId, actor],
-    );
+       VALUES($1,$2,$3,1,$4,'VALID',1,'${year}-08-01T00:00:00Z','${year + 1}-06-01T00:00:00Z')`,
+        [registrationVersionId, seasonId, registrationId, actor],
+      );
     clubs.push({
       clubId,
       applicationId,
@@ -298,17 +301,17 @@ export async function createPhase5SchemaSeason(
         home.clubId,
         away.clubId,
         homeGrounds.get(home.clubId)!.id,
-        fixture.slot ?? '2026-08-20T10:00:00Z',
+        fixture.slot ?? `${year}-08-20T10:00:00Z`,
       ],
     );
     matches.push({ roundId, matchId, itemId, revisionId, number, home, away, slot: fixture.slot });
   }
   await db.query(
-    "UPDATE schedule_version SET state='PENDING',submitted_at='2026-08-01T00:00:00Z' WHERE id=$1",
+    `UPDATE schedule_version SET state='PENDING',submitted_at='${year}-08-01T00:00:00Z' WHERE id=$1`,
     [scheduleId],
   );
   await db.query(
-    `UPDATE schedule_version SET state='APPROVED',decided_at='2026-08-02T00:00:00Z',decided_by=$1,
+    `UPDATE schedule_version SET state='APPROVED',decided_at='${year}-08-02T00:00:00Z',decided_by=$1,
      official_snapshot=$2 WHERE id=$3`,
     [
       actor,
@@ -347,7 +350,7 @@ export async function createPhase5SchemaSeason(
     await db.query(
       `INSERT INTO match_schedule_revision(id,season_id,match_id,number,scheduled_at,stadium_id,
        allocation_state,initial_version_id,official_snapshot,created_at)
-       VALUES($1,$2,$3,1,$7,$4,$8,$5,$6,'2026-08-02T00:00:00Z')`,
+       VALUES($1,$2,$3,1,$7,$4,$8,$5,$6,'${year}-08-02T00:00:00Z')`,
       [
         match.revisionId,
         seasonId,
@@ -369,7 +372,7 @@ export async function createPhase5SchemaSeason(
           },
           stadium: homeGrounds.get(match.home.clubId)!,
         }),
-        match.slot === undefined ? '2026-08-20T10:00:00Z' : match.slot,
+        match.slot === undefined ? `${year}-08-20T10:00:00Z` : match.slot,
         match.slot === null ? 'RELEASED' : 'ALLOCATED',
       ],
     );
