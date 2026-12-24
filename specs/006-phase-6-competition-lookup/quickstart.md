@@ -42,6 +42,15 @@ lookup fixtures on its separate target. See [PR #383 verification](../../docs/ve
 
 ## Functional fixture and automated tests
 
+Keep the manual smoke fixture and the opt-in reset test separate. For each first run, use an empty migrated database, an empty or new private media directory and an unused manifest path. On repeat runs keep the same three bindings together.
+
+| Driver | Example database | PHASE6_MEDIA_ROOT | Manifest under .verification/phase-6/ |
+|---|---|---|---|
+| Manual smoke | `whistle_test_phase6_functional_manual` | `.verification/phase-6/media-functional` | `functional.json` |
+| Opt-in cycle | `whistle_test_phase6_functional_cycle` | `.verification/phase-6/media-functional-cycle` | `functional-cycle.json` (fixed by the test) |
+
+Leave `PHASE6_CYCLE_TEST` unset for the manual commands below. For the [opt-in test](../../docs/verification/phase-6/t055-t058.md#fixture-preparation), switch both the database URL and media root to the cycle row before setting `PHASE6_CYCLE_TEST=true`. The cycle refuses a nonempty manual target because its ownership record belongs to a different manifest.
+
 Set `NODE_ENV=test` in the fixture/test-driver process. Leave its `DATABASE_URL` unset or set to a distinct operational reference, preserving the existing isolation guard. Set `PHASE6_TEST_DATABASE_URL` and `PHASE6_MEDIA_ROOT` to dedicated test locations, plus `PHASE6_RESET_ACK=RESET_PHASE6_ISOLATED_FIXTURES` only when intentionally resetting that target. Use a dedicated `whistle_test_phase6_functional*` database and `.verification/phase-6/media-functional`. Reuse the same manifest and media root on reset.
 
 ```powershell
@@ -67,6 +76,10 @@ pnpm exec playwright test tests/e2e/phase-6-lookup.spec.ts tests/e2e/phase-6-sec
 Use `browserLookup()` from `phase-6-fixture.ts` for the current run’s post-reset bindings. The tests explicitly iterate 360×800, 768×1024 and 1366×768. Validate six journeys, all feedback/capability states, keyboard/labels/overflow, anonymous/signed-in equality, real correction/publication effects and U01-U12. Four navigation tasks record <=30 seconds/<=3 actions; retain final five-human PHASE 10 gate as pending. Do not replace actual browsers with bundled Chromium or publish secret-bearing DOM captures.
 
 ## Full-season and historical load
+
+Read the manifest again after preparation and require `complete: true` before consuming any bindings. After ownership checks, the CLI atomically replaces the readiness record with `complete: false` before clearing data. An interrupted reset may leave a partial media directory even if PostgreSQL rolls back. If ownership no longer matches, use a fresh isolated target, media root and manifest. Never edit the ownership signature to force a retry.
+
+`preparationClock` describes the fixture process, including initial statistics. The legacy `clockMode` and `trustedNow` fields retain that meaning. `applicationClock.defaultSource` describes the normal backend PostgreSQL clock. The CLI cannot sample the separately served application (`observed: false`). Record its actual clock source and campaign interval at preflight. A test harness may inject a separate clock. The 20 requests select explicit seasons and fixed time ranges and do not assert a time-relative membership status or default season.
 
 Use separate dedicated guarded performance target/media root. Prepare `--profile full` then `--profile historical` in separate identified campaigns; intentional reset acknowledgement is required. Each command writes a manifest used by the load runner. Set PHASE6_TEST_DATABASE_URL to the dedicated load target and bind the application process DATABASE_URL/media root to that target (driver DATABASE_URL stays distinct/unset). Set PHASE6_BASE_URL to its trusted isolated HTTPS origin. Keep NODE_ENV=test and the reset acknowledgement in the fixture driver. Bind a separate migrated `whistle_test_phase6_load*` database per profile and set `PHASE6_MEDIA_ROOT` to `.verification/phase-6/media-full` or `.verification/phase-6/media-historical` respectively. Fixture commands are available. The k6 steps remain planned.
 
