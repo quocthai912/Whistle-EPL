@@ -14,7 +14,7 @@
 
 [T031–T036 publication and criterion evidence](us3.md) covers seasonal clubs, distinct registered-player counts and concurrency races.
 
-[T055–T058 local verification](t055-t058.md) covers direct HTTP access, database races, media locking and synthetic fixture preparation.
+[T055–T058 publication and verification](t055-t058.md) covers direct HTTP access, database races, media locking and synthetic fixture preparation.
 
 ## T001 · inspection before edits · 2026-12-19 (+07)
 

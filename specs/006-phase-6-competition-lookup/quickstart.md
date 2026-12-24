@@ -1,6 +1,6 @@
 # PHASE 6 quickstart validation guide
 
-**Status:** T003 functional preparation is available. See [setup evidence](../../docs/verification/phase-6/t001-t003-publication.md) for executed checks and [fixture instructions](../../docs/verification/phase-6/README.md). [Browser wiring (T019)](../../docs/verification/phase-6/t013-t019-publication.md) is available. CLI and full/historical profiles (T058) are planned. Commands for those stages are prospective.
+**Status:** T003 functional preparation is available. See [setup evidence](../../docs/verification/phase-6/t001-t003-publication.md) for executed checks and [fixture instructions](../../docs/verification/phase-6/README.md). [Browser wiring (T019)](../../docs/verification/phase-6/t013-t019-publication.md) is available. [T058 fixture preparation and reset checks](../../docs/verification/phase-6/t055-t058.md) are published. Load qualification remains open.
 
 ## Prerequisites
 
@@ -40,9 +40,9 @@ The required mode rejects an incorrect database name before suite execution.
 Scope that flag to the dedicated run. The generic job intentionally skips
 lookup fixtures on its separate target. See [PR #383 verification](../../docs/verification/phase-6/us2.md#pr-383-follow-up).
 
-## Functional fixture and automated tests (after implementation)
+## Functional fixture and automated tests
 
-Set `NODE_ENV=test` in the fixture/test-driver process. Leave its `DATABASE_URL` unset or set to a distinct operational reference, preserving the existing isolation guard. Set `PHASE6_TEST_DATABASE_URL` and `PHASE6_MEDIA_ROOT` to dedicated test locations, plus `PHASE6_RESET_ACK=RESET_PHASE6_ISOLATED_FIXTURES` only when intentionally resetting that target. The new guarded command will be:
+Set `NODE_ENV=test` in the fixture/test-driver process. Leave its `DATABASE_URL` unset or set to a distinct operational reference, preserving the existing isolation guard. Set `PHASE6_TEST_DATABASE_URL` and `PHASE6_MEDIA_ROOT` to dedicated test locations, plus `PHASE6_RESET_ACK=RESET_PHASE6_ISOLATED_FIXTURES` only when intentionally resetting that target. Use a dedicated `whistle_test_phase6_functional*` database and `.verification/phase-6/media-functional`. Reuse the same manifest and media root on reset.
 
 ```powershell
 node backend/scripts/prepare-phase6-lookup.cjs --profile functional --reset --manifest .verification/phase-6/functional.json
@@ -68,7 +68,7 @@ Use `browserLookup()` from `phase-6-fixture.ts` for the current run’s post-res
 
 ## Full-season and historical load
 
-Use separate dedicated guarded performance target/media root. Prepare `--profile full` then `--profile historical` in separate identified campaigns; intentional reset acknowledgement is required. Each command writes a manifest used by the load runner. Set PHASE6_TEST_DATABASE_URL to the dedicated load target and bind the application process DATABASE_URL/media root to that target (driver DATABASE_URL stays distinct/unset). Set PHASE6_BASE_URL to its trusted isolated HTTPS origin. Keep NODE_ENV=test and the reset acknowledgement in the fixture driver. The following planned commands explicitly select each campaign/manifest:
+Use separate dedicated guarded performance target/media root. Prepare `--profile full` then `--profile historical` in separate identified campaigns; intentional reset acknowledgement is required. Each command writes a manifest used by the load runner. Set PHASE6_TEST_DATABASE_URL to the dedicated load target and bind the application process DATABASE_URL/media root to that target (driver DATABASE_URL stays distinct/unset). Set PHASE6_BASE_URL to its trusted isolated HTTPS origin. Keep NODE_ENV=test and the reset acknowledgement in the fixture driver. Bind a separate migrated `whistle_test_phase6_load*` database per profile and set `PHASE6_MEDIA_ROOT` to `.verification/phase-6/media-full` or `.verification/phase-6/media-historical` respectively. Fixture commands are available. The k6 steps remain planned.
 
 ```powershell
 node backend/scripts/prepare-phase6-lookup.cjs --profile full --reset --manifest .verification/phase-6/full.json
