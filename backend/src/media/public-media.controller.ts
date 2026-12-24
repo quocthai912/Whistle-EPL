@@ -1,4 +1,5 @@
-import { Controller, Get, Inject, Param, Query, Req, Res } from '@nestjs/common';
+import { Controller, Inject, Param, Query, Req, Res } from '@nestjs/common';
+import { PublicGet } from '../platform/public-get';
 import type { Request, Response } from 'express';
 import { markValidatedFileResponse } from '../platform/response-envelope.interceptor';
 import { parsePublicDetail, publicId } from '../public-queries/public-query.dto';
@@ -7,7 +8,7 @@ import { PublicMediaReadService } from './public-media-read.service';
 @Controller('api/v1/public/seasons/:seasonId/media')
 export class PublicMediaController {
   constructor(@Inject(PublicMediaReadService) private readonly media: PublicMediaReadService) {}
-  @Get(':assetId')
+  @PublicGet(':assetId')
   async read(
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,

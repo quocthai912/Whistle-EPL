@@ -11,9 +11,10 @@ import {
   phase5ReportFixtures,
   type Phase5SchemaSeason,
 } from './phase-5-schema';
-import { createHash } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { assertIsolatedTarget } from './isolated-target.guard';
 import { TestClock, barrier } from './test-clock';
+import { loadSeasons, workload } from './phase-6-expected-results';
 
 const trustedNow = '2027-01-01T00:00:00.000Z';
 const transfer = '2026-12-15T00:00:00.000Z';
@@ -268,12 +269,7 @@ function prepareProfile(env: NodeJS.ProcessEnv, browser: boolean): LookupFixture
       const run = await seedDatabase(url, path, browser || integration, options);
       // The owner reads through a separate connection and must see committed reports.
       try {
-        const database = new DatabaseService(url, new TestClock(new Date(trustedNow)));
-        try {
-          if (!options?.noResults) await prepareInitialStatistics(database, run.seasonId);
-        } finally {
-          await database.close();
-        }
+        if (!options?.noResults) await initializeStatistics(url, [run.seasonId]);
         return run;
       } catch (cause) {
         throw new CommittedLookupSeedError(run, cause);
@@ -346,6 +342,14 @@ export async function abortLookupSeed(
 }
 
 type StatisticsFixture = { noResults?: boolean; lossPoints?: number };
+async function createTestAccounts(db: PoolClient) {
+  return (
+    await db.query<{
+      id: string;
+    }>(`INSERT INTO account(id,personnel_code,full_name,username,password_hash,must_change_password)
+ SELECT gen_random_uuid(),'P6_'||n,'Synthetic','synthetic'||n,'$argon2id$v=19$m=19456,t=2,p=1$fixture$fixture',true FROM generate_series(1,2)n RETURNING id`)
+  ).rows;
+}
 async function seedDatabase(
   url: string,
   path: string,
@@ -368,9 +372,7 @@ async function seedDatabase(
       await ensureLookupMediaRoot(path);
       if ((await readdir(root)).length) throw new Error('Refusing nonempty media target');
       const { facts, cases } = manifest();
-      if (createAccounts)
-        await db.query(`INSERT INTO account(id,personnel_code,full_name,username,password_hash,must_change_password)
- SELECT gen_random_uuid(),'P6_'||n,'Synthetic','synthetic'||n,'$argon2id$v=19$m=19456,t=2,p=1$fixture$fixture',true FROM generate_series(1,2)n`);
+      if (createAccounts) await createTestAccounts(db);
       const [actor, decider] = (
         await db.query<{ id: string }>('SELECT id FROM account ORDER BY id LIMIT 2')
       ).rows;
@@ -509,8 +511,9 @@ async function seedDatabase(
 async function seedRegistry(
   db: PoolClient,
   season: Phase5SchemaSeason,
-  facts: Facts,
+  facts: Pick<Facts, 'clubs' | 'memberships'>,
   actor: string,
+  seasonCode = 'MAIN',
 ) {
   const players = new Map<string, string>();
   const sid = season.seasonId;
@@ -528,6 +531,7 @@ async function seedRegistry(
       code: club.code,
       abbreviation: c.abbreviation,
       acceptedApplicationVersionId: c.applicationVersionId,
+      representativeContact: 'synthetic-private-canary',
     };
     await db.query(
       `UPDATE club_application_version v SET state='APPROVED',coach_name=$2,official_snapshot=jsonb_build_object('club',$3::jsonb,'coachName',$2::text,'homeStadium',jsonb_build_object('id',s.id,'code',s.code,'name',s.name)) FROM stadium s WHERE v.id=$1 AND v.home_stadium_id=s.id`,
@@ -538,10 +542,13 @@ async function seedRegistry(
       c.applicationId,
     ]);
     for (const r of facts.memberships.filter((m) => m.club === club.code)) {
-      const playerId = id(700 + Number(r.player.slice(1)));
+      const keeper = r.id === c.registrationId;
+      const playerId = keeper ? c.playerId : id(700 + Number(r.player.slice(1)));
       if (!players.has(r.player)) {
         await db.query(
-          'INSERT INTO player(id,code,full_name,birth_date,nationality_code,position_code) VALUES($1,$2,$2,$3,$4,$5)',
+          keeper
+            ? 'UPDATE player SET full_name=$2,birth_date=$3,nationality_code=$4,position_code=$5 WHERE id=$1'
+            : 'INSERT INTO player(id,code,full_name,birth_date,nationality_code,position_code) VALUES($1,$2,$2,$3,$4,$5)',
           [playerId, r.player, r.birthDate, r.nationality, r.position],
         );
         players.set(r.player, playerId);
@@ -563,11 +570,13 @@ async function seedRegistry(
         playingEnd: r.playingEnd,
         u21Finding: r.u21,
         homegrownFinding: r.homegrownFinding,
+        trainingEvidence: 'synthetic-private-canary',
       };
-      await db.query(
-        'INSERT INTO player_registration(id,season_id,club_id,player_id) VALUES($1,$2,$3,$4)',
-        [r.id, sid, c.clubId, playerId],
-      );
+      if (!keeper)
+        await db.query(
+          'INSERT INTO player_registration(id,season_id,club_id,player_id) VALUES($1,$2,$3,$4)',
+          [r.id, sid, c.clubId, playerId],
+        );
       const disposition =
         r.disposition === 'VALID'
           ? 'corrected' in r
@@ -589,7 +598,12 @@ async function seedRegistry(
           r.u21,
           r.homegrownFinding,
           r.current ? disposition : null,
-          { player, registration, club: snapshot, season: { id: sid, code: 'MAIN', name: 'MAIN' } },
+          {
+            player,
+            registration,
+            club: snapshot,
+            season: { id: sid, code: seasonCode, name: seasonCode },
+          },
         ],
       );
       if (r.current)
@@ -604,7 +618,15 @@ async function seedRegistry(
 async function seedMatches(
   db: PoolClient,
   season: Phase5SchemaSeason,
-  facts: Facts,
+  facts: {
+    memberships: Facts['memberships'];
+    matches: {
+      home: string;
+      status: string;
+      slot: string | null;
+      official: { actual: string; goal: { own: boolean; player: string; name: string } } | null;
+    }[];
+  },
   actor: string,
   decider: string,
   players: Map<string, string>,
@@ -685,5 +707,184 @@ async function seedMatches(
         'INSERT INTO season_result_freeze(season_id,first_official_report_version_id,first_confirmed_at,ranking_regulation_version_id) SELECT season_id,id,decided_at,$1 FROM match_report_version WHERE id=$2',
         [season.regulationId, v],
       );
+  }
+}
+export async function seedCampaign(
+  url: string,
+  path: string,
+  profile: 'functional' | 'full' | 'historical',
+) {
+  assertIsolatedTarget(url);
+  const base = manifest();
+  if (profile === 'functional') {
+    const run = await seedDatabase(url, path, true);
+    return { ...base, bindings: run.bindings };
+  }
+  const root = await ensureLookupMediaRoot(path);
+  const pool = new Pool({ connectionString: url, max: 1 });
+  const db = await pool.connect();
+  const cleanups: (() => Promise<void>)[] = [];
+  let committing = false;
+  const seasons = loadSeasons(profile);
+  const bindings = [];
+  const media = [];
+  const bytes = Buffer.from(pixel, 'base64');
+  const checksum = createHash('sha256').update(bytes).digest('hex');
+  try {
+    await db.query('BEGIN');
+    const [actor, decider] = await createTestAccounts(db);
+    for (const [offset, plan] of seasons.entries()) {
+      const label = 'L' + offset;
+      const { year, code } = plan;
+      const playerCode = (index: number, shirt: number) =>
+        'P' + (10000 + (offset * 20 + index) * plan.roster.length + shirt);
+      const season = await createPhase5SchemaSeason(db, actor.id, decider.id, label, {
+        ...plan.regulation,
+        clubCount: 20,
+        homeGrounds: Array.from({ length: 20 }, (_, i) => 'Ground ' + label + '-' + i),
+        fixtures: plan.fixtures,
+        loadYear: year,
+        keeperCodes: Array.from({ length: 20 }, (_, i) => playerCode(i, 1)),
+        includeOwnGoal: true,
+      });
+      await db.query(
+        'UPDATE season SET code=$2,name=$2,start_date=$3,end_date=$4,current_regulation_version_id=$5 WHERE id=$1',
+        [season.seasonId, code, year + '-08-01', year + 1 + '-05-31', season.regulationId],
+      );
+      await db.query('UPDATE schedule_case SET current_approved_version_id=$1 WHERE season_id=$2', [
+        season.scheduleId,
+        season.seasonId,
+      ]);
+      const clubs = season.clubs.map((c, i) => ({
+        id: c.clubId,
+        code: 'P5_' + label + i,
+        name: c.name,
+        masterName: c.name,
+        discontinued: false,
+        coach: 'Coach ' + label + i,
+        ground: 'Ground ' + label + '-' + i,
+      }));
+      const memberships = season.clubs.flatMap((c, i) =>
+        plan.roster.map(({ shirt, u21, homegrown }) => {
+          const player = playerCode(i, shirt);
+          return {
+            ...registration(shirt, homegrown, u21),
+            player,
+            code: player,
+            name: player,
+            club: clubs[i].code,
+            id: shirt === 1 ? c.registrationId : randomUUID(),
+            versionId: shirt === 1 ? c.registrationVersionId : randomUUID(),
+            birthDate: year - (u21 ? 18 : 26) + '-02-03',
+            playingStart: year + '-08-01T00:00:00Z',
+            playingEnd: year + 1 + '-06-01T00:00:00Z',
+            position: shirt === 1 ? 'GK' : 'ST',
+          };
+        }),
+      );
+      const players = await seedRegistry(db, season, { clubs, memberships }, actor.id, code);
+      const matches = plan.fixtures.map(({ home, slot }) => {
+        const scorer = memberships[home * plan.roster.length + 1];
+        return {
+          home: clubs[home].code,
+          status: 'ENDED',
+          slot,
+          official: {
+            actual: slot,
+            goal: { own: false, player: scorer.player, name: scorer.name },
+          },
+        };
+      });
+      await seedMatches(db, season, { memberships, matches }, actor.id, decider.id, players);
+      const roster = memberships.map((m) => ({
+        id: players.get(m.player)!,
+        code: m.player,
+        club: m.club,
+        shirt: m.shirt,
+      }));
+      for (const owner of [
+        ...clubs.map((c) => ({ id: c.id, kind: 'logo' })),
+        ...roster.filter((p) => p.shirt <= 15).map((p) => ({ id: p.id, kind: 'portrait' })),
+      ]) {
+        const asset = randomUUID(),
+          key = asset + '.webp',
+          logo = owner.kind === 'logo';
+        await db.query(
+          "INSERT INTO media_asset(id,club_id,player_id,object_key,mime_type,byte_size,width,height,checksum,stored_by) VALUES($1,$2,$3,$4,'image/webp',$5,1,1,$6,$7)",
+          [
+            asset,
+            logo ? owner.id : null,
+            logo ? null : owner.id,
+            key,
+            bytes.length,
+            checksum,
+            actor.id,
+          ],
+        );
+        await db.query(
+          logo
+            ? 'UPDATE club SET current_logo_id=$1 WHERE id=$2'
+            : 'UPDATE player SET current_portrait_id=$1 WHERE id=$2',
+          [asset, owner.id],
+        );
+        const file = join(root, key);
+        await publishLookupImage(file, bytes);
+        cleanups.push(() => unlink(file));
+        media.push({ id: asset, owner, checksum, season: code });
+      }
+      const ids = season.matches.map((m) => m.matchId);
+      bindings.push({
+        code,
+        season: season.seasonId,
+        regulation: season.regulationId,
+        clubs,
+        players: roster,
+        matches: ids,
+        workload: workload(season.seasonId, plan, clubs, roster, ids),
+      });
+    }
+    committing = true;
+    await db.query('COMMIT');
+  } catch (error) {
+    if (committing) throw error;
+    return await abortLookupSeed(error, () => db.query('ROLLBACK'), cleanups);
+  } finally {
+    db.release();
+    await pool.end();
+  }
+  const n = seasons.length;
+  return {
+    profile,
+    seed: 'synthetic-load-v1',
+    trustedNow,
+    clockMode: 'TestClock',
+    sourceRevision: base.sourceRevision,
+    runtime: base.runtime,
+    regulation: { ...base.regulation, squadLimit: 25, nonHomegrownLimit: 17, u21PerClub: 5 },
+    counts: {
+      seasons: n,
+      clubs: 20 * n,
+      profiles: 600 * n,
+      memberships: 600 * n,
+      rounds: 38 * n,
+      matches: 380 * n,
+      official: 380 * n,
+      logos: 20 * n,
+      portraits: 300 * n,
+    },
+    mediaProvenance: base.mediaProvenance,
+    media,
+    bindings,
+    facts: seasons,
+    factsDigest: createHash('sha256').update(JSON.stringify(seasons)).digest('hex'),
+  };
+}
+export async function initializeStatistics(url: string, seasons: string[]) {
+  assertIsolatedTarget(url);
+  const database = new DatabaseService(url, new TestClock(new Date(trustedNow)));
+  try {
+    for (const sid of seasons) await prepareInitialStatistics(database, sid);
+  } finally {
+    await database.close();
   }
 }

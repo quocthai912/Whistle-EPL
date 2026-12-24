@@ -1,6 +1,6 @@
 # PHASE 6 quickstart validation guide
 
-**Status:** T003 functional preparation is available. See [setup evidence](../../docs/verification/phase-6/t001-t003-publication.md) for executed checks and [fixture instructions](../../docs/verification/phase-6/README.md). [Browser wiring (T019)](../../docs/verification/phase-6/t013-t019-publication.md) is available. CLI and full/historical profiles (T058) are planned. Commands for those stages are prospective.
+**Status:** T003 functional preparation is available. See [setup evidence](../../docs/verification/phase-6/t001-t003-publication.md) for executed checks and [fixture instructions](../../docs/verification/phase-6/README.md). [Browser wiring (T019)](../../docs/verification/phase-6/t013-t019-publication.md) is available. [T058 fixture preparation and reset checks](../../docs/verification/phase-6/t055-t058.md) are published. Load qualification remains open.
 
 ## Prerequisites
 
@@ -40,9 +40,18 @@ The required mode rejects an incorrect database name before suite execution.
 Scope that flag to the dedicated run. The generic job intentionally skips
 lookup fixtures on its separate target. See [PR #383 verification](../../docs/verification/phase-6/us2.md#pr-383-follow-up).
 
-## Functional fixture and automated tests (after implementation)
+## Functional fixture and automated tests
 
-Set `NODE_ENV=test` in the fixture/test-driver process. Leave its `DATABASE_URL` unset or set to a distinct operational reference, preserving the existing isolation guard. Set `PHASE6_TEST_DATABASE_URL` and `PHASE6_MEDIA_ROOT` to dedicated test locations, plus `PHASE6_RESET_ACK=RESET_PHASE6_ISOLATED_FIXTURES` only when intentionally resetting that target. The new guarded command will be:
+Keep the manual smoke fixture and the opt-in reset test separate. For each first run, use an empty migrated database, an empty or new private media directory and an unused manifest path. Reuse the same database, media directory and manifest only while the database and files still match the recorded fingerprint.
+
+| Driver | Example database | PHASE6_MEDIA_ROOT | Manifest under .verification/phase-6/ |
+|---|---|---|---|
+| Manual smoke | `whistle_test_phase6_functional_manual` | `.verification/phase-6/media-functional` | `functional.json` |
+| Opt-in cycle | `whistle_test_phase6_functional_cycle` | `.verification/phase-6/media-functional-cycle` | `functional-cycle.json` (fixed by the test) |
+
+Leave `PHASE6_CYCLE_TEST` unset for the manual commands below. For the [opt-in test](../../docs/verification/phase-6/t055-t058.md#fixture-preparation), switch both the database URL and media root to the cycle row before setting `PHASE6_CYCLE_TEST=true`. The cycle refuses a nonempty manual target because its ownership record belongs to a different manifest.
+
+Set `NODE_ENV=test` in the fixture/test-driver process. Leave its `DATABASE_URL` unset or set to a distinct operational reference, preserving the existing isolation guard. Set `PHASE6_TEST_DATABASE_URL` and `PHASE6_MEDIA_ROOT` to dedicated test locations, plus `PHASE6_RESET_ACK=RESET_PHASE6_ISOLATED_FIXTURES` only when intentionally resetting that target. Use a dedicated `whistle_test_phase6_functional*` database and `.verification/phase-6/media-functional`. The reset acknowledgement does not override the fingerprint check.
 
 ```powershell
 node backend/scripts/prepare-phase6-lookup.cjs --profile functional --reset --manifest .verification/phase-6/functional.json
@@ -52,6 +61,8 @@ pnpm --filter @whistle-epl/backend exec jest --config jest.integration.config.cj
 ```
 
 Before the integration command, bind its separate TEST_DATABASE_URL as specified by the verification runtime table; suites prepare their own functional facts after reset. The manual fixture target is for separate smoke checks. Integration tests additionally use the existing isolated `TEST_DATABASE_URL`/guard/reset conventions with a target separate from browser/performance/restore tests. Expected outcome: safe anonymous reads; exact source/field/set/count/order/temporal/statistical oracles; no writes/repair; direct-access denials; stable full traversal and 409 changed-basis behavior; deterministic race assertions. A successful fixture command alone is not a real-UC workflow result.
+
+The approved correction below changes the database fingerprint. To repeat the smoke test after that correction or any other write, start with a fresh empty migrated database (for example, `whistle_test_phase6_functional_manual2`), a new media root (`.verification/phase-6/media-functional-manual2`) and an unused manifest (`.verification/phase-6/functional-manual2.json`). Update `PHASE6_TEST_DATABASE_URL`, `PHASE6_MEDIA_ROOT` and the `--manifest` argument together. Point the isolated application at the new database and media root and use the new IDs. Leave the previous ownership record intact.
 
 For manual contract smoke checks, take season/club/player/Match IDs from the manifest and call the documented public endpoints through trusted HTTPS. Traverse more than 20 players, retaining returned token. Perform the designated approved correction via its real internal UC, then retry a later page: expect BASIS_CHANGED, preserved filters and fresh page 1. Confirm no unofficial score, contact/evidence/report ID, provider URL or unqualified profile/image is exposed. Compare explicit empty/future/Closed seasons and missing targets; test A-club+B-name and transfer time boundaries from independent expectations.
 
@@ -68,7 +79,11 @@ Use `browserLookup()` from `phase-6-fixture.ts` for the current run’s post-res
 
 ## Full-season and historical load
 
-Use separate dedicated guarded performance target/media root. Prepare `--profile full` then `--profile historical` in separate identified campaigns; intentional reset acknowledgement is required. Each command writes a manifest used by the load runner. Set PHASE6_TEST_DATABASE_URL to the dedicated load target and bind the application process DATABASE_URL/media root to that target (driver DATABASE_URL stays distinct/unset). Set PHASE6_BASE_URL to its trusted isolated HTTPS origin. Keep NODE_ENV=test and the reset acknowledgement in the fixture driver. The following planned commands explicitly select each campaign/manifest:
+Read the manifest again after preparation and require `complete: true` before consuming any bindings. After ownership checks, the CLI atomically replaces the readiness record with `complete: false` before clearing data. An interrupted reset may leave a partial media directory even if PostgreSQL rolls back. If ownership no longer matches, use a fresh isolated target, media root and manifest. Never edit the ownership signature to force a retry.
+
+`preparationClock` describes the fixture process, including initial statistics. The legacy `clockMode` and `trustedNow` fields retain that meaning. `applicationClock.defaultSource` describes the normal backend PostgreSQL clock. The CLI cannot sample the separately served application (`observed: false`). Record its actual clock source and campaign interval at preflight. A test harness may inject a separate clock. The 20 requests select explicit seasons and fixed time ranges and do not assert a time-relative membership status or default season.
+
+Use separate dedicated guarded performance target/media root. Prepare `--profile full` then `--profile historical` in separate identified campaigns; intentional reset acknowledgement is required. Each command writes a manifest used by the load runner. Set PHASE6_TEST_DATABASE_URL to the dedicated load target and bind the application process DATABASE_URL/media root to that target (driver DATABASE_URL stays distinct/unset). Set PHASE6_BASE_URL to its trusted isolated HTTPS origin. Keep NODE_ENV=test and the reset acknowledgement in the fixture driver. Bind a separate migrated `whistle_test_phase6_load*` database per profile and set `PHASE6_MEDIA_ROOT` to `.verification/phase-6/media-full` or `.verification/phase-6/media-historical` respectively. Fixture commands are available. The k6 steps remain planned.
 
 ```powershell
 node backend/scripts/prepare-phase6-lookup.cjs --profile full --reset --manifest .verification/phase-6/full.json

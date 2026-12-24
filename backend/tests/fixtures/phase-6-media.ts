@@ -5,7 +5,9 @@ import { dirname, join, resolve } from 'node:path';
 /** Called only with a validated profile path, before any browser reset. */
 export async function ensureLookupMediaRoot(path: string) {
   if (
-    !/^\.verification\/phase-6\/media-(browser|integration|functional)(?:-[a-z0-9]+)?$/.test(path)
+    !/^\.verification\/phase-6\/media-(browser|integration|functional|full|historical)(?:-[a-z0-9]+)?$/.test(
+      path,
+    )
   )
     throw new Error('Expected isolated media path');
   let dir = resolve(__dirname, '../../..');
