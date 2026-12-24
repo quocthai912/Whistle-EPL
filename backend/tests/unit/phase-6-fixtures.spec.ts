@@ -1,5 +1,6 @@
 import { loadSeasons, workload } from '../fixtures/phase-6-expected-results';
-import { parsePreparation } from '../fixtures/phase-6-preparation';
+import { parsePreparation, prepareCampaign } from '../fixtures/phase-6-preparation';
+import fs from 'node:fs/promises';
 import { spawnSync } from 'node:child_process';
 import { readFileSync, writeFileSync, unlinkSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -93,7 +94,7 @@ it('requires dedicated isolated targets and explicit acknowledgement before rese
 const cycle = process.env.PHASE6_CYCLE_TEST === 'true' ? it : it.skip;
 cycle(
   'replays the real CLI only with acknowledged ownership and preserves normalized facts',
-  () => {
+  async () => {
     const output = '.verification/phase-6/functional-cycle.json';
     const cwd = resolve(__dirname, '../../..');
     function run(reset: boolean, ack = process.env.PHASE6_RESET_ACK) {
@@ -122,6 +123,14 @@ cycle(
     expect(run(false)).toBe(1);
     expect(run(true, 'invalid')).toBe(1);
     expect(first.complete).toBe(true);
+    expect(first.preparationClock).toEqual({
+      mode: 'TestClock',
+      trustedNow: '2027-01-01T00:00:00.000Z',
+    });
+    expect(first.applicationClock).toEqual({
+      defaultSource: 'PostgreSQL clock_timestamp()',
+      observed: false,
+    });
     const foreign = resolve(cwd, first.path, 'unowned.txt');
     writeFileSync(foreign, 'unowned', { flag: 'wx' });
     try {
@@ -130,6 +139,20 @@ cycle(
       expect(JSON.parse(readFileSync(resolve(cwd, output), 'utf8'))).toEqual(first);
     } finally {
       unlinkSync(foreign);
+    }
+    // Fail at the first deletion. The DB rolls back, and the unchanged inventory
+    // must still permit a guarded retry without advertising the old campaign.
+    const failure = new Error('Simulated media deletion failure');
+    const deletion = jest.spyOn(fs, 'unlink').mockRejectedValueOnce(failure);
+    try {
+      await expect(
+        prepareCampaign(['--profile', 'functional', '--manifest', output, '--reset'], process.env),
+      ).rejects.toBe(failure);
+      const interrupted = JSON.parse(readFileSync(resolve(cwd, output), 'utf8'));
+      expect(interrupted).toMatchObject({ complete: false, signature: first.signature });
+      expect(interrupted).not.toHaveProperty('bindings');
+    } finally {
+      deletion.mockRestore();
     }
     expect(run(true)).toBe(0);
     const next = JSON.parse(readFileSync(resolve(cwd, output), 'utf8'));

@@ -1,7 +1,7 @@
 import { parseArgs } from 'node:util';
 import { createHash, randomUUID } from 'node:crypto';
 import { join, resolve } from 'node:path';
-import { lstat, readFile, readdir, realpath, rename, unlink, writeFile } from 'node:fs/promises';
+import { lstat, open, readFile, readdir, realpath, rename, unlink } from 'node:fs/promises';
 import { Client } from 'pg';
 import { assertIsolatedTarget } from './isolated-target.guard';
 import { ensureLookupMediaRoot } from './phase-6-media';
@@ -89,26 +89,40 @@ async function inventory(db: Client, root: string) {
 export async function prepareCampaign(args: string[], env: NodeJS.ProcessEnv) {
   const { profile, reset, path, database, url, output } = parsePreparation(args, env);
   const root = await ensureLookupMediaRoot(path);
-  const existing = await lstat(output).catch((e: NodeJS.ErrnoException) => {
-    if (e.code !== 'ENOENT') throw e;
-    return undefined;
-  });
-  if (
-    existing &&
-    (!reset || !existing.isFile() || existing.nlink !== 1 || (await realpath(output)) !== output)
-  )
-    throw new Error('Unsafe output');
+  // Publish in the same directory so readers never observe a partially written record.
+  async function publish(record: object) {
+    const temp = output + '.' + randomUUID() + '.tmp';
+    const file = await open(temp, 'wx', 0o600);
+    try {
+      try {
+        await file.writeFile(JSON.stringify(record, null, 2));
+        await file.sync();
+      } finally {
+        await file.close();
+      }
+      await rename(temp, output);
+    } catch (error) {
+      await unlink(temp);
+      throw error;
+    }
+  }
+  const incomplete = (signature: string) =>
+    publish({ database, path, profile, signature, complete: false });
   const db = new Client({ connectionString: url });
   await db.connect();
-  let staged = false;
-  const temp = output + '.' + randomUUID() + '.tmp';
   try {
     await db.query("SET timezone='UTC'");
     await db.query("SELECT pg_advisory_lock(hashtext('phase6 preparation'))");
+    const existing = await lstat(output).catch((e: NodeJS.ErrnoException) => {
+      if (e.code !== 'ENOENT') throw e;
+      return undefined;
+    });
+    if (
+      existing &&
+      (!reset || !existing.isFile() || existing.nlink !== 1 || (await realpath(output)) !== output)
+    )
+      throw new Error('Unsafe output');
     const previous = existing ? JSON.parse(await readFile(output, 'utf8')) : undefined;
-    // Prove the destination is writable before clearing any owned fixture.
-    await writeFile(temp, '', { flag: 'wx', mode: 0o600 });
-    staged = true;
     await db.query('BEGIN');
     const before = await inventory(db, root);
     if (!before.empty || existing) {
@@ -122,9 +136,12 @@ export async function prepareCampaign(args: string[], env: NodeJS.ProcessEnv) {
         (!before.empty && previous.signature !== before.signature)
       )
         throw new Error('Refusing unowned target');
-      if (!before.empty) await db.query('TRUNCATE TABLE ' + before.tables.join(','));
-      for (const file of before.files) await unlink(join(root, file));
     }
+    // Filesystem changes cannot roll back with PostgreSQL. Retire readiness only
+    // after validating ownership, before any truncate, media deletion or seed.
+    await incomplete(before.signature);
+    if (!before.empty) await db.query('TRUNCATE TABLE ' + before.tables.join(','));
+    for (const file of before.files) await unlink(join(root, file));
     await db.query('COMMIT');
     const run = await seedCampaign(url, path, profile);
     // The statistics owner requires committed sources. Save reset ownership on failure,
@@ -140,8 +157,7 @@ export async function prepareCampaign(args: string[], env: NodeJS.ProcessEnv) {
       if (!complete) {
         await db.query('BEGIN');
         const { signature } = await inventory(db, root);
-        await writeFile(temp, JSON.stringify({ database, path, profile, signature, complete }));
-        await rename(temp, output);
+        await incomplete(signature);
         await db.query('COMMIT');
       }
     }
@@ -149,6 +165,10 @@ export async function prepareCampaign(args: string[], env: NodeJS.ProcessEnv) {
     const after = await inventory(db, root);
     const manifest = {
       ...run,
+      // Legacy clockMode/trustedNow describe preparation. The CLI does not
+      // observe the separate server process or any injected integration clock.
+      preparationClock: { mode: run.clockMode, trustedNow: run.trustedNow },
+      applicationClock: { defaultSource: 'PostgreSQL clock_timestamp()', observed: false },
       complete,
       database,
       path,
@@ -156,15 +176,10 @@ export async function prepareCampaign(args: string[], env: NodeJS.ProcessEnv) {
       reset,
       postgres: (await db.query('SHOW server_version')).rows[0].server_version,
     };
-    await writeFile(temp, JSON.stringify(manifest, null, 2));
-    await rename(temp, output);
+    await publish(manifest);
     await db.query('COMMIT');
     return manifest;
   } finally {
     await db.end();
-    if (staged)
-      await unlink(temp).catch((error: NodeJS.ErrnoException) => {
-        if (error.code !== 'ENOENT') throw error;
-      });
   }
 }
