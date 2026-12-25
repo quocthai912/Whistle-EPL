@@ -1,8 +1,9 @@
-import { useEffect, useState } from 'react';
+import { type ReactNode, useEffect, useState } from 'react';
 import { Navigate, useNavigate, Outlet, useParams } from 'react-router';
 import { HttpClient, type HttpFailure } from '../../shared/http/client';
 import { SessionStore } from '../../shared/http/session-store';
 import { loadedTime, seasonState } from './season-display';
+import { AdminIcon } from '../accounts/AdminIcon';
 import { AdminSelect } from '../accounts/AdminSelect';
 import { readDetail } from './public-api';
 import { usePublicRead } from './use-public-read';
@@ -36,7 +37,7 @@ function useSeason(client: HttpClient, id: string | undefined) {
   };
 }
 
-export function SeasonSelector() {
+export function SeasonSelector({ nav }: { nav?: ReactNode }) {
   const { seasonId } = useParams();
   const navigate = useNavigate();
   const [client] = useState(() => new HttpClient(new SessionStore()));
@@ -62,63 +63,131 @@ export function SeasonSelector() {
       label: chosen.name + ' · ' + seasonState(chosen, detail.response!.meta.asOf),
     });
   const missing = detail.error?.status === 404 || detail.error?.status === 400;
+  const selectOptions =
+    missing && options.length > 0
+      ? [{ value: '', label: 'Chọn mùa giải khác', disabled: true }, ...options]
+      : options;
   const selectedId =
     chosen?.id ??
     (missing ? '' : (options.find((o) => o.value === seasonId?.toLowerCase())?.value ?? ''));
+
+  const hasAlerts =
+    discovery.changed || discovery.loading || discovery.error || (list && list.meta.total === 0);
+
   return (
     <>
-      <section aria-label="Chọn mùa giải" className={css.bar}>
-        {discovery.changed && <span role="status">Dữ liệu đã thay đổi. Đã trở về trang đầu.</span>}
-        {discovery.loading && <span role="status">Đang tải danh sách mùa giải…</span>}
-        {discovery.error && <span role="alert">Không thể tải danh sách mùa giải.</span>}
-        {list && list.meta.total === 0 && <span>Chưa có mùa giải.</span>}
-        {options.length > 0 && (
-          <AdminSelect
-            label="Mùa giải"
-            hideLabel={false}
-            className={css.choice}
-            value={selectedId}
-            options={options}
-            onChange={(id) => navigate('/seasons/' + id)}
-          />
-        )}
-        {pages > 1 && (
-          <div className={css.paging}>
-            <button disabled={page === 1} onClick={() => setPage(page - 1)}>
-              Trang trước
+      <div className={css.navStrip}>
+        <div className={css.navStripInner}>
+          {nav ?? <div />}
+          <section aria-label="Chọn mùa giải" className={css.seasonBar}>
+            {selectOptions.length > 0 && (
+              <AdminSelect
+                label="Mùa giải"
+                hideLabel
+                className={css.seasonSelectWrap}
+                value={selectedId}
+                options={selectOptions}
+                onChange={(id) => {
+                  if (id) navigate('/seasons/' + id);
+                }}
+              />
+            )}
+            {pages > 1 && (
+              <div className={css.seasonPaging}>
+                <button
+                  type="button"
+                  className={css.seasonIconBtn}
+                  disabled={page === 1}
+                  onClick={() => setPage(page - 1)}
+                >
+                  <span aria-hidden="true">‹</span>
+                  <span className={css.pagerLabel}>Trang trước</span>
+                </button>
+                <span>
+                  Trang {page} / {pages}
+                </span>
+                <button
+                  type="button"
+                  className={css.seasonIconBtn}
+                  disabled={page === pages}
+                  onClick={() => setPage(page + 1)}
+                >
+                  <span className={css.pagerLabel}>Trang sau</span>
+                  <span aria-hidden="true">›</span>
+                </button>
+              </div>
+            )}
+            <button
+              type="button"
+              className={css.seasonIconBtn}
+              title={discovery.error || detail.error ? 'Thử lại' : 'Làm mới danh sách mùa giải'}
+              onClick={() => {
+                discovery.retry();
+                detail.refresh();
+              }}
+            >
+              <AdminIcon name="refresh" />
+              <span className={css.srOnly}>
+                {discovery.error || detail.error ? 'Thử lại' : 'Làm mới'}
+              </span>
             </button>
-            <span>
-              Trang {page} / {pages}
-            </span>
-            <button disabled={page === pages} onClick={() => setPage(page + 1)}>
-              Trang sau
+          </section>
+        </div>
+      </div>
+
+      {hasAlerts && (
+        <div className={css.seasonMetaAlerts}>
+          {discovery.changed && (
+            <div className={`${css.stateBanner} ${css.stateInfo}`} role="status">
+              <span>Dữ liệu đã thay đổi. Đã trở về trang đầu.</span>
+            </div>
+          )}
+          {discovery.loading && (
+            <div className={css.stateLoading} role="status">
+              Đang tải danh sách mùa giải…
+            </div>
+          )}
+          {discovery.error && (
+            <div className={`${css.stateBanner} ${css.stateError}`} role="alert">
+              <span>Không thể tải danh sách mùa giải.</span>
+            </div>
+          )}
+          {list && list.meta.total === 0 && <div className={css.stateEmpty}>Chưa có mùa giải.</div>}
+        </div>
+      )}
+
+      {list && (
+        <div className={css.seasonMetaStrip}>
+          <small>Danh sách tải lúc {loadedTime(list.meta.loadedAt)} (giờ Việt Nam)</small>
+        </div>
+      )}
+
+      <main id="main-content" className={css.lookup}>
+        {missing ? (
+          <div className={css.stateNotFound} role="alert">
+            <p>Không tìm thấy mùa giải.</p>
+            <button type="button" className={css.btnPrimary} onClick={() => navigate('/')}>
+              Về mùa mặc định
             </button>
           </div>
-        )}
-        <button
-          onClick={() => {
-            discovery.retry();
-            detail.refresh();
-          }}
-        >
-          {discovery.error || detail.error ? 'Thử lại' : 'Làm mới'}
-        </button>
-        {list && <small>Danh sách tải lúc {loadedTime(list.meta.loadedAt)} (giờ Việt Nam)</small>}
-      </section>
-      {missing ? (
-        <p role="alert">
-          Không tìm thấy mùa giải. <button onClick={() => navigate('/')}>Về mùa mặc định</button>
-        </p>
-      ) : detail.error ? (
-        <>
-          <p role="alert">Không thể tải thông tin mùa giải.</p>
-          <Outlet context={undefined} />
-        </>
-      ) : seasonId && !chosen ? (
-        <p role="status">Đang tải mùa giải…</p>
-      ) : chosen ? (
-        <Outlet context={detail.response} />
-      ) : null}
+        ) : detail.error ? (
+          <>
+            <div className={`${css.stateBanner} ${css.stateError}`} role="alert">
+              <span>Không thể tải thông tin mùa giải.</span>
+              <button type="button" onClick={() => detail.refresh()}>
+                Thử lại
+              </button>
+            </div>
+            <Outlet context={undefined} />
+          </>
+        ) : seasonId && !chosen ? (
+          <div className={css.stateLoading} role="status">
+            Đang tải mùa giải…
+          </div>
+        ) : chosen ? (
+          <Outlet context={detail.response} />
+        ) : null}
+      </main>
     </>
   );
 }
