@@ -34,8 +34,10 @@ The ops container selected `available-phase-5` for the unchanged migrations. Pos
 
 The first attempt stopped with APPLICATION_ERROR before publication. Copying from the Windows mount preserved mode 0777. Applying 0700 **after** copy and 0600 to the files fixed the setup. In the isolated Linux container with PostgreSQL 17 tools, protected OPS_CONFIG_FILE and local media, run from the installed ops/backup directory:
 
-```sh
-bash backup.sh 'PHASE 6 isolated synthetic media recovery'
+```bash
+backup_output=$(bash backup.sh 'PHASE 6 isolated synthetic media recovery') || exit 1
+set_id=${backup_output##*$'\n'}
+[[ $set_id =~ ^[0-9]{8}T[0-9]{6}Z-[0-9a-f-]{36}$ ]] || exit 1
 # On the isolated copy only, move one WebP into private state after backup.
 bash restore.sh "$set_id" "RESTORE:whistle_test_phase6_restore66:$set_id"
 ```
