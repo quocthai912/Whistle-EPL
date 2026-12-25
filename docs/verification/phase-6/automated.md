@@ -2,6 +2,19 @@
 
 Local run on 25 December 2026 (+07). Baseline `312a31434e7388af01dbcd29eadc18eb36b8ba91` on `test/phase-6-integration-verification`, initially clean. Windows, Node 24.14.0, pnpm 10.33.2, Vitest 5.0.5, PostgreSQL 17.11 via Docker. The fixture database, browser database and media roots are separate. No operational migration or acceptance status change.
 
+## Publication and Issue verification
+
+On 2026-12-25 (+07), the live ref "refs/heads/test/phase-6-integration-verification" resolved to [4bbb64a1805275ef28aa67373936eda4608475e6](https://github.com/quocthai912/Whistle-EPL/commit/4bbb64a1805275ef28aa67373936eda4608475e6). The published application, migration and frontend test trees match the baseline. The only backend test tree difference is the workflow fixture listed below. The publication includes the original local evidence. This follow-up records tracker synchronization separately from implementation, hosted CI and Phase acceptance.
+
+| Task | Commit | Criterion evidence |
+| --- | --- | --- |
+| [T059](https://github.com/quocthai912/Whistle-EPL/issues/364) | [a0e72b3](https://github.com/quocthai912/Whistle-EPL/commit/a0e72b3090f425369c08247e6603fa97115f9a96) | Six journeys, three viewports and N1–N4 are defined for Chrome and Edge. Chrome 360 passed navigation in 2/1/3/2 actions, feedback and the actual publication and UC19 workflow. Full matrix execution remains in T063. |
+| [T060](https://github.com/quocthai912/Whistle-EPL/issues/365) | [204f401](https://github.com/quocthai912/Whistle-EPL/commit/204f40154ff8a1a8dec8479ffaf4a53feba87d46) | U01–U12 cover direct requests, sessions, logout, authority and media at three widths. After an isolated 502, the 360 px repeat passed on Chrome and Edge with 63 direct probes each. Full matrix execution remains in T063. |
+| [T061](https://github.com/quocthai912/Whistle-EPL/issues/366) | [b10c7be](https://github.com/quocthai912/Whistle-EPL/commit/b10c7be332ed1e6f268da45c80b3e347ae410887) | The guarded k6 driver cycles 20 entries per VU across five groups with separate correctness, latency and interruption accounting. Offline inspection confirmed 20 VUs and 1 + 10 minutes. Profile mismatch, traversal and HTTP were rejected. Load measurements remain in T064–T065. |
+| [T062](https://github.com/quocthai912/Whistle-EPL/issues/367) | [4bbb64a](https://github.com/quocthai912/Whistle-EPL/commit/4bbb64a1805275ef28aa67373936eda4608475e6) | Across local runs and retries, 102 backend unit, 51 frontend and 45 PostgreSQL tests passed, including oracle and race checks. The report retains timeouts and source identities. No failed write, repair or privacy assertion remained. |
+
+GitHub verified 62 CLOSED / 7 OPEN, including #364–#367 with 4/4 criteria checked. During the coordinated edit window, only the four acceptance marks changed in the descriptions. Final read-back confirmed CLOSED/COMPLETED, the `completed` label, removal of `ready-for-agent`, unchanged titles and assignees, all 26 expected native dependencies and one evidence comment each on [#364](https://github.com/quocthai912/Whistle-EPL/issues/364#issuecomment-8056871873), [#365](https://github.com/quocthai912/Whistle-EPL/issues/365#issuecomment-8056878124), [#366](https://github.com/quocthai912/Whistle-EPL/issues/366#issuecomment-8056882871), [#367](https://github.com/quocthai912/Whistle-EPL/issues/367#issuecomment-8056887396).
+
 ## Tested sources
 
 Git objects at the baseline, reproducible with `git rev-parse 312a314:<path>`.
@@ -15,7 +28,7 @@ Git objects at the baseline, reproducible with `git rev-parse 312a314:<path>`.
 | backend/prisma/migrations | `e262b11a6caa1affd6c97a4cb59172bd68e58bdd` |
 | backend/prisma/schema.prisma | `23d96a2756f8b1143119385d78f33f0e08e502fa` |
 
-The public workflow option in `backend/tests/fixtures/phase-5-workflow.ts` was added during verification. Only the browser driver opts in. T062 exercises the existing PostgreSQL workflows and [independent expected results](../../../backend/tests/fixtures/phase-6-expected-results.ts). Browser and load drivers are working-tree changes. No software PASS follows from scripts being present.
+The public workflow option in `backend/tests/fixtures/phase-5-workflow.ts` was added during verification. Only the browser driver opts in. T062 exercises the existing PostgreSQL workflows and [independent expected results](../../../backend/tests/fixtures/phase-6-expected-results.ts). The published drivers match the eight blobs below. No software PASS follows from scripts being present.
 
 Final local driver identities from `git hash-object` after formatting. The browser checks preceded the final Prettier pass.
 
