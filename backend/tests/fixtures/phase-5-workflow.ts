@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Pool, type PoolClient } from 'pg';
 import { DatabaseService } from '../../src/platform/database.service';
 import { createPhase5SchemaSeason, phase5ReportFixtures } from './phase-5-schema';
@@ -7,6 +8,7 @@ export async function preparePhase5BrowserWorkflow(
   url: string,
   actors: { officer: string; manager: string; admin: string },
   label: string,
+  publicLookup = false,
 ) {
   const target = assertIsolatedTarget(url);
   if (!new URL(target).pathname.startsWith('/whistle_test_browser_'))
@@ -15,7 +17,7 @@ export async function preparePhase5BrowserWorkflow(
     pool = new Pool({ connectionString: target });
   const sql = await pool.connect();
   try {
-    return await preparePhase5Workflow(sql, db, actors, label);
+    return await preparePhase5Workflow(sql, db, actors, label, publicLookup);
   } finally {
     sql.release();
     await pool.end();
@@ -408,6 +410,7 @@ export async function preparePhase5Workflow(
   db: DatabaseService,
   actors: { officer: string; manager: string; admin: string },
   label: string,
+  publicLookup = false,
 ) {
   const season = await createPhase5SchemaSeason(sql, actors.officer, actors.manager, label, {
     includeOwnGoal: true,
@@ -417,6 +420,18 @@ export async function preparePhase5Workflow(
     data: { currentRegulationVersionId: season.regulationId },
   });
   for (const club of season.clubs) {
+    // Public projections require frozen descriptions at approval time.
+    const versionId = randomUUID();
+    const code = 'P5_' + label + season.clubs.indexOf(club);
+    const descriptor = { id: club.clubId, name: club.name, abbreviation: club.abbreviation, code };
+    const ground = publicLookup
+      ? (
+          await db.client.clubApplicationVersion.findUniqueOrThrow({
+            where: { id: club.applicationVersionId },
+            select: { homeStadium: { select: { id: true, name: true, code: true } } },
+          })
+        ).homeStadium
+      : null;
     const application = await db.client.clubApplicationVersion.create({
       data: {
         seasonId: season.seasonId,
@@ -424,6 +439,11 @@ export async function preparePhase5Workflow(
         versionNumber: 2,
         preparedBy: actors.officer,
         state: 'APPROVED',
+        ...(ground && {
+          homeStadiumId: ground.id,
+          coachName: 'Coach',
+          officialSnapshot: { club: descriptor, coachName: 'Coach', homeStadium: ground },
+        }),
       },
     });
     await db.client.clubApplication.update({
@@ -453,7 +473,31 @@ export async function preparePhase5Workflow(
         affiliatedAssociationBasis: true,
         verifiedBy: actors.officer,
         verifiedAt: new Date('2026-07-26T00:00:00Z'),
-        officialSnapshot: { basis: { verifiedRegulationVersionId: season.regulationId } },
+        id: versionId,
+        officialSnapshot: {
+          basis: { verifiedRegulationVersionId: season.regulationId },
+          ...(publicLookup && {
+            season: { id: season.seasonId, code: 'P5_' + label, name: 'P5_' + label },
+            club: descriptor,
+            player: {
+              id: club.playerId,
+              code,
+              fullName: code,
+              birthDate: '2000-01-01',
+              nationalityCode: 'ENG',
+              positionCode: 'GK',
+            },
+            registration: {
+              caseId: club.registrationId,
+              versionId,
+              shirtNumber: 1,
+              playingStart: '2026-08-01T00:00:00.000Z',
+              playingEnd: '2027-06-01T00:00:00.000Z',
+              u21Finding: false,
+              homegrownFinding: true,
+            },
+          }),
+        },
       },
     });
     await db.client.playerRegistration.update({
@@ -480,5 +524,10 @@ export async function preparePhase5Workflow(
       },
     ],
   });
+  if (publicLookup)
+    await db.client.scheduleCase.update({
+      where: { seasonId: season.seasonId },
+      data: { currentApprovedVersionId: season.scheduleId },
+    });
   return season;
 }
