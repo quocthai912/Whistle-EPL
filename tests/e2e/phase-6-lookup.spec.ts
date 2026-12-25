@@ -1,4 +1,4 @@
-import { expect, test, type Page, type TestInfo } from '@playwright/test';
+import { expect, test, type Page, type Request, type TestInfo } from '@playwright/test';
 import { browserLookup } from './phase-6-fixture';
 import { publishAndCorrect } from './publish-and-correct';
 
@@ -13,9 +13,23 @@ function observePublicResponses(pages: Page[], info: TestInfo, browser: string) 
     ),
   );
   const errors: number[] = [];
+  const pending = new Set<Request>();
+  const failures: string[] = [];
+  let cancelled = 0;
   let successes = 0;
   let damagedImages = 0;
   for (const page of pages) {
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname.startsWith('/api/v1/public/')) pending.add(request);
+    });
+    page.on('requestfinished', (request) => pending.delete(request));
+    page.on('requestfailed', (request) => {
+      if (!pending.delete(request)) return;
+      const reason = request.failure()?.errorText ?? 'unknown';
+      // Rapid navigation cancels superseded reads. HTTP errors are counted separately.
+      if (reason === 'net::ERR_ABORTED') cancelled++;
+      else failures.push(reason);
+    });
     page.on('response', (response) => {
       const path = new URL(response.url()).pathname;
       if (!path.startsWith('/api/v1/public/')) return;
@@ -24,13 +38,22 @@ function observePublicResponses(pages: Page[], info: TestInfo, browser: string) 
       else if (response.ok()) successes++;
     });
   }
-  return () => {
+  return async () => {
+    await expect.poll(() => pending.size, { timeout: 15000 }).toBe(0);
     info.annotations.push({
       type: 'local-demo',
-      description: JSON.stringify({ browser, successes, damagedImages, errors }),
+      description: JSON.stringify({
+        browser,
+        successes,
+        damagedImages,
+        errors,
+        failures,
+        cancelled,
+      }),
     });
     expect(successes).toBeGreaterThan(0);
     expect(errors).toEqual([]);
+    expect(failures).toEqual([]);
   };
 }
 
@@ -133,11 +156,11 @@ for (const viewport of viewports) {
     }
     await checkWidth();
     await link('Thống kê').click();
-    await expect(page.getByRole('table', { name: 'Thành tích cầu thủ' })).toContainText(
-      'Official P01',
-    );
+    const statistics = page.getByRole('table', { name: 'Thành tích cầu thủ' });
+    await expect(statistics).toContainText('Official P01');
     await checkWidth();
-    verifyResponses();
+    await expect(statistics.locator('img[alt*="Official P01"]')).toBeVisible({ timeout: 15000 });
+    await verifyResponses();
   });
 
   test(
@@ -261,7 +284,7 @@ test('three local viewers navigate and paginate without unexpected public errors
         });
       }),
     );
-    verifyResponses();
+    await verifyResponses();
   } finally {
     await Promise.all(pages.map((page) => page.close()));
   }
