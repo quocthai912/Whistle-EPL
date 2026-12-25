@@ -129,7 +129,9 @@ const timely = new Rate('correct_within_2s');
 const correct = new Rate('correct_response');
 const elapsed = new Trend('driver_ms', true);
 const errors = new Counter('lookup_errors');
-const thresholds = {};
+const violations = new Counter('public_shape_violations');
+const windowEnd = new Counter('lookup_window_end');
+const thresholds = { public_shape_violations: ['count==0'], lookup_window_end: ['count>0'] };
 for (const name of ['media', 'dashboard'])
   thresholds['http_req_duration{name:' + name + '}'] = ['min>=0'];
 for (const phase of ['warmup', 'measured'])
@@ -152,6 +154,113 @@ export const options = {
   systemTags: ['status', 'method', 'name', 'scenario', 'error_code'],
   setupTimeout: '10m',
 };
+
+// Public DTO allowlists. A null schema denotes a scalar, never an arbitrary object.
+// Numeric facts and required identifiers are checked separately by valid().
+function fields(names, children = {}) {
+  return { ...Object.fromEntries(names.split(' ').map((name) => [name, null])), ...children };
+}
+const meta = fields('asOf loadedAt nextChangeAt');
+const listMeta = { ...meta, ...fields('page pageSize total readBasis') };
+const ground = fields('id name');
+const label = fields('id name abbreviation');
+const media = fields('id seasonId url width height');
+const clubRef = { ...label, logo: media };
+const classification = fields('code label');
+const descriptor = fields('fullName birthDate', {
+  nationality: classification,
+  position: classification,
+});
+const context = fields('fullName playingStart playingEnd', { club: label });
+const match = fields('id roundNumber state scheduledAt', {
+  homeClub: clubRef,
+  awayClub: clubRef,
+  stadium: ground,
+  previousSchedule: fields('scheduledAt', { stadium: ground }),
+  officialResult: fields('homeScore awayScore actualKickoff actualEnd'),
+});
+const standing = fields(
+  'rank played wins draws losses goalsFor goalsAgainst goalDifference points sharedRank',
+  { club: label },
+);
+const shapes = {
+  club: { ...clubRef, ...fields('coach seasonalRegisteredPlayerCount', { homeGround: ground }) },
+  player: fields('id seasonGoals', {
+    representative: descriptor,
+    portrait: media,
+    memberships: [
+      {
+        ...context,
+        ...descriptor,
+        ...fields('status shirtNumber', { registrationCategory: fields('u21') }),
+      },
+    ],
+    matchedNameContexts: [context],
+    clubContributions: [fields('goals', { club: label })],
+  }),
+  result: match,
+  schedule: match,
+  standings: standing,
+};
+const overview = fields(
+  'id competitionName name state startDate endDate approvedClubCount publishedRoundCount publishedFixtureCount configuredSize',
+);
+const leader = fields('id goals cleanSheets profileAvailable', {
+  portrait: media,
+  officialDescriptionContexts: [fields('fullName', { club: label })],
+  clubContributions: [fields('goals cleanSheets', { club: label })],
+});
+const block = (data) =>
+  fields('state reason requestId', { data, meta, error: fields('code message') });
+const preview = (item) => fields('total remainingCount fullViewPath', { items: [item] });
+const leaders = block({
+  ...preview(leader),
+  ...fields('tiedLeaderCount omittedLeaderCount leadingTotal'),
+});
+const dashboard = {
+  season: block(overview),
+  counters: block(
+    fields('published official unplayed notStarted postponed inProgress endedUnofficial'),
+  ),
+  upcoming: block(preview(match)),
+  postponed: block(preview(match)),
+  recentResults: block(preview(match)),
+  standings: block(preview(standing)),
+  scoringLeaders: leaders,
+  cleanSheetLeaders: leaders,
+  profileNavigation: block(fields('clubsPath playersPath')),
+  news: fields('state reason'),
+};
+function allowed(value, shape) {
+  if (value === null) return true;
+  if (shape === null) return typeof value !== 'object';
+  if (Array.isArray(shape))
+    return Array.isArray(value) && value.every((item) => allowed(item, shape[0]));
+  return (
+    typeof value === 'object' &&
+    !Array.isArray(value) &&
+    Object.keys(value).every(
+      (key) => Object.prototype.hasOwnProperty.call(shape, key) && allowed(value[key], shape[key]),
+    )
+  );
+}
+function publicBody(response, shape, list, tags) {
+  const body = response.json();
+  if (
+    !allowed(body, {
+      requestId: null,
+      meta: list ? listMeta : meta,
+      data: list ? [shape] : shape,
+    }) ||
+    /homegrown|evidence|contact|finding|snapshot|reportId|versionId|objectKey|checksum|password|preparedBy|approvedBy|https?:\/\//i.test(
+      response.body,
+    )
+  ) {
+    violations.add(1, tags);
+    return null;
+  }
+  return body;
+}
 
 function valid(s, entry, body) {
   const { data, meta } = body;
@@ -178,7 +287,19 @@ function valid(s, entry, body) {
   const ids = (list ? data : [data]).map((item) =>
     entry.group === 'standings' ? item.club.id : item.id,
   );
-  if (new Set(ids).size !== ids.length || !ids.every((id) => keys.includes(id))) return false;
+  if (!ids.length || new Set(ids).size !== ids.length || !ids.every((id) => keys.includes(id)))
+    return false;
+  if (entry.group === 'standings')
+    return data.every(
+      (r) =>
+        r.rank === e.rank &&
+        r.played === e.played &&
+        r.wins === e.won &&
+        r.losses === e.lost &&
+        r.points === String(e.points) &&
+        r.goalsFor === e.goalsFor &&
+        r.goalsAgainst === e.goalsAgainst,
+    );
   const row = list ? data[0] : data;
   if (!row || row.id !== (e.id || e.matchId)) return false;
   if (entry.group === 'club')
@@ -193,18 +314,6 @@ function valid(s, entry, body) {
       row.memberships.some(
         (m) => s.clubs.includes(m.club.id) && (!q.clubId || m.club.id === q.clubId),
       )
-    );
-  if (entry.group === 'standings')
-    return data.every(
-      (r) =>
-        s.clubs.includes(r.club.id) &&
-        r.rank === e.rank &&
-        r.played === e.played &&
-        r.wins === e.won &&
-        r.losses === e.lost &&
-        r.points === String(e.points) &&
-        r.goalsFor === e.goalsFor &&
-        r.goalsAgainst === e.goalsAgainst,
     );
   return (
     row.roundNumber === e.roundNumber &&
@@ -238,14 +347,12 @@ function read(s, index, basis, phase) {
     const ms = Date.now() - start;
     elapsed.add(ms, tags);
     status = r.status;
-    if (
-      status === 200 &&
-      !/homegrown|evidence|contact|finding|snapshot|reportId|versionId|objectKey|checksum|password|preparedBy|approvedBy|https?:\/\//i.test(
-        r.body,
-      )
-    ) {
-      const body = r.json();
-      ok = valid(s, entry, body) && (!entry.requiresReadBasis || basis === body.meta.readBasis);
+    if (status === 200) {
+      const body = publicBody(r, shapes[group], entry.expected.total !== undefined, tags);
+      ok =
+        !!body &&
+        valid(s, entry, body) &&
+        (!entry.requiresReadBasis || basis === body.meta.readBasis);
       if (ok) next = body.meta.readBasis;
     }
     timely.add(ok && ms <= 2000, tags);
@@ -274,7 +381,14 @@ export function setup() {
     const root = origin + '/api/v1/public/seasons/' + s.id;
     const get = (suffix, name) =>
       http.get(root + suffix, { redirects: 0, timeout: '10s', tags: { name, phase: 'preflight' } });
-    const detail = get('', 'season').json().data;
+    const diagnostic = (suffix, name, shape) => {
+      const response = get(suffix, name);
+      requireValid(response.status === 200);
+      const body = publicBody(response, shape, false, { name, phase: 'preflight' });
+      requireValid(body?.data);
+      return body.data;
+    };
+    const detail = diagnostic('', 'season', overview);
     requireValid(
       detail.id === s.id &&
         detail.name === s.code &&
@@ -289,7 +403,7 @@ export function setup() {
       basis = r.next;
     }
     // Separate diagnostic series, excluded from ordinary-request counters.
-    requireValid(get('/dashboard', 'dashboard').status === 200);
+    diagnostic('/dashboard', 'dashboard', dashboard);
     requireValid(get('/media/' + s.logo, 'media').status === 200);
   }
 }
@@ -305,12 +419,18 @@ export default function () {
     (vu + (Math.floor(iteration / 4) % 5) * 2 + Math.floor(iteration / 20)) % seasons.length;
   const phase = Date.now() - exec.scenario.startTime < 60000 ? 'warmup' : 'measured';
   basis = read(seasons[season], index, basis, phase).next;
+  // k6 includes setup in testRunDurationMs. Only a completed iteration at
+  // the scenario boundary can witness the full window, including warm-up.
+  if (exec.scenario.progress === 1 && Date.now() - exec.scenario.startTime >= 660000)
+    windowEnd.add(1);
 }
 
 export function handleSummary(data) {
   const count = (name) => data.metrics[name]?.values.count || 0;
   const measured = {};
-  let complete = data.state.testRunDurationMs >= 660000;
+  const interrupted = count('lookup_started') - count('lookup_finished');
+  const windowObserved = count('lookup_window_end') > 0;
+  let complete = windowObserved && interrupted === 0;
   for (const group of groups) {
     const tags = '{group:' + group + ',phase:measured}';
     const total = count('lookup_started' + tags),
@@ -332,7 +452,9 @@ export function handleSummary(data) {
           path,
           complete,
           measured,
-          interrupted: count('lookup_started') - count('lookup_finished'),
+          windowObserved,
+          interrupted,
+          publicShapeViolations: count('public_shape_violations'),
           ...data,
         },
         null,

@@ -30,7 +30,7 @@ Git objects at the baseline, reproducible with `git rev-parse 312a314:<path>`.
 
 The public workflow option in `backend/tests/fixtures/phase-5-workflow.ts` was added during verification. Only the browser driver opts in. T062 exercises the existing PostgreSQL workflows and [independent expected results](../../../backend/tests/fixtures/phase-6-expected-results.ts). The published drivers match the eight blobs below. No software PASS follows from scripts being present.
 
-Final local driver identities from `git hash-object` after formatting. The browser checks preceded the final Prettier pass.
+Original driver identities at `4bbb64a` from `git hash-object` after formatting. The browser checks preceded the final Prettier pass.
 
 | File | Git blob |
 | --- | --- |
@@ -104,5 +104,15 @@ pnpm exec playwright test tests/e2e/phase-6- --project=chrome --project=edge -g 
 k6 1.6.1 inspected the historical manifest offline with 20 VUs, 11 minutes and five measured group thresholds. Wrong campaign, traversal and plaintext HTTP each exited 107. The first inspect without environment forwarding failed closed. Use `inspect --include-system-env-vars` with only the three campaign variables supplied to the isolated container. For campaigns retain the summary, stderr, exit status and a protected local time-series output with `--out json=...`. Keep TLS verification enabled. Missing summaries, interruptions, preflight failures and incomplete time windows cannot qualify. HTTP waiting is a driver observation. Backend source costs, browser timings and dashboard/media diagnostics remain separate.
 
 After Prettier, `pnpm exec tsc -p tests/e2e/tsconfig.json` and `pnpm exec eslint` on the eight driver and fixture files exited 0. The final offline k6 inspections returned 0/107/107/107 for historical, profile mismatch, traversal and HTTP respectively. The backend emitted a pg deprecation warning for overlapping queries on one client. No runtime code was changed.
+
+## PR #389 follow-up · 2026-12-25 (+07)
+
+Review base `543b312d688244e0a05f941b5698857821cfb3a1`. The [updated driver](../../../tests/performance/phase-6-lookups.js) has blob `81f810b93e482505824189488e79eff1d38882b3`. The [Node regression tests](../../../tests/performance/phase-6-lookups.test.mjs) have blob `64d36079cd22fef64df520fd4eb61c9016a4ef20`.
+
+Run `node --test tests/performance/phase-6-lookups.test.mjs`. Five of the original six cases failed before the fix. Standings already passed without a row ID. The explicit standings branch now checks season club identity and uniqueness before comparing numeric facts. All nine final cases passed under Node 24.14.0, including nested field rejection across all five groups and dashboard preflight. Prettier and ESLint passed. The checks use synthetic responses. Unexpected fields fail correctness and increment `public_shape_violations` without recording response values.
+
+Offline k6 1.6.1 inspection with the historical manifest retained 20 VUs and 11 minutes. A separate temporary clock harness used two VUs, simulated reads, 1.1 s setup and a 1.5 s target including 0.2 s warm-up. The full scenario returned `complete=true` (exit 0). A 0.7 s executor configuration was refused (exit 104). A 1 s scenario returned false (exit 99). An intentional abort after 0.7 s returned false (exit 108) despite balanced counts and 1.842 s total runtime. All harness traffic was simulated with networking disabled.
+
+For acceptance, require a zero process exit, passing thresholds, a complete window and no interruptions. The window marker requires a finished iteration at full scenario progress and elapsed time. Missing end evidence fails closed. A complete window alone does not certify correctness or successful process termination.
 
 T063–T069, the reference-host campaigns and the PHASE 10 human study remain open.
