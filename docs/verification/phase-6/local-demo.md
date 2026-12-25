@@ -1,6 +1,6 @@
 # PHASE 6 local lecturer demo · 2026-12-25
 
-The Team Leader approved the [HQ-01 and HQ-03 demo exception](../../../context/quality.md#phase-6-lecturer-demo-exception-for-hq-01-and-hq-03) and asked for the unexpected HTTP 400/503 errors to be fixed and retested. The demo checks below apply to valid local use with one to three viewers. The original [HQ-01](hq01.md) and [HQ-03](hq03.md) failures remain recorded. No repeat 20-VU campaign, D097 host qualification, Phase acceptance or deployment is claimed.
+The Team Leader approved the [HQ-01 and HQ-03 demo exception](../../../context/quality.md#phase-6-lecturer-demo-exception-for-hq-01-and-hq-03) and asked for the unexpected HTTP 400/503 errors to be fixed and retested. The demo checks below apply to valid local use with one to three viewers. On 2026-12-25 (+07) the Team Leader explicitly approved using this exception to complete T064 (#369) and T065 (#370) for the local lecturer demo. The original [HQ-01](hq01.md) and [HQ-03](hq03.md) failures remain recorded. No repeat 20-VU campaign, D097 host qualification, Phase acceptance or deployment is claimed.
 
 ## What changed
 
