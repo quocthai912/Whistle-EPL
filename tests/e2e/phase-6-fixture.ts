@@ -50,7 +50,17 @@ export function prepareBrowserLookup(env: NodeJS.ProcessEnv) {
       await reset(target, 'RESET_ISOLATED_TEST_DATABASE');
       for (const name of names) await unlink(await owned(name));
       const run = await fixture.seed();
-      return { ...fixture.manifest, bindings: run.bindings };
+      const { facts, cases } = fixture.manifest;
+      return {
+        ...fixture.manifest,
+        bindings: {
+          ...run.bindings,
+          otherSeason: facts.seasons[0].id,
+          pendingClub: cases.pendingClub.id,
+          unpublished: cases.unpublishedMatch.id,
+          media: Object.fromEntries(facts.media.map((asset) => [asset.code, asset.id])),
+        },
+      };
     },
   };
 }
