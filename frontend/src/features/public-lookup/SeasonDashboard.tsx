@@ -4,6 +4,7 @@ import { formatDisplayDate } from '../../shared/date-format';
 import { HttpClient, type HttpFailure } from '../../shared/http/client';
 import SessionContext from '../../shared/http/session-context';
 import { SessionStore } from '../../shared/http/session-store';
+import { AdminIcon } from '../accounts/AdminIcon';
 import { ClubLogo } from '../clubs/ClubLogo';
 import { PlayerPortrait } from '../players/PlayerPortrait';
 import table from '../results/Results.module.css';
@@ -55,9 +56,11 @@ type DashboardState = {
   retryingGroup: BlockGroup | null;
 };
 
-function LoadedStamp({ loadedAt }: { loadedAt: string }) {
+function LoadedStamp({ loadedAt, label = 'Tải lúc' }: { loadedAt: string; label?: string }) {
   return (
-    <small className={css.dashboardTimestamp}>Tải lúc {loadedTime(loadedAt)} (giờ Việt Nam)</small>
+    <small className={css.dashboardTimestamp}>
+      {label} {loadedTime(loadedAt)} (giờ Việt Nam)
+    </small>
   );
 }
 
@@ -92,43 +95,56 @@ function mergeDashboardResponse(
 function SeasonSummaryCard({
   data,
   asOf,
-  loadedAt,
+  showFixtureCount,
+  onRefresh,
 }: {
   data: SeasonOverviewData;
   asOf: string;
-  loadedAt: string;
+  showFixtureCount: boolean;
+  onRefresh: () => void;
 }) {
+  const stateLabel = seasonState(data, asOf);
+  const pillClass = data.state === 'CLOSED' ? css.pillNeutral : css.pillOk;
   return (
-    <div className={css.dashboardSeasonGrid}>
+    <div className={css.dashboardHeroTop}>
       <div>
-        <strong>{data.competitionName}</strong>
-        <h1>{data.name}</h1>
-        <p>
-          {seasonState(data, asOf)} · {formatDisplayDate(data.startDate)} –{' '}
-          {formatDisplayDate(data.endDate)}
-        </p>
-        <small>Thông tin tải lúc {loadedTime(loadedAt)} (giờ Việt Nam)</small>
+        <div className={css.dashboardEyebrow}>{data.competitionName}</div>
+        <h1 className={css.dashboardHeroTitle}>{data.name}</h1>
+        <div className={css.dashboardHeroMeta}>
+          <span className={`${css.pill} ${css.pillDot} ${pillClass}`}>{stateLabel}</span>
+          <span>
+            {formatDisplayDate(data.startDate)} – {formatDisplayDate(data.endDate)}
+          </span>
+        </div>
       </div>
-      <dl className={css.dashboardSeasonMeta}>
-        <div>
-          <dt>CLB đã duyệt</dt>
-          <dd>{data.approvedClubCount}</dd>
-        </div>
-        <div>
-          <dt>Vòng đã công bố</dt>
-          <dd>{data.publishedRoundCount}</dd>
-        </div>
-        <div>
-          <dt>Trận đã công bố</dt>
-          <dd>{data.publishedFixtureCount}</dd>
-        </div>
-        {data.configuredSize !== undefined && (
+      <div className={css.dashboardHeroRight}>
+        <dl className={css.dashboardSeasonMeta}>
           <div>
-            <dt>Quy mô cấu hình</dt>
-            <dd>{data.configuredSize} CLB</dd>
+            <dt>CLB đã duyệt</dt>
+            <dd>{data.approvedClubCount}</dd>
           </div>
-        )}
-      </dl>
+          <div>
+            <dt>Vòng đã công bố</dt>
+            <dd>{data.publishedRoundCount}</dd>
+          </div>
+          {showFixtureCount && (
+            <div>
+              <dt>Trận đã công bố</dt>
+              <dd>{data.publishedFixtureCount}</dd>
+            </div>
+          )}
+          {data.configuredSize !== undefined && (
+            <div>
+              <dt>Quy mô cấu hình</dt>
+              <dd>{data.configuredSize} CLB</dd>
+            </div>
+          )}
+        </dl>
+        <button type="button" onClick={onRefresh}>
+          <AdminIcon name="refresh" />
+          Làm mới
+        </button>
+      </div>
     </div>
   );
 }
@@ -148,7 +164,12 @@ function BlockStatusNotice({
   errorLabel: string;
   onRetry: () => void;
 }) {
-  if (loading) return <p role="status">{loadingLabel}</p>;
+  if (loading)
+    return (
+      <p role="status" className={css.dashboardMuted}>
+        {loadingLabel}
+      </p>
+    );
   if (refreshError) {
     return (
       <div className={css.dashboardAlert} role="alert">
@@ -162,7 +183,7 @@ function BlockStatusNotice({
   if (!block) return null;
   if (block.state === 'unavailable' && block.reason === 'STATISTICS_NOT_READY') {
     return (
-      <div className={css.dashboardNotice} role="status">
+      <div className={`${css.stateBanner} ${css.stateWarn}`} role="status">
         <span>Chưa đủ dữ liệu để tổng hợp thống kê.</span>
         <button type="button" onClick={onRetry}>
           Làm mới
@@ -193,17 +214,23 @@ function MatchPreviewRow({
   showResult?: boolean;
 }) {
   const { officialResult: result, previousSchedule: prior } = match;
+  const timeText =
+    showResult && result
+      ? loadedTime(result.actualKickoff)
+      : match.scheduledAt
+        ? loadedTime(match.scheduledAt)
+        : 'Chưa có lịch mới';
+  const shortClock =
+    !showResult && match.scheduledAt ? loadedTime(match.scheduledAt).slice(11, 16) : null;
+
   return (
     <li className={css.dashboardMatchRow}>
       <div className={css.dashboardMatchTop}>
-        <small>Vòng {match.roundNumber}</small>
-        <small>
-          {showResult && result
-            ? loadedTime(result.actualKickoff)
-            : match.scheduledAt
-              ? loadedTime(match.scheduledAt)
-              : 'Chưa có lịch mới'}
-        </small>
+        <span className={css.dashboardMatchTopRight}>
+          <small>Vòng {match.roundNumber}</small>
+          {showResult && result && <span className={`${css.pill} ${css.pillOk}`}>Chính thức</span>}
+        </span>
+        <small>{timeText}</small>
       </div>
       <div className={css.dashboardMatchPairing}>
         <span className={css.team}>
@@ -220,9 +247,11 @@ function MatchPreviewRow({
             {result.homeScore} – {result.awayScore}
           </strong>
         ) : (
-          <span className={css.dashboardVs}>–</span>
+          <span className={css.dashboardVs}>
+            {shortClock ?? (match.state === 'POSTPONED' ? 'Hoãn' : '–')}
+          </span>
         )}
-        <span className={css.team}>
+        <span className={`${css.team} ${css.teamAway}`}>
           <ClubLogo
             small
             seasonId={seasonId}
@@ -234,8 +263,14 @@ function MatchPreviewRow({
       </div>
       <div className={css.dashboardMatchMeta}>
         <small>
-          {match.stadium?.name ?? 'Chưa có sân thi đấu'}
-          {prior ? ` · Lịch cũ: ${loadedTime(prior.scheduledAt)} · ${prior.stadium.name}` : ''}
+          {prior ? (
+            <span className={css.histBadge}>
+              {match.stadium?.name ?? 'Chưa có sân thi đấu'} · Lịch cũ:{' '}
+              {loadedTime(prior.scheduledAt)} · {prior.stadium.name}
+            </span>
+          ) : (
+            (match.stadium?.name ?? 'Chưa có sân thi đấu')
+          )}
         </small>
         <Link to={`/seasons/${seasonId}/matches/${match.id}`}>Chi tiết</Link>
       </div>
@@ -289,13 +324,12 @@ function LeaderBlock({
       />
       {!loading && block?.state === 'empty' && (
         <>
-          <LoadedStamp loadedAt={block.meta.loadedAt} />
           <p className={css.dashboardMuted}>{emptyText}</p>
+          <LoadedStamp loadedAt={block.meta.loadedAt} />
         </>
       )}
       {!loading && block?.state === 'ready' && (
         <>
-          <LoadedStamp loadedAt={block.meta.loadedAt} />
           {block.data.tiedLeaderCount > 1 && (
             <p className={css.dashboardTieNote}>
               Đồng dẫn đầu ({block.data.tiedLeaderCount} {noun} cùng {block.data.leadingTotal}{' '}
@@ -335,6 +369,7 @@ function LeaderBlock({
               <Link to={block.data.fullViewPath}>Xem danh sách đầy đủ</Link>
             </p>
           )}
+          <LoadedStamp loadedAt={block.meta.loadedAt} />
         </>
       )}
     </div>
@@ -522,9 +557,9 @@ export function SeasonDashboard({
   ) {
     return (
       <section aria-label="Tổng quan mùa giải" className={css.dashboard}>
-        <div className={css.dashboardCard} role="alert">
+        <div className={`${css.stateNotFound} ${css.dashboardFull}`} role="alert">
           <p>Không tìm thấy mùa giải.</p>
-          <button type="button" onClick={() => navigate('/')}>
+          <button type="button" className={css.btnPrimary} onClick={() => navigate('/')}>
             Về mùa mặc định
           </button>
         </div>
@@ -550,7 +585,7 @@ export function SeasonDashboard({
   if (current?.fatalError && !dashboard && !fallbackSeason) {
     return (
       <section aria-label="Tổng quan mùa giải" className={css.dashboard}>
-        <div className={css.dashboardAlert} role="alert">
+        <div className={`${css.dashboardAlert} ${css.dashboardFull}`} role="alert">
           <span>Không thể tải tổng quan mùa giải.</span>
           <button type="button" onClick={() => refresh('all')}>
             Thử lại
@@ -563,7 +598,9 @@ export function SeasonDashboard({
   if (loadingAll && !fallbackSeason) {
     return (
       <section aria-label="Tổng quan mùa giải" className={css.dashboard}>
-        <p role="status">Đang tải tổng quan mùa giải…</p>
+        <div className={`${css.stateLoading} ${css.dashboardFull}`} role="status">
+          Đang tải tổng quan mùa giải…
+        </div>
       </section>
     );
   }
@@ -573,16 +610,16 @@ export function SeasonDashboard({
       ? standingsBlock.data.items[standingsBlock.data.items.length - 1]
       : undefined;
 
+  const countersReady = !matchLoading && countersBlock?.state === 'ready';
+  const totalPub =
+    countersReady && countersBlock.data.published > 0 ? countersBlock.data.published : 0;
+  const heroHasRefresh =
+    (seasonBlock?.state === 'ready' && !seasonLoading) || (!seasonBlock && Boolean(fallbackSeason));
+
   return (
     <section aria-label="Tổng quan mùa giải" className={css.dashboard}>
-      <div className={css.dashboardToolbar}>
-        <button type="button" onClick={() => refresh('all')}>
-          Làm mới
-        </button>
-      </div>
-
       {current?.fatalError && !dashboard && (
-        <div className={css.dashboardAlert} role="alert">
+        <div className={`${css.dashboardAlert} ${css.dashboardFull}`} role="alert">
           <span>Không thể tải tổng quan mùa giải.</span>
           <button type="button" onClick={() => refresh('all')}>
             Thử lại
@@ -591,7 +628,7 @@ export function SeasonDashboard({
       )}
 
       {current?.transientError && dashboard && (
-        <div className={css.dashboardAlert} role="alert">
+        <div className={`${css.dashboardAlert} ${css.dashboardFull}`} role="alert">
           <span>
             Không thể cập nhật dữ liệu mới. Dữ liệu hiển thị là từ lần tải thành công trước đó.
           </span>
@@ -619,7 +656,8 @@ export function SeasonDashboard({
             <SeasonSummaryCard
               data={seasonBlock.data}
               asOf={seasonBlock.meta.asOf}
-              loadedAt={seasonBlock.meta.loadedAt}
+              showFixtureCount={!countersReady}
+              onRefresh={() => refresh('all')}
             />
           </>
         ) : seasonBlock?.state === 'empty' && !seasonLoading ? (
@@ -632,29 +670,62 @@ export function SeasonDashboard({
               errorLabel="Không thể tải thông tin mùa giải."
               onRetry={() => refresh('season')}
             />
-            <LoadedStamp loadedAt={seasonBlock.meta.loadedAt} />
-            <p className={css.dashboardMuted}>Chưa có thông tin mùa giải.</p>
+            <div className={css.dashboardCardHeader}>
+              <p className={css.dashboardMuted}>Chưa có thông tin mùa giải.</p>
+              <button type="button" onClick={() => refresh('all')}>
+                <AdminIcon name="refresh" />
+                Làm mới
+              </button>
+            </div>
           </>
         ) : seasonBlock?.state === 'error' && !seasonLoading ? (
-          <BlockStatusNotice
-            block={seasonBlock}
-            loading={false}
-            loadingLabel="Đang tải thông tin mùa giải…"
-            errorLabel="Không thể tải thông tin mùa giải."
-            onRetry={() => refresh('season')}
-          />
+          <>
+            <BlockStatusNotice
+              block={seasonBlock}
+              loading={false}
+              loadingLabel="Đang tải thông tin mùa giải…"
+              errorLabel="Không thể tải thông tin mùa giải."
+              onRetry={() => refresh('season')}
+            />
+            {!heroHasRefresh && (
+              <div>
+                <button type="button" onClick={() => refresh('all')}>
+                  <AdminIcon name="refresh" />
+                  Làm mới
+                </button>
+              </div>
+            )}
+          </>
         ) : fallbackSeason ? (
           <SeasonSummaryCard
             data={fallbackSeason.data}
             asOf={fallbackSeason.meta.asOf}
-            loadedAt={fallbackSeason.meta.loadedAt}
+            showFixtureCount
+            onRefresh={() => refresh('all')}
           />
         ) : (
-          <p role="status">Đang tải thông tin mùa giải…</p>
+          <div className={css.dashboardCardHeader}>
+            <p role="status" className={css.dashboardMuted}>
+              Đang tải thông tin mùa giải…
+            </p>
+            <button type="button" onClick={() => refresh('all')}>
+              <AdminIcon name="refresh" />
+              Làm mới
+            </button>
+          </div>
         )}
 
         <div className={css.dashboardCountersSection}>
-          <h2>Tiến độ trận đấu</h2>
+          <div className={css.progressHeader}>
+            <h2>Tiến độ trận đấu</h2>
+            {countersReady && (
+              <small>
+                {countersBlock.data.official} chính thức · {countersBlock.data.inProgress} đang diễn
+                ra · {countersBlock.data.endedUnofficial} chờ kết quả ·{' '}
+                {countersBlock.data.postponed} hoãn · {countersBlock.data.notStarted} chưa bắt đầu
+              </small>
+            )}
+          </div>
           <BlockStatusNotice
             block={countersBlock}
             refreshError={blockErrors.counters}
@@ -664,14 +735,36 @@ export function SeasonDashboard({
             onRetry={() => refresh('matches')}
           />
           {!matchLoading && countersBlock?.state === 'empty' && (
-            <>
-              <LoadedStamp loadedAt={countersBlock.meta.loadedAt} />
-              <p className={css.dashboardMuted}>Chưa có trận đấu được công bố.</p>
-            </>
+            <p className={css.dashboardMuted}>Chưa có trận đấu được công bố.</p>
           )}
-          {!matchLoading && countersBlock?.state === 'ready' && (
+          {countersReady && (
             <>
-              <LoadedStamp loadedAt={countersBlock.meta.loadedAt} />
+              {totalPub > 0 && (
+                <div className={css.progressBar} aria-hidden="true">
+                  <span
+                    className={css.segOfficial}
+                    style={{ width: `${(countersBlock.data.official / totalPub) * 100}%` }}
+                  />
+                  <span
+                    className={css.segActive}
+                    style={{
+                      width: `${
+                        ((countersBlock.data.inProgress + countersBlock.data.endedUnofficial) /
+                          totalPub) *
+                        100
+                      }%`,
+                    }}
+                  />
+                  <span
+                    className={css.segPostponed}
+                    style={{ width: `${(countersBlock.data.postponed / totalPub) * 100}%` }}
+                  />
+                  <span
+                    className={css.segUpcoming}
+                    style={{ width: `${(countersBlock.data.notStarted / totalPub) * 100}%` }}
+                  />
+                </div>
+              )}
               <dl className={css.dashboardCounters}>
                 <div>
                   <dt>Trận đã công bố</dt>
@@ -701,6 +794,27 @@ export function SeasonDashboard({
             </>
           )}
         </div>
+
+        {(seasonBlock?.state === 'ready' ||
+          seasonBlock?.state === 'empty' ||
+          fallbackSeason ||
+          countersBlock?.state === 'ready' ||
+          countersBlock?.state === 'empty') && (
+          <div className={css.dashboardCardFooter}>
+            {seasonBlock && (seasonBlock.state === 'ready' || seasonBlock.state === 'empty') ? (
+              <LoadedStamp loadedAt={seasonBlock.meta.loadedAt} label="Thông tin tải lúc" />
+            ) : fallbackSeason ? (
+              <LoadedStamp loadedAt={fallbackSeason.meta.loadedAt} label="Thông tin tải lúc" />
+            ) : (
+              <span />
+            )}
+            {!matchLoading &&
+              countersBlock &&
+              (countersBlock.state === 'ready' || countersBlock.state === 'empty') && (
+                <LoadedStamp loadedAt={countersBlock.meta.loadedAt} label="Bộ đếm tải lúc" />
+              )}
+          </div>
+        )}
       </article>
 
       {/* 2. Upcoming/postponed fixtures and recent official results */}
@@ -718,14 +832,10 @@ export function SeasonDashboard({
           onRetry={() => refresh('matches')}
         />
         {!matchLoading && upcomingBlock?.state === 'empty' && (
-          <>
-            <LoadedStamp loadedAt={upcomingBlock.meta.loadedAt} />
-            <p className={css.dashboardMuted}>Không có trận đấu sắp diễn ra có lịch đã duyệt.</p>
-          </>
+          <p className={css.dashboardMuted}>Không có trận đấu sắp diễn ra có lịch đã duyệt.</p>
         )}
         {!matchLoading && upcomingBlock?.state === 'ready' && (
           <>
-            <LoadedStamp loadedAt={upcomingBlock.meta.loadedAt} />
             <ul className={css.dashboardList}>
               {upcomingBlock.data.items.map((match) => (
                 <MatchPreviewRow key={match.id} seasonId={seasonId} match={match} />
@@ -739,9 +849,21 @@ export function SeasonDashboard({
             )}
           </>
         )}
+        {!matchLoading &&
+          upcomingBlock &&
+          (upcomingBlock.state === 'ready' || upcomingBlock.state === 'empty') && (
+            <LoadedStamp loadedAt={upcomingBlock.meta.loadedAt} />
+          )}
 
         <div className={css.dashboardSubSection}>
-          <h3>Trận hoãn chưa có lịch mới</h3>
+          <div className={css.dashboardCardHeader}>
+            <h3>Trận hoãn chưa có lịch mới</h3>
+            {!matchLoading && postponedBlock?.state === 'ready' && (
+              <span className={`${css.pill} ${css.pillWarn}`}>
+                {postponedBlock.data.total} trận hoãn
+              </span>
+            )}
+          </div>
           <BlockStatusNotice
             block={postponedBlock}
             refreshError={blockErrors.postponed}
@@ -751,14 +873,10 @@ export function SeasonDashboard({
             onRetry={() => refresh('matches')}
           />
           {!matchLoading && postponedBlock?.state === 'empty' && (
-            <>
-              <LoadedStamp loadedAt={postponedBlock.meta.loadedAt} />
-              <p className={css.dashboardMuted}>Không có trận đấu bị hoãn.</p>
-            </>
+            <p className={css.dashboardMuted}>Không có trận đấu bị hoãn.</p>
           )}
           {!matchLoading && postponedBlock?.state === 'ready' && (
             <>
-              <LoadedStamp loadedAt={postponedBlock.meta.loadedAt} />
               <ul className={css.dashboardList}>
                 {postponedBlock.data.items.map((match) => (
                   <MatchPreviewRow key={match.id} seasonId={seasonId} match={match} />
@@ -772,6 +890,11 @@ export function SeasonDashboard({
               )}
             </>
           )}
+          {!matchLoading &&
+            postponedBlock &&
+            (postponedBlock.state === 'ready' || postponedBlock.state === 'empty') && (
+              <LoadedStamp loadedAt={postponedBlock.meta.loadedAt} />
+            )}
         </div>
       </article>
 
@@ -789,14 +912,10 @@ export function SeasonDashboard({
           onRetry={() => refresh('matches')}
         />
         {!matchLoading && recentBlock?.state === 'empty' && (
-          <>
-            <LoadedStamp loadedAt={recentBlock.meta.loadedAt} />
-            <p className={css.dashboardMuted}>Chưa có kết quả chính thức.</p>
-          </>
+          <p className={css.dashboardMuted}>Chưa có kết quả chính thức.</p>
         )}
         {!matchLoading && recentBlock?.state === 'ready' && (
           <>
-            <LoadedStamp loadedAt={recentBlock.meta.loadedAt} />
             <ul className={css.dashboardList}>
               {recentBlock.data.items.map((match) => (
                 <MatchPreviewRow key={match.id} seasonId={seasonId} match={match} showResult />
@@ -810,6 +929,13 @@ export function SeasonDashboard({
             )}
           </>
         )}
+        {!matchLoading &&
+          recentBlock &&
+          (recentBlock.state === 'ready' || recentBlock.state === 'empty') && (
+            <div className={css.dashboardCardFooter}>
+              <LoadedStamp loadedAt={recentBlock.meta.loadedAt} />
+            </div>
+          )}
       </article>
 
       {/* 3. Standings & achievements */}
@@ -827,49 +953,52 @@ export function SeasonDashboard({
           onRetry={() => refresh('statistics')}
         />
         {!statsLoading && standingsBlock?.state === 'empty' && (
-          <>
-            <LoadedStamp loadedAt={standingsBlock.meta.loadedAt} />
-            <p className={css.dashboardMuted}>Chưa có câu lạc bộ trong bảng xếp hạng.</p>
-          </>
+          <p className={css.dashboardMuted}>Chưa có câu lạc bộ trong bảng xếp hạng.</p>
         )}
         {!statsLoading && standingsBlock?.state === 'ready' && (
           <>
-            <LoadedStamp loadedAt={standingsBlock.meta.loadedAt} />
-            <div className={table.tableScroll} tabIndex={0}>
-              <table
-                aria-label="Bảng xếp hạng tóm tắt"
-                className={`${table.table} ${css.dashboardStandingsTable}`}
-              >
-                <thead>
-                  <tr>
-                    <th scope="col">Hạng</th>
-                    <th scope="col">Câu lạc bộ</th>
-                    <th scope="col">Trận</th>
-                    <th scope="col">HS</th>
-                    <th scope="col">Điểm</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {standingsBlock.data.items.map((row) => (
-                    <tr key={row.club.id}>
-                      <td>
-                        {row.sharedRank ? 'Đồng hạng ' : ''}
-                        {row.rank}
-                      </td>
-                      <td>
-                        <Link to={`/seasons/${seasonId}/clubs/${row.club.id}`}>
-                          {row.club.name}
-                        </Link>
-                      </td>
-                      <td>{row.played}</td>
-                      <td>{row.goalDifference}</td>
-                      <td>
-                        <strong>{row.points}</strong>
-                      </td>
+            <div className={css.tableCard}>
+              <div className={css.scrollHint}>← Vuốt ngang để xem thêm cột →</div>
+              <div className={table.tableScroll} tabIndex={0}>
+                <table aria-label="Bảng xếp hạng tóm tắt" className={css.dashboardStandingsTable}>
+                  <thead>
+                    <tr>
+                      <th scope="col">Hạng</th>
+                      <th scope="col">Câu lạc bộ</th>
+                      <th scope="col">Trận</th>
+                      <th scope="col">HS</th>
+                      <th scope="col">Điểm</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {standingsBlock.data.items.map((row) => (
+                      <tr key={row.club.id}>
+                        <td>
+                          {row.sharedRank ? (
+                            <span className={`${css.pill} ${css.pillRank}`}>
+                              Đồng hạng {row.rank}
+                            </span>
+                          ) : (
+                            row.rank
+                          )}
+                        </td>
+                        <td>
+                          <Link to={`/seasons/${seasonId}/clubs/${row.club.id}`}>
+                            {row.club.name}
+                          </Link>
+                        </td>
+                        <td>{row.played}</td>
+                        <td>
+                          {row.goalDifference > 0 ? `+${row.goalDifference}` : row.goalDifference}
+                        </td>
+                        <td>
+                          <strong>{row.points}</strong>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
             </div>
             {standingsBlock.data.remainingCount > 0 && (
               <p className={css.dashboardRemaining}>
@@ -880,6 +1009,13 @@ export function SeasonDashboard({
             )}
           </>
         )}
+        {!statsLoading &&
+          standingsBlock &&
+          (standingsBlock.state === 'ready' || standingsBlock.state === 'empty') && (
+            <div className={css.dashboardCardFooter}>
+              <LoadedStamp loadedAt={standingsBlock.meta.loadedAt} />
+            </div>
+          )}
       </article>
 
       <article className={css.dashboardCard} aria-label="Thành tích nổi bật">
@@ -923,29 +1059,62 @@ export function SeasonDashboard({
         />
         {!seasonLoading && profileNav?.state === 'ready' && (
           <>
-            <LoadedStamp loadedAt={profileNav.meta.loadedAt} />
             <p className={css.dashboardMuted}>
               Tra cứu danh sách câu lạc bộ và cầu thủ đã phê duyệt trong mùa giải.
             </p>
             <div className={css.dashboardNavLinks}>
-              <Link to={profileNav.data.clubsPath}>Danh sách câu lạc bộ</Link>
-              <Link to={profileNav.data.playersPath}>Danh sách cầu thủ</Link>
+              <Link
+                to={profileNav.data.clubsPath}
+                className={css.dirTile}
+                aria-label="Danh sách câu lạc bộ"
+                aria-describedby="dashboard-clubs-tile-desc"
+              >
+                <span className={css.dirTileIcon} aria-hidden="true">
+                  <AdminIcon name="club" />
+                </span>
+                <span className={css.dirTileText}>
+                  <strong>Danh sách câu lạc bộ</strong>
+                  <small id="dashboard-clubs-tile-desc">Xem HLV, sân nhà &amp; số cầu thủ</small>
+                </span>
+              </Link>
+              <Link
+                to={profileNav.data.playersPath}
+                className={css.dirTile}
+                aria-label="Danh sách cầu thủ"
+                aria-describedby="dashboard-players-tile-desc"
+              >
+                <span className={css.dirTileIcon} aria-hidden="true">
+                  <AdminIcon name="user" />
+                </span>
+                <span className={css.dirTileText}>
+                  <strong>Danh sách cầu thủ</strong>
+                  <small id="dashboard-players-tile-desc">Tìm theo tên, CLB &amp; U21</small>
+                </span>
+              </Link>
+            </div>
+            <div className={css.dashboardCardFooter}>
+              <LoadedStamp loadedAt={profileNav.meta.loadedAt} />
             </div>
           </>
         )}
         {!seasonLoading && profileNav?.state === 'empty' && (
           <>
-            <LoadedStamp loadedAt={profileNav.meta.loadedAt} />
             <p className={css.dashboardMuted}>Chưa có liên kết hồ sơ.</p>
+            <div className={css.dashboardCardFooter}>
+              <LoadedStamp loadedAt={profileNav.meta.loadedAt} />
+            </div>
           </>
         )}
       </article>
 
       <article className={css.dashboardCard} aria-label="Tin tức và thông báo">
-        <h2>Tin tức và thông báo</h2>
-        <p className={css.dashboardMuted} role="status">
+        <div className={css.dashboardCardHeader}>
+          <h2>Tin tức và thông báo</h2>
+          <span className={`${css.pill} ${css.pillNeutral}`}>Chưa hỗ trợ</span>
+        </div>
+        <div className={css.newsUnavailableBox} role="status">
           Chức năng tin tức và thông báo hiện chưa được hỗ trợ.
-        </p>
+        </div>
       </article>
     </section>
   );
