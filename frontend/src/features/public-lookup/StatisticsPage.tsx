@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { useSession } from '../../shared/http/use-session';
+import { AdminIcon } from '../accounts/AdminIcon';
 import { Pagination } from '../accounts/AdminLists';
-import { AdminSelect } from '../accounts/AdminSelect';
 import { usePublicRead } from './use-public-read';
 import { loadedTime } from './season-display';
 import type { ListResult } from './public-api';
@@ -45,51 +45,86 @@ export function StatisticsPage<K extends 'standings' | 'player-statistics'>({
   );
   return (
     <section className={css.statistics}>
-      <h1>{standings ? 'Bảng xếp hạng' : 'Thống kê cầu thủ'}</h1>
-      <div className={css.matchTools}>
-        {kind !== undefined && (
-          <AdminSelect
-            label="Thành tích"
-            hideLabel={false}
-            value={kind}
-            options={[
-              { value: 'scorers', label: 'Ghi bàn' },
-              { value: 'cleanSheets', label: 'Giữ sạch lưới' },
-            ]}
-            onChange={(value) => setParams({ kind: value })}
-          />
-        )}
-        <button type="button" onClick={retry}>
-          {error ? 'Thử lại' : 'Cập nhật danh sách'}
-        </button>
+      <div className={css.pageHead}>
+        <h1>{standings ? 'Bảng xếp hạng' : 'Thống kê cầu thủ'}</h1>
+        <div className={css.matchToolsCompact}>
+          {kind !== undefined && (
+            <div className={css.segTabs} role="tablist" aria-label="Loại thống kê">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={kind === 'scorers'}
+                onClick={() => setParams({ kind: 'scorers' })}
+              >
+                Ghi bàn
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={kind === 'cleanSheets'}
+                onClick={() => setParams({ kind: 'cleanSheets' })}
+              >
+                Giữ sạch lưới
+              </button>
+            </div>
+          )}
+          <button type="button" onClick={retry}>
+            <AdminIcon name="refresh" />
+            {error ? 'Thử lại' : 'Cập nhật danh sách'}
+          </button>
+        </div>
       </div>
-      {changed && <p role="status">Dữ liệu đã thay đổi. Đã trở về trang đầu.</p>}
-      {loading && <p role="status">Đang tải thống kê…</p>}
+
+      {changed && (
+        <div className={`${css.stateBanner} ${css.stateInfo}`} role="status">
+          <span>Dữ liệu đã thay đổi. Đã trở về trang đầu.</span>
+        </div>
+      )}
+      {loading && (
+        <div className={css.stateLoading} role="status">
+          Đang tải thống kê…
+        </div>
+      )}
       {error &&
         (error.code === 'STATISTICS_NOT_READY' ? (
-          <p role="status">Chưa đủ dữ liệu để tổng hợp thống kê.</p>
+          <div className={`${css.stateBanner} ${css.stateWarn}`} role="status">
+            <span>Chưa đủ dữ liệu để tổng hợp thống kê.</span>
+          </div>
         ) : (
-          <p role="alert">
-            {error.status === 404
-              ? 'Không tìm thấy mùa giải.'
-              : error.status === 400
-                ? 'Bộ lọc không hợp lệ.'
-                : 'Không thể tải thống kê.'}
-          </p>
+          <div className={`${css.stateBanner} ${css.stateError}`} role="alert">
+            <span>
+              {error.status === 404
+                ? 'Không tìm thấy mùa giải.'
+                : error.status === 400
+                  ? 'Bộ lọc không hợp lệ.'
+                  : 'Không thể tải thống kê.'}
+            </span>
+          </div>
         ))}
       {response && (
         <>
-          <small>Tải lúc {loadedTime(response.meta.loadedAt)} (giờ Việt Nam)</small>
+          <div className={css.resultsToolbar}>
+            <div className={css.resultsMeta}>
+              <small>Tải lúc {loadedTime(response.meta.loadedAt)} (giờ Việt Nam)</small>
+              {!standings && (
+                <small className={css.statMetaNote} style={{ margin: 0 }}>
+                  · Tên ghi nhận theo biên bản chính thức
+                </small>
+              )}
+            </div>
+          </div>
           {response.data.length ? (
             children(response.data, seasonId, keepers)
           ) : (
-            <p>
-              {standings
-                ? 'Chưa có câu lạc bộ trong bảng xếp hạng.'
-                : keepers
-                  ? 'Chưa có thủ môn giữ sạch lưới.'
-                  : 'Chưa có cầu thủ ghi bàn.'}
-            </p>
+            <div className={css.stateEmpty}>
+              <p>
+                {standings
+                  ? 'Chưa có câu lạc bộ trong bảng xếp hạng.'
+                  : keepers
+                    ? 'Chưa có thủ môn giữ sạch lưới.'
+                    : 'Chưa có cầu thủ ghi bàn.'}
+              </p>
+            </div>
           )}
           <Pagination data={{ items: response.data, ...response.meta }} change={(n) => change(n)} />
         </>
