@@ -481,7 +481,7 @@ class ReadinessController {
     {
       provide: PublicReadExecutionService,
       inject: [DatabaseService],
-      useFactory: (db: DatabaseService) => new PublicReadExecutionService(db),
+      useFactory: (db: DatabaseService | null) => new PublicReadExecutionService(db),
     },
     { provide: LocalMediaStore, useFactory: () => new LocalMediaStore() },
     {

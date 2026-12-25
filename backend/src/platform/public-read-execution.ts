@@ -47,9 +47,10 @@ const unavailable = () =>
   );
 
 export class PublicReadExecutionService {
-  private readonly admission: PublicReadQueue;
+  private readonly admission?: PublicReadQueue;
 
-  constructor(private readonly database: DatabaseService) {
+  constructor(private readonly database: DatabaseService | null) {
+    if (!database) return;
     // Keep one pool slot for protected work. Buffer at most one 20-request burst.
     this.admission = new PublicReadQueue(
       database.poolSize - 1,
@@ -68,6 +69,8 @@ export class PublicReadExecutionService {
     work: (context: PublicReadContext) => Promise<T>,
   ) {
     if (request.method !== 'GET') throw new MethodNotAllowedException();
+    const database = this.database;
+    if (!database || !this.admission) throw unavailable();
     let requested: LockResource[];
     try {
       requested = shared(scope.requested);
@@ -82,7 +85,7 @@ export class PublicReadExecutionService {
     let asOf: string;
     try {
       return await this.admission.run(() =>
-        this.database.write(
+        database.write(
           requested,
           async (_, now) => {
             asOf = now.toISOString();
