@@ -32,14 +32,17 @@ function observePublicResponses(pages: Page[], info: TestInfo, browser: string) 
     });
     page.on('response', (response) => {
       const path = new URL(response.url()).pathname;
-      if (!path.startsWith('/api/v1/public/')) return;
+      if (!pending.has(response.request())) return;
       if (response.status() === 503 && damaged.has(path)) damagedImages++;
       else if (response.status() >= 400) errors.push(response.status());
       else if (response.ok()) successes++;
     });
   }
-  return async () => {
+  const waitForRequests = async () => {
     await expect.poll(() => pending.size, { timeout: 15000 }).toBe(0);
+  };
+  const verifyResponses = async () => {
+    await waitForRequests();
     info.annotations.push({
       type: 'local-demo',
       description: JSON.stringify({
@@ -55,13 +58,18 @@ function observePublicResponses(pages: Page[], info: TestInfo, browser: string) 
     expect(errors).toEqual([]);
     expect(failures).toEqual([]);
   };
+  return { waitForRequests, verifyResponses };
 }
 
 for (const viewport of viewports) {
   test('six public journeys and N1–N4 at ' + viewport.width, async ({ page, browser }, info) => {
     test.setTimeout(180000);
     await page.setViewportSize(viewport);
-    const verifyResponses = observePublicResponses([page], info, browser.version());
+    const { waitForRequests, verifyResponses } = observePublicResponses(
+      [page],
+      info,
+      browser.version(),
+    );
     const {
       bindings: { season, clubs, matches, players },
     } = browserLookup();
@@ -78,6 +86,8 @@ for (const viewport of viewports) {
       id: string,
       journey: (act: (action: () => Promise<unknown>) => Promise<void>) => Promise<void>,
     ) {
+      // Finish the previous journey before replacing its document with page.goto.
+      await waitForRequests();
       const start = performance.now();
       await page.goto(home);
       await expect(page.getByRole('heading', { name: 'MAIN', exact: true })).toBeVisible();
@@ -241,7 +251,7 @@ test('three local viewers navigate and paginate without unexpected public errors
   const pages = await Promise.all(
     viewports.map((viewport) => browser.newPage({ baseURL, viewport })),
   );
-  const verifyResponses = observePublicResponses(pages, info, browser.version());
+  const { verifyResponses } = observePublicResponses(pages, info, browser.version());
   try {
     await Promise.all(
       pages.map(async (page) => {
