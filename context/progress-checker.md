@@ -734,6 +734,8 @@ This is separate from the earlier PHASE 4 waiver and starts no later Phase.
 - [ ] HQ-01/HQ-03 are measured with the prescribed load and one-season/≥10-season datasets, with evidence.
 - [ ] Upstream-source integration, regression, and all Phase criteria are verified.
 
+The [2026-12-25 local lecturer-demo exception](quality.md#phase-6-lecturer-demo-exception-for-hq-01-and-hq-03) applies only to the demonstration. The original performance check above remains open.
+
 **Acceptance Criteria:** All BM4 fields within permitted scope; season data is independent and matches valid applications. Unconfirmed results do not expose scores; published match information remains viewable. Statistics/publication update consistently after corrections without distorting history; lookup does not modify business data. Default/no-result/insufficient-statistical-basis/query-error flows respond as specified. Prevent personal-field leakage under the approved matrix, including direct access. Lists >20 records paginate without omissions/duplicates; search/filter correctly. Chrome/Edge and the three TT-02 viewports pass; HQ-01/03 meet ≥95% within 2 seconds at prescribed load/datasets; core operation works without external APIs.
 
 **Verification Evidence:** Filter/expected-result comparisons; public/internal/draft/official cases and updates from PHASE 4/PHASE 5; returned-field checks; browser/viewport screenshots or records; one-season and ≥10-season/3,800-match load logs; navigation trials contributing to final TD-01 validation.

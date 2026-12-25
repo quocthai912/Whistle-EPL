@@ -2,6 +2,12 @@
 
 Source: §1.2.2-1.2.8 pp.11-32. All 34 original requirement codes are retained. Descriptions/criteria below are presented concisely from the detailed tables; all numeric thresholds remain unchanged. Read with the [Progress Checker](progress-checker.md) for responsible Phases; approved design is indexed in [design navigation](design/README.md), with remaining choices in [open decisions](open-decisions.md). Cross-cutting requirements must be checked in functional Phases and regression-tested in PHASE 10.
 
+## PHASE 6 lecturer demo exception for HQ-01 and HQ-03
+
+On 2026-12-25 (+07) the Team Leader approved the local lecturer-demo proposal in the project conversation and requested fixes for unexpected HTTP 400/503 responses, local retesting and this record. For this demonstration only, one to three local users may exercise the lookup use cases without the two-second target, 20-user campaign, historical scale or D097 host as prerequisites. Exercise Chrome and Edge navigation, dashboard, season selection, search, filters, pagination, details, images and rapid navigation. Valid journeys must complete with correct seasonal facts and zero unexpected HTTP 400 or 503 responses. Deliberate invalid-input, denial, corruption and outage probes remain separate. Preserve validation, privacy, read consistency and protected access.
+
+This exception authorizes a demo decision only. It does not grant PHASE 6 acceptance or change the source criteria below. Preserve the [HQ-01](../docs/verification/phase-6/hq01.md) and [HQ-03](../docs/verification/phase-6/hq03.md) local failures. T064 and T065 remain open for original reference verification. PHASE 10 and operational obligations remain unchanged.
+
 ## Evolution - TH (Table 1.2, details pp.13-14)
 
 | Code | Requirement and verifiable criteria | Priority |

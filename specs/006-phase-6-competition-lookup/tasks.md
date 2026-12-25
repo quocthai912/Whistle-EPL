@@ -1,5 +1,7 @@
 # Tasks: PHASE 6 competition lookup
 
+**Local demo repair, 2026-12-25.** Under the [approved exception](../../context/quality.md#phase-6-lecturer-demo-exception-for-hq-01-and-hq-03), address unexpected public admission failures, prevent invalid continuation requests after failed reads, and repeat the T063 local journeys with one to three users. Record local results separately from T064/T065 and T070/T071. No original performance criterion is closed by this work.
+
 **Q131-A amendment, 2026-12-18:** [D121](../../context/use-cases/publication.md#d121---public-u21-category) refines T003, T007, T009, T010, T031 and T037. Dependencies and completion states are unchanged.
 
 **Status:** APPROVED by the Team Leader on 2026-12-17 (Asia/Bangkok), all 69 Tasks initially unchecked. Initial GitHub Issue publication verified 69 OPEN Issues, all 249 native dependency edges and exact bodies/source links read back; [approval/Issue register](approval.md) records the exact reply, mapping and verification. Publication alone establishes no Task completion.
@@ -187,13 +189,13 @@ Purpose: complete all required security, reproducibility, browser/load/regressio
   **Issue:** [#366](https://github.com/quocthai912/Whistle-EPL/issues/366)
 - [X] T062 Execute applicable Phase 6 unit/frontend/PostgreSQL/race suites and exact oracle assertions; retain failing and passing outputs/source identities in `docs/verification/phase-6/automated.md`; no writes/repair/privacy regressions may remain unexplained. Refs: FR-001, FR-004, FR-005, FR-018, FR-028, FR-037, FR-044, FR-047, FR-049, FR-051, FR-055, FR-062, FR-075, FR-076, FR-077, FR-078, FR-079, FR-080, FR-082, FR-084, FR-085; SC-001, SC-002, SC-003, SC-006, SC-007, SC-010, SC-011, SC-012. (depends on T024, T029, T030, T035, T036, T041, T042, T047, T048, T053, T054, T055, T056, T057, T058)
   **Issue:** [#367](https://github.com/quocthai912/Whistle-EPL/issues/367)
-- [ ] T063 Execute actual Chrome/Edge at 360x800, 768x1024 and 1366x768, primary journeys/all states/keyboard/labels/alt/table overflow and four navigation tasks; retain browser versions, safe outcomes and remaining PHASE 10 five-human gate in `docs/verification/phase-6/browser.md`. Refs: FR-065, FR-071, FR-073, FR-074, FR-077, FR-081, FR-084; SC-002, SC-008, SC-010, SC-013, SC-014. (depends on T059, T060, T062)
+- [X] T063 Execute actual Chrome/Edge at 360x800, 768x1024 and 1366x768, primary journeys/all states/keyboard/labels/alt/table overflow and four navigation tasks; retain browser versions, safe outcomes and remaining PHASE 10 five-human gate in `docs/verification/phase-6/browser.md`. Refs: FR-065, FR-071, FR-073, FR-074, FR-077, FR-081, FR-084; SC-002, SC-008, SC-010, SC-013, SC-014. (depends on T059, T060, T062)
   **Issue:** [#368](https://github.com/quocthai912/Whistle-EPL/issues/368)
 - [ ] T064 Execute HQ-01 full-season per-group campaign on actual D097 reference host, no prior waiver, with `tests/performance/phase-6-lookups.js`; record safe environment/manifest/commands/all errors and dashboard/media/source-vs-browser costs in `docs/verification/phase-6/hq01.md`. Refs: SC-001, FR-083, FR-084, FR-086; SC-004, SC-014. (depends on T061, T062)
   **Issue:** [#369](https://github.com/quocthai912/Whistle-EPL/issues/369)
 - [ ] T065 Execute distinct HQ-03 >=10-season/3,800-match historical campaign, same load/thresholds with correct selected-season isolation; record every group's exact result and retained failures in `docs/verification/phase-6/hq03.md`. Refs: SC-001, FR-018, FR-083, FR-084, FR-086; SC-005, SC-012, SC-014. (depends on T064)
   **Issue:** [#370](https://github.com/quocthai912/Whistle-EPL/issues/370)
-- [ ] T066 Execute actual 20-logo/hundreds-portrait delivery/fallback/current-reference/privacy cases and applicable selected-profile media/backup-restore regression drills; record asset provenance, restore target isolation and rollback/race outcomes in `docs/verification/phase-6/media.md`. Preserve PHASE 10 operational cleanup/restore obligations and report absent required operator input honestly. Refs: FR-007, FR-018, FR-038, FR-051, FR-080, FR-083, FR-084, FR-086; SC-009, SC-012, SC-014. (depends on T057, T058, T062)
+- [X] T066 Execute actual 20-logo/hundreds-portrait delivery/fallback/current-reference/privacy cases and applicable selected-profile media/backup-restore regression drills; record asset provenance, restore target isolation and rollback/race outcomes in `docs/verification/phase-6/media.md`. Preserve PHASE 10 operational cleanup/restore obligations and report absent required operator input honestly. Refs: FR-007, FR-018, FR-038, FR-051, FR-080, FR-083, FR-084, FR-086; SC-009, SC-012, SC-014. (depends on T057, T058, T062)
   **Issue:** [#371](https://github.com/quocthai912/Whistle-EPL/issues/371)
 - [ ] T067 Execute D097/D098 required lint/typecheck/format/unit/build and applicable PHASE 1-5 PostgreSQL/E2E/ops regressions for admission/session, shared images, registration/schedule/current official/statistical owners; record unchanged source-migration baseline where applicable, actual CI status and original HQ-02 limitation in `docs/verification/phase-6/regression.md`. Refs: FR-003, FR-010, FR-073, FR-080, FR-084, FR-085, FR-086; SC-014. (depends on T062, T063, T064, T065, T066)
   **Issue:** [#372](https://github.com/quocthai912/Whistle-EPL/issues/372)
@@ -339,3 +341,10 @@ Rows below are traceability pointers, not executed outcomes. Every FR and every 
 | SC-014 | T001, T054, T061, T063, T064, T065, T066, T067, T068, T069 |
 
 **Approved totals:** 69 Tasks; setup 3, foundation 16, US1 5, US2 6, US3 6, US4 6, US5 6, US6 6, cross-cutting 15. Setup is complete (3/69). The 66 remaining Tasks and software acceptance are pending.
+
+## Phase 10: Convergence
+
+Proposed follow-up work from the 2026-12-25 local verification. These items await approval and Issue mapping. The approved 69-Task baseline and project PHASE 10 obligations are unchanged. Resolve the failed performance criteria before PHASE 6 acceptance.
+
+- [ ] T070 Diagnose the [HQ-01 failures](../../docs/verification/phase-6/hq01.md), restore timely correct public reads under 20 concurrent users while preserving protected access, readBasis validation and locking, and verify the fix through T064 on D097 per SC-004, FR-086 (partial)
+- [ ] T071 After T070, address any remaining [HQ-03 failures](../../docs/verification/phase-6/hq03.md) while preserving selected-season isolation and verify the fix through T065 on D097 per SC-005, FR-018, FR-086 (partial)
