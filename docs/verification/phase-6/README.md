@@ -1,5 +1,7 @@
 # PHASE 6 verification index
 
+**2026-12-25 local lecturer demo.** The [repair and retest record](local-demo.md) covers public read admission, pagination recovery and the [approved HQ-01/HQ-03 demo exception](../../../context/quality.md#phase-6-lecturer-demo-exception-for-hq-01-and-hq-03). The earlier T063–T066 evidence below predates these changes.
+
 [T001–T003 publication and Issue evidence](t001-t003-publication.md) records the merged setup. PHASE 6 is IN_PROGRESS.
 
 [T004–T008 publication and criterion evidence](t004-t008-publication.md) covers the public read foundation, verification limits and tracker read-back.
@@ -17,6 +19,25 @@
 [T055–T058 publication and verification](t055-t058.md) covers direct HTTP access, database races, media locking and synthetic fixture preparation.
 
 [T059–T062 publication and automated verification](automated.md) covers browser journeys, security, load driver validation and functional test results.
+
+[T063 browser verification](browser.md) records Chrome and Edge results, navigation times and the three initial failures.
+
+[T064 HQ-01](hq01.md) and [T065 HQ-03](hq03.md) both failed all five performance groups locally. Both Tasks remain open for Ubuntu Server 24.04 on D097. T070 and T071 are proposed remediation only. [T066 media](media.md) covers delivery, privacy, races and isolated recovery. Task execution does not grant software acceptance.
+
+Codex ran these local checks on 2026-12-25 (UTC), starting from clean `e512be2f0390db9cde5ffa17355d50da6817a212`, migration tree `e262b11a6caa1affd6c97a4cb59172bd68e58bdd`. No application, migration, fixture or test source changed. Full and historical normalized facts digests matched the earlier [T058](t055-t058.md) outputs. Both new manifests were complete. The earlier files served only for digest comparison. Human review, T067–T069 and the PHASE 10 operational gates remain open.
+
+### Local evidence identity for T063–T066
+
+The runtime and driver diff was empty throughout (empty SHA-256 `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`). Only documentation changed. The following SHA-256 values identify the reconstructed LF-normalized working files during load, based on the edit sequence and local creation times. No live whole-tree snapshot was taken. Ignored local outputs are separate.
+
+| File | When present (UTC) | SHA-256 |
+|---|---|---|
+| Untracked browser.md | From 06:18:32, both runs | `69017889a7a42a4aae85b3ae8ebc94289d8917f817da0ab28f9c09187d33189a` |
+| Verification README with browser link | Both runs | `4fd1b6e97f840a3d63e13524311b0252e8f263563f07d25117ecfcfb6a56863e` |
+| tasks.md through T063 | HQ-01 and start of HQ-03 | `383e19436b8320a6a49544c2a31205fbcff9cb12a1e7a055562cff73590d6e4a` |
+| Untracked media.md | From 06:27:59, during HQ-01 | `5e52ef88a434be31730afcaad05d3ae831c9fd896ece3ac5ee18f302d8a2b82b` |
+| Untracked hq01.md | From 06:38:44, during HQ-03 | `425cb655344aff7dafd63cccc00583888546b74114f54fd23920b95b921a532a` |
+| tasks.md with provisional T064 mark | During HQ-03, corrected after host review | `a02b2f6fdf8312acce1e8818242716b4a1010856555f415cd25852f35365022a` |
 
 ## T001 · inspection before edits · 2026-12-19 (+07)
 
