@@ -1,6 +1,7 @@
 import { MethodNotAllowedException } from '@nestjs/common';
 import type { Prisma } from '../generated/prisma/client';
 import { ApplicationError } from './application-error';
+import { PublicReadQueue } from './public-read-queue';
 import type { DatabaseService } from './database.service';
 import { LockSetChanged, normalizeLockResources, type LockResource } from './transaction-context';
 
@@ -46,15 +47,30 @@ const unavailable = () =>
   );
 
 export class PublicReadExecutionService {
-  private activePublicReads = 0;
+  private readonly admission?: PublicReadQueue;
 
-  constructor(private readonly database: DatabaseService) {}
+  constructor(private readonly database: DatabaseService | null) {
+    if (!database) return;
+    // Keep one pool slot for protected work. Buffer at most one 20-request burst.
+    this.admission = new PublicReadQueue(
+      database.poolSize - 1,
+      20,
+      () =>
+        new ApplicationError(
+          503,
+          'TRANSACTION_UNAVAILABLE',
+          'Không thể hoàn tất giao dịch. Vui lòng thử lại sau.',
+        ),
+    );
+  }
   async read<T>(
-    request: { method: string },
+    request: { method: string; socket?: { destroyed: boolean } },
     scope: PublicReadScope,
     work: (context: PublicReadContext) => Promise<T>,
   ) {
     if (request.method !== 'GET') throw new MethodNotAllowedException();
+    const database = this.database;
+    if (!database || !this.admission) throw unavailable();
     let requested: LockResource[];
     try {
       requested = shared(scope.requested);
@@ -67,44 +83,39 @@ export class PublicReadExecutionService {
     const dependencies = async (db: Prisma.TransactionClient) =>
       shared((await discover?.(db)) ?? []);
     let asOf: string;
-    // Reserve one connection for protected work, even while public reads wait on locks.
-    if (this.activePublicReads >= this.database.poolSize - 1)
-      throw new ApplicationError(
-        503,
-        'TRANSACTION_UNAVAILABLE',
-        'Không thể hoàn tất giao dịch. Vui lòng thử lại sau.',
-      );
-    this.activePublicReads++;
     try {
-      return await this.database.write(
-        requested,
-        async (_, now) => {
-          asOf = now.toISOString();
-        },
-        async (context) => {
-          const instant = asOf;
-          const data = await work(
-            Object.freeze({
-              db: context.db,
-              asOf: instant,
-              assertLockCoverage: (locks: readonly LockResource[]) =>
-                context.assertLockCoverage(locks),
-            }),
-          );
-          return { data, meta: { asOf: instant, loadedAt: (await context.now()).toISOString() } };
-        },
-        discover ? dependencies : undefined,
-        undefined,
-        async (db, missing) => {
-          const current = await dependencies(db);
-          const matches = (lock: LockResource) =>
-            lock.kind === missing.kind && lock.key === missing.key;
-          if (requested.some(matches))
-            throw new ApplicationError(404, 'NOT_FOUND', 'Không tìm thấy dữ liệu.');
-          if (!current.some(matches)) throw new LockSetChanged();
-          throw unavailable();
-        },
-      );
+      return await this.admission.run(() => {
+        if (request.socket?.destroyed) throw unavailable();
+        return database.write(
+          requested,
+          async (_, now) => {
+            asOf = now.toISOString();
+          },
+          async (context) => {
+            const instant = asOf;
+            const data = await work(
+              Object.freeze({
+                db: context.db,
+                asOf: instant,
+                assertLockCoverage: (locks: readonly LockResource[]) =>
+                  context.assertLockCoverage(locks),
+              }),
+            );
+            return { data, meta: { asOf: instant, loadedAt: (await context.now()).toISOString() } };
+          },
+          discover ? dependencies : undefined,
+          undefined,
+          async (db, missing) => {
+            const current = await dependencies(db);
+            const matches = (lock: LockResource) =>
+              lock.kind === missing.kind && lock.key === missing.key;
+            if (requested.some(matches))
+              throw new ApplicationError(404, 'NOT_FOUND', 'Không tìm thấy dữ liệu.');
+            if (!current.some(matches)) throw new LockSetChanged();
+            throw unavailable();
+          },
+        );
+      });
     } catch (error) {
       if (
         error instanceof ApplicationError &&
@@ -120,8 +131,6 @@ export class PublicReadExecutionService {
       )
         throw error;
       throw unavailable();
-    } finally {
-      this.activePublicReads--;
     }
   }
 }

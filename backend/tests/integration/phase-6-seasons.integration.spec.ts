@@ -173,15 +173,18 @@ lookupSuite('US1 public seasons', () => {
         Promise.all(started.map((ready) => ready.reached)),
         Promise.all(readers),
       ]);
-      await get('/' + seasonId + '/matches').expect(503);
-      await get('/' + seasonId + '/schedule').expect(503);
-      const busy = await get().expect(503);
-      expect(busy.body.error.code).toBe('TRANSACTION_UNAVAILABLE');
+      const pending = Promise.all([
+        get('/' + seasonId + '/matches'),
+        get('/' + seasonId + '/schedule'),
+        get(),
+      ]);
       await fixture.db.write(
         [{ kind: 'season', key: otherSeason, mode: 'exclusive' }],
         async () => {},
         async (context) => context.db.season.findUniqueOrThrow({ where: { id: otherSeason } }),
       );
+      gate.release();
+      expect((await pending).map((res) => res.status)).toEqual([200, 200, 200]);
     } finally {
       gate.release();
       await Promise.all(readers);

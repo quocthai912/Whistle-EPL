@@ -1,14 +1,75 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page, type Request, type TestInfo } from '@playwright/test';
 import { browserLookup } from './phase-6-fixture';
 import { publishAndCorrect } from './publish-and-correct';
 
 import { viewports } from './phase-6-viewports';
 import { openOptions } from './select-option';
 
+function observePublicResponses(pages: Page[], info: TestInfo, browser: string) {
+  const { season, media } = browserLookup().bindings;
+  const damaged = new Set(
+    [media.badSize, media.badChecksum].map(
+      (id) => '/api/v1/public/seasons/' + season + '/media/' + id,
+    ),
+  );
+  const errors: number[] = [];
+  const pending = new Set<Request>();
+  const failures: string[] = [];
+  let cancelled = 0;
+  let successes = 0;
+  let damagedImages = 0;
+  for (const page of pages) {
+    page.on('request', (request) => {
+      if (new URL(request.url()).pathname.startsWith('/api/v1/public/')) pending.add(request);
+    });
+    page.on('requestfinished', (request) => pending.delete(request));
+    page.on('requestfailed', (request) => {
+      if (!pending.delete(request)) return;
+      const reason = request.failure()?.errorText ?? 'unknown';
+      // Rapid navigation cancels superseded reads. HTTP errors are counted separately.
+      if (reason === 'net::ERR_ABORTED') cancelled++;
+      else failures.push(reason);
+    });
+    page.on('response', (response) => {
+      const path = new URL(response.url()).pathname;
+      if (!pending.has(response.request())) return;
+      if (response.status() === 503 && damaged.has(path)) damagedImages++;
+      else if (response.status() >= 400) errors.push(response.status());
+      else if (response.ok()) successes++;
+    });
+  }
+  const waitForRequests = async () => {
+    await expect.poll(() => pending.size, { timeout: 15000 }).toBe(0);
+  };
+  const verifyResponses = async () => {
+    await waitForRequests();
+    info.annotations.push({
+      type: 'local-demo',
+      description: JSON.stringify({
+        browser,
+        successes,
+        damagedImages,
+        errors,
+        failures,
+        cancelled,
+      }),
+    });
+    expect(successes).toBeGreaterThan(0);
+    expect(errors).toEqual([]);
+    expect(failures).toEqual([]);
+  };
+  return { waitForRequests, verifyResponses };
+}
+
 for (const viewport of viewports) {
   test('six public journeys and N1–N4 at ' + viewport.width, async ({ page, browser }, info) => {
     test.setTimeout(180000);
     await page.setViewportSize(viewport);
+    const { waitForRequests, verifyResponses } = observePublicResponses(
+      [page],
+      info,
+      browser.version(),
+    );
     const {
       bindings: { season, clubs, matches, players },
     } = browserLookup();
@@ -25,6 +86,8 @@ for (const viewport of viewports) {
       id: string,
       journey: (act: (action: () => Promise<unknown>) => Promise<void>) => Promise<void>,
     ) {
+      // Finish the previous journey before replacing its document with page.goto.
+      await waitForRequests();
       const start = performance.now();
       await page.goto(home);
       await expect(page.getByRole('heading', { name: 'MAIN', exact: true })).toBeVisible();
@@ -103,10 +166,11 @@ for (const viewport of viewports) {
     }
     await checkWidth();
     await link('Thống kê').click();
-    await expect(page.getByRole('table', { name: 'Thành tích cầu thủ' })).toContainText(
-      'Official P01',
-    );
+    const statistics = page.getByRole('table', { name: 'Thành tích cầu thủ' });
+    await expect(statistics).toContainText('Official P01');
     await checkWidth();
+    await expect(statistics.locator('img[alt*="Official P01"]')).toBeVisible({ timeout: 15000 });
+    await verifyResponses();
   });
 
   test(
@@ -176,6 +240,65 @@ for (const viewport of viewports) {
     },
   );
 }
+
+test('three local viewers navigate and paginate without unexpected public errors', async ({
+  browser,
+  baseURL,
+}, info) => {
+  test.setTimeout(180000);
+  const { season, clubs, players } = browserLookup().bindings;
+  const home = '/seasons/' + season;
+  const pages = await Promise.all(
+    viewports.map((viewport) => browser.newPage({ baseURL, viewport })),
+  );
+  const { verifyResponses } = observePublicResponses(pages, info, browser.version());
+  try {
+    await Promise.all(
+      pages.map(async (page) => {
+        page.setDefaultTimeout(15000);
+        await page.goto(home);
+        await expect(page.getByRole('table', { name: 'Bảng xếp hạng tóm tắt' })).toBeVisible({
+          timeout: 15000,
+        });
+        const link = (name: string) => page.getByRole('link', { name, exact: true });
+        await link('Câu lạc bộ').click();
+        await link('Xem hồ sơ CLB A').click();
+        await link('Xem danh sách cầu thủ đăng ký trong mùa').click();
+        await expect(page).toHaveURL(new RegExp('clubId=' + clubs.A));
+        const pagination = page.locator('[aria-label="Phân trang"]');
+        await pagination.getByRole('button', { name: 'Trang sau' }).click();
+        await expect(pagination).toContainText('Trang 2', { timeout: 15000 });
+        await pagination.getByRole('button', { name: 'Trang trước' }).click();
+        await expect(pagination).toContainText('Trang 1', { timeout: 15000 });
+        const search = page.getByPlaceholder('Nhập tên cầu thủ');
+        await search.fill('%_');
+        await search.press('Enter');
+        await expect(page).toHaveURL(/q=%25_/);
+        await page.locator('a[href*="/players/' + players.P01 + '"]').click();
+        await expect(page.getByText(/Minh %_ Tú/).first()).toBeVisible({ timeout: 15000 });
+        await link('Trận đấu').click();
+        await link('Bảng xếp hạng').click();
+        await link('Thống kê').click();
+        await expect(page.getByRole('table', { name: 'Thành tích cầu thủ' })).toContainText(
+          'Official P01',
+          { timeout: 15000 },
+        );
+        await link('Tổng quan').click();
+        await openOptions(page, 'Mùa giải', true);
+        await page.getByRole('option', { name: /^H100 / }).click();
+        await expect(page.getByRole('heading', { name: 'H100', exact: true })).toBeVisible({
+          timeout: 15000,
+        });
+        await expect(page.getByText('Chưa có trận đấu được công bố.')).toBeVisible({
+          timeout: 15000,
+        });
+      }),
+    );
+    await verifyResponses();
+  } finally {
+    await Promise.all(pages.map((page) => page.close()));
+  }
+});
 
 test('live publication and UC19 replace the public result only after approval', async ({
   browser,

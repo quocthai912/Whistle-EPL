@@ -274,7 +274,7 @@ function valid(s, entry, body) {
       meta.total !== e.total ||
       meta.page !== (q.page || 1) ||
       meta.pageSize !== (q.pageSize || 20) ||
-      !meta.readBasis ||
+      !/^v1\.[0-9a-f]{64}$/.test(meta.readBasis) ||
       data.length !== Math.min(meta.pageSize, meta.total - (meta.page - 1) * meta.pageSize))
   )
     return false;
@@ -417,8 +417,16 @@ export default function () {
   // group covers every historical season even when the count divides 20.
   const season =
     (vu + (Math.floor(iteration / 4) % 5) * 2 + Math.floor(iteration / 20)) % seasons.length;
-  const phase = Date.now() - exec.scenario.startTime < 60000 ? 'warmup' : 'measured';
-  basis = read(seasons[season], index, basis, phase).next;
+  const current = seasons[season];
+  const phase = () => (Date.now() - exec.scenario.startTime < 60000 ? 'warmup' : 'measured');
+  // A failed prerequisite clears the token. Count one same-season page-one
+  // recovery in this group before continuing. Never send an unbound later page.
+  const continuation = current.work[index].requiresReadBasis;
+  if (continuation && !basis) {
+    const first = index - (index % 4);
+    basis = read(current, first, undefined, phase()).next;
+  }
+  if (!continuation || basis) basis = read(current, index, basis, phase()).next;
   // k6 includes setup in testRunDurationMs. Only a completed iteration at
   // the scenario boundary can witness the full window, including warm-up.
   if (exec.scenario.progress === 1 && Date.now() - exec.scenario.startTime >= 660000)

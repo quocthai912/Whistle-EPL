@@ -1,6 +1,8 @@
 # PHASE 6 verification design
 
-**Status:** [T055–T058 direct checks and fixture preparation](../../docs/verification/phase-6/t055-t058.md) are published. See [setup evidence](../../docs/verification/phase-6/t001-t003-publication.md) for actual results. Remaining campaigns are planned. Documentation checks do not establish software PASS. [Specification](spec.md) and unchanged [quality owner](../../context/quality.md) govern thresholds. This file defines future evidence, not current approval.
+For lecturer-demo scope only, use the [approved exception](../../context/quality.md#phase-6-lecturer-demo-exception-for-hq-01-and-hq-03) and [local retest record](../../docs/verification/phase-6/local-demo.md). Keep the ordinary workload below for original reference verification.
+
+**Status:** [T055–T058 direct checks and fixture preparation](../../docs/verification/phase-6/t055-t058.md) are published. See [setup evidence](../../docs/verification/phase-6/t001-t003-publication.md) for actual results. [T063–T066 results](../../docs/verification/phase-6/t063-t066-publication.md) cover browser and media verification plus two failed local campaigns. Both D097 reference runs remain open. Documentation checks do not establish software PASS. [Specification](spec.md) and unchanged [quality owner](../../context/quality.md) govern thresholds. This file defines future evidence, not current approval.
 
 ## Test layers and independent oracles
 
@@ -61,6 +63,8 @@ The application process's DATABASE_URL must point to the matching isolated datas
 Manifest trustedNow/clock mode comes from the existing isolated test-clock mechanism or real trusted server clock, chosen before preparation and aligned with the declared seasonal cases. Browser/client input cannot override trusted time. Temporal boundary scenarios use the isolated clock factory; production startup has no fixture/clock override. Load runs predeclare an interval with no intended membership/default boundary or unrelated writer campaign; time/basis races remain separate correctness tests. Functional preparation is available before T013 integration test-first work; browser discovery/reset wiring is T019 after that preparation.
 
 ### Ordinary request cycle
+
+If an earlier read failed and the next page requires a missing readBasis, attempt one counted page-one recovery with the same season, group, sort and page size. Continue only with a valid token. A failed recovery stays in that group's denominator. The [fault probe](../../tests/performance/phase-6-recovery.js) is separate from the qualifying run.
 
 The load manifest declares the following **20 entries**, four per named group. Each VU repeats them in order, offset only by a whole four-entry group using its VU identity, so page 2 always follows a matching page 1. Normalize filters/sort/pageSize once per group; retain its returned readBasis. All chosen cases have meaningful fixture results. Historical mode rotates all >=10 fixture seasons at group boundaries; the page-1/page-2 pair keeps the same season. Record concrete IDs/filters/bounds and expected ID/field/count samples in the manifest before the run.
 

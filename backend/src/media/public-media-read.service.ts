@@ -1,3 +1,4 @@
+import { PublicReadQueue } from '../platform/public-read-queue';
 import { Inject, Injectable } from '@nestjs/common';
 import type { Request } from 'express';
 import { PublicReadExecutionService } from '../platform/public-read-execution';
@@ -19,40 +20,12 @@ export class PublicMediaReadService {
     @Inject(PublicReadExecutionService) private readonly execution: PublicReadExecutionService,
     @Inject(LocalMediaStore) private readonly storage: LocalMediaStore,
   ) {}
-  async read(request: Request, seasonId: string, id: string) {
-    await this.acquire();
-    try {
+  private readonly admission = new PublicReadQueue(maxActive, maxWaiting, unavailable);
+
+  read(request: Request, seasonId: string, id: string) {
+    return this.admission.run(() => {
       if (request.socket?.destroyed) throw unavailable();
-      return await this.readLocked(request, seasonId, id);
-    } finally {
-      const next = this.waiting.values().next().value;
-      if (next) {
-        this.waiting.delete(next);
-        next();
-      } else this.active--;
-    }
-  }
-
-  private active = 0;
-  private readonly waiting = new Set<() => void>();
-
-  private async acquire() {
-    if (this.active < maxActive) {
-      this.active++;
-      return;
-    }
-    if (this.waiting.size >= maxWaiting) throw unavailable();
-    return new Promise<void>((resolve, reject) => {
-      const grant = () => {
-        clearTimeout(timer);
-        resolve();
-      };
-      // Match the existing transaction admission wait budget.
-      const timer = setTimeout(() => {
-        this.waiting.delete(grant);
-        reject(unavailable());
-      }, 10000);
-      this.waiting.add(grant);
+      return this.readLocked(request, seasonId, id);
     });
   }
 

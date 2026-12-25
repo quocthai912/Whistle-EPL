@@ -1,5 +1,7 @@
 # Feature Specification: PHASE 6 — Competition Information Lookup
 
+The [approved local demo exception](../../context/quality.md#phase-6-lecturer-demo-exception-for-hq-01-and-hq-03) allows T064 and T065 completion for the demonstration independently of SC-004/SC-005 verification. The original requirements and reference platform remain in force for formal evidence.
+
 **Feature Branch**: `chore/phase-6-architecture-setup`
 
 **Created**: 2026-12-16 (Asia/Bangkok)

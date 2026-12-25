@@ -42,6 +42,28 @@ function fixture() {
   };
 }
 
+it('skips a disconnected request after waiting for shared capacity and releases its slot', async () => {
+  const { read, transactions, database } = fixture();
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const active = Array.from({ length: database.poolSize - 1 }, () =>
+    read.read(request, scope, () => gate),
+  );
+  const socket = { destroyed: false };
+  const client = { ...request, socket };
+  const queued = read.read(client, scope, async () => 'disconnected');
+  socket.destroyed = true;
+  release();
+  await expect(queued).rejects.toMatchObject({ code: 'DEPENDENCY_UNAVAILABLE' });
+  await Promise.all(active);
+  expect(transactions).toHaveBeenCalledTimes(active.length);
+  await expect(read.read(request, scope, async () => 'next')).resolves.toMatchObject({
+    data: 'next',
+  });
+});
+
 it('shares admission across discovery and detail and restores capacity after failures', async () => {
   const { read, transactions } = fixture();
   const discovery = { requested: [], seasonCollection: true };
@@ -50,12 +72,13 @@ it('shares admission across discovery and detail and restores capacity after fai
     release = resolve;
   });
   const active = Array.from({ length: 9 }, () => read.read(request, discovery, () => gate));
+  const waiting = Promise.allSettled(
+    Array.from({ length: 20 }, (_, i) =>
+      read.read(request, i % 2 ? discovery : scope, async () => i),
+    ),
+  );
   try {
-    await expect(read.read(request, discovery, async () => null)).rejects.toMatchObject({
-      code: 'TRANSACTION_UNAVAILABLE',
-    });
-    expect(transactions).toHaveBeenCalledTimes(9);
-    await expect(read.read(request, scope, async () => 'detail')).rejects.toMatchObject({
+    await expect(read.read(request, scope, async () => 'overflow')).rejects.toMatchObject({
       code: 'TRANSACTION_UNAVAILABLE',
     });
     expect(transactions).toHaveBeenCalledTimes(9);
@@ -63,6 +86,7 @@ it('shares admission across discovery and detail and restores capacity after fai
     release();
     await Promise.all(active);
   }
+  expect((await waiting).map((result) => result.status)).toEqual(Array(20).fill('fulfilled'));
   await expect(
     read.read(request, discovery, async () => Promise.reject(new Error())),
   ).rejects.toMatchObject({
