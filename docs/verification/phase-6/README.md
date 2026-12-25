@@ -1,5 +1,7 @@
 # PHASE 6 verification index
 
+[T063–T066 publication and Issue status](t063-t066-publication.md) · 66/69 Tasks complete. T064 and T065 count for the approved local demo only. GitHub verified 66 CLOSED / 3 OPEN.
+
 **2026-12-25 local lecturer demo.** The [repair and retest record](local-demo.md) covers public read admission, pagination recovery and the [approved HQ-01/HQ-03 demo exception](../../../context/quality.md#phase-6-lecturer-demo-exception-for-hq-01-and-hq-03). The earlier T063–T066 evidence below predates these changes.
 
 [T001–T003 publication and Issue evidence](t001-t003-publication.md) records the merged setup. PHASE 6 is IN_PROGRESS.
@@ -22,9 +24,9 @@
 
 [T063 browser verification](browser.md) records Chrome and Edge results, navigation times and the three initial failures.
 
-[T064 HQ-01](hq01.md) and [T065 HQ-03](hq03.md) both failed all five performance groups locally. Both Tasks remain open for Ubuntu Server 24.04 on D097. T070 and T071 are proposed remediation only. [T066 media](media.md) covers delivery, privacy, races and isolated recovery. Task execution does not grant software acceptance.
+[T064 HQ-01](hq01.md) and [T065 HQ-03](hq03.md) both failed all five performance groups locally. The Team Leader accepted both Tasks for the demo only. Reference verification still requires Ubuntu Server 24.04 on D097. T070 and T071 are proposed remediation only. [T066 media](media.md) covers delivery, privacy, races and isolated recovery. Task execution does not grant software acceptance.
 
-Codex ran these local checks on 2026-12-25 (UTC), starting from clean `e512be2f0390db9cde5ffa17355d50da6817a212`, migration tree `e262b11a6caa1affd6c97a4cb59172bd68e58bdd`. No application, migration, fixture or test source changed. Full and historical normalized facts digests matched the earlier [T058](t055-t058.md) outputs. Both new manifests were complete. The earlier files served only for digest comparison. Human review, T067–T069 and the PHASE 10 operational gates remain open.
+Before the demo repairs, Codex ran these local checks on 2026-12-25 (UTC), starting from clean `e512be2f0390db9cde5ffa17355d50da6817a212`, migration tree `e262b11a6caa1affd6c97a4cb59172bd68e58bdd`. No application, migration, fixture or test source changed. Full and historical normalized facts digests matched the earlier [T058](t055-t058.md) outputs. Both new manifests were complete. The earlier files served only for digest comparison. Human review, T067–T069 and the PHASE 10 operational gates remain open.
 
 ### Local evidence identity for T063–T066
 
