@@ -50,12 +50,13 @@ it('shares admission across discovery and detail and restores capacity after fai
     release = resolve;
   });
   const active = Array.from({ length: 9 }, () => read.read(request, discovery, () => gate));
+  const waiting = Promise.allSettled(
+    Array.from({ length: 20 }, (_, i) =>
+      read.read(request, i % 2 ? discovery : scope, async () => i),
+    ),
+  );
   try {
-    await expect(read.read(request, discovery, async () => null)).rejects.toMatchObject({
-      code: 'TRANSACTION_UNAVAILABLE',
-    });
-    expect(transactions).toHaveBeenCalledTimes(9);
-    await expect(read.read(request, scope, async () => 'detail')).rejects.toMatchObject({
+    await expect(read.read(request, scope, async () => 'overflow')).rejects.toMatchObject({
       code: 'TRANSACTION_UNAVAILABLE',
     });
     expect(transactions).toHaveBeenCalledTimes(9);
@@ -63,6 +64,7 @@ it('shares admission across discovery and detail and restores capacity after fai
     release();
     await Promise.all(active);
   }
+  expect((await waiting).map((result) => result.status)).toEqual(Array(20).fill('fulfilled'));
   await expect(
     read.read(request, discovery, async () => Promise.reject(new Error())),
   ).rejects.toMatchObject({
