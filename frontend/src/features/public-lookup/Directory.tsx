@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { useSession } from '../../shared/http/use-session';
+import { AdminIcon } from '../accounts/AdminIcon';
 import { AdminSelect } from '../accounts/AdminSelect';
 import { Pagination } from '../accounts/AdminLists';
 import { ClubFilter } from './ClubFilter';
@@ -83,7 +84,11 @@ function DirectoryFilters({
         options={sorts}
         onChange={setSort}
       />
-      <button type="submit">Tìm kiếm</button>
+      <div className={css.filterActions}>
+        <button type="submit" className={css.btnPrimary}>
+          Tìm kiếm
+        </button>
+      </div>
       {error && <span role="alert">Từ khóa tìm kiếm tối đa 200 ký tự.</span>}
     </form>
   );
@@ -91,9 +96,11 @@ function DirectoryFilters({
 
 export function Directory<K extends 'players' | 'clubs'>({
   collection,
+  gridClass,
   render,
 }: {
   collection: K;
+  gridClass?: string;
   render: (row: ListResult<K>['data'][number], seasonId: string) => React.ReactNode;
 }) {
   const players = collection === 'players';
@@ -134,7 +141,9 @@ export function Directory<K extends 'players' | 'clubs'>({
 
   return (
     <section>
-      <h1>{players ? 'Cầu thủ' : 'Câu lạc bộ'}</h1>
+      <div className={css.pageHead}>
+        <h1>{players ? 'Cầu thủ' : 'Câu lạc bộ'}</h1>
+      </div>
       <DirectoryFilters
         refreshKey={refreshKey}
         players={players}
@@ -142,49 +151,79 @@ export function Directory<K extends 'players' | 'clubs'>({
         params={filters}
         apply={setParams}
       />
-      {changed && <p role="status">Dữ liệu đã thay đổi. Đã trở về trang đầu.</p>}
-      <div className={css.matchTools}>
-        <AdminSelect
-          label={players ? 'Số cầu thủ mỗi trang' : 'Số CLB mỗi trang'}
-          hideLabel={false}
-          value={params.get('pageSize') ?? '20'}
-          options={['10', '20', '50', '100'].map((value) => ({ value, label: value }))}
-          onChange={(value) => {
-            const next = new URLSearchParams(filters);
-            next.set('pageSize', value);
-            setParams(next);
-          }}
-        />
-        <button
-          type="button"
-          onClick={() => {
-            if (players) refreshClubs((n) => n + 1);
-            retry();
-          }}
-        >
-          Cập nhật danh sách
-        </button>
+      {changed && (
+        <div className={`${css.stateBanner} ${css.stateInfo}`} role="status">
+          <span>Dữ liệu đã thay đổi. Đã trở về trang đầu.</span>
+        </div>
+      )}
+      <div className={css.resultsToolbar}>
+        <div className={css.resultsMeta}>
+          {response && (
+            <>
+              <span>
+                Tổng cộng <strong>{response.meta.total}</strong> {noun}
+              </span>
+              <small>· Tải lúc {loadedTime(response.meta.loadedAt)} (giờ Việt Nam)</small>
+            </>
+          )}
+        </div>
+        <div className={css.matchTools}>
+          <AdminSelect
+            label={players ? 'Số cầu thủ mỗi trang' : 'Số CLB mỗi trang'}
+            hideLabel={false}
+            value={params.get('pageSize') ?? '20'}
+            options={['10', '20', '50', '100'].map((value) => ({ value, label: value }))}
+            onChange={(value) => {
+              const next = new URLSearchParams(filters);
+              next.set('pageSize', value);
+              setParams(next);
+            }}
+          />
+          <button
+            type="button"
+            onClick={() => {
+              if (players) refreshClubs((n) => n + 1);
+              retry();
+            }}
+          >
+            <AdminIcon name="refresh" />
+            Cập nhật danh sách
+          </button>
+        </div>
       </div>
-      {loading && <p role="status">Đang tải danh sách {noun}…</p>}
+      {loading && (
+        <div className={css.stateLoading} role="status">
+          Đang tải danh sách {noun}…
+        </div>
+      )}
       {error && (
-        <p role={error.code === 'STATISTICS_NOT_READY' ? 'status' : 'alert'}>
-          {error.code === 'STATISTICS_NOT_READY'
-            ? 'Chưa đủ dữ liệu để thống kê bàn thắng.'
-            : error.status === 400
-              ? 'Bộ lọc không hợp lệ.'
-              : error.status === 404
-                ? 'Không tìm thấy mùa giải.'
-                : 'Không thể tải danh sách ' + noun + '.'}{' '}
+        <div
+          className={`${css.stateBanner} ${error.code === 'STATISTICS_NOT_READY' ? css.stateWarn : css.stateError}`}
+          role={error.code === 'STATISTICS_NOT_READY' ? 'status' : 'alert'}
+        >
+          <span>
+            {error.code === 'STATISTICS_NOT_READY'
+              ? 'Chưa đủ dữ liệu để thống kê bàn thắng.'
+              : error.status === 400
+                ? 'Bộ lọc không hợp lệ.'
+                : error.status === 404
+                  ? 'Không tìm thấy mùa giải.'
+                  : 'Không thể tải danh sách ' + noun + '.'}
+          </span>
           <button type="button" onClick={retry}>
             Thử lại
           </button>
-        </p>
+        </div>
       )}
       {response && (
         <>
-          <small>Tải lúc {loadedTime(response.meta.loadedAt)} (giờ Việt Nam)</small>
-          {!response.data.length && <p>Không có {noun} phù hợp.</p>}
-          {response.data.map((row) => render(row, seasonId))}
+          {!response.data.length ? (
+            <div className={css.stateEmpty}>
+              <p>Không có {noun} phù hợp.</p>
+            </div>
+          ) : (
+            <div className={gridClass}>{response.data.map((row) => render(row, seasonId))}</div>
+          )}
           <Pagination data={{ items: response.data, ...response.meta }} change={(n) => change(n)} />
         </>
       )}

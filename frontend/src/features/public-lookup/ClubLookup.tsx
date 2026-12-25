@@ -3,6 +3,7 @@ import { ClubLogo } from '../clubs/ClubLogo';
 import type { PublicClub } from './public-model';
 import { Directory } from './Directory';
 import css from './PublicLookup.module.css';
+
 export function ClubCard({
   club,
   seasonId,
@@ -22,53 +23,59 @@ export function ClubCard({
         <ClubLogo small={!detail} seasonId={seasonId} name={club.name} logo={club.logo} />
         <div>
           <h2>
-            {club.name} <small>· {club.abbreviation}</small>
+            <span>{club.name}</span>
+            <span className={`${css.pill} ${css.pillNeutral}`}>{club.abbreviation}</span>
           </h2>
           {!detail && (
             <p className={css.clubMeta}>
-              Huấn luyện viên trưởng: <strong>{club.coach}</strong>
+              HLV trưởng: <strong>{club.coach}</strong>
               <br />
               Sân nhà: <strong>{club.homeGround.name}</strong>
             </p>
           )}
         </div>
       </div>
-      <div className={css.clubActions}>
-        {detail ? (
-          <>
-            <dl className={css.clubStats}>
-              <div>
-                <dt>Huấn luyện viên trưởng</dt>
-                <dd>{club.coach}</dd>
-              </div>
-              <div>
-                <dt>Sân nhà</dt>
-                <dd>{club.homeGround.name}</dd>
-              </div>
-              <div>
-                <dt>Cầu thủ đăng ký trong mùa</dt>
-                <dd>{countText}</dd>
-              </div>
-            </dl>
+      {detail ? (
+        <>
+          <dl className={css.clubStats}>
+            <div>
+              <dt>Huấn luyện viên trưởng</dt>
+              <dd>{club.coach}</dd>
+            </div>
+            <div>
+              <dt>Sân nhà</dt>
+              <dd>{club.homeGround.name}</dd>
+            </div>
+            <div>
+              <dt>Cầu thủ đăng ký trong mùa</dt>
+              <dd>{club.seasonalRegisteredPlayerCount}</dd>
+            </div>
+          </dl>
+          <div className={css.clubDetailFoot}>
             <small>
-              Tổng số cầu thủ khác nhau có đăng ký hợp lệ trong mùa giải này (không phải hạn ngạch
-              đội hình hiện tại).
+              Bao gồm tất cả cầu thủ từng có đăng ký hợp lệ trong mùa (không tính theo giới hạn đội
+              hình hiện tại).
             </small>
-            <Link to={playersPath}>Xem danh sách cầu thủ đăng ký trong mùa</Link>
-          </>
-        ) : (
-          <>
-            <Link to={playersPath}>{countText}</Link>
-            <Link
-              aria-label={'Xem hồ sơ ' + club.name}
-              state={{ back: location.pathname + location.search }}
-              to={`/seasons/${encodedSeason}/clubs/${encodeURIComponent(club.id)}`}
-            >
-              Xem hồ sơ
+            <Link className={css.btnTinted} to={playersPath}>
+              Xem danh sách cầu thủ đăng ký trong mùa
             </Link>
-          </>
-        )}
-      </div>
+          </div>
+        </>
+      ) : (
+        <div className={css.clubCardFoot}>
+          <Link className={`${css.pill} ${css.pillRank}`} to={playersPath}>
+            {countText}
+          </Link>
+          <Link
+            className={css.btnTinted}
+            aria-label={'Xem hồ sơ ' + club.name}
+            state={{ back: location.pathname + location.search }}
+            to={`/seasons/${encodedSeason}/clubs/${encodeURIComponent(club.id)}`}
+          >
+            Xem hồ sơ
+          </Link>
+        </div>
+      )}
     </article>
   );
 }
@@ -77,6 +84,7 @@ export function ClubLookup() {
   return (
     <Directory
       collection="clubs"
+      gridClass={css.clubGrid}
       render={(club, seasonId) => <ClubCard key={club.id} club={club} seasonId={seasonId} />}
     />
   );
