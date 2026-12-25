@@ -64,7 +64,7 @@ export class PublicReadExecutionService {
     );
   }
   async read<T>(
-    request: { method: string },
+    request: { method: string; socket?: { destroyed: boolean } },
     scope: PublicReadScope,
     work: (context: PublicReadContext) => Promise<T>,
   ) {
@@ -84,8 +84,9 @@ export class PublicReadExecutionService {
       shared((await discover?.(db)) ?? []);
     let asOf: string;
     try {
-      return await this.admission.run(() =>
-        database.write(
+      return await this.admission.run(() => {
+        if (request.socket?.destroyed) throw unavailable();
+        return database.write(
           requested,
           async (_, now) => {
             asOf = now.toISOString();
@@ -113,8 +114,8 @@ export class PublicReadExecutionService {
             if (!current.some(matches)) throw new LockSetChanged();
             throw unavailable();
           },
-        ),
-      );
+        );
+      });
     } catch (error) {
       if (
         error instanceof ApplicationError &&

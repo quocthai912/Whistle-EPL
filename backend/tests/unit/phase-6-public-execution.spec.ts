@@ -42,6 +42,28 @@ function fixture() {
   };
 }
 
+it('skips a disconnected request after waiting for shared capacity and releases its slot', async () => {
+  const { read, transactions, database } = fixture();
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  const active = Array.from({ length: database.poolSize - 1 }, () =>
+    read.read(request, scope, () => gate),
+  );
+  const socket = { destroyed: false };
+  const client = { ...request, socket };
+  const queued = read.read(client, scope, async () => 'disconnected');
+  socket.destroyed = true;
+  release();
+  await expect(queued).rejects.toMatchObject({ code: 'DEPENDENCY_UNAVAILABLE' });
+  await Promise.all(active);
+  expect(transactions).toHaveBeenCalledTimes(active.length);
+  await expect(read.read(request, scope, async () => 'next')).resolves.toMatchObject({
+    data: 'next',
+  });
+});
+
 it('shares admission across discovery and detail and restores capacity after failures', async () => {
   const { read, transactions } = fixture();
   const discovery = { requested: [], seasonCollection: true };
