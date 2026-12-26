@@ -1,6 +1,6 @@
 # Tasks: PHASE 6 competition lookup
 
-**Local review, 2026-12-26 (+07).** T067 [regression](../../docs/verification/phase-6/regression.md), T068 [evidence reconciliation](../../docs/verification/phase-6/README.md) and T069 [decision record](../../docs/verification/phase-6/acceptance.md) are complete locally. GitHub #372–374 remain open. Earlier counts below describe the dated publication checkpoints.
+**Published review, 2026-12-26 (+07).** T067 [regression](../../docs/verification/phase-6/regression.md), T068 [evidence reconciliation](../../docs/verification/phase-6/README.md) and T069 [decision record](../../docs/verification/phase-6/acceptance.md) are published at `fb5d1ba` on `refs/heads/chore/phase-6-final-acceptance` ([T067–T069 publication and closure](../../docs/verification/phase-6/t067-t069-publication.md)). **69/69 approved Tasks complete and published**; GitHub verified **69 CLOSED / 0 OPEN** (`#372`–`#374` `CLOSED`/`COMPLETED`). Earlier counts below describe the dated publication checkpoints.
 
 **Local demo repair, 2026-12-25.** Under the [approved exception](../../context/quality.md#phase-6-lecturer-demo-exception-for-hq-01-and-hq-03), address unexpected public admission failures, prevent invalid continuation requests after failed reads, and repeat the T063 local journeys with one to three users. The Team Leader approved these results for T064/T065 completion on 2026-12-25. T070/T071 remain proposals. No original performance criterion is closed by this work.
 
@@ -344,7 +344,7 @@ Rows below are traceability pointers, not executed outcomes. Every FR and every 
 | SC-013 | T059, T063, T068 |
 | SC-014 | T001, T054, T061, T063, T064, T065, T066, T067, T068, T069 |
 
-**Approved totals:** 69 Tasks; setup 3, foundation 16, US1 5, US2 6, US3 6, US4 6, US5 6, US6 6, cross-cutting 15. 69 Tasks have local evidence. T064 and T065 count for the approved local demo only. T069 records presentation of evidence. The Team Leader accepted the local demo only on 2026-12-26. Original qualification remains open.
+**Approved totals:** 69 Tasks; setup 3, foundation 16, US1 5, US2 6, US3 6, US4 6, US5 6, US6 6, cross-cutting 15. 69/69 approved Tasks are complete and published; GitHub verified 69 CLOSED / 0 OPEN. T064 and T065 count for the approved local demo only. T069 records presentation of evidence. The Team Leader accepted the local demo only on 2026-12-26. Original qualification remains open.
 
 ## Phase 10: Convergence
 

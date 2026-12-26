@@ -4,7 +4,7 @@
 
 Read [regression](regression.md) for the current checkout and [acceptance](acceptance.md) for the decision record. The [Task coverage table](../../../specs/006-phase-6-competition-lookup/tasks.md#requirement-coverage) maps each of the 86 FRs and 14 SCs to individual Tasks. Join by Task ID to the [Issue register](../../../specs/006-phase-6-competition-lookup/approval.md) for dependencies and to the runs below for observed results. Ranges are inclusive. A report identifies its own tested revision. Later changes do not inherit earlier passes.
 
-**Current local review.** T067–T069 have local evidence. Across attempts, [10 prior workflows and 22 lookup cases](regression.md) passed on the production build from `2ae4825`. The latter include two UC19 repeats using the corrected test. Retain the interrupted local suites, diagnostic time limits and intermittent waits. Review narrowed the U21 disclosure statement to registration category and separated the missing US4 example from the observed split below.
+**Current published review.** T067–T069 evidence is published at `fb5d1ba` on `refs/heads/chore/phase-6-final-acceptance` ([T067–T069 publication](t067-t069-publication.md)); `#372`–`#374` are verified `CLOSED`/`COMPLETED` (**69 CLOSED / 0 OPEN**). Across attempts, [10 prior workflows and 22 lookup cases](regression.md) passed on the production build from `2ae4825`. The latter include two UC19 repeats using the corrected test. Retain the interrupted local suites, diagnostic time limits and intermittent waits. Review narrowed the U21 disclosure statement to registration category and separated the missing US4 example from the observed split below.
 
 | Requirements and business cases | Tasks / Issues | Evidence and limits |
 |---|---|---|
@@ -17,7 +17,7 @@ Read [regression](regression.md) for the current checkout and [acceptance](accep
 | FR-065–072, DASHBOARD-01 across all three UCs | T049–054 / #354–359 | [US6](us6.md) previews, counters, block isolation and aggregation cost |
 | FR-073–082, all journeys | T055–062 / #360–367 | [Direct access, races, media, reset](t055-t058.md) and [automated checks](automated.md), including timeouts and repeats |
 | FR-083–086, verification | T063–066 / #368–371 | [Publication](t063-t066-publication.md), browser, both failed local campaigns and media drill below |
-| FR-083–086, review | T067–069 / #372–374 | [Prior owners](regression.md), this index and [decision record](acceptance.md). GitHub read-back on 26 December found 66 closed and three open. |
+| FR-083–086, review | T067–069 / #372–374 | [Prior owners](regression.md), this index, [decision record](acceptance.md) and [publication and closure](t067-t069-publication.md). GitHub read-back on 26 December verified 69 closed and 0 open (`#372`–`#374` closed as `COMPLETED`, up from 66/3 prior to closure). |
 
 ### Success criteria and reproducibility
 
@@ -46,6 +46,8 @@ Scenario numbers follow the [Specification](../../../specs/006-phase-6-competiti
 Review history includes [PR #388](t055-t058.md#pr-388-revision-checks) on Allow headers, session timing and incomplete resets, [PR #389](automated.md#pr-389-follow-up) on unexpected fields and standings identity, and the [post-campaign repairs](local-demo.md). Preserve the earlier 502s and timeouts even where repeats passed. The [current regression record](regression.md) covers the subsequent admission and presentation changes.
 
 ### Earlier checkpoints
+
+[T067–T069 publication and Issue status](t067-t069-publication.md) · 69/69 approved Tasks complete and published at `fb5d1ba`. GitHub verified 69 CLOSED / 0 OPEN.
 
 [T063–T066 publication and Issue status](t063-t066-publication.md) · 66/69 Tasks complete. T064 and T065 count for the approved local demo only. GitHub verified 66 CLOSED / 3 OPEN.
 

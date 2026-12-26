@@ -65,7 +65,7 @@ The [T066 drill](media.md) retains the isolated backup, rollback and recovery hi
 
 ## Local follow-up after acceptance · 2026-12-26
 
-The earlier results describe the tree before this follow-up. The working tree based on `2ae4825` now includes fixture, application and test changes. The checks below use isolated local databases.
+The earlier results describe the tree before this follow-up. These follow-up changes and documentation are published in commits `44d2786`–`fb5d1ba` on `refs/heads/chore/phase-6-final-acceptance` ([T067–T069 publication](t067-t069-publication.md)), with no hosted CI run on `fb5d1ba`. The checks below use isolated local databases.
 
 - The original reset blocked an active transaction from reading the account table while that transaction held a season lock. The new reset requests all locks with `NOWAIT`, rolls back on contention and retries for up to five seconds. The regression waits for an observed lock conflict, verifies that the active transaction can still read the account, then releases it and verifies cleanup.
 - Backend integration passed 109/109 in 1,168.239 seconds across fixture isolation, schedule adjustments, report commands, confirmation and corrections. Jest ran in band with a 150-second per-test limit. This run does not establish a pass at the default integration timeout.

@@ -31,4 +31,4 @@ This decision retains the intermittent waits, interrupted local suites, missing 
 - Under [open decisions](../../../context/open-decisions.md), the responsible operator and recipient must arrange confidential access privately. Keep host credentials, certificates, data bindings, authorized asset provenance and backup locations outside Git. Preserve O09 source constraints. O13 still needs operational measurements, including HQ-02.
 - PHASE 10 retains five people × four navigation tasks, ≥80% within 30 seconds and three actions, plus operational integration, cleanup, retention and off-host restore drills. The isolated 320-file recovery does not establish those outcomes. Live news, season-end awards and unrelated later workflows remain with their owners.
 
-No publication, tracker closure, deployment or operational release is implied.
+T067–T069 evidence is published at `fb5d1ba` on `refs/heads/chore/phase-6-final-acceptance` and `#372`–`#374` are verified `CLOSED`/`COMPLETED` ([T067–T069 publication](t067-t069-publication.md)). No hosted CI PASS on `fb5d1ba`, merge, deployment, operational release or full reference qualification is implied.
