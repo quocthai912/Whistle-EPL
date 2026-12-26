@@ -34,14 +34,34 @@ import shared from '../accounts/Administration.module.css';
 type PageMeta = { page: number; pageSize: number; total: number };
 const pathForSeason = (id?: string) =>
   id ? `/workspace/seasons/${id}/results` : '/workspace/seasons/results';
+type CreatedDraft = {
+  remember: (detail: ReportDetail) => void;
+  take: () => ReportDetail | undefined;
+};
+
 export function ResultsWorkspace() {
   const { seasonId } = useParams();
   const { epoch } = useSession();
+  const pending = useRef<{ epoch: number; detail: ReportDetail } | undefined>(undefined);
+  const createdDraft = useMemo<CreatedDraft>(
+    () => ({
+      remember(detail) {
+        pending.current = { epoch, detail };
+      },
+      take() {
+        const saved = pending.current;
+        pending.current = undefined;
+        return saved?.epoch === epoch ? saved.detail : undefined;
+      },
+    }),
+    [epoch],
+  );
   const [query] = useSearchParams();
   return (
     <Workspace
       key={`${seasonId ?? 'chooser'}:${query.get('match') ?? ''}:${query.get('version') ?? ''}:${epoch}`}
       seasonId={seasonId}
+      createdDraft={createdDraft}
     />
   );
 }
@@ -57,7 +77,7 @@ async function allPages<T>(
   }
   throw new HttpFailure(503, 'DEPENDENCY_UNAVAILABLE');
 }
-function Workspace({ seasonId }: { seasonId?: string }) {
+function Workspace({ seasonId, createdDraft }: { seasonId?: string; createdDraft: CreatedDraft }) {
   const { client, store, epoch } = useSession();
   const api = useMemo(() => new ResultsClient(client), [client]);
   const [query] = useSearchParams();
@@ -211,17 +231,40 @@ function Workspace({ seasonId }: { seasonId?: string }) {
   }, [api, attempt, lost]);
   useEffect(() => {
     let active = true;
+    // Consume the verified create response once, across the version route change.
+    const handoff = createdDraft.take();
     if (matchId && seasonId)
       void (async () => {
-        const s = (await api.summary(matchId)).data;
-        const list = await allPages((page) => api.versions(matchId, { page, pageSize: 100 }));
+        const fresh =
+          handoff?.matchId === matchId &&
+          handoff.seasonId === seasonId &&
+          handoff.id === requestedVersion
+            ? handoff
+            : undefined;
+        const [{ data: s }, list, requested] = await Promise.all([
+          api.summary(matchId),
+          allPages((page) => api.versions(matchId, { page, pageSize: 100 })),
+          requestedVersion && !fresh ? api.detail(requestedVersion) : undefined,
+        ]);
+        if (!active) return;
         const selectedId =
           requestedVersion ??
           s.reportCase?.currentDraftVersionId ??
           s.pendingVersionId ??
           s.officialVersionId ??
           list[0]?.id;
-        const loaded = selectedId ? (await api.detail(selectedId)).data : undefined;
+        const verified =
+          fresh &&
+          s.reportCase?.currentDraftVersionId === fresh.id &&
+          s.reportCase.id === fresh.caseId &&
+          s.reportCase.revision === fresh.expectedCaseRevision &&
+          s.match.revision === fresh.expectedMatchRevision &&
+          list.some(
+            (v) => v.id === fresh.id && v.state === 'DRAFT' && v.revision === fresh.revision,
+          );
+        const loaded = verified
+          ? fresh
+          : (requested?.data ?? (selectedId ? (await api.detail(selectedId)).data : undefined));
         if (
           loaded &&
           (loaded.matchId !== matchId || loaded.seasonId !== seasonId || loaded.id !== selectedId)
@@ -254,7 +297,7 @@ function Workspace({ seasonId }: { seasonId?: string }) {
     return () => {
       active = false;
     };
-  }, [api, seasonId, matchId, requestedVersion, attempt, lost]);
+  }, [api, seasonId, matchId, requestedVersion, attempt, lost, createdDraft]);
   useEffect(() => {
     const beforeUnload = (event: BeforeUnloadEvent) => {
       if (guard.dirty || guard.locked) {
@@ -277,6 +320,23 @@ function Workspace({ seasonId }: { seasonId?: string }) {
     move(
       () => void navigate(`${pathForSeason(seasonId)}?match=${matchId}&version=${id}&view=report`),
     );
+  }
+  function openCreatedDraft(fresh: ReportDetail) {
+    if (store.getSnapshot().epoch !== epoch) return;
+    if (fresh.matchId !== matchId || fresh.seasonId !== seasonId) {
+      lost();
+      return;
+    }
+    if (requestedVersion === fresh.id) {
+      changed(fresh);
+      return;
+    }
+    createdDraft.remember(fresh);
+    bypass.current = true;
+    void navigate(`${pathForSeason(seasonId)}?match=${matchId}&version=${fresh.id}&view=report`);
+    queueMicrotask(() => {
+      bypass.current = false;
+    });
   }
   async function create() {
     if (
@@ -325,17 +385,8 @@ function Workspace({ seasonId }: { seasonId?: string }) {
       createIntent.current = null;
       createAcknowledgement.current = null;
       setCreateState('idle');
-      if (requestedVersion === fresh.id) {
-        changed(fresh);
-      } else {
-        bypass.current = true;
-        void navigate(
-          `${pathForSeason(seasonId)}?match=${matchId}&version=${fresh.id}&view=report`,
-        );
-        queueMicrotask(() => {
-          bypass.current = false;
-        });
-      }
+      if (fresh.id !== acknowledgementId) return lost();
+      openCreatedDraft(fresh);
     } catch (e) {
       if (
         store.getSnapshot().epoch !== epoch ||
@@ -636,17 +687,8 @@ function Workspace({ seasonId }: { seasonId?: string }) {
                               if (!currentAcknowledgement(id)) return;
                               setCreateState('idle');
                               createAcknowledgement.current = null;
-                              if (requestedVersion === id) {
-                                changed(r.data);
-                              } else {
-                                bypass.current = true;
-                                void navigate(
-                                  `${pathForSeason(seasonId)}?match=${matchId}&version=${id}&view=report`,
-                                );
-                                queueMicrotask(() => {
-                                  bypass.current = false;
-                                });
-                              }
+                              if (r.data.id !== id) return lost();
+                              openCreatedDraft(r.data);
                             })
                             .catch((e) => {
                               if (currentAcknowledgement(id)) failure(e);
@@ -742,17 +784,7 @@ function Workspace({ seasonId }: { seasonId?: string }) {
                           predecessor={correctionDialog === 'successor' ? detail : undefined}
                           onCreated={(fresh) => {
                             setCorrectionDialog(undefined);
-                            if (requestedVersion === fresh.id) {
-                              changed(fresh);
-                            } else {
-                              bypass.current = true;
-                              void navigate(
-                                `${pathForSeason(seasonId)}?match=${matchId}&version=${fresh.id}&view=report`,
-                              );
-                              queueMicrotask(() => {
-                                bypass.current = false;
-                              });
-                            }
+                            openCreatedDraft(fresh);
                           }}
                           onReload={() => {
                             setCorrectionDialog(undefined);
