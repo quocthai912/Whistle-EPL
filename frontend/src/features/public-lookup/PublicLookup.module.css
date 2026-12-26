@@ -1081,6 +1081,13 @@
   font-size: 12.5px;
 }
 
+.portal .clubDetailFoot a.btnTinted {
+  white-space: normal;
+  text-align: center;
+  padding: 8px 14px;
+  max-width: 100%;
+}
+
 /* Player List vs Detail */
 .playerList {
   display: grid;
@@ -1190,6 +1197,10 @@
   border: 1px solid var(--pl-border);
   border-radius: 14px;
   overflow: hidden;
+}
+
+.portal .tableCard [tabindex='0']:focus-visible {
+  outline-offset: -2px;
 }
 
 .scrollHint {

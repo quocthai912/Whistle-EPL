@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useId, useRef, type KeyboardEvent, type ReactNode } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { useSession } from '../../shared/http/use-session';
 import { AdminIcon } from '../accounts/AdminIcon';
@@ -23,6 +23,32 @@ export function StatisticsPage<K extends 'standings' | 'player-statistics'>({
     ? undefined
     : ((params.get('kind') ?? 'scorers') as 'scorers' | 'cleanSheets');
   const keepers = kind === 'cleanSheets';
+  const baseId = useId();
+  const scorersTabId = `${baseId}-tab-scorers`;
+  const cleanSheetsTabId = `${baseId}-tab-clean-sheets`;
+  const panelId = `${baseId}-panel`;
+  const scorersRef = useRef<HTMLButtonElement>(null);
+  const cleanSheetsRef = useRef<HTMLButtonElement>(null);
+  function selectKind(nextKind: 'scorers' | 'cleanSheets') {
+    setParams({ kind: nextKind });
+  }
+  function onTabKeyDown(event: KeyboardEvent<HTMLButtonElement>) {
+    if (kind === undefined) return;
+    if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+      event.preventDefault();
+      const next = kind === 'scorers' ? 'cleanSheets' : 'scorers';
+      selectKind(next);
+      (next === 'scorers' ? scorersRef : cleanSheetsRef).current?.focus();
+    } else if (event.key === 'Home') {
+      event.preventDefault();
+      selectKind('scorers');
+      scorersRef.current?.focus();
+    } else if (event.key === 'End') {
+      event.preventDefault();
+      selectKind('cleanSheets');
+      cleanSheetsRef.current?.focus();
+    }
+  }
   function change(page: number, replace = false) {
     const next = new URLSearchParams(params);
     if (page > 1) next.set('page', String(page));
@@ -43,38 +69,8 @@ export function StatisticsPage<K extends 'standings' | 'player-statistics'>({
     },
     () => change(1, true),
   );
-  return (
-    <section className={css.statistics}>
-      <div className={css.pageHead}>
-        <h1>{standings ? 'Bảng xếp hạng' : 'Thống kê cầu thủ'}</h1>
-        <div className={css.matchToolsCompact}>
-          {kind !== undefined && (
-            <div className={css.segTabs} role="tablist" aria-label="Loại thống kê">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={kind === 'scorers'}
-                onClick={() => setParams({ kind: 'scorers' })}
-              >
-                Ghi bàn
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={kind === 'cleanSheets'}
-                onClick={() => setParams({ kind: 'cleanSheets' })}
-              >
-                Giữ sạch lưới
-              </button>
-            </div>
-          )}
-          <button type="button" onClick={retry}>
-            <AdminIcon name="refresh" />
-            {error ? 'Thử lại' : 'Cập nhật danh sách'}
-          </button>
-        </div>
-      </div>
-
+  const panelContent = (
+    <>
       {changed && (
         <div className={`${css.stateBanner} ${css.stateInfo}`} role="status">
           <span>Dữ liệu đã thay đổi. Đã trở về trang đầu.</span>
@@ -128,6 +124,61 @@ export function StatisticsPage<K extends 'standings' | 'player-statistics'>({
           )}
           <Pagination data={{ items: response.data, ...response.meta }} change={(n) => change(n)} />
         </>
+      )}
+    </>
+  );
+  return (
+    <section className={css.statistics}>
+      <div className={css.pageHead}>
+        <h1>{standings ? 'Bảng xếp hạng' : 'Thống kê cầu thủ'}</h1>
+        <div className={css.matchToolsCompact}>
+          {kind !== undefined && (
+            <div className={css.segTabs} role="tablist" aria-label="Loại thống kê">
+              <button
+                ref={scorersRef}
+                id={scorersTabId}
+                type="button"
+                role="tab"
+                aria-selected={kind === 'scorers'}
+                aria-controls={panelId}
+                tabIndex={kind === 'scorers' ? 0 : -1}
+                onClick={() => selectKind('scorers')}
+                onKeyDown={onTabKeyDown}
+              >
+                Ghi bàn
+              </button>
+              <button
+                ref={cleanSheetsRef}
+                id={cleanSheetsTabId}
+                type="button"
+                role="tab"
+                aria-selected={kind === 'cleanSheets'}
+                aria-controls={panelId}
+                tabIndex={kind === 'cleanSheets' ? 0 : -1}
+                onClick={() => selectKind('cleanSheets')}
+                onKeyDown={onTabKeyDown}
+              >
+                Giữ sạch lưới
+              </button>
+            </div>
+          )}
+          <button type="button" onClick={retry}>
+            <AdminIcon name="refresh" />
+            {error ? 'Thử lại' : 'Cập nhật danh sách'}
+          </button>
+        </div>
+      </div>
+
+      {kind !== undefined ? (
+        <div
+          id={panelId}
+          role="tabpanel"
+          aria-labelledby={keepers ? cleanSheetsTabId : scorersTabId}
+        >
+          {panelContent}
+        </div>
+      ) : (
+        panelContent
       )}
     </section>
   );
