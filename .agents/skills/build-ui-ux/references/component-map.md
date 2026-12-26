@@ -1,10 +1,12 @@
 # Component ownership and audited baseline
 
-Audited on 2026-12-07 against PHASE 1–4 surfaces—authentication, administration,
+Audited on 2026-12-25 against PHASE 1–4 and PHASE 6 surfaces—authentication, administration,
 delegation, audit, season/lifecycle, regulation, club, stadium, club applications,
-player profiles, player registrations, transfers/plans, official corrections, and
+player profiles, player registrations, transfers/plans, official corrections,
 scheduling (initial drafts/approval, 380-fixture validation, current schedule,
-adjustments, postponement/return, unified history and workspace recovery)—and their
+adjustments, postponement/return, unified history and workspace recovery), and
+public competition lookup (portal shell, season selector, dashboard, schedule,
+match center, clubs, players, standings and statistics)—and their
 shared HTTP/control contracts. Future Phases still require their own specification
 and design decisions.
 
@@ -48,6 +50,7 @@ Re-read current owners when they change; this map is not a frozen second theme.
 | Paired transitions and future plans | [RegistrationPlansPanel](../../../../frontend/src/features/registrations/RegistrationPlansPanel.tsx), [its CSS](../../../../frontend/src/features/registrations/RegistrationPlansPanel.module.css). Reuse side-by-side comparison cards, pill mode tabs, collapsible history and balanced full-width action grids. |
 | Official record corrections and multi-stage diffs | [OfficialCorrectionsPanel](../../../../frontend/src/features/registrations/OfficialCorrectionsPanel.tsx), [its CSS](../../../../frontend/src/features/registrations/OfficialCorrectionsPanel.module.css). Reuse 3-column before/after diff tables, structured regulation-period decision rows and 2-column correction forms. |
 | Scheduling workspace, 380-fixture drafts, adjustments and postponement | [SchedulingWorkspace](../../../../frontend/src/features/scheduling/SchedulingWorkspace.tsx), [ScheduleDraftEditor](../../../../frontend/src/features/scheduling/ScheduleDraftEditor.tsx), [ScheduleChangesPage](../../../../frontend/src/features/scheduling/ScheduleChangesPage.tsx), [ScheduleChangeEditor](../../../../frontend/src/features/scheduling/ScheduleChangeEditor.tsx), [ScheduleHistory](../../../../frontend/src/features/scheduling/ScheduleHistory.tsx) and [Scheduling.module.css](../../../../frontend/src/features/scheduling/Scheduling.module.css). Reuse single unified sticky `.commandRow`, semantic status badges (`.badgeSuccess`/`.badgeWarn`/`.badgeDanger`/`.badgeNeutral`), distinct error/warning finding tones (`.findingError`/`.findingWarning`), non-stretched `.inlineActions`, `.selectionBar`, HCM `DateTimePicker` + `formatOperationalTimestamp` for operational dates, and contained `.tableScroll` with horizontal mobile tabs. |
+| Public competition lookup portal (PHASE 6) | [PublicLookupLayout](../../../../frontend/src/features/public-lookup/PublicLookupLayout.tsx), [SeasonSelector](../../../../frontend/src/features/public-lookup/SeasonSelector.tsx), [SeasonDashboard](../../../../frontend/src/features/public-lookup/SeasonDashboard.tsx), [ScheduleLookup](../../../../frontend/src/features/public-lookup/ScheduleLookup.tsx), [MatchDetails](../../../../frontend/src/features/public-lookup/MatchDetails.tsx), [ClubLookup](../../../../frontend/src/features/public-lookup/ClubLookup.tsx), [PlayerLookup](../../../../frontend/src/features/public-lookup/PlayerLookup.tsx), [StandingsLookup](../../../../frontend/src/features/public-lookup/StandingsLookup.tsx), [StatisticsPage](../../../../frontend/src/features/public-lookup/StatisticsPage.tsx), [StatisticsLookup](../../../../frontend/src/features/public-lookup/StatisticsLookup.tsx) and [PublicLookup.module.css](../../../../frontend/src/features/public-lookup/PublicLookup.module.css). Reuse landmark-separated top header and two-row nav/scope strip outside `<main>`, skip link, unified sub-page heading scale, semantic pill states, segmented pill tabs (`role="tablist"`/`role="tab"`), inline result toolbar alignment, Match Center hero card, compact hairline preview rows, and `.tableCard` with sibling scroll hints outside `tabIndex={0}` scroll wrappers. |
 
 ## Stable conventions versus contextual values
 

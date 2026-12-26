@@ -1,16 +1,18 @@
 import type { TransactionContext } from '../platform/transaction-context';
 import { ApplicationError } from '../platform/application-error';
-import { SeasonStatistics } from './season-statistics.service';
+import { isKnownRollback } from '../platform/database.service';
+import { SeasonStatistics, type StatisticsReadContext } from './season-statistics.service';
 
 /** Controlled recovery Interface; the admitted caller owns locking and commit. No HTTP writer. */
 export class ProjectionIntegrityService {
   constructor(private readonly statistics: SeasonStatistics) {}
 
-  async verify(context: TransactionContext, seasonId: string) {
+  async verify(context: StatisticsReadContext, seasonId: string) {
     let view;
     try {
       view = await this.statistics.inspect(context, seasonId);
-    } catch {
+    } catch (error) {
+      if (isKnownRollback(error)) throw error;
       throw this.unavailable();
     }
     if (!view.complete) throw this.unavailable();

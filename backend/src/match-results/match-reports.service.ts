@@ -9,6 +9,7 @@ import {
   uuid,
 } from '../identity-access/accounts.dto';
 import { assessReport, resultsDigest, validReportMinute } from './report-validation';
+import { recordedRegistrationLocks } from '../registry-registration/registration-results-eligibility';
 import { correctionScope, reportScope, initialReportScope } from './results-access';
 import type { RegulationActivationService } from '../season-regulations/regulation-activation.service';
 import { resolveEffectiveRegulationWithInstant } from '../season-regulations/season-write-context';
@@ -770,18 +771,8 @@ export class MatchReportsService {
         }
         const { appearances, goals, cards } = intent.content;
         const where = { reportVersionId: versionId };
-        const oldGoals =
-          goals !== undefined ||
-          appearances !== undefined ||
-          regulationVersionId !== report.regulationVersionId
-            ? await context.db.goalEvent.findMany({ where })
-            : [];
-        const oldCards =
-          cards !== undefined ||
-          appearances !== undefined ||
-          regulationVersionId !== report.regulationVersionId
-            ? await context.db.cardEvent.findMany({ where })
-            : [];
+        const oldGoals = await context.db.goalEvent.findMany({ where });
+        const oldCards = await context.db.cardEvent.findMany({ where });
         for (const [events, old] of [
           [goals, oldGoals],
           [cards, oldCards],
@@ -807,20 +798,36 @@ export class MatchReportsService {
           )
             throw invalid();
           await context.db.appearance.deleteMany({ where: { ...where, id: { in: removed } } });
-          for (const a of appearances) {
-            const source = await context.db.registrationVersion.findFirst({
-              where: {
-                id: a.registrationVersionId,
-                state: 'VALID',
-                seasonId: report.seasonId,
-                registration: { playerId: a.playerId, clubId: a.clubId },
+          const registrations = await context.db.registrationVersion.findMany({
+            where: {
+              id: { in: appearances.map((a) => a.registrationVersionId) },
+              state: 'VALID',
+              seasonId: report.seasonId,
+            },
+            select: {
+              id: true,
+              caseId: true,
+              shirtNumber: true,
+              officialSnapshot: true,
+              registration: {
+                select: { playerId: true, clubId: true, player: { select: { fullName: true } } },
               },
-              include: { registration: { include: { player: true } } },
-            });
+            },
+          });
+          const sources = new Map(registrations.map((r) => [r.id, r]));
+          const positions = await context.db.position.findMany({
+            where: { code: { in: appearances.map((a) => a.matchPositionCode) } },
+            select: { code: true },
+          });
+          const positionCodes = new Set(positions.map((p) => p.code));
+          for (const a of appearances) {
+            const source = sources.get(a.registrationVersionId);
             if (
               !source?.shirtNumber ||
+              source.registration.playerId !== a.playerId ||
+              source.registration.clubId !== a.clubId ||
               ![match.homeClubId, match.awayClubId].includes(a.clubId) ||
-              !(await context.db.position.findUnique({ where: { code: a.matchPositionCode } }))
+              !positionCodes.has(a.matchPositionCode)
             )
               throw invalid();
             const snapshot = source.officialSnapshot;
@@ -844,26 +851,29 @@ export class MatchReportsService {
               recordedName,
               matchPositionCode: a.matchPositionCode,
             };
+            context.assertLockCoverage(recordedRegistrationLocks(a.playerId, [data]));
             if (a.id) await context.db.appearance.update({ where: { id: a.id }, data });
             else await context.db.appearance.create({ data: { ...where, ...data } });
           }
         }
-        if (goals || cards || regulationVersionId !== report.regulationVersionId) {
-          const goalIds = [...new Set((goals ?? oldGoals).map((e) => e.goalTypeId))];
-          const cardIds = [...new Set((cards ?? oldCards).map((e) => e.cardTypeId))];
-          if (
-            (goalIds.length &&
-              (!regulationVersionId ||
-                (await context.db.goalType.count({
-                  where: { id: { in: goalIds }, regulationVersionId },
-                })) !== goalIds.length)) ||
-            (cardIds.length &&
-              (!regulationVersionId ||
-                (await context.db.cardType.count({
-                  where: { id: { in: cardIds }, regulationVersionId },
-                })) !== cardIds.length))
-          )
-            throw invalid('Loại sự kiện không thuộc danh mục áp dụng tại giờ bắt đầu.');
+        // Drafts may be incomplete. Check both retained and replaced events against
+        // the enabled kickoff catalog without running the full submission assessment.
+        const goalIds = [...new Set((goals ?? oldGoals).map((e) => e.goalTypeId))];
+        const cardIds = [...new Set((cards ?? oldCards).map((e) => e.cardTypeId))];
+        if (
+          (goalIds.length &&
+            (!regulationVersionId ||
+              (await context.db.goalType.count({
+                where: { id: { in: goalIds }, regulationVersionId, enabled: true },
+              })) !== goalIds.length)) ||
+          (cardIds.length &&
+            (!regulationVersionId ||
+              (await context.db.cardType.count({
+                where: { id: { in: cardIds }, regulationVersionId, enabled: true },
+              })) !== cardIds.length))
+        )
+          throw invalid('Loại sự kiện không thuộc danh mục áp dụng tại giờ bắt đầu.');
+        if (goals?.length || cards?.length) {
           const roster = await context.db.appearance.findMany({ where });
           for (const e of [...(goals ?? []), ...(cards ?? [])]) {
             const appearanceId = roster.find((a) => a.playerId === e.appearancePlayerId)?.id;
@@ -980,9 +990,6 @@ export class MatchReportsService {
             },
           });
         }
-        const assessment = await assessReport(context, versionId);
-        if (assessment.findings.some((row) => row.code === 'EVENT_CATALOG_INVALID'))
-          throw invalid('Loại sự kiện không thuộc danh mục áp dụng tại giờ bắt đầu.');
         await context.db.matchReportVersionEditor.upsert({
           where: { versionId_accountId: { versionId, accountId } },
           create: { versionId, accountId },
@@ -1125,17 +1132,20 @@ export class MatchReportsService {
     return this.execution.execute(
       reportScope(scope, versionId, 'PREPARE', this.activation),
       async (context) => {
-        let assessment = await assessReport(context, versionId);
-        const { report, match } = assessment;
-        if (initialOnly && report.baseOfficialReportVersionId) throw invalid();
-        if (correctionOnly && (!report.baseOfficialReportVersionId || !report.correctionReason))
+        const draft = await context.db.matchReportVersion.findUniqueOrThrow({
+          where: { id: versionId },
+          select: { seasonId: true, baseOfficialReportVersionId: true, correctionReason: true },
+        });
+        if (initialOnly && draft.baseOfficialReportVersionId) throw invalid();
+        if (correctionOnly && (!draft.baseOfficialReportVersionId || !draft.correctionReason))
           throw invalid();
         const { resolvedAt } = await resolveEffectiveRegulationWithInstant(
           context,
-          report.seasonId,
+          draft.seasonId,
           this.activation,
         );
-        assessment = await assessReport(context, versionId);
+        const assessment = await assessReport(context, versionId);
+        const { report, match } = assessment;
         if (
           report.baseOfficialReportVersionId !== match.officialReportVersionId ||
           (reviewed.baseOfficialReportVersionId !== undefined &&

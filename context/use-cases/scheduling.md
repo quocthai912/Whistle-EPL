@@ -200,7 +200,7 @@ Display the schedule matching search conditions.
 
 **Alternative flow:**
 
-Without detailed filters: display the schedule within the defined default scope.
+Without detailed filters: display the schedule within the defined default scope. Season discovery/defaults follow [D113](publication.md#d113---public-season-discovery-and-default-selection); explicit season selection is retained. [D118](#d118---schedule-time-filtering-without-a-current-slot) defines time matching; [D117](publication.md#d117---public-lookup-pagination-after-a-source-change) defines changed-source traversal.
 
 **Exceptions:**
 
@@ -316,6 +316,15 @@ Authority, transitions and allocation follow [D067](#d067---approved-postponemen
 - **Approved return:** Only an approved UC14 date/time/stadium adjustment returns Postponed to Not started, after D061/D062 authority, state, version and conflict checks. Retain match identity, round, pairing and home/away roles. Postponed does not directly progress to In progress without this approved return.
 - **Return refinements:** [D101](#d101---schedule-date-boundaries-and-future-kickoff-validation) requires a future return kickoff; [D103](#d103---continuity-of-discontinued-stadium-allocations) requires an available Stadium after allocation release, including the historical venue. Competing proposals follow [D102](#d102---competing-pending-schedule-adjustment-proposals).
 - **Mistaken postponement:** Restoration also follows UC14 approval and conflict checks; no undo bypasses approval. Postponement or rescheduling creates no Official Result and changes no standings/statistics. Forfeits, permanent cancellation and interruption of an already-started match remain outside this addition.
+
+### D118 - Schedule time filtering without a current slot
+
+**Status:** CONFIRMED by the Team Leader on 2026-12-15 (Asia/Bangkok), Q127-A. [Exact approval provenance](../README.md#phase-6-preparation-decisions---q125-q127). This is an elaboration of UC15/D067/D109 rather than a separate consequential architecture choice; no new ADR is needed for the filter detail.
+
+- **Source/scope:** UC15, BM4.4, QĐ4.4, D024/D032/D062/D067/D109. A schedule time filter matches only the current approved scheduled time. A postponed or reconciled fixture without a current scheduled slot does not match that time filter; its historical previous slot is not a current allocation.
+- **Discovery/history:** Such a fixture remains discoverable without time bounds or by applicable round/club filters. Display any previous slot explicitly as historical; do not introduce an implicit historical-date search mode or make a pending replacement proposal public. Match identity and official-result visibility remain unchanged.
+- **Separate actual time:** D068's recent Official Result ordering by actual match time is unchanged. This schedule-filter rule does not hide an Official Result or substitute scheduled time for actual kickoff. D024 controls calendar-day input/display and UTC comparison; precise bounds/transport remain contract elaboration.
+- **Verification:** Null current slot, historical date inside a searched range, round/club discovery without time bounds, approved return/new allocation, released erroneous future allocation and real match/result lookup. Preserve no business mutation and no new execution/acceptance claim.
 
 ## Derived REST and DTO contract map
 

@@ -1,3 +1,4 @@
+import { managedMediaUrl } from '../../shared/media/managed-media-url';
 import { LogoFileField } from './LogoFileField';
 import { useEffect, useState } from 'react';
 import { HttpFailure } from '../../shared/http/client';
@@ -11,14 +12,16 @@ export type LogoReference = { id: string; url: string; width: number; height: nu
 export function ClubLogo({
   name,
   logo,
+  seasonId,
   small = false,
 }: {
   name: string;
   logo: LogoReference | null;
+  seasonId?: string;
   small?: boolean;
 }) {
   const { client, epoch } = useSession();
-  const expectedUrl = logo && logo.url === `/api/v1/media/${logo.id}` ? logo.url : undefined;
+  const expectedUrl = managedMediaUrl(logo, seasonId);
   const [image, setImage] = useState<{ source: string; blob: string; epoch: number }>();
   const active =
     image && image.source === expectedUrl && image.epoch === epoch ? image.blob : undefined;

@@ -1,3 +1,14 @@
+import { SchedulePublicReadService } from './scheduling/schedule-public-read.service';
+import { ResultsPublicReadService } from './match-results/results-public-read.service';
+import { RegistryPublicReadService } from './registry-registration/registry-public-read.service';
+import { SeasonsPublicReadService } from './season-regulations/seasons-public-read.service';
+import { PublicQueriesController } from './public-queries/public-queries.controller';
+import { PublicQueriesService } from './public-queries/public-queries.service';
+import { DashboardQueryService } from './public-queries/dashboard-query.service';
+import { StatisticsPublicReadService } from './statistics-reporting/statistics-public-read.service';
+import { PublicMediaController } from './media/public-media.controller';
+import { PublicMediaReadService } from './media/public-media-read.service';
+import { PublicReadExecutionService } from './platform/public-read-execution';
 import { resultsDependencyModule } from './match-results/results-dependency-facts';
 import { ResultImpactService } from './match-results/result-impact.service';
 import { SummaryEligibilityService } from './statistics-reporting/summary-eligibility.service';
@@ -149,7 +160,9 @@ class ReadinessController {
     StadiumsController,
     SchedulesController,
     ScheduleChangesController,
+    PublicQueriesController,
     MediaController,
+    PublicMediaController,
     RegulationsController,
     RegulationChangesController,
     ReceiptExceptionsController,
@@ -225,6 +238,18 @@ class ReadinessController {
       inject: [AuditWriterService, SeasonDependenciesService],
       useFactory: (audit: AuditWriterService, dependencies: SeasonDependenciesService) =>
         new SummaryEligibilityService(audit, dependencies),
+    },
+    SchedulePublicReadService,
+    ResultsPublicReadService,
+    RegistryPublicReadService,
+    PublicQueriesService,
+    DashboardQueryService,
+    SeasonsPublicReadService,
+    {
+      provide: StatisticsPublicReadService,
+      inject: [SeasonStatistics, StatisticsQueryService],
+      useFactory: (statistics: SeasonStatistics, query: StatisticsQueryService) =>
+        new StatisticsPublicReadService(statistics, query),
     },
     { provide: SeasonStatistics, useFactory: () => new SeasonStatistics() },
     {
@@ -451,6 +476,12 @@ class ReadinessController {
       inject: [HttpBusinessExecutionAdapter, AuditWriterService],
       useFactory: (execution: HttpBusinessExecutionAdapter, audit: AuditWriterService) =>
         new MasterAvailabilityService(execution, audit),
+    },
+    PublicMediaReadService,
+    {
+      provide: PublicReadExecutionService,
+      inject: [DatabaseService],
+      useFactory: (db: DatabaseService | null) => new PublicReadExecutionService(db),
     },
     { provide: LocalMediaStore, useFactory: () => new LocalMediaStore() },
     {

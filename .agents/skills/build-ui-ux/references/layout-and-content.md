@@ -16,6 +16,16 @@ every surface into one font size, card width or button arrangement.
   before adding overrides; changing a shared owner requires checking its callers.
 - Align paired fields at the start. Reserve appropriate tracks for label/input/help
   when labels or errors wrap; an error on one field must not lift its neighbor.
+  In multi-column filter bars, wrap async select controls and their inline retry
+  actions in a single start-aligned column wrapper so a failed lookup never
+  shifts sibling filters or submit buttons.
+- Avoid `overflow-wrap: anywhere` inside compact data table cells where it splits
+  names mid-word. Use `overflow-wrap: break-word` with sensible column
+  `min-width`, and place mobile horizontal scroll hints as siblings outside the
+  `tabIndex={0}` scroll container so keyboard navigation and hint layout remain clean.
+- Place independent block freshness timestamps in quiet footers directly beneath
+  the data block they describe rather than crowding headers or duplicating lines
+  between stacked subsections.
 - Give dense multi-section editors a complete readable canvas. Put navigation above
   the editor when a side column would compress it. Group optional details with
   disclosure while keeping required decision evidence available.

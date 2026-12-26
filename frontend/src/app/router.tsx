@@ -1,5 +1,13 @@
+import { StatisticsLookup } from '../features/public-lookup/StatisticsLookup';
+import { StandingsLookup } from '../features/public-lookup/StandingsLookup';
+import { ScheduleLookup } from '../features/public-lookup/ScheduleLookup';
+import { MatchDetails } from '../features/public-lookup/MatchDetails';
+import { ClubLookup } from '../features/public-lookup/ClubLookup';
+import { ClubDetails } from '../features/public-lookup/ClubDetails';
+import { SeasonOverview } from '../features/public-lookup/SeasonOverview';
+import { PublicLookupLayout } from '../features/public-lookup/PublicLookupLayout';
 import { Alert, Empty, Spin } from 'antd';
-import { Link, Route, Routes } from 'react-router';
+import { Route, Routes } from 'react-router';
 import { AuthRoute } from '../features/auth/auth-routes';
 
 export function LoadingState() {
@@ -15,21 +23,25 @@ export function EmptyState() {
 export function ErrorState() {
   return <Alert type="error" title="Không thể tải dữ liệu. Vui lòng thử lại." />;
 }
-
+import { PlayerLookup } from '../features/public-lookup/PlayerLookup';
+import { PlayerDetails } from '../features/public-lookup/PlayerDetails';
 export function FoundationRouter() {
   return (
     <Routes>
-      <Route
-        path="/"
-        element={
-          <main style={{ padding: 32 }}>
-            <h1>Whistle-EPL</h1>
-            <h2>Nền tảng quản trị giải đấu</h2>
-            <EmptyState />
-            <Link to="/login">Đăng nhập</Link>
-          </main>
-        }
-      />
+      {/* Returning home must sample the current server default, even across Vietnam midnight. */}
+      <Route path="/" element={<PublicLookupLayout key="default-season" />} />
+      <Route path="/seasons/:seasonId" element={<PublicLookupLayout />}>
+        <Route index element={<SeasonOverview />} />
+        <Route path="schedule" element={<ScheduleLookup collection="schedule" />} />
+        <Route path="matches" element={<ScheduleLookup collection="matches" />} />
+        <Route path="matches/:matchId" element={<MatchDetails />} />
+        <Route path="clubs" element={<ClubLookup />} />
+        <Route path="clubs/:clubId" element={<ClubDetails />} />
+        <Route path="players" element={<PlayerLookup />} />
+        <Route path="players/:playerId" element={<PlayerDetails />} />
+        <Route path="standings" element={<StandingsLookup />} />
+        <Route path="statistics" element={<StatisticsLookup />} />
+      </Route>
       <Route path="/login" element={<AuthRoute page="login" />} />
       <Route path="/change-password" element={<AuthRoute page="change" />} />
       <Route path="/internal" element={<AuthRoute page="internal" />} />

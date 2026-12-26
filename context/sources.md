@@ -1,5 +1,26 @@
 # Sources, traceability and approval history
 
+## PHASE 6 package approval - 2026-12-17
+
+The Team Leader's actual reply, "Đã phê duyệt, hãy tạo bộ Issues cho PHASE 6 theo quy định của repo.", approves the comprehensively reviewed/repaired Specification, Plan and 69 Tasks and authorizes Task Issue publication. [Canonical approval provenance](README.md#phase-6-package-approval-and-issue-publication---2026-12-17) and the [approval/Issue register](../specs/006-phase-6-competition-lookup/approval.md) retain the actual scope, accessible approved source snapshots and final publication verification when complete. This separately supersedes earlier draft-stage approval-pending notices; Q130 history, business rule ownership, original quality thresholds, operational inputs and software acceptance remain unchanged. No new Decision ID or Git publication is implied.
+
+
+## PHASE 6 final preparation approval - 2026-12-16
+
+The Team Leader explicitly confirmed Q130-A and READY_FOR_SPECIFICATION after the completed independent review/correction/recheck, requesting final documentation/report updates and expressly no /speckit.specify execution. [Canonical exact approval](README.md#q130---phase-6-final-shared-understanding), [ADR 0008 evidence](../docs/adr/0008-public-information-and-player-birth-dates.md#q130---final-phase-6-shared-understanding) and the [final report](phase-6-readiness.md) record the completed human gate. This closes the preparation interview, not operational inputs or software acceptance, and introduces no new D-series decision. At that milestone PHASE 6 remained NOT_STARTED; Q130 authorized no Specification/Plan/Tasks/Issues, source/migration or Git publication. The subsequent separately authorized draft-authoring record below preserves the distinction.
+
+## PHASE 6 subsequent draft authoring - 2026-12-16 to 2026-12-17
+
+The separately explicit five-skill request authorizes document generation after Q130, as recorded in [the canonical request/provenance record](README.md#phase-6-draft-specification-package---2026-12-17). The [draft package](../specs/006-phase-6-competition-lookup/README.md) retains BM4/UC/quality/decision/source-page references and the UNVERIFIED fresh-PDF limit. It is not Team Leader approval of a generated Specification/Plan/Tasks or execution/acceptance evidence. Canonical business/design rule ownership, original approvals, Phase statuses/checkboxes and operational inputs remain unchanged; no new D-series decision is created.
+
+## PHASE 6 preparation decisions - 2026-12-15
+
+**Third round:** Q128-A/Q129-A separately confirm [D119 representative descriptors/name search](use-cases/publication.md#d119---representative-seasonal-player-descriptors-and-name-search) and [D120 distinct seasonal club player count](use-cases/publication.md#d120---distinct-seasonal-registered-player-count). [Exact approval](README.md#phase-6-preparation-decisions---q128-q129) and [ADR 0008](../docs/adr/0008-public-information-and-player-birth-dates.md#phase-6-preparation-extension---q128-q129) preserve the answer and rationale. All eight substantive questions Q122-Q129 are individually confirmed; final independent review may still expose a new blocker and final shared understanding is not yet approved.
+
+**Second round:** Q125-A/Q126-A/Q127-A separately confirm [D116 erroneous-registration public scope](use-cases/publication.md#d116---public-lookup-after-a-registration-is-recorded-in-error), [D117 changed-source traversal](use-cases/publication.md#d117---public-lookup-pagination-after-a-source-change) and [D118 schedule time matching](use-cases/scheduling.md#d118---schedule-time-filtering-without-a-current-slot). [Exact approval](README.md#phase-6-preparation-decisions---q125-q127), ADR 0008 and ADR 0023 preserve the actual answer and qualifying rationale. Representative descriptor/search and club count choices are now the open frontier; neither approval completes readiness or changes original quality/Phase acceptance evidence.
+
+The Team Leader explicitly approved Q122-A/Q123-A/Q124-A and requested documentation updates and the next grilling round. [Canonical approval provenance](README.md#phase-6-preparation-decisions---q122-q124), [D113-D115 owners](use-cases/publication.md#d113---public-season-discovery-and-default-selection), and [ADR 0008 evidence](../docs/adr/0008-public-information-and-player-birth-dates.md#phase-6-preparation-extension---q122-q124) record all-season public discovery/date-aware default, one-player-season lookup with validated past/current/future memberships except cancelled plans, and explicit pre-PHASE-8 news unavailability with retained later integration. This is separate post-Q98 approval, not a new PDF transcription, final readiness confirmation or software acceptance. Dependent decisions and the final human gate remain open in [readiness](phase-6-readiness.md).
+
 ## PHASE 5 Specification, Plan and Tasks approval - 2026-12-10
 
 After the requested specify/clarify/plan/tasks/analyze package was delivered, the Team Leader explicitly approved the Specification, Plan and all 69 Tasks and requested their GitHub Issues. The [approval and Issue register](../specs/005-phase-5-results-statistics/approval.md) preserves the exact instruction, scope, local artifact identities and verified Task/Issue mapping. This later approval is distinct from Q112–Q121 preparation and Q98's historical Context approval. It changes artifact status and fulfilled documentation/tracker checklist items, not the original Vietnamese PDF clauses, business decisions, source quality thresholds, implementation status or software acceptance.
@@ -233,3 +254,7 @@ Reported editorial issues were verified and corrected: stale pending package app
 Final automated checks passed across 86 Markdown files and 2,034 local links/anchors. The preserved baseline contains D001-D097 and 97 index rows, 25 UC/execution-matrix entries, 34 quality codes, 37 business clauses, 24 ADRs, 253 nationality keys, 13 position codes and 62 base dictionary models. The original UC content, Phase implementation statuses and 79 checkboxes, unrelated files, Git HEAD/history and original PDF provenance were preserved. Current Phase dependencies are maintained in the [Progress Checker](progress-checker.md#phase-selection-and-ordering). No obsolete Context path or duplicate language/version directory remains; git diff --check passed.
 
 Documentation outcome: Whistle-EPL Context Package v2 - APPROVED & COMPLETE. Software/Phase implementation and acceptance remain unverified; actual deployment inputs and executable checks remain downstream work under the approved process.
+
+## PHASE 6 public category clarification - 2026-12-18
+
+[Q131-A](README.md#q131---public-u21-category) clarifies BM4.3 (p.9) and UC23 through [D121](use-cases/publication.md#d121---public-u21-category). This is a subsequent Team Leader decision, separate from the PDF, Q98 and the original 2026-12-17 package approval.

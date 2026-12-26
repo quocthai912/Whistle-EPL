@@ -41,6 +41,14 @@ the final gate assessment, without authorizing Specification or implementation.
 
 ## Confirmed decisions
 
+PHASE 6 preparation is READY_FOR_SPECIFICATION after [Q130-A final shared understanding](../README.md#q130---phase-6-final-shared-understanding), explicitly confirmed on 2026-12-16. The [final report](../phase-6-readiness.md) closes review/grilling with D113-D120 approved and no remaining identified Specification BLOCKER/MAJOR. Q130 added no Decision ID and did not authorize Spec Kit execution. See [subsequent PHASE 6 progress](../progress-checker.md#phase-6---competition-information-lookup).
+
+PHASE 6 Q128-A/Q129-A separately confirm D119/D120 on 2026-12-15. [Round 3 approval](../README.md#phase-6-preparation-decisions---q128-q129) and [ADR 0008](../../docs/adr/0008-public-information-and-player-birth-dates.md#phase-6-preparation-extension---q128-q129) record the representative snapshot/name-search and distinct seasonal count refinements. Independent review and shared understanding were pending at that round. Q130-A subsequently confirmed readiness for specification only.
+
+PHASE 6 Q125-A/Q126-A/Q127-A separately confirm D116-D118 on 2026-12-15. [Round 2 approval](../README.md#phase-6-preparation-decisions---q125-q127) preserves their exact scope; descriptor/search and count were open then and resolved by Q128-A and Q129-A respectively. D116/ADR 0008 and D117/ADR 0023 record consequential scope/traversal choices; D118 is a minor filter elaboration with direct approval provenance.
+
+PHASE 6 Q122-A/Q123-A/Q124-A separately confirm D113-D115 on 2026-12-15. [Approval provenance](../README.md#phase-6-preparation-decisions---q122-q124) and [ADR 0008](../../docs/adr/0008-public-information-and-player-birth-dates.md#phase-6-preparation-extension---q122-q124) preserve the exact answer and rationale; these are not retroactive Q98 approval. The [readiness review](../phase-6-readiness.md) records what remained open at that round. Q125-A through Q129-A resolved those decisions and Q130-A confirmed preparation readiness. Software acceptance remains separate.
+
 Q112-A/Q113-A separately confirm D104/D105 on 2026-12-10; [approval provenance](../README.md#phase-5-preparation-decisions---q112-q113) is distinct from Q98. Subsequent rounds and [Q121](../README.md#q121---phase-5-final-shared-understanding) completed the PHASE 5 preparation interview and final human gate.
 
 Q114-A/Q115-A separately confirm D106/D107 on the same date; [Round 2 approval](../README.md#phase-5-preparation-decisions---q114-q115) preserves the deferred disposition branches.
@@ -163,6 +171,15 @@ Q119-A/Q120-A separately confirm D111/D112; [Round 4 approval](../README.md#phas
 | D110 | [Eligibility-impact review finalization gate](../use-cases/publication.md#d110---unresolved-eligibility-impact-review-and-finalization-readiness) | [0013 / Q118](../../docs/adr/0013-match-report-and-official-result-lifecycles.md#q118---eligibility-impact-review-finalization-gate) |
 | D111 | [Evidence-backed impact-review disposition](../use-cases/results.md#d111---evidence-backed-eligibility-impact-review-disposition) | [0013 / Q119](../../docs/adr/0013-match-report-and-official-result-lifecycles.md#q119---eligibility-impact-review-authority-and-outcomes) |
 | D112 | [Unchanged-summary eligibility restoration](../use-cases/publication.md#d112---restoring-unchanged-summary-eligibility-after-no-impact-review) | [0013 / Q120](../../docs/adr/0013-match-report-and-official-result-lifecycles.md#q120---unchanged-summary-eligibility-after-no-impact-review) |
+| D113 | [Public season discovery/default selection](../use-cases/publication.md#d113---public-season-discovery-and-default-selection) | [0008 / Q122](../../docs/adr/0008-public-information-and-player-birth-dates.md#q122---public-season-discovery-and-default-selection) |
+| D114 | [Seasonal player membership/lookup rows](../use-cases/publication.md#d114---seasonal-player-lookup-membership-and-row-semantics) | [0008 / Q123](../../docs/adr/0008-public-information-and-player-birth-dates.md#q123---seasonal-player-membership-and-row-semantics) |
+| D115 | [Staged dashboard news availability](../use-cases/publication.md#d115---staged-dashboard-news-availability) | [0008 / Q124](../../docs/adr/0008-public-information-and-player-birth-dates.md#q124---staged-dashboard-news-availability) |
+| D116 | [Public lookup after registration recorded in error](../use-cases/publication.md#d116---public-lookup-after-a-registration-is-recorded-in-error) | [0008 / Q125](../../docs/adr/0008-public-information-and-player-birth-dates.md#q125---public-lookup-after-a-registration-is-recorded-in-error) |
+| D117 | [Public lookup traversal after source changes](../use-cases/publication.md#d117---public-lookup-pagination-after-a-source-change) | [0023 / Q126](../../docs/adr/0023-shared-rest-contract.md#q126---public-lookup-pagination-after-a-source-change) |
+| D118 | [Schedule time filter without a current slot](../use-cases/scheduling.md#d118---schedule-time-filtering-without-a-current-slot) | [Q127 approval provenance](../README.md#phase-6-preparation-decisions---q125-q127); filter elaboration, no separate ADR |
+| D119 | [Representative seasonal player descriptors/name search](../use-cases/publication.md#d119---representative-seasonal-player-descriptors-and-name-search) | [0008 / Q128](../../docs/adr/0008-public-information-and-player-birth-dates.md#q128---representative-seasonal-player-descriptors-and-name-search) |
+| D120 | [Distinct seasonal registered-player count](../use-cases/publication.md#d120---distinct-seasonal-registered-player-count) | [0008 / Q129](../../docs/adr/0008-public-information-and-player-birth-dates.md#q129---distinct-seasonal-registered-player-count) |
+| D121 | [Public U21 category](../use-cases/publication.md#d121---public-u21-category) | [0008 / Q131](../../docs/adr/0008-public-information-and-player-birth-dates.md#q131---public-u21-category) |
 
 ## Other confirmed instructions
 

@@ -1,4 +1,7 @@
 import { assertIsolatedTarget } from '../fixtures/isolated-target.guard';
+import { resetPhase1Fixtures } from '../fixtures/phase-1-fixtures';
+import { barrier } from '../fixtures/test-clock';
+import { setTimeout as delay } from 'node:timers/promises';
 import { createPhase2Fixtures, resetPhase2Fixtures } from '../fixtures/phase-2-fixtures';
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
@@ -12,6 +15,38 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 describe('isolated fixture target interface', () => {
+  it('lets an active transaction finish across tables before resetting the fixtures', async () => {
+    const url = assertIsolatedTarget(process.env.TEST_DATABASE_URL ?? '');
+    const pool = new Pool({ connectionString: url });
+    const reader = await pool.connect();
+    try {
+      await resetPhase1Fixtures(url, 'RESET_ISOLATED_TEST_DATABASE');
+      await createPhase2Fixtures(url);
+      await reader.query('BEGIN');
+      await reader.query('SELECT 1 FROM public.season LIMIT 1');
+      const conflict = barrier();
+      const reset = resetPhase1Fixtures(url, 'RESET_ISOLATED_TEST_DATABASE', conflict.release);
+      try {
+        // The reset must wait for season without blocking this transaction on account.
+        await reader.query("SET LOCAL lock_timeout = '400ms'");
+        const first = await Promise.race([
+          conflict.reached.then(() => 'conflict'),
+          reset.then(() => 'reset'),
+          delay(5000, 'timeout', { ref: false }),
+        ]);
+        expect(first).toBe('conflict');
+        expect((await reader.query('SELECT 1 FROM public.account LIMIT 1')).rowCount).toBe(1);
+      } finally {
+        await reader.query('ROLLBACK');
+        await reset;
+      }
+      expect((await reader.query('SELECT 1 FROM public.account LIMIT 1')).rowCount).toBe(0);
+    } finally {
+      reader.release();
+      await pool.end();
+    }
+  });
+
   it('refuses operational URLs, production mode, ambiguous configuration and remote hosts', () => {
     const safe = 'postgresql://fixture:fixture@127.0.0.1:55437/whistle_test_foundation';
     expect(assertIsolatedTarget(safe, { nodeEnv: 'test' })).toBe(safe);

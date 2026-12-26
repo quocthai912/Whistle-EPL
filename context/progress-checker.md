@@ -194,7 +194,7 @@ After G0, select a Phase with satisfied dependencies → Specification against a
 | PHASE 3 - Profiles and player registration | Player profiles, seasonal club applications, registration and validation | PHASE 1, PHASE 2 | `COMPLETED` |
 | PHASE 4 - Schedule creation and adjustment | Double round-robin schedules, conflict checks, approval, adjustment | PHASE 2, PHASE 3 | `COMPLETED` |
 | PHASE 5 - Official results and statistics | Match reports, results, confirmation/correction, automatic standings/statistics | PHASE 1, PHASE 2, PHASE 3, PHASE 4 | `COMPLETED` |
-| PHASE 6 - Competition information lookup | BM4.1-4.4, schedules, matches, clubs/players, public standings/statistics | PHASE 2, PHASE 3, PHASE 4, PHASE 5 | `NOT_STARTED` |
+| PHASE 6 - Competition information lookup | BM4.1-4.4, schedules, matches, clubs/players, public standings/statistics | PHASE 2, PHASE 3, PHASE 4, PHASE 5 | `COMPLETED` (local demo only) |
 | PHASE 7 - Reports and season summary | Preview/generate/export BM5.1-5.3 | PHASE 1, PHASE 2, PHASE 5 | `NOT_STARTED` |
 | PHASE 8 - News and announcements | Manage/publish/view news | PHASE 1, PHASE 2; season association under O15 | `NOT_STARTED` |
 | PHASE 9 - Data exchange import and export | Approved-format data import/export, without replacing UC22 | PHASE 1, PHASE 2, PHASE 3, PHASE 4 | `NOT_STARTED` |
@@ -699,9 +699,25 @@ This is separate from the earlier PHASE 4 waiver and starts no later Phase.
 
 **Confirmed media/API scope:** Verify consistent logos/portraits and fallback on profiles/lists, schedules, results, standings and related views, within access scope. See [media policy](design/media.md) and [INT-01](design/integrations.md). This adds scope/evidence requirements, not progress.
 
-**Implementation Status:** `NOT_STARTED`.
+**Implementation Status:** `COMPLETED` for the accepted demo scope.
+
+**PHASE 6 · 2026-12-26 (+07) · `COMPLETED` for the local lecturer demo only.** The [Team Leader decision](../docs/verification/phase-6/acceptance.md) covers one to three local viewers. [T067–T069 publication and closure](../docs/verification/phase-6/t067-t069-publication.md) verifies `fb5d1ba` on `refs/heads/chore/phase-6-final-acceptance` and brings the approved baseline to **69/69 Tasks complete and published**; GitHub verified **69 CLOSED / 0 OPEN** (`#372`–`#374` `CLOSED`/`COMPLETED`). No hosted CI run exists for `fb5d1ba`. The original HQ-01/03 failures, unverified D097 reference workload, US4/T072 note and [regression limits](../docs/verification/phase-6/regression.md) remain recorded. Earlier counts below are historical.
+
+**PHASE 6 · 2026-12-25 (+07)** — `IN_PROGRESS`. [T001–T003 merged via PR #376](../docs/verification/phase-6/t001-t003-publication.md). [T004–T008 merged via PR #378](../docs/verification/phase-6/t004-t008-publication.md). [T009–T012 published at `df65d9d`](../docs/verification/phase-6/t009-t012-publication.md) on `refs/heads/feat/phase-6-public-data-projections`. [T013–T019 published at `67a68a6`](../docs/verification/phase-6/t013-t019-publication.md) on `refs/heads/feat/phase-6-public-media-and-lookup-shell`. [T020–T024 published at `5884a5c`](../docs/verification/phase-6/us1.md) on `refs/heads/feat/phase-6-season-lookup`. [T025–T030 published at `dcb29c8`](../docs/verification/phase-6/us2.md) on `refs/heads/feat/phase-6-match-lookup`. [T031–T036 published at `8d17235`](../docs/verification/phase-6/us3.md) on `refs/heads/feat/phase-6-club-lookup`. [T037–T042 published at `d07f29b`](../docs/verification/phase-6/us4.md) on `refs/heads/feat/phase-6-player-lookup`. [T043–T048 published at `0e5911d`](../docs/verification/phase-6/us5.md) on `refs/heads/feat/phase-6-statistics-lookup`. [T049–T054 published at `3f491fd`](../docs/verification/phase-6/us6.md) on `refs/heads/feat/phase-6-season-dashboard`. [T055–T058 published at `6b2e9cd`](../docs/verification/phase-6/t055-t058.md) on `refs/heads/test/phase-6-cross-cutting-verification`. [T059–T062 published at `4bbb64a`](../docs/verification/phase-6/automated.md) on `refs/heads/test/phase-6-integration-verification`. [T063–T066 evidence published at `363022f`](../docs/verification/phase-6/t063-t066-publication.md) on `refs/heads/test/phase-6-acceptance-verification`. **66/69 Tasks complete.** T064 and T065 count for the approved local demo only. GitHub verified 66 CLOSED / 3 OPEN. T067–T069 and all five software/acceptance checks remain open.
 
 **Scope:** UC15, UC21, UC23, and BM4.1 general information; lookup of schedules, matches, clubs/players, and published statistics/standings. No new UC for BM4.1 and no ownership of statistics algorithms.
+
+**Preparation refinement, 2026-12-15:** Q122-Q124 individually confirm [D113-D115](use-cases/publication.md#d113---public-season-discovery-and-default-selection) on public discovery/defaults, player-season membership/row semantics and staged dashboard news. [D115](use-cases/publication.md#d115---staged-dashboard-news-availability) permits core PHASE 6 acceptance without an implemented PHASE 8 news source once all applicable PHASE 6 criteria pass; the unavailable capability is not successful Empty, and real news preview integration remains PHASE 8/10. This is preparation approval only; dependent decisions/readiness remain open and no status/checklist or executed verification advances.
+
+**Second preparation round:** Q125-Q127 individually confirm [D116/D117](use-cases/publication.md#d116---public-lookup-after-a-registration-is-recorded-in-error) on recorded-in-error membership visibility versus preserved official statistics and changed-source traversal, and [D118](use-cases/scheduling.md#d118---schedule-time-filtering-without-a-current-slot) on current-slot schedule time matching. The next round below resolves descriptor/count choices; implementation status, original quality criteria, checkboxes and acceptance evidence are unchanged.
+
+**Third preparation round:** Q128/Q129 individually confirm [D119/D120](use-cases/publication.md#d119---representative-seasonal-player-descriptors-and-name-search) on representative approved descriptors/name search and distinct seasonal registered-player counts. [Final independent review](phase-6-readiness.md#independent-review-and-convergence) completed after correction/recheck. The subsequent final gate below closes preparation only; no Specification, software implementation or acceptance criterion is marked complete by preparation approval/review.
+
+**Final preparation gate, 2026-12-16:** The Team Leader explicitly confirmed [Q130-A](README.md#q130---phase-6-final-shared-understanding), shared understanding and READY_FOR_SPECIFICATION. The [final report](phase-6-readiness.md) completes architecture/readiness preparation. The user expressly requested no /speckit.specify execution; implementation status, all original Phase checklist items, source thresholds and operational/later-Phase obligations remain unchanged.
+
+**Subsequent draft authoring, 2026-12-16 to 2026-12-17:** A separate explicit five-skill request produced the [draft Specification/Plan/Tasks package](../specs/006-phase-6-competition-lookup/README.md). This is document authoring only: Specification approval, Plan review, Task approval/linked Issues and software verification remain pending. All original checklist items and implementation status remain unchanged; the Q130 no-execution instruction above retains its historical milestone scope.
+
+**Package approval, 2026-12-17:** The Team Leader explicitly approved the repaired Specification, reviewed Plan and all 69 Tasks and requested their Issues. [Actual approval and publication register](../specs/006-phase-6-competition-lookup/approval.md) own the scope/source snapshots/live readback. All three document/Issue gates below are evidenced: 69 OPEN Task Issues, exact bodies/source references, 69 unchecked acceptance criteria and all 249 native dependencies were read back and verified. No software or acceptance gate is advanced.
 
 **References:** BM4.1-4.4, QĐ4.1-4.6 pp.8-9; §2.4.1.15 pp.106-108, §2.4.1.21 pp.123-126, §2.4.1.23 pp.130-133; HQ-01/03, TT-01/02/04/05, BM-05, TH-05, TD-01/04. [UC15](use-cases/scheduling.md), [UC21/23](use-cases/publication.md).
 
@@ -711,14 +727,16 @@ This is separate from the earlier PHASE 4 waiver and starts no later Phase.
 
 ### Progress Checklist
 
-- [ ] The lookup, filters, and public-fields Specification is approved.
-- [ ] The lookup Implementation Plan is completed.
-- [ ] Tasks and dependencies are approved and linked to Issues under the conventions.
-- [ ] BM4.1-4.4 and UC15/UC21/UC23 return correct data/filters, pagination, and seasonal scope.
-- [ ] Draft results and personal data are not exposed without authorization; schedule/result changes are reflected.
-- [ ] Chrome/Edge, the three TT-02 viewports, Vietnamese text, and empty/error flows pass.
+- [x] The lookup, filters, and public-fields Specification is approved.
+- [x] The lookup Implementation Plan is completed.
+- [x] Tasks and dependencies are approved and linked to Issues under the conventions.
+- [x] BM4.1-4.4 and UC15/UC21/UC23 return correct data/filters, pagination, and seasonal scope.
+- [x] Draft results and personal data are not exposed without authorization; schedule/result changes are reflected.
+- [x] Chrome/Edge, the three TT-02 viewports, Vietnamese text, and empty/error flows pass.
 - [ ] HQ-01/HQ-03 are measured with the prescribed load and one-season/≥10-season datasets, with evidence.
 - [ ] Upstream-source integration, regression, and all Phase criteria are verified.
+
+The [2026-12-25 local lecturer-demo exception](quality.md#phase-6-lecturer-demo-exception-for-hq-01-and-hq-03) authorizes T064 and T065 completion for the demonstration. The three checked software items apply to the accepted demo only. The original performance and full verification checks remain open. [T072](../docs/verification/phase-6/us4.md#t072-local-verification) subsequently verified the US4/AC6 example locally.
 
 **Acceptance Criteria:** All BM4 fields within permitted scope; season data is independent and matches valid applications. Unconfirmed results do not expose scores; published match information remains viewable. Statistics/publication update consistently after corrections without distorting history; lookup does not modify business data. Default/no-result/insufficient-statistical-basis/query-error flows respond as specified. Prevent personal-field leakage under the approved matrix, including direct access. Lists >20 records paginate without omissions/duplicates; search/filter correctly. Chrome/Edge and the three TT-02 viewports pass; HQ-01/03 meet ≥95% within 2 seconds at prescribed load/datasets; core operation works without external APIs.
 

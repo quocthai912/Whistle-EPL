@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useSession } from '../../shared/http/use-session';
 import { DateOnlyPicker } from '../../shared/DatePickers';
@@ -28,6 +28,7 @@ import {
   type ChangeDetail,
   type ChangeItem,
   type ChangeSummary,
+  type StadiumOption,
 } from './schedule-change-model';
 import { ScheduleChangeEditor } from './ScheduleChangeEditor';
 import css from './Scheduling.module.css';
@@ -66,7 +67,9 @@ export function ScheduleChangesPage({
   const [editorEpoch, setEditorEpoch] = useState(0);
   const [casesPage, setCasesPage] = useState(1);
   const cases = useAdminList<ChangeSummary[], PageMeta>(
-    `/seasons/${season.id}/schedule-adjustment-requests?page=${casesPage}&pageSize=20`,
+    view === 'changes'
+      ? `/seasons/${season.id}/schedule-adjustment-requests?page=${casesPage}&pageSize=20`
+      : null,
   );
   const { reload: reloadCases } = cases;
   const [selected, setSelected] = useState<string>(),
@@ -80,21 +83,13 @@ export function ScheduleChangesPage({
     : undefined;
   const [detailError, setDetailError] = useState<string>(),
     [detailAttempt, setDetailAttempt] = useState(0);
-  const target = selected ?? cases.data?.[0]?.id;
+  const target = view === 'changes' ? (selected ?? cases.data?.[0]?.id) : undefined;
   const detailGeneration = useRef(0);
+  const savedOnEntry = useRef<string | undefined>(undefined);
   const dirtyRef = useRef(guard.dirty);
   useEffect(() => {
     dirtyRef.current = guard.dirty;
   }, [guard.dirty]);
-  const previousView = useRef(view);
-  useEffect(() => {
-    const enteringChanges = view === 'changes' && previousView.current !== 'changes';
-    previousView.current = view;
-    if (enteringChanges) {
-      reloadCases();
-      if (target && !dirtyRef.current) setDetailAttempt((n) => n + 1);
-    }
-  }, [view, reloadCases, target]);
   const onAccessLost = useCallback(() => {
     setDenied(true);
     setDetail(undefined);
@@ -103,9 +98,48 @@ export function ScheduleChangesPage({
     setCreating(undefined);
     onGuardChange({ dirty: false, locked: false });
   }, [onGuardChange]);
-  const loadedScheduleSeason = useRef<string | undefined>(undefined);
+  // Start while the officer selects matches, and reuse the same request in the editor.
+  const needVenues =
+    !denied &&
+    season.state === 'OPEN' &&
+    (view === 'current'
+      ? selection.size > 0 && creating?.action !== 'POSTPONE'
+      : displayed?.version.action === 'ALLOCATE' &&
+        (copying || displayed.version.capabilities.canEdit));
+  const venueRequest = useMemo(
+    () => (needVenues ? { client, view, editorEpoch } : null),
+    [client, needVenues, view, editorEpoch],
+  );
+  const [venueResult, setVenueResult] = useState<{
+    request: NonNullable<typeof venueRequest>;
+    items?: StadiumOption[];
+    error?: string;
+  }>();
   useEffect(() => {
-    if (view !== 'current' && loadedScheduleSeason.current === season.id) return;
+    if (!venueRequest) return;
+    let active = true;
+    void schedulingChoices<StadiumOption>(
+      venueRequest.client,
+      '/stadiums',
+      (d) => (d as { items: StadiumOption[] }).items,
+    ).then(
+      (items) => {
+        if (active) setVenueResult({ request: venueRequest, items });
+      },
+      (e: unknown) => {
+        if (!active) return;
+        setVenueResult({
+          request: venueRequest,
+          error: e instanceof Error ? e.message : 'Không thể tải sân.',
+        });
+      },
+    );
+    return () => {
+      active = false;
+    };
+  }, [venueRequest]);
+  useEffect(() => {
+    if (view !== 'current') return;
     let active = true;
     void schedulingChoices<PublishedMatch>(
       client,
@@ -114,7 +148,6 @@ export function ScheduleChangesPage({
     )
       .then((data) => {
         if (active) {
-          loadedScheduleSeason.current = season.id;
           setMatches(data);
           setSelection((previous) => {
             if (previous.size === 0) return previous;
@@ -146,6 +179,11 @@ export function ScheduleChangesPage({
   }, [client, season.id, attempt, view, onAccessLost]);
   useEffect(() => {
     if (!target) return;
+    // The editor already verified this version by reading it after save.
+    if (savedOnEntry.current === target) {
+      savedOnEntry.current = undefined;
+      return;
+    }
     let active = true;
     const generation = detailGeneration.current;
     void client
@@ -533,6 +571,7 @@ export function ScheduleChangesPage({
             successor={copying}
             initialAction={creating?.action}
             initialItems={creating?.items}
+            venueOptions={venueResult?.request === venueRequest ? venueResult : {}}
             onGuardChange={onGuardChange}
             onAccessLost={onAccessLost}
             onCancel={() =>
@@ -544,6 +583,7 @@ export function ScheduleChangesPage({
             }
             onSaved={(next) => {
               detailGeneration.current += 1;
+              if (target !== next.id) savedOnEntry.current = next.id;
               setDetailError(undefined);
               onGuardChange({ dirty: false, locked: false });
               onViewChange();

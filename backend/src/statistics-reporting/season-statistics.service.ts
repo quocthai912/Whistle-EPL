@@ -1,4 +1,6 @@
-import type { TransactionContext } from '../platform/transaction-context';
+import type { LockResource, TransactionContext } from '../platform/transaction-context';
+import type { ReadDatabase } from '../platform/public-read-execution';
+import { isKnownRollback } from '../platform/database.service';
 import { contentDigest } from '../platform/content-digest';
 import {
   calculateStandings,
@@ -6,6 +8,71 @@ import {
   type FrozenRankingRules,
 } from './standings-calculation';
 import { calculateAchievements, type AchievementReport } from './achievement-calculation';
+
+export type StatisticsReadContext = Readonly<{
+  db: ReadDatabase;
+  assertLockCoverage: (locks: readonly LockResource[]) => void;
+}>;
+
+export type PublicStatisticsReadiness = 'READY' | 'INSUFFICIENT' | 'SOURCE_UNAVAILABLE';
+
+const requiredRankingCriteria = ['POINTS', 'GOAL_DIFFERENCE', 'GOALS_FOR'] as const;
+
+const regulationRankingSelect = {
+  seasonId: true,
+  state: true,
+  winPoints: true,
+  drawPoints: true,
+  lossPoints: true,
+  qualificationCount: true,
+  relegationCount: true,
+  rankingPriority: {
+    orderBy: { position: 'asc' as const },
+    select: { position: true, criterionCode: true },
+  },
+};
+
+function hasCompleteRankingRules(
+  rule: {
+    seasonId: string;
+    winPoints: number | null;
+    drawPoints: number | null;
+    lossPoints: number | null;
+    qualificationCount: number | null;
+    relegationCount: number | null;
+    rankingPriority: readonly { position: number; criterionCode: string }[];
+  } | null,
+  seasonId: string,
+): boolean {
+  if (!rule || rule.seasonId !== seasonId) return false;
+  const {
+    winPoints,
+    drawPoints,
+    lossPoints,
+    qualificationCount,
+    relegationCount,
+    rankingPriority,
+  } = rule;
+  if (
+    ![winPoints, drawPoints, lossPoints, qualificationCount, relegationCount].every(
+      (value): value is number => typeof value === 'number' && Number.isSafeInteger(value),
+    )
+  ) {
+    return false;
+  }
+  if (
+    !(winPoints! > drawPoints! && drawPoints! > lossPoints!) ||
+    qualificationCount! < 0 ||
+    relegationCount! < 0
+  ) {
+    return false;
+  }
+  if (rankingPriority.length !== requiredRankingCriteria.length) return false;
+  const ordered = [...rankingPriority].sort((a, b) => a.position - b.position);
+  if (ordered.some((item, index) => item.position !== index + 1)) return false;
+  const codes = new Set(ordered.map((item) => item.criterionCode));
+  return requiredRankingCriteria.every((code) => codes.has(code));
+}
 
 /** A full rebuild belongs to the caller transaction. There is no internal commit. */
 const clubValues = (row: Omit<StandingRow, 'club' | 'rank'>) => ({
@@ -54,7 +121,98 @@ export class SeasonStatistics {
     );
     return season.statisticsRevision;
   }
-  private async sources(context: TransactionContext, seasonId: string) {
+  /** Query-only public readiness classification under the caller's shared Season lock. */
+  async classifyPublicReadiness(
+    context: StatisticsReadContext,
+    seasonId: string,
+  ): Promise<PublicStatisticsReadiness> {
+    context.assertLockCoverage([{ kind: 'season', key: seasonId, mode: 'shared' }]);
+    try {
+      const [season, officialMatches, confirmedReports, freeze] = await Promise.all([
+        context.db.season.findUnique({
+          where: { id: seasonId },
+          select: {
+            id: true,
+            state: true,
+            currentRegulationVersionId: true,
+            statisticsRevision: true,
+            statisticsBasisDigest: true,
+          },
+        }),
+        context.db.match.findMany({
+          where: { seasonId, officialReportVersionId: { not: null } },
+          select: { id: true, officialReportVersionId: true },
+        }),
+        context.db.matchReportVersion.findMany({
+          where: { seasonId, state: 'CONFIRMED' },
+          select: { id: true, matchId: true },
+        }),
+        context.db.seasonResultFreeze.findUnique({
+          where: { seasonId },
+          select: {
+            seasonId: true,
+            firstOfficialReportVersionId: true,
+            rankingRegulationVersionId: true,
+          },
+        }),
+      ]);
+
+      if (!season) return 'SOURCE_UNAVAILABLE';
+
+      const officialMatchIds = new Set(officialMatches.map((row) => row.id));
+      const confirmedById = new Map(confirmedReports.map((row) => [row.id, row]));
+      if (
+        confirmedReports.some((row) => !officialMatchIds.has(row.matchId)) ||
+        officialMatches.some((row) => {
+          const report = confirmedById.get(row.officialReportVersionId!);
+          return !report || report.matchId !== row.id;
+        })
+      ) {
+        return 'SOURCE_UNAVAILABLE';
+      }
+
+      if (officialMatches.length > 0) {
+        if (!freeze) return 'SOURCE_UNAVAILABLE';
+        const frozenRule = await context.db.regulationVersion.findUnique({
+          where: { id: freeze.rankingRegulationVersionId },
+          select: regulationRankingSelect,
+        });
+        return hasCompleteRankingRules(frozenRule, seasonId) ? 'READY' : 'SOURCE_UNAVAILABLE';
+      }
+
+      if (freeze) return 'SOURCE_UNAVAILABLE';
+
+      if (season.currentRegulationVersionId === null) {
+        if (season.statisticsRevision !== 0n || season.statisticsBasisDigest !== null) {
+          return 'SOURCE_UNAVAILABLE';
+        }
+        const [effective, clubProjectionCount, playerProjectionCount] = await Promise.all([
+          context.db.regulationVersion.findFirst({
+            where: { seasonId, state: 'EFFECTIVE' },
+            select: { id: true },
+          }),
+          context.db.clubSeasonStats.count({ where: { seasonId } }),
+          context.db.playerSeasonStats.count({ where: { seasonId } }),
+        ]);
+        if (effective || clubProjectionCount > 0 || playerProjectionCount > 0) {
+          return 'SOURCE_UNAVAILABLE';
+        }
+        return 'INSUFFICIENT';
+      }
+
+      const currentRule = await context.db.regulationVersion.findUnique({
+        where: { id: season.currentRegulationVersionId },
+        select: regulationRankingSelect,
+      });
+      if (!currentRule || currentRule.state !== 'EFFECTIVE') return 'SOURCE_UNAVAILABLE';
+      return hasCompleteRankingRules(currentRule, seasonId) ? 'READY' : 'SOURCE_UNAVAILABLE';
+    } catch (error) {
+      if (isKnownRollback(error)) throw error;
+      return 'SOURCE_UNAVAILABLE';
+    }
+  }
+
+  private async sources(context: StatisticsReadContext, seasonId: string) {
     context.assertLockCoverage([{ kind: 'season', key: seasonId, mode: 'shared' }]);
     const season = await context.db.season.findUniqueOrThrow({ where: { id: seasonId } });
     const participants = await context.db.clubApplication.findMany({
@@ -261,7 +419,7 @@ export class SeasonStatistics {
   }
 
   /** Recompute expected values from immutable current sources; revision equality alone is insufficient. */
-  async inspect(context: TransactionContext, seasonId: string) {
+  async inspect(context: StatisticsReadContext, seasonId: string) {
     const source = await this.sources(context, seasonId);
     const clubs = await context.db.clubSeasonStats.findMany({
       where: { seasonId },

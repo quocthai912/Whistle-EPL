@@ -72,6 +72,12 @@ test.each(['Thống kê chính thức', 'Lịch sử'])(
 test.each([false, true])(
   'loads the exact deep-linked version and preserves its editing rules (historical=%s)',
   async (historical) => {
+    let releaseSummary!: () => void;
+    const summaryReady = new Promise<void>((resolve) => {
+      releaseSummary = resolve;
+    });
+    let versionsRequested = false;
+    let detailRequested = false;
     const detail = reportFixture();
     if (historical) {
       detail.state = 'RETURNED';
@@ -117,8 +123,12 @@ test.each([false, true])(
               officialScore: null,
             },
           ]);
-        if (path.includes('/report-versions')) return resultResponse([currentDraft, detail]);
-        if (path.includes('/report'))
+        if (path.includes('/report-versions')) {
+          versionsRequested = true;
+          return resultResponse([currentDraft, detail]);
+        }
+        if (path.includes('/report')) {
+          await summaryReady;
           return resultResponse({
             match: detail.match,
             reportCase: {
@@ -131,10 +141,18 @@ test.each([false, true])(
             allowedActions: [],
             blockedReasons: [],
           });
+        }
+        if (path.endsWith(`/${detail.id}`)) detailRequested = true;
         return resultResponse(path.endsWith(`/${detail.id}`) ? detail : currentDraft);
       },
       <RouterProvider router={router} />,
     );
+    try {
+      await waitFor(() => expect(versionsRequested && detailRequested).toBe(true));
+      expect(screen.queryByRole('textbox', { name: 'Họ tên trọng tài' })).toBeNull();
+    } finally {
+      releaseSummary();
+    }
     await screen.findByRole('heading', {
       name: `${historical ? 'Trả lại bổ sung' : 'Bản nháp'} · Phiên bản 1`,
     });
@@ -278,76 +296,86 @@ function workspaceSeason(report: ReturnType<typeof reportFixture>) {
   ]);
 }
 
-test('ignores a late created-draft read after another read recovers the acknowledgement', async () => {
-  const report = reportFixture();
-  const router = workspaceFor(report);
-  let created = false;
-  let finishOriginalRead!: (response: Response) => void;
-  let reads = 0;
-  resultUi(
-    async (url, init) => {
-      const path = String(url);
-      if (path.includes('results-seasons')) return workspaceSeason(report);
-      if (path.includes('/result-matches'))
-        return new Response(
-          JSON.stringify({
-            data: [
-              {
-                ...report.match,
-                resultState: 'UNOFFICIAL',
-                officialVersionId: null,
-                officialScore: null,
-              },
-            ],
-            meta: { page: 1, pageSize: path.includes('pageSize=100') ? 100 : 20, total: 1 },
-            requestId: 'recovered-create-matches',
-          }),
-          { headers: { 'Content-Type': 'application/json' } },
-        );
-      if (init?.method === 'POST') {
-        created = true;
-        return resultResponse({ id: report.id, revision: '1' });
-      }
-      if (path.includes('/match-report-versions/')) {
-        if (++reads === 1)
-          return new Promise<Response>((resolve) => {
-            finishOriginalRead = resolve;
-          });
-        return resultResponse(report);
-      }
-      if (path.includes('/report-versions')) return resultResponse(created ? [report] : []);
-      return resultResponse({
-        match: report.match,
-        reportCase: created
-          ? { id: report.caseId, revision: '1', currentDraftVersionId: report.id }
-          : null,
-        officialVersionId: null,
-        pendingVersionId: null,
-        allowedActions: created ? [] : ['CREATE_REPORT'],
-        blockedReasons: [],
-      });
-    },
-    <RouterProvider router={router} />,
-  );
-  fireEvent.click(await screen.findByRole('button', { name: 'Tạo bản nháp' }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Tải bản nháp đã tạo' }));
-  await waitFor(() =>
-    expect(new URLSearchParams(router.state.location.search).get('version')).toBe(report.id),
-  );
-  // The router publishes its URL before the keyed report screen commits.
-  await screen.findByRole('heading', { name: 'Bản nháp · Phiên bản 1' });
-  expect(await screen.findByRole('button', { name: 'Phiên bản 1 · Bản nháp' })).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  fireEvent.click(screen.getByRole('button', { name: 'Danh sách trận đấu' }));
-  await waitFor(() => expect(router.state.location.search).toBe(''));
-  await screen.findByRole('table', { name: 'Các trận đấu' });
-  await act(async () => finishOriginalRead(resultResponse(report)));
-  expect(router.state.location.search).toBe('');
-  expect(screen.getByRole('table', { name: 'Các trận đấu' })).toBeInTheDocument();
-  expect(screen.queryByRole('heading', { name: 'Bản nháp · Phiên bản 1' })).not.toBeInTheDocument();
-}, 20000);
+test.each([false, true])(
+  'reuses a recovered draft only if revisions still agree (changed=%s)',
+  async (changed) => {
+    const report = reportFixture();
+    const router = workspaceFor(report);
+    let created = false;
+    let finishOriginalRead!: (response: Response) => void;
+    let reads = 0;
+    resultUi(
+      async (url, init) => {
+        const path = String(url);
+        if (path.includes('results-seasons')) return workspaceSeason(report);
+        if (path.includes('/result-matches'))
+          return new Response(
+            JSON.stringify({
+              data: [
+                {
+                  ...report.match,
+                  resultState: 'UNOFFICIAL',
+                  officialVersionId: null,
+                  officialScore: null,
+                },
+              ],
+              meta: { page: 1, pageSize: path.includes('pageSize=100') ? 100 : 20, total: 1 },
+              requestId: 'recovered-create-matches',
+            }),
+            { headers: { 'Content-Type': 'application/json' } },
+          );
+        if (init?.method === 'POST') {
+          created = true;
+          return resultResponse({ id: report.id, revision: '1' });
+        }
+        if (path.includes('/match-report-versions/')) {
+          if (++reads === 1)
+            return new Promise<Response>((resolve) => {
+              finishOriginalRead = resolve;
+            });
+          return resultResponse(reads > 2 && changed ? { ...report, revision: '2' } : report);
+        }
+        if (path.includes('/report-versions'))
+          return resultResponse(
+            created ? [{ ...report, revision: changed ? '2' : report.revision }] : [],
+          );
+        return resultResponse({
+          match: report.match,
+          reportCase: created
+            ? { id: report.caseId, revision: '1', currentDraftVersionId: report.id }
+            : null,
+          officialVersionId: null,
+          pendingVersionId: null,
+          allowedActions: created ? [] : ['CREATE_REPORT'],
+          blockedReasons: [],
+        });
+      },
+      <RouterProvider router={router} />,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Tạo bản nháp' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Tải bản nháp đã tạo' }));
+    await waitFor(() =>
+      expect(new URLSearchParams(router.state.location.search).get('version')).toBe(report.id),
+    );
+    // The router publishes its URL before the keyed report screen commits.
+    await screen.findByRole('heading', { name: 'Bản nháp · Phiên bản 1' });
+    expect(reads).toBe(changed ? 3 : 2);
+    expect(await screen.findByRole('button', { name: 'Phiên bản 1 · Bản nháp' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Danh sách trận đấu' }));
+    await waitFor(() => expect(router.state.location.search).toBe(''));
+    await screen.findByRole('table', { name: 'Các trận đấu' });
+    await act(async () => finishOriginalRead(resultResponse(report)));
+    expect(router.state.location.search).toBe('');
+    expect(screen.getByRole('table', { name: 'Các trận đấu' })).toBeInTheDocument();
+    expect(
+      screen.queryByRole('heading', { name: 'Bản nháp · Phiên bản 1' }),
+    ).not.toBeInTheDocument();
+  },
+  20000,
+);
 
 test('a successful summary refresh clears the previous summary refresh error', async () => {
   const report = reportFixture();
@@ -388,3 +416,56 @@ test('a successful summary refresh clears the previous summary refresh error', a
   await waitFor(() => expect(screen.queryByText(error)).not.toBeInTheDocument());
   expect(summaryReads).toBe(3);
 }, 20000);
+
+test.each([false, true])(
+  'refetches a direct version link only when parallel metadata shows a newer revision (stale=%s)',
+  async (stale) => {
+    const report = reportFixture();
+    const router = createMemoryRouter(
+      [{ path: '/workspace/seasons/:seasonId/results', element: <ResultsWorkspace /> }],
+      {
+        initialEntries: [
+          `/workspace/seasons/${report.seasonId}/results?match=${report.matchId}&version=${report.id}&view=report`,
+        ],
+      },
+    );
+    let detailReads = 0;
+    resultUi(
+      async (url) => {
+        const path = String(url);
+        if (path.includes('results-seasons')) return workspaceSeason(report);
+        if (path.includes('/match-report-versions/')) {
+          return resultResponse(
+            ++detailReads === 1
+              ? { ...report, revision: '1', expectedCaseRevision: '1', refereeName: 'Trọng tài cũ' }
+              : {
+                  ...report,
+                  revision: '2',
+                  expectedCaseRevision: '2',
+                  refereeName: 'Trọng tài mới',
+                },
+          );
+        }
+        if (path.includes('/report-versions'))
+          return resultResponse([{ ...report, revision: stale ? '2' : '1' }]);
+        return resultResponse({
+          match: report.match,
+          reportCase: {
+            id: report.caseId,
+            revision: stale ? '2' : '1',
+            currentDraftVersionId: report.id,
+          },
+          officialVersionId: null,
+          pendingVersionId: null,
+          allowedActions: [],
+          blockedReasons: [],
+        });
+      },
+      <RouterProvider router={router} />,
+    );
+    await screen.findByDisplayValue(stale ? 'Trọng tài mới' : 'Trọng tài cũ');
+    expect(detailReads).toBe(stale ? 2 : 1);
+    if (stale) expect(screen.queryByDisplayValue('Trọng tài cũ')).not.toBeInTheDocument();
+  },
+  20000,
+);

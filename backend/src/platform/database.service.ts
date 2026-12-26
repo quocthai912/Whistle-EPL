@@ -5,13 +5,14 @@ import { ClockService } from './clock.service';
 import { ApplicationError } from './application-error';
 import {
   LockSetChanged,
+  MissingLockResource,
   TransactionContext,
   type LockResource,
   type TrustedExecutionActor,
 } from './transaction-context';
 
 /** Recognizes failures that establish a rollback and are therefore safe to retry. */
-function knownRollback(error: unknown): boolean {
+export function isKnownRollback(error: unknown): boolean {
   if (error instanceof LockSetChanged) return true;
   if (!error || typeof error !== 'object') return false;
   const e = error as {
@@ -26,6 +27,8 @@ function knownRollback(error: unknown): boolean {
 }
 
 export class DatabaseService {
+  // Pin the existing pg-pool default so admission and the actual pool share one limit.
+  readonly poolSize = 10;
   readonly client: PrismaClient;
   constructor(
     url: string,
@@ -33,7 +36,10 @@ export class DatabaseService {
     private readonly admission = new AdmissionService(process.env.MAINTENANCE_MARKER_PATH),
   ) {
     if (!url) throw new Error('An explicit database URL is required.');
-    this.client = new PrismaClient({ adapter: new PrismaPg({ connectionString: url }), log: [] });
+    this.client = new PrismaClient({
+      adapter: new PrismaPg({ connectionString: url, max: this.poolSize }),
+      log: [],
+    });
   }
 
   /** Trusted time for read-only preflight; writes still sample time after locking. */
@@ -48,6 +54,7 @@ export class DatabaseService {
     execute: (context: TransactionContext) => Promise<T>,
     discover?: (db: Prisma.TransactionClient) => Promise<LockResource[]>,
     executionActor?: TrustedExecutionActor,
+    onMissing?: (db: Prisma.TransactionClient, missing: MissingLockResource) => Promise<never>,
   ): Promise<T> {
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
@@ -55,7 +62,12 @@ export class DatabaseService {
           async (db) => {
             await this.admission.acquire(db);
             const context = new TransactionContext(db, this.clock, authority, executionActor);
-            await context.acquire(locks, discover);
+            try {
+              await context.acquire(locks, discover);
+            } catch (error) {
+              if (onMissing && error instanceof MissingLockResource) return onMissing(db, error);
+              throw error;
+            }
             // clock_timestamp is sampled after all waits, never transaction-start now().
             await context.recheckAuthority();
             return execute(context);
@@ -63,7 +75,7 @@ export class DatabaseService {
           { isolationLevel: 'ReadCommitted', maxWait: 10000, timeout: 20000 },
         );
       } catch (error) {
-        if (!knownRollback(error)) throw error;
+        if (!isKnownRollback(error)) throw error;
         if (attempt === 3)
           throw new ApplicationError(
             503,
