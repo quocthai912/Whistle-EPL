@@ -314,9 +314,10 @@ test('live publication and UC19 replace the public result only after approval', 
     }
     await page.locator('a[href="' + list + '/' + match + '"]').click();
     await expect(page.getByRole('heading', { name: 'Chi tiết trận đấu' })).toBeVisible();
-    const score = page.getByText(/^Chính thức ·/);
+    const summary = page.getByRole('region', { name: 'Tóm tắt trận đấu' });
+    const score = summary.getByRole('strong').filter({ hasText: /^Chính thức ·/ });
     if (stage === 'pending') {
-      await expect(page.getByText(/Chưa có kết quả/)).toBeVisible();
+      await expect(summary.getByText('Chưa có kết quả chính thức', { exact: true })).toBeVisible();
       await expect(score).toHaveCount(0);
     } else {
       const corrected = stage === 'corrected';
