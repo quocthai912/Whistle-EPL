@@ -1,6 +1,6 @@
 import type { Request } from 'express';
 import { createHash, randomUUID } from 'node:crypto';
-import type { Prisma } from '../generated/prisma/client';
+import type { Prisma, Season } from '../generated/prisma/client';
 import {
   assertRevision,
   businessText,
@@ -592,9 +592,14 @@ export class ScheduleChangesService {
     seasonId: string,
     items: ReturnType<ScheduleChangesService['normalize']>['items'],
   ) {
+    const matches = await context.db.match.findMany({
+      where: { seasonId, id: { in: items.map((i) => i.matchId) } },
+      select: { id: true, revision: true, currentScheduleRevisionId: true },
+    });
+    const byId = new Map(matches.map((match) => [match.id, match]));
     for (const i of items) {
-      const m = await context.db.match.findUnique({ where: { id: i.matchId } });
-      if (!m || m.seasonId !== seasonId) throw invalid();
+      const m = byId.get(i.matchId);
+      if (!m) throw invalid();
       assertRevision(m.revision, i.expectedMatchRevision.toString());
       if (m.currentScheduleRevisionId !== i.expectedScheduleRevisionId)
         throw conflict('BASIS_CHANGED');
@@ -874,8 +879,7 @@ export class ScheduleChangesService {
     if (v.changeCase.currentDraftVersionId !== v.id) throw conflict();
     return v;
   }
-  private async basis(context: TransactionContext, v: Version) {
-    const season = await context.db.season.findUniqueOrThrow({ where: { id: v.seasonId } });
+  private async basis(context: TransactionContext, v: Version, season: Season) {
     const clubs = [
       ...new Set(v.items.flatMap((i) => [i.match.homeClubId, i.match.awayClubId])),
     ].sort();
@@ -1175,7 +1179,7 @@ export class ScheduleChangesService {
           });
       }
     }
-    const basis = await this.basis(context, v),
+    const basis = await this.basis(context, v, season),
       currentBasisDigest = digest(basis);
     if (v.reviewedBasisSnapshot && digest(v.reviewedBasisSnapshot) !== currentBasisDigest)
       result.generalFindings.push({
@@ -1609,7 +1613,13 @@ export class ScheduleChangesService {
             },
             select: { id: true, fullName: true, personnelCode: true },
           });
-          for (const v of found.versions)
+          const season = await context.db.season.findUniqueOrThrow({
+            where: { id: found.seasonId },
+          });
+          for (const v of found.versions) {
+            const editable =
+              v.state === 'DRAFT' &&
+              (await hasSeasonRole(context.db, actor, ['SCHEDULING_OFFICER'], v.seasonId));
             versions.push({
               ...this.project(v),
               preparedByPerson: people.find((p) => p.id === v.preparedBy) ?? null,
@@ -1617,17 +1627,13 @@ export class ScheduleChangesService {
                 (p) => p.id === v.preparedBy || v.editors.some((e) => e.accountId === p.id),
               ),
               reviewedContentDigest: content(v),
-              currentBasisDigest: digest(await this.basis(context, v)),
+              currentBasisDigest: digest(await this.basis(context, v, season)),
               capabilities: {
                 canApprove:
                   v.state === 'PENDING' &&
                   (await this.canDecide(context, actor, v, await context.now())),
-                canEdit:
-                  v.state === 'DRAFT' &&
-                  (await hasSeasonRole(context.db, actor, ['SCHEDULING_OFFICER'], v.seasonId)),
-                canSubmit:
-                  v.state === 'DRAFT' &&
-                  (await hasSeasonRole(context.db, actor, ['SCHEDULING_OFFICER'], v.seasonId)),
+                canEdit: editable,
+                canSubmit: editable,
                 canWithdraw:
                   v.state === 'PENDING' &&
                   v.preparedBy === actor &&
@@ -1640,6 +1646,7 @@ export class ScheduleChangesService {
                   (await hasSeasonRole(context.db, actor, ['SCHEDULING_OFFICER'], v.seasonId)),
               },
             });
+          }
           return {
             id: found.id,
             seasonId: found.seasonId,

@@ -7,6 +7,33 @@ import { lookupSuite, useMatchHttp } from './phase-6-integration-fixture';
 
 lookupSuite('US4 seasonal players', () => {
   const { fixture, get } = useMatchHttp();
+  it('keeps six season goals split 3/3 after a scorer returns to club A and filters by A', async () => {
+    const {
+      seasonId,
+      bindings: { players, clubs },
+    } = await fixture.seed({ returningScorer: true });
+    fixture.clock.set(new Date('2027-02-03T12:00:00Z'));
+    const base = '/seasons/' + seasonId + '/players';
+    const response = await get(base).query({ clubId: clubs.A, pageSize: 100 }).expect(200);
+    const rows = (response.body.data as PlayerSeasonEntry[]).filter((p) => p.id === players.P01);
+    expect(rows).toHaveLength(1);
+    const [row] = rows;
+    expect(row).toMatchObject({ id: players.P01, seasonGoals: 6 });
+    expect(row.memberships.map((m) => [m.club.id, m.status])).toEqual([
+      [clubs.A, 'ended'],
+      [clubs.B, 'ended'],
+      [clubs.A, 'active'],
+    ]);
+    expect(row.clubContributions).toHaveLength(2);
+    expect(row.clubContributions.map((c) => [c.club.id, c.goals])).toEqual(
+      expect.arrayContaining([
+        [clubs.A, 3],
+        [clubs.B, 3],
+      ]),
+    );
+    expect((await get(base + '/' + players.P01).expect(200)).body.data).toEqual(row);
+  });
+
   it('qualifies by registration, keeps all stints and applies independent literal predicates for both audiences', async () => {
     const {
       seasonId,

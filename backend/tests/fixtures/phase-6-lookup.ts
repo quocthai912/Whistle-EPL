@@ -68,7 +68,7 @@ function registrations() {
   ].map((r, i) => ({ ...r, id: id(200 + i), versionId: id(300 + i) }));
 }
 
-function fixtures() {
+function fixtures(returningScorer = false) {
   const teams = [
     'AH',
     'BG',
@@ -96,18 +96,24 @@ function fixtures() {
   return teams.map(([home, away], i) => {
     const number = i + 1;
     const scheduled = new Date(Date.UTC(2027, 0, 1, 17 + (i - 9) * 24)).toISOString();
-    const actual =
-      i === 0 ? '2026-12-10T12:00:00.000Z' : new Date(Date.UTC(2026, 11, 15 + i, 12)).toISOString();
+    const afterReturn = returningScorer && home === 'A' && away === 'E';
+    const scorer = afterReturn ? 'P01' : scorers[i];
+    const homeGoals = returningScorer && i < 2 ? i + 2 : 1;
+    const actual = afterReturn
+      ? '2027-02-02T12:00:00.000Z'
+      : i === 0
+        ? '2026-12-10T12:00:00.000Z'
+        : new Date(Date.UTC(2026, 11, 15 + i, 12)).toISOString();
     const official =
-      i < 6
+      i < 6 || afterReturn
         ? {
             pointer: id(500 + i),
-            score: '1-0',
+            score: homeGoals + '-0',
             actual,
             keeper: 'K' + home,
             goal: {
-              player: scorers[i],
-              name: 'Official ' + scorers[i],
+              player: scorer,
+              name: 'Official ' + scorer,
               club: i === 2 ? away : home,
               own: i === 2,
             },
@@ -154,10 +160,10 @@ function discovery() {
 }
 const pixel =
   'UklGRjoAAABXRUJQVlA4IC4AAACQAQCdASoBAAEAAUAmJaACdLoAA5gA/vtV4/+lwf/S4P/pcH/pcH8bss4bpAAA';
-function manifest() {
+function manifest(returningScorer = false) {
   const seasons = discovery(),
     memberships = registrations(),
-    matches = fixtures();
+    matches = fixtures(returningScorer);
   const clubs = Array.from('ABCDEFGH', (code, i) => ({
     id: id(150 + i),
     code,
@@ -341,7 +347,7 @@ export async function abortLookupSeed(
   throw cause;
 }
 
-type StatisticsFixture = { noResults?: boolean; lossPoints?: number };
+type StatisticsFixture = { noResults?: boolean; lossPoints?: number; returningScorer?: boolean };
 async function createTestAccounts(db: PoolClient) {
   return (
     await db.query<{
@@ -371,7 +377,7 @@ async function seedDatabase(
         throw new Error('Refusing nonempty season target');
       await ensureLookupMediaRoot(path);
       if ((await readdir(root)).length) throw new Error('Refusing nonempty media target');
-      const { facts, cases } = manifest();
+      const { facts, cases } = manifest(options?.returningScorer);
       if (createAccounts) await createTestAccounts(db);
       const [actor, decider] = (
         await db.query<{ id: string }>('SELECT id FROM account ORDER BY id LIMIT 2')
@@ -624,7 +630,11 @@ async function seedMatches(
       home: string;
       status: string;
       slot: string | null;
-      official: { actual: string; goal: { own: boolean; player: string; name: string } } | null;
+      official: {
+        actual: string;
+        score: string;
+        goal: { own: boolean; player: string; name: string };
+      } | null;
     }[];
   },
   actor: string,
@@ -650,10 +660,17 @@ async function seedMatches(
     await builder.appearance(v, m.home);
     const away = await builder.appearance(v, m.away);
     const goal = f.official.goal;
+    const { actual, score } = f.official;
+    const homeGoals = Number(score.split('-')[0]);
     let appearance = away;
     if (!goal.own) {
       const r = facts.memberships.find(
-        (row) => row.current && row.player === goal.player && row.club === f.home,
+        (row) =>
+          row.current &&
+          row.player === goal.player &&
+          row.club === f.home &&
+          Date.parse(row.playingStart) <= Date.parse(actual) &&
+          (!row.playingEnd || Date.parse(actual) < Date.parse(row.playingEnd)),
       );
       const playerId = players.get(goal.player) ?? id(800 + i);
       const registrationId = r?.id ?? id(820 + i),
@@ -685,16 +702,16 @@ async function seedMatches(
       );
     }
     await db.query(
-      "UPDATE match_report_version SET actual_kickoff=$1,actual_end=$1::timestamptz+interval '110 minutes',regulation_version_id=$2,entered_home_score=1,entered_away_score=0,referee_name='Synthetic',original_report_reference='P6',signature_checked_by=$3,signature_checked_at=now() WHERE id=$4",
-      [kickoff, season.regulationId, actor, v],
+      "UPDATE match_report_version SET actual_kickoff=$1,actual_end=$1::timestamptz+interval '110 minutes',regulation_version_id=$2,entered_home_score=$5,entered_away_score=0,referee_name='Synthetic',original_report_reference='P6',signature_checked_by=$3,signature_checked_at=now() WHERE id=$4",
+      [kickoff, season.regulationId, actor, v, homeGoals],
     );
     await db.query(
       'INSERT INTO match_report_schedule_basis(report_version_id,match_id,reviewed_schedule_revision_id) VALUES($1,$2,$3)',
       [v, m.matchId, m.revisionId],
     );
     await db.query(
-      'INSERT INTO goal_event(id,report_version_id,appearance_id,goal_type_id,main_minute,added_minute) VALUES(gen_random_uuid(),$1,$2,$3,30,0)',
-      [v, appearance, goal.own ? own : season.goalType],
+      'INSERT INTO goal_event(id,report_version_id,appearance_id,goal_type_id,main_minute,added_minute) SELECT gen_random_uuid(),$1,$2,$3,29+n,0 FROM generate_series(1,$4::int) n',
+      [v, appearance, goal.own ? own : season.goalType, homeGoals],
     );
     await db.query(
       "UPDATE match_report_version SET state='PENDING',submitted_at=now() WHERE id=$1",
@@ -791,6 +808,7 @@ export async function seedCampaign(
           slot,
           official: {
             actual: slot,
+            score: '1-0',
             goal: { own: false, player: scorer.player, name: scorer.name },
           },
         };

@@ -1,5 +1,54 @@
 # PHASE 6 verification index
 
+## T068 · Evidence map for the 26 December review
+
+Read [regression](regression.md) for the current checkout and [acceptance](acceptance.md) for the decision record. The [Task coverage table](../../../specs/006-phase-6-competition-lookup/tasks.md#requirement-coverage) maps each of the 86 FRs and 14 SCs to individual Tasks. Join by Task ID to the [Issue register](../../../specs/006-phase-6-competition-lookup/approval.md) for dependencies and to the runs below for observed results. Ranges are inclusive. A report identifies its own tested revision. Later changes do not inherit earlier passes.
+
+**Current published review.** T067–T069 evidence is published at `fb5d1ba` on `refs/heads/chore/phase-6-final-acceptance` ([T067–T069 publication](t067-t069-publication.md)); `#372`–`#374` are verified `CLOSED`/`COMPLETED` (**69 CLOSED / 0 OPEN**). Across attempts, [10 prior workflows and 22 lookup cases](regression.md) passed on the production build from `2ae4825`. The latter include two UC19 repeats using the corrected test. Retain the interrupted local suites, diagnostic time limits and intermittent waits. Review narrowed the U21 disclosure statement to registration category and separated the missing US4 example from the observed split below.
+
+| Requirements and business cases | Tasks / Issues | Evidence and limits |
+|---|---|---|
+| FR-001–010, public access, safe responses and source ownership | T001–019 / #306–324 | [Setup and designs](t001-t003-publication.md), [admission and queries](t004-t008-publication.md), [projections](t009-t012-publication.md), [media and shell](t013-t019-publication.md). Test authorization separately from navigation. |
+| FR-011–020, BM4.1 across UC15/21/23 | T020–024 / #325–329 | [US1](us1.md) season choice, general information, publication and empty states |
+| FR-021–032, BM4.4, UC15 and UC21 | T025–030 / #330–335 | [US2](us2.md) filters, venue, schedule changes and current official match details |
+| FR-033–040, BM4.2, UC23 | T031–036 / #336–341 | [US3](us3.md) seasonal clubs, roster counts, names and links |
+| FR-041–054, BM4.3, UC23 | T037–042 / #342–347 | [US4](us4.md) representative membership, aliases, history, attribution and exclusions |
+| FR-055–064, UC21/23 | T043–048 / #348–353 | [US5](us5.md) standings, achievements, ties and correction visibility |
+| FR-065–072, DASHBOARD-01 across all three UCs | T049–054 / #354–359 | [US6](us6.md) previews, counters, block isolation and aggregation cost |
+| FR-073–082, all journeys | T055–062 / #360–367 | [Direct access, races, media, reset](t055-t058.md) and [automated checks](automated.md), including timeouts and repeats |
+| FR-083–086, verification | T063–066 / #368–371 | [Publication](t063-t066-publication.md), browser, both failed local campaigns and media drill below |
+| FR-083–086, review | T067–069 / #372–374 | [Prior owners](regression.md), this index, [decision record](acceptance.md) and [publication and closure](t067-t069-publication.md). GitHub read-back on 26 December verified 69 closed and 0 open (`#372`–`#374` closed as `COMPLETED`, up from 66/3 prior to closure). |
+
+### Success criteria and reproducibility
+
+| Criterion | Observation | Outstanding limit |
+|---|---|---|
+| SC-001, SC-003, SC-006, SC-007, SC-011 | [T062](automated.md) reports 102 backend, 51 frontend and 45 PostgreSQL cases across attempts. Use the six story reports for field oracles, temporal membership, literal search, pagination restart, old/new official reads and unavailable versus empty data. [T063](browser.md) exercises publication and correction. | Counts span retries and revisions. |
+| SC-002, SC-008 | [U01–U12 and journeys](browser.md) covered Chrome and Edge at 360×800, 768×1024 and 1366×768. 17/20 initially passed, then three targeted repeats passed. | Keep the retry alert, HTTP 502 and delayed profile link in the record. |
+| SC-004, SC-005 | [Full](hq01.md) and [historical](hq03.md) each failed all five groups, exit 99. Complete manifest SHA-256 values start with `0790a5ebf4e2` and `da0416ce8f0b` respectively. | [Local fix and retest](local-demo.md) covers one to three viewers. D097 remains open. |
+| SC-009, SC-012 | [Reset comparison](t055-t058.md) and [delivery](media.md) cover matching synthetic facts, 20 logos, 300 portraits, 300 null references and isolated recovery. | Repeated tiny WebP bytes establish delivery, not production bandwidth or asset rights. |
+| SC-010, SC-013 | [Dashboard](us6.md) and [browser N1–N4](browser.md) separate source work from browser elapsed time. Navigation used 2/1/3/2 actions within 30 seconds on successful observations. | PHASE 10 owns five actual users × four tasks at ≥80%. |
+| SC-014 | [Commands and environment](../../../specs/006-phase-6-competition-lookup/quickstart.md), [regression](regression.md) and [acceptance](acceptance.md) | Local runs, hosted CI and human approval are separate decisions. |
+
+### Scenario and review cross-check
+
+Scenario numbers follow the [Specification](../../../specs/006-phase-6-competition-lookup/spec.md#edge-cases). The links identify the story runs and supporting scenarios. They do not imply a separate test invocation per row.
+
+| Scenarios | Cases to inspect | Run |
+|---|---|---|
+| US1/1–6 · EC01 | No seasons, future/default ties, explicit selection, Vietnam date boundary, empty versus unavailable sources and Closed history | [Season](us1.md) |
+| US2/1–8 · EC02–04 | Combined filters, invalid targets, null and returned slots, stable fixture identity, unofficial scores, pending and approved UC19, changed pages | [Match](us2.md), [workflow](browser.md) |
+| US3/1–6 · EC05, EC10 | Approved season snapshots, zero and over-25 counts, repeated stints, current logo removal and count/list agreement | [Club](us3.md), [media](media.md) |
+| US4/1–9 · EC05–07, EC09 | No appearance, half-open transfer instant, same-season aliases and accents, invalidated membership, corrections and temporal restarts | [Player](us4.md), [races](t055-t058.md). T072 adds the AC6 HTTP example of 6 goals split 3/3 after A → B → A to the earlier 2-goal case. |
+| US5/1–7 · EC04, EC07–08 | Current results only, shared ranks, no positive leader, own goals, goalkeeper attribution, corruption versus insufficient data, statistical identity without media rights | [Statistics](us5.md) |
+| US6/1–7 · EC09, EC11–12 | Preview cutoffs, tied leaders, absent news capability, independent refresh/error states, mobile and internal authority | [Dashboard](us6.md), [denial matrix](browser.md). Actual news publication remains deferred. |
+
+Review history includes [PR #388](t055-t058.md#pr-388-revision-checks) on Allow headers, session timing and incomplete resets, [PR #389](automated.md#pr-389-follow-up--2026-12-25-07) on unexpected fields and standings identity, and the [post-campaign repairs](local-demo.md). Preserve the earlier 502s and timeouts even where repeats passed. The [current regression record](regression.md) covers the subsequent admission and presentation changes.
+
+### Earlier checkpoints
+
+[T067–T069 publication and Issue status](t067-t069-publication.md) · 69/69 approved Tasks complete and published at `fb5d1ba`. GitHub verified 69 CLOSED / 0 OPEN.
+
 [T063–T066 publication and Issue status](t063-t066-publication.md) · 66/69 Tasks complete. T064 and T065 count for the approved local demo only. GitHub verified 66 CLOSED / 3 OPEN.
 
 **2026-12-25 local lecturer demo.** The [repair and retest record](local-demo.md) covers public read admission, pagination recovery and the [approved HQ-01/HQ-03 demo exception](../../../context/quality.md#phase-6-lecturer-demo-exception-for-hq-01-and-hq-03). The earlier T063–T066 evidence below predates these changes.

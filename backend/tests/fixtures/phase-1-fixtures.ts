@@ -1,4 +1,6 @@
 import { randomUUID } from 'node:crypto';
+import { setTimeout as delay } from 'node:timers/promises';
+import { Client } from 'pg';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../src/generated/prisma/client';
 import { SecurityPrimitivesService } from '../../src/identity-access/security-primitives.service';
@@ -98,16 +100,12 @@ export async function createPhase1Fixtures(databaseUrl: string) {
 export async function resetPhase1Fixtures(
   databaseUrl: string,
   acknowledgement: string,
+  onLockConflict?: () => void,
 ): Promise<void> {
   assertIsolatedTarget(databaseUrl);
   if (acknowledgement !== 'RESET_ISOLATED_TEST_DATABASE')
     throw new Error('Explicit isolated reset acknowledgement required.');
-  const client = new PrismaClient({
-    adapter: new PrismaPg({ connectionString: databaseUrl }),
-    log: [],
-  });
-  try {
-    await client.$executeRawUnsafe(`TRUNCATE TABLE public.match_actual_time_correction,public.account,public.season,public.club,public.stadium,public.player,public.media_asset,public.session,public.prelogin_csrf_context,
+  const tables = `public.match_actual_time_correction,public.account,public.season,public.club,public.stadium,public.player,public.media_asset,public.session,public.prelogin_csrf_context,
       public.login_throttle_key,public.login_failure,public.system_role_assignment,public.season_role_assignment,
       public.shared_master_grant,public.create_season_grant,public.delegation_case,public.delegation_version,
       public.delegation_version_editor,public.delegation_grant,public.delegation_boundary,public.audit_record,public.command_receipt,
@@ -124,8 +122,32 @@ export async function resetPhase1Fixtures(
       public.schedule_case,public.schedule_version,public.schedule_version_participation_basis,
       public.schedule_draft_item,public.schedule_version_editor,public.round,
       public.match,public.match_schedule_revision,public.schedule_change_case,public.schedule_change_version,
-      public.schedule_change_item,public.schedule_change_version_editor,public.schedule_change_decision_evidence,public.match_report_case,public.match_report_version,public.match_report_version_editor,public.match_report_schedule_basis,public.appearance,public.goal_event,public.card_event,public.match_progression_correction_case,public.match_progression_correction_version,public.match_progression_correction_version_editor,public.match_report_progression_return,public.season_result_freeze,public.club_season_stats,public.player_season_stats,public.match_schedule_reconciliation,public.player_master_correction_basis,public.result_eligibility_review_case,public.result_eligibility_review_version,public.result_eligibility_review_version_editor,public.result_eligibility_review_registration_basis,public.season_summary_eligibility_hold`);
+      public.schedule_change_item,public.schedule_change_version_editor,public.schedule_change_decision_evidence,public.match_report_case,public.match_report_version,public.match_report_version_editor,public.match_report_schedule_basis,public.appearance,public.goal_event,public.card_event,public.match_progression_correction_case,public.match_progression_correction_version,public.match_progression_correction_version_editor,public.match_report_progression_return,public.season_result_freeze,public.club_season_stats,public.player_season_stats,public.match_schedule_reconciliation,public.player_master_correction_basis,public.result_eligibility_review_case,public.result_eligibility_review_version,public.result_eligibility_review_version_editor,public.result_eligibility_review_registration_basis,public.season_summary_eligibility_hold`;
+  const client = new Client({ connectionString: databaseUrl });
+  await client.connect();
+  try {
+    // A previous request can still be completing after its test timed out.
+    // Never wait on a later table while holding locks needed by that request.
+    const deadline = performance.now() + 5_000;
+    for (;;) {
+      try {
+        await client.query(`BEGIN;
+          LOCK TABLE ${tables} IN ACCESS EXCLUSIVE MODE NOWAIT;
+          TRUNCATE TABLE ${tables};
+          COMMIT`);
+        return;
+      } catch (error) {
+        await client.query('ROLLBACK');
+        if (
+          !(error instanceof Error && 'code' in error && error.code === '55P03') ||
+          performance.now() >= deadline
+        )
+          throw error;
+        onLockConflict?.();
+        await delay(50);
+      }
+    }
   } finally {
-    await client.$disconnect();
+    await client.end();
   }
 }

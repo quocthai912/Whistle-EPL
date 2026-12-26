@@ -1,5 +1,7 @@
 # Tasks: PHASE 6 competition lookup
 
+**Published review, 2026-12-26 (+07).** T067 [regression](../../docs/verification/phase-6/regression.md), T068 [evidence reconciliation](../../docs/verification/phase-6/README.md) and T069 [decision record](../../docs/verification/phase-6/acceptance.md) are published at `fb5d1ba` on `refs/heads/chore/phase-6-final-acceptance` ([T067–T069 publication and closure](../../docs/verification/phase-6/t067-t069-publication.md)). **69/69 approved Tasks complete and published**; GitHub verified **69 CLOSED / 0 OPEN** (`#372`–`#374` `CLOSED`/`COMPLETED`). Earlier counts below describe the dated publication checkpoints.
+
 **Local demo repair, 2026-12-25.** Under the [approved exception](../../context/quality.md#phase-6-lecturer-demo-exception-for-hq-01-and-hq-03), address unexpected public admission failures, prevent invalid continuation requests after failed reads, and repeat the T063 local journeys with one to three users. The Team Leader approved these results for T064/T065 completion on 2026-12-25. T070/T071 remain proposals. No original performance criterion is closed by this work.
 
 **Q131-A amendment, 2026-12-18:** [D121](../../context/use-cases/publication.md#d121---public-u21-category) refines T003, T007, T009, T010, T031 and T037. Dependencies and completion states are unchanged.
@@ -199,11 +201,11 @@ Purpose: complete all required security, reproducibility, browser/load/regressio
   **Issue:** [#370](https://github.com/quocthai912/Whistle-EPL/issues/370)
 - [X] T066 Execute actual 20-logo/hundreds-portrait delivery/fallback/current-reference/privacy cases and applicable selected-profile media/backup-restore regression drills; record asset provenance, restore target isolation and rollback/race outcomes in `docs/verification/phase-6/media.md`. Preserve PHASE 10 operational cleanup/restore obligations and report absent required operator input honestly. Refs: FR-007, FR-018, FR-038, FR-051, FR-080, FR-083, FR-084, FR-086; SC-009, SC-012, SC-014. (depends on T057, T058, T062)
   **Issue:** [#371](https://github.com/quocthai912/Whistle-EPL/issues/371)
-- [ ] T067 Execute D097/D098 required lint/typecheck/format/unit/build and applicable PHASE 1-5 PostgreSQL/E2E/ops regressions for admission/session, shared images, registration/schedule/current official/statistical owners; record unchanged source-migration baseline where applicable, actual CI status and original HQ-02 limitation in `docs/verification/phase-6/regression.md`. Refs: FR-003, FR-010, FR-073, FR-080, FR-084, FR-085, FR-086; SC-014. (depends on T062, T063, T064, T065, T066)
+- [X] T067 Execute D097/D098 required lint/typecheck/format/unit/build and applicable PHASE 1-5 PostgreSQL/E2E/ops regressions for admission/session, shared images, registration/schedule/current official/statistical owners; record unchanged source-migration baseline where applicable, actual CI status and original HQ-02 limitation in `docs/verification/phase-6/regression.md`. Refs: FR-003, FR-010, FR-073, FR-080, FR-084, FR-085, FR-086; SC-014. (depends on T062, T063, T064, T065, T066)
   **Issue:** [#372](https://github.com/quocthai912/Whistle-EPL/issues/372)
-- [ ] T068 Reconcile every FR/SC/UC/BM case, all Task/Issue evidence and quickstart commands against actual run/source/fixture/environment identities in `docs/verification/phase-6/README.md` and `specs/006-phase-6-competition-lookup/quickstart.md`; retain all failures/unexecuted gates, private input handoff and reviewer findings without equating document checks/green CI/closed Issues to acceptance. Refs: FR-083, FR-084, FR-085, FR-086; SC-001, SC-002, SC-003, SC-004, SC-005, SC-006, SC-007, SC-008, SC-009, SC-010, SC-011, SC-012, SC-013, SC-014. (depends on T067)
+- [X] T068 Reconcile every FR/SC/UC/BM case, all Task/Issue evidence and quickstart commands against actual run/source/fixture/environment identities in `docs/verification/phase-6/README.md` and `specs/006-phase-6-competition-lookup/quickstart.md`; retain all failures/unexecuted gates, private input handoff and reviewer findings without equating document checks/green CI/closed Issues to acceptance. Refs: FR-083, FR-084, FR-085, FR-086; SC-001, SC-002, SC-003, SC-004, SC-005, SC-006, SC-007, SC-008, SC-009, SC-010, SC-011, SC-012, SC-013, SC-014. (depends on T067)
   **Issue:** [#373](https://github.com/quocthai912/Whistle-EPL/issues/373)
-- [ ] T069 Present concrete PHASE 6 acceptance evidence and unresolved operational/later-Phase obligations in `docs/verification/phase-6/acceptance.md`; update `context/progress-checker.md` and `context/README.md` only according to actual Team Leader acceptance, preserving source thresholds, Q130 history, original failed measurements and PHASE 1-5/7-10 states. Refs: FR-010, FR-084, FR-086; SC-014. (depends on T068)
+- [X] T069 Present concrete PHASE 6 acceptance evidence and unresolved operational/later-Phase obligations in `docs/verification/phase-6/acceptance.md`; update `context/progress-checker.md` and `context/README.md` only according to actual Team Leader acceptance, preserving source thresholds, Q130 history, original failed measurements and PHASE 1-5/7-10 states. Refs: FR-010, FR-084, FR-086; SC-014. (depends on T068)
   **Issue:** [#374](https://github.com/quocthai912/Whistle-EPL/issues/374)
 
 ## Dependencies and Execution Order
@@ -342,7 +344,7 @@ Rows below are traceability pointers, not executed outcomes. Every FR and every 
 | SC-013 | T059, T063, T068 |
 | SC-014 | T001, T054, T061, T063, T064, T065, T066, T067, T068, T069 |
 
-**Approved totals:** 69 Tasks; setup 3, foundation 16, US1 5, US2 6, US3 6, US4 6, US5 6, US6 6, cross-cutting 15. 66 Tasks are complete. Three Tasks and software acceptance remain pending.
+**Approved totals:** 69 Tasks; setup 3, foundation 16, US1 5, US2 6, US3 6, US4 6, US5 6, US6 6, cross-cutting 15. 69/69 approved Tasks are complete and published; GitHub verified 69 CLOSED / 0 OPEN. T064 and T065 count for the approved local demo only. T069 records presentation of evidence. The Team Leader accepted the local demo only on 2026-12-26. Original qualification remains open.
 
 ## Phase 10: Convergence
 
@@ -350,3 +352,9 @@ Proposed follow-up work from the 2026-12-25 local verification. These items awai
 
 - [ ] T070 Diagnose the [HQ-01 failures](../../docs/verification/phase-6/hq01.md), restore timely correct public reads under 20 concurrent users while preserving protected access, readBasis validation and locking, and verify the fix through T064 on D097 per SC-004, FR-086 (partial)
 - [ ] T071 After T070, address any remaining [HQ-03 failures](../../docs/verification/phase-6/hq03.md) while preserving selected-season isolation and verify the fix through T065 on D097 per SC-005, FR-018, FR-086 (partial)
+
+## Phase 11: Convergence
+
+Requested and verified locally on 2026-12-26 after the acceptance review. Issue mapping remains pending. The 69-Task baseline and the limited local demo acceptance remain unchanged.
+
+- [x] T072 Verify the A → B → A player example through the public HTTP interface in `backend/tests/integration/phase-6-players.integration.spec.ts`. With 2, 3 and 1 goals in successive stints, filter by A and assert a single player with 6 seasonal goals and combined contributions of 3 for A and 3 for B without duplicating the returning stint. Record the result alongside the [existing 2/1/1 evidence](../../docs/verification/phase-6/us4.md) per US4/AC6, FR-049, FR-050 and SC-003 (partial)
