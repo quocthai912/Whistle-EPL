@@ -98,15 +98,17 @@ Validate each manifest against actual served season IDs before measuring and fol
 
 Use the [T068 run index](../../docs/verification/phase-6/README.md) to identify the tested revision before comparing results. The commands above are reproduction instructions. T003 and T058 own manual and reset fixtures, T062 owns the functional suite runs, T063 and the demo retest own the browser attempts, and T064–T065 own the original k6 runs. The current driver includes recovery changes made after both failed campaigns. Replaying it produces a new observation. [T066](../../docs/verification/phase-6/media.md) records separate delivery and restore checks.
 
-For [T067](../../docs/verification/phase-6/regression.md), start from locked dependencies. Use an isolated loopback PostgreSQL test database with an explicit port whose name matches `whistle_test_[a-z0-9_]+`, connected as an isolated test role with `CREATE DATABASE` privilege (required by the PHASE 5 schema and fixture-isolation suites). In a migration process bind DATABASE_URL to that disposable test database, run `pnpm db:migrate` and `pnpm db:status`, then remove DATABASE_URL. In the test process use NODE_ENV=test and TEST_DATABASE_URL for that database. Leave REQUIRE_PHASE6_INTEGRATION unset. Run the dedicated lookup command above separately on its own migrated target.
+For [T067](../../docs/verification/phase-6/regression.md), start from locked dependencies. Use an isolated loopback PostgreSQL test database with an explicit port whose name matches `whistle_test_[a-z0-9_]+`, connected as an isolated test role with `CREATE DATABASE` privilege (required by the PHASE 5 schema and fixture-isolation suites). In a migration process bind DATABASE_URL to that disposable test database, run `pnpm db:migrate` and `pnpm db:status`, then remove DATABASE_URL. In the test process use NODE_ENV=test and TEST_DATABASE_URL for that database. Leave REQUIRE_PHASE6_INTEGRATION unset. Run `pnpm build` with `NODE_ENV=production` (in a fresh shell or as shown below) so Vite does not bundle the React development runtime, then restore `NODE_ENV=test` before running tests and Playwright. Run the dedicated lookup command above separately on its own migrated target.
 
 ```powershell
 pnpm verify:native
 pnpm lint
 pnpm typecheck
 pnpm format:check
-pnpm test:unit
+$env:NODE_ENV = 'production'
 pnpm build
+$env:NODE_ENV = 'test'
+pnpm test:unit
 pnpm test:ops
 pnpm test:integration
 ```
