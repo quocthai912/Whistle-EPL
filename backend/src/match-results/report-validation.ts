@@ -1,7 +1,7 @@
 export { contentDigest as resultsDigest } from '../platform/content-digest';
 import { contentDigest as resultsDigest } from '../platform/content-digest';
 import type { TransactionContext } from '../platform/transaction-context';
-import { assessRecordedRegistration } from '../registry-registration/registration-results-eligibility';
+import { assessRecordedRegistrations } from '../registry-registration/registration-results-eligibility';
 import { assessReportSchedule } from '../scheduling/schedule-reconciliation.service';
 
 /** Structured football minute; storage bounds are technical, never a stoppage-time policy. */
@@ -145,8 +145,12 @@ export async function assessReport(context: TransactionContext, versionId: strin
       'Danh mục phải có hiệu lực đúng giờ bắt đầu thực tế.',
     );
   const registryBasis = [];
-  for (const playerId of new Set(appearances.map((row) => row.playerId))) {
-    const assessment = await assessRecordedRegistration(context, versionId, playerId);
+  const playerIds = [...new Set(appearances.map((row) => row.playerId))];
+  const assessments = await assessRecordedRegistrations(
+    context,
+    playerIds.map((playerId) => ({ reportVersionId: versionId, playerId })),
+  );
+  for (const assessment of assessments) {
     registryBasis.push(assessment.basis);
     for (const row of assessment.assessments) {
       if (!row.intervalValid)
