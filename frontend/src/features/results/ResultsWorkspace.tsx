@@ -262,9 +262,30 @@ function Workspace({ seasonId, createdDraft }: { seasonId?: string; createdDraft
           list.some(
             (v) => v.id === fresh.id && v.state === 'DRAFT' && v.revision === fresh.revision,
           );
+        const requestedDetail = requested?.data;
+        const listedRequested = requestedDetail
+          ? list.find((v) => v.id === requestedDetail.id)
+          : undefined;
+        const requestedStale =
+          !!requestedDetail &&
+          requestedDetail.matchId === matchId &&
+          requestedDetail.seasonId === seasonId &&
+          requestedDetail.id === selectedId &&
+          (BigInt(requestedDetail.expectedMatchRevision) < BigInt(s.match.revision) ||
+            (!!s.reportCase &&
+              s.reportCase.id === requestedDetail.caseId &&
+              BigInt(requestedDetail.expectedCaseRevision) < BigInt(s.reportCase.revision)) ||
+            (!!listedRequested &&
+              (BigInt(requestedDetail.revision) < BigInt(listedRequested.revision) ||
+                (requestedDetail.revision === listedRequested.revision &&
+                  requestedDetail.state !== listedRequested.state))));
         const loaded = verified
           ? fresh
-          : (requested?.data ?? (selectedId ? (await api.detail(selectedId)).data : undefined));
+          : requestedDetail && !requestedStale
+            ? requestedDetail
+            : selectedId
+              ? (await api.detail(selectedId)).data
+              : undefined;
         if (
           loaded &&
           (loaded.matchId !== matchId || loaded.seasonId !== seasonId || loaded.id !== selectedId)

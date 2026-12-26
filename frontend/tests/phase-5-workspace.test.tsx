@@ -416,3 +416,56 @@ test('a successful summary refresh clears the previous summary refresh error', a
   await waitFor(() => expect(screen.queryByText(error)).not.toBeInTheDocument());
   expect(summaryReads).toBe(3);
 }, 20000);
+
+test.each([false, true])(
+  'refetches a direct version link only when parallel metadata shows a newer revision (stale=%s)',
+  async (stale) => {
+    const report = reportFixture();
+    const router = createMemoryRouter(
+      [{ path: '/workspace/seasons/:seasonId/results', element: <ResultsWorkspace /> }],
+      {
+        initialEntries: [
+          `/workspace/seasons/${report.seasonId}/results?match=${report.matchId}&version=${report.id}&view=report`,
+        ],
+      },
+    );
+    let detailReads = 0;
+    resultUi(
+      async (url) => {
+        const path = String(url);
+        if (path.includes('results-seasons')) return workspaceSeason(report);
+        if (path.includes('/match-report-versions/')) {
+          return resultResponse(
+            ++detailReads === 1
+              ? { ...report, revision: '1', expectedCaseRevision: '1', refereeName: 'Trọng tài cũ' }
+              : {
+                  ...report,
+                  revision: '2',
+                  expectedCaseRevision: '2',
+                  refereeName: 'Trọng tài mới',
+                },
+          );
+        }
+        if (path.includes('/report-versions'))
+          return resultResponse([{ ...report, revision: stale ? '2' : '1' }]);
+        return resultResponse({
+          match: report.match,
+          reportCase: {
+            id: report.caseId,
+            revision: stale ? '2' : '1',
+            currentDraftVersionId: report.id,
+          },
+          officialVersionId: null,
+          pendingVersionId: null,
+          allowedActions: [],
+          blockedReasons: [],
+        });
+      },
+      <RouterProvider router={router} />,
+    );
+    await screen.findByDisplayValue(stale ? 'Trọng tài mới' : 'Trọng tài cũ');
+    expect(detailReads).toBe(stale ? 2 : 1);
+    if (stale) expect(screen.queryByDisplayValue('Trọng tài cũ')).not.toBeInTheDocument();
+  },
+  20000,
+);

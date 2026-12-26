@@ -43,7 +43,7 @@ Scenario numbers follow the [Specification](../../../specs/006-phase-6-competiti
 | US5/1–7 · EC04, EC07–08 | Current results only, shared ranks, no positive leader, own goals, goalkeeper attribution, corruption versus insufficient data, statistical identity without media rights | [Statistics](us5.md) |
 | US6/1–7 · EC09, EC11–12 | Preview cutoffs, tied leaders, absent news capability, independent refresh/error states, mobile and internal authority | [Dashboard](us6.md), [denial matrix](browser.md). Actual news publication remains deferred. |
 
-Review history includes [PR #388](t055-t058.md#pr-388-revision-checks) on Allow headers, session timing and incomplete resets, [PR #389](automated.md#pr-389-follow-up) on unexpected fields and standings identity, and the [post-campaign repairs](local-demo.md). Preserve the earlier 502s and timeouts even where repeats passed. The [current regression record](regression.md) covers the subsequent admission and presentation changes.
+Review history includes [PR #388](t055-t058.md#pr-388-revision-checks) on Allow headers, session timing and incomplete resets, [PR #389](automated.md#pr-389-follow-up--2026-12-25-07) on unexpected fields and standings identity, and the [post-campaign repairs](local-demo.md). Preserve the earlier 502s and timeouts even where repeats passed. The [current regression record](regression.md) covers the subsequent admission and presentation changes.
 
 ### Earlier checkpoints
 
