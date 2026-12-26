@@ -82,6 +82,7 @@ export function ScheduleChangeEditor({
   detail,
   initialAction = 'ALLOCATE',
   initialItems,
+  venueOptions,
   successor = false,
   onGuardChange,
   onAccessLost,
@@ -92,6 +93,7 @@ export function ScheduleChangeEditor({
   detail?: ChangeDetail;
   initialAction?: ChangeAction;
   initialItems?: ChangeItem[];
+  venueOptions: { items?: StadiumOption[]; error?: string };
   successor?: boolean;
   onGuardChange: (g: SchedulingGuard) => void;
   onAccessLost: () => void;
@@ -111,8 +113,8 @@ export function ScheduleChangeEditor({
     [basis, setBasis] = useState(version?.supportingBasis ?? '');
   const [times, setTimes] = useState<Record<string, string>>({});
   const [tab, setTab] = useState<'content' | 'history'>('content');
-  const [venues, setVenues] = useState<StadiumOption[]>(),
-    [error, setError] = useState<string>();
+  const venues = venueOptions.items;
+  const [error, setError] = useState<string>();
   const [reviewGuard, setReviewGuard] = useState<SchedulingGuard>({ dirty: false, locked: false });
   const [dirty, setDirty] = useState(!!initialItems),
     [busy, setBusy] = useState(false),
@@ -135,24 +137,6 @@ export function ScheduleChangeEditor({
       locked: busy || unknown || !!savedTarget || reviewGuard.locked,
     });
   }, [dirty, busy, unknown, savedTarget, reviewGuard, onGuardChange]);
-  useEffect(() => {
-    if (!editable || isPostpone) return;
-    let active = true;
-    void schedulingChoices<StadiumOption>(
-      client,
-      '/stadiums',
-      (d) => (d as { items: StadiumOption[] }).items,
-    )
-      .then((v) => {
-        if (active) setVenues(v);
-      })
-      .catch((e: unknown) => {
-        if (active) setError(e instanceof Error ? e.message : 'Không thể tải sân.');
-      });
-    return () => {
-      active = false;
-    };
-  }, [client, editable, isPostpone]);
   function buildCommittedDetail(
     caseId: string,
     versionId: string,
@@ -954,9 +938,9 @@ export function ScheduleChangeEditor({
                 <ScheduleChangeValidation result={validation} onLocate={locate} />
               </>
             )}
-            {error && (
+            {(error || venueOptions.error) && (
               <p role="alert" className={css.error}>
-                {error}
+                {error ?? venueOptions.error}
               </p>
             )}
             {conflict && !detail && (

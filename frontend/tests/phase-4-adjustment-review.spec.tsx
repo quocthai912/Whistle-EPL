@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { afterEach, expect, test, vi } from 'vitest';
 import { act, fireEvent, screen, within, waitFor } from '@testing-library/react';
-import { adjustmentFixture, id } from './phase-4-adjustment-review.fixture';
+import { adjustmentFixture, id, requestId } from './phase-4-adjustment-review.fixture';
 import { savedContentDigest } from '../src/features/scheduling/schedule-change-model';
 afterEach(() => vi.unstubAllGlobals());
 vi.setConfig({ testTimeout: 20000 });
@@ -592,6 +592,36 @@ test('returning to the current schedule clears only selections with changed revi
   expect(screen.getByRole('button', { name: 'Đề nghị điều chỉnh 1 trận' })).toBeEnabled();
 });
 
+test('a denied request list does not obscure an authorized current schedule', async () => {
+  adjustmentFixture({ actor: 'officer', denyRequests: true });
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Đề nghị điều chỉnh' }, { timeout: 10000 }),
+  );
+  await screen.findByText('Bạn không còn quyền xem lịch của mùa giải này.');
+  fireEvent.click(screen.getByRole('button', { name: 'Lịch chính thức' }));
+  await screen.findByRole('table', { name: 'Lịch chính thức' });
+});
+
+test('reopening an adjustment retries a failed venue lookup for the same match', async () => {
+  const h = adjustmentFixture({ actor: 'officer', create: true, failVenues: true });
+  fireEvent.click(
+    await screen.findByRole('button', { name: 'Lịch chính thức' }, { timeout: 10000 }),
+  );
+  const table = await screen.findByRole('table', { name: 'Lịch chính thức' });
+  fireEvent.click(within(table).getAllByRole('checkbox')[0]);
+  const open = () =>
+    fireEvent.click(screen.getByRole('button', { name: 'Đề nghị điều chỉnh 1 trận' }));
+  open();
+  const editor = await screen.findByRole('region', { name: 'Soạn đề nghị điều chỉnh' });
+  await within(editor).findByRole('alert');
+  h.options.failVenues = false;
+  fireEvent.click(screen.getByRole('button', { name: 'Hủy chỉnh sửa' }));
+  const discard = await screen.findByRole('dialog', { name: 'Bỏ thay đổi chưa lưu?' });
+  fireEvent.click(within(discard).getByRole('button', { name: 'Bỏ thay đổi và tiếp tục' }));
+  open();
+  await waitFor(() => expect(screen.getByRole('combobox', { name: /Sân đề xuất/ })).toBeEnabled());
+});
+
 test('an officer selects Matches across pages and creates exactly the same-season whole set', async () => {
   const h = adjustmentFixture({ actor: 'officer', create: true });
   fireEvent.click(
@@ -599,11 +629,17 @@ test('an officer selects Matches across pages and creates exactly the same-seaso
   );
   const table = await screen.findByRole('table', { name: 'Lịch chính thức' });
   fireEvent.click(within(table).getAllByRole('checkbox')[0]);
+  const venueReads = () =>
+    h.fetcher.mock.calls.filter(([url]) =>
+      new URL(String(url), 'https://whistle.test').pathname.endsWith('/stadiums'),
+    ).length;
+  expect(venueReads()).toBe(1);
   fireEvent.click(screen.getByRole('button', { name: 'Trang sau' }));
   const last = await within(table).findByRole('checkbox');
   fireEvent.click(last);
   fireEvent.click(screen.getByRole('button', { name: 'Đề nghị điều chỉnh 2 trận' }));
   const editor = await screen.findByRole('region', { name: 'Soạn đề nghị điều chỉnh' });
+  expect(venueReads()).toBe(1);
   const comparison = within(editor).getByRole('table', { name: 'Toàn bộ nhóm điều chỉnh' });
   expect(within(comparison).getAllByRole('row')).toHaveLength(3);
   fireEvent.change(within(editor).getByRole('textbox', { name: 'Lý do điều chỉnh' }), {
@@ -611,6 +647,15 @@ test('an officer selects Matches across pages and creates exactly the same-seaso
   });
   fireEvent.click(within(editor).getByRole('button', { name: 'Lưu bản nháp' }));
   await screen.findByRole('heading', { name: 'Bản nháp · Phiên bản 1' });
+  expect(
+    h.fetcher.mock.calls.filter(
+      ([url, init]) =>
+        (init?.method ?? 'GET') === 'GET' &&
+        new URL(String(url), 'https://whistle.test').pathname.endsWith(
+          '/schedule-adjustment-requests/' + requestId,
+        ),
+    ),
+  ).toHaveLength(1);
   expect(h.commands[0].body).toMatchObject({
     action: 'ALLOCATE',
     reason: 'Điều chỉnh hai trận đã chọn.',
@@ -939,20 +984,20 @@ test('entering the changes view refreshes adjustment proposals without reload or
       const path = new URL(String(url), 'https://whistle.test').pathname;
       return path.endsWith('/schedule-adjustment-requests') && (init?.method ?? 'GET') === 'GET';
     }).length;
-  await waitFor(() => expect(listCalls()).toBe(1));
+  expect(listCalls()).toBe(0);
 
   // Simulate another officer submitting a proposal while reviewer is on Lịch chính thức.
   h.options.create = false;
   fireEvent.click(screen.getByRole('button', { name: 'Đề nghị điều chỉnh' }));
   await screen.findByRole('heading', { name: 'Chờ duyệt · Phiên bản 2' });
-  expect(listCalls()).toBe(2);
+  expect(listCalls()).toBe(1);
 
   // Switch back to current, then return when the list becomes empty.
   fireEvent.click(screen.getByRole('button', { name: 'Lịch chính thức' }));
   await screen.findByRole('table', { name: 'Lịch chính thức' });
   h.options.create = true;
   fireEvent.click(screen.getByRole('button', { name: 'Đề nghị điều chỉnh' }));
-  await waitFor(() => expect(listCalls()).toBe(3));
+  await waitFor(() => expect(listCalls()).toBe(2));
   await waitFor(() =>
     expect(
       screen.queryByRole('heading', { name: 'Chờ duyệt · Phiên bản 2' }),
@@ -973,6 +1018,11 @@ test('returning to the changes view refreshes the selected proposal state', asyn
       );
     }).length;
   expect(detailCalls()).toBe(1);
+  expect(
+    h.fetcher.mock.calls.some(([url]) =>
+      new URL(String(url), 'https://whistle.test').pathname.endsWith('/schedule'),
+    ),
+  ).toBe(false);
 
   // Switch away to Lịch chính thức, then simulate another actor updating the same proposal on the server.
   fireEvent.click(screen.getByRole('button', { name: 'Lịch chính thức' }));

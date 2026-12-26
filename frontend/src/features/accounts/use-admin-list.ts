@@ -3,7 +3,7 @@ import { useSession } from '../../shared/http/use-session';
 import { HttpFailure } from '../../shared/http/client';
 
 /** Keeps the last successful data for the same query while a refresh is pending or fails. */
-export function useAdminList<T, Meta = unknown>(path: string) {
+export function useAdminList<T, Meta = unknown>(path: string | null) {
   const { client } = useSession();
   const [attempt, setAttempt] = useState(0);
   // A return to the same path starts a new request while retaining any matching data.
@@ -17,6 +17,7 @@ export function useAdminList<T, Meta = unknown>(path: string) {
     status?: number;
   }>();
   useEffect(() => {
+    if (request.path === null) return;
     let active = true;
     void request.client
       .request<T>(request.path)
@@ -43,13 +44,14 @@ export function useAdminList<T, Meta = unknown>(path: string) {
     };
   }, [request]);
   const reload = useCallback(() => setAttempt((value) => value + 1), []);
-  const loading = result?.request !== request;
+  const loading = path !== null && result?.request !== request;
+  const current = path !== null && result?.request === request ? result : undefined;
   return {
     data: result?.request.path === path ? result.data : undefined,
     meta: result?.request.path === path ? result.meta : undefined,
-    error: loading ? undefined : result?.error,
-    requestId: loading ? undefined : result?.requestId,
-    status: loading ? undefined : result?.status,
+    error: current?.error,
+    requestId: current?.requestId,
+    status: current?.status,
     reload,
     loading,
   };

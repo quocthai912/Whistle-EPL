@@ -449,11 +449,9 @@ test('real upstream BM1 and D100 ground corrections through initial approval, ad
   await officerPage
     .getByLabel(`Giờ đề xuất · ${targetRowLabel}`)
     .fill(formatHcmDateTimeInput(newKickoff));
-  await selectOption(
-    officerPage,
-    `Sân đề xuất · ${targetRowLabel}`,
-    `${postD100Stadium.code} · ${postD100Stadium.name}`,
-  );
+  const venueLabel = `Sân đề xuất · ${targetRowLabel}`;
+  await expect(officerPage.getByRole('combobox', { name: venueLabel })).toBeEnabled();
+  await selectOption(officerPage, venueLabel, `${postD100Stadium.code} · ${postD100Stadium.name}`);
   await officerPage
     .getByRole('textbox', { name: 'Lý do điều chỉnh' })
     .fill('Điều chỉnh sân nhà theo hồ sơ BM1 đã đính chính sau công bố.');

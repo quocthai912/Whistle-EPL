@@ -28,6 +28,8 @@ export function adjustmentFixture(
     competing?: boolean;
     historicalVersion?: boolean;
     forbiddenRefresh?: boolean;
+    denyRequests?: boolean;
+    failVenues?: boolean;
     outsideAll?: boolean;
     basisDrift?: boolean;
     unknownBeforeWrite?: boolean;
@@ -301,6 +303,7 @@ export function adjustmentFixture(
       );
     if (path.endsWith('/schedule-versions'))
       return envelope([], { page: 1, pageSize: 20, total: 0 });
+    if (path === '/stadiums' && options.failVenues) return failure(503);
     if (path === '/stadiums')
       return envelope({ items: [stadium] }, { page: 1, pageSize: 100, total: 1 });
     if (path.endsWith('/schedule')) {
@@ -313,6 +316,7 @@ export function adjustmentFixture(
       });
     }
     if (path.endsWith('/schedule-adjustment-requests') && method === 'GET') {
+      if (options.denyRequests) return failure(403);
       const baseList = options.create
         ? []
         : [
