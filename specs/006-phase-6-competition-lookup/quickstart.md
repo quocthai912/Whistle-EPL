@@ -96,6 +96,29 @@ Validate each manifest against actual served season IDs before measuring and fol
 
 ## Regression and review
 
-Run required D097/D098 checks and applicable PHASE 1-5 regressions, with safe environment configured: `pnpm lint`, `pnpm typecheck`, `pnpm format:check`, `pnpm test:unit`, `pnpm build`, `pnpm test:integration` and the required browser/ops suites. Store reviewed, sanitized evidence under the future `docs/verification/phase-6/` index. Failed/interrupted runs remain visible. Update project acceptance/status only after actual implementation, required verification and explicit acceptance; generated drafts and green documentation checks do not close PHASE 6.
+Use the [T068 run index](../../docs/verification/phase-6/README.md) to identify the tested revision before comparing results. The commands above are reproduction instructions. T003 and T058 own manual and reset fixtures, T062 owns the functional suite runs, T063 and the demo retest own the browser attempts, and T064–T065 own the original k6 runs. The current driver includes recovery changes made after both failed campaigns. Replaying it produces a new observation. [T066](../../docs/verification/phase-6/media.md) records separate delivery and restore checks.
+
+For [T067](../../docs/verification/phase-6/regression.md), start from locked dependencies. In a migration process bind DATABASE_URL to a new disposable loopback test database, run `pnpm db:migrate` and `pnpm db:status`, then remove DATABASE_URL. In the test process use NODE_ENV=test and TEST_DATABASE_URL for that database. Leave REQUIRE_PHASE6_INTEGRATION unset. Run the dedicated lookup command above separately on its own migrated target.
+
+```powershell
+pnpm verify:native
+pnpm lint
+pnpm typecheck
+pnpm format:check
+pnpm test:unit
+pnpm build
+pnpm test:ops
+pnpm test:integration
+```
+
+The optional `pnpm verify:commands` deliberately injects failures. Run it separately from all other work. See [T067](../../docs/verification/phase-6/regression.md) for the interrupted attempt and the diagnostic commands used for the PHASE 4 failures.
+
+For prior workflows, start the built application against a separate migrated `whistle_test_browser_*` target. Use the trusted HTTPS harness above with a fresh private media root shared by the backend and E2E_MEDIA_ROOT. Leave PHASE6_MEDIA_ROOT unset for this run so global setup uses only the foundation fixture. Set E2E_RESET_ACK only after verifying isolation.
+
+```powershell
+pnpm exec playwright test auth.spec.ts phase-2-masters.spec.ts phase-3-registration.spec.ts phase-4-scheduling.spec.ts phase-5-results.spec.ts -g "same-session tabs|creating a club|T015:|real upstream BM1|US2/US3/US4" --project=chrome --project=edge
+```
+
+Keep connection strings, TLS keys, credentials, restore material and raw logs with the operator. Share sanitized counts, revisions, manifest digests and failures in the index. The [decision record](../../docs/verification/phase-6/acceptance.md) distinguishes demonstration scope from reference qualification and software acceptance.
 
 **Subsequent package approval / Issue publication, 2026-12-17:** [Actual approval and verified Task Issue register](approval.md) record the Team Leader's later approval and 69 OPEN Issues with 249 native dependencies. Earlier draft/review-stage pending-approval statements retain their historical scope. No implementation, concrete UI-layout approval, executed software verification or acceptance is implied.
