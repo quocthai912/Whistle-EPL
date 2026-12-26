@@ -4,11 +4,12 @@ import { useSession } from '../../shared/http/use-session';
 import { DateOnlyPicker } from '../../shared/DatePickers';
 import { parseDisplayDate, formatDisplayDate } from '../../shared/date-format';
 import { hcmInputToUtcInstant } from '../../shared/hcm-time';
+import { AdminIcon } from '../accounts/AdminIcon';
 import { AdminSelect } from '../accounts/AdminSelect';
 import { Pagination } from '../accounts/AdminLists';
+import { ClubFilter } from './ClubFilter';
 import { Fixture } from './MatchDetails';
 import { loadedTime } from './season-display';
-
 import { usePublicRead } from './use-public-read';
 import css from './PublicLookup.module.css';
 
@@ -17,13 +18,14 @@ const sorts = [
   { value: 'scheduledAsc', label: 'Sớm nhất trước' },
   { value: 'scheduledDesc', label: 'Muộn nhất trước' },
 ];
+
 function midnight(value: string, end = false) {
   if (!value) return undefined;
   const instant = hcmInputToUtcInstant(value + 'T00:00');
   if (!instant) return 'invalid';
   return new Date(Date.parse(instant) + (end ? 86400000 : 0)).toISOString();
 }
-import { ClubFilter } from './ClubFilter';
+
 function Filters({
   refreshKey,
   seasonId,
@@ -40,6 +42,14 @@ function Filters({
   const [from, setFrom] = useState(formatDisplayDate(params.get('from') ?? ''));
   const [to, setTo] = useState(formatDisplayDate(params.get('to') ?? ''));
   const [error, setError] = useState(false);
+
+  const hasActiveFilters =
+    params.has('roundNumber') ||
+    params.has('clubId') ||
+    params.has('from') ||
+    params.has('to') ||
+    (params.has('sort') && params.get('sort') !== 'roundAsc');
+
   return (
     <form
       className={css.filters}
@@ -101,11 +111,29 @@ function Filters({
         options={sorts}
         onChange={setSort}
       />
-      <button>Áp dụng</button>
+      <div className={css.filterActions}>
+        <button type="submit" className={css.btnPrimary}>
+          Áp dụng
+        </button>
+        {hasActiveFilters && (
+          <button
+            type="button"
+            onClick={() => {
+              const next = new URLSearchParams();
+              const ps = params.get('pageSize');
+              if (ps && ps !== '20') next.set('pageSize', ps);
+              apply(next);
+            }}
+          >
+            Xóa lọc
+          </button>
+        )}
+      </div>
       {error && <span role="alert">Khoảng ngày không hợp lệ.</span>}
     </form>
   );
 }
+
 export function ScheduleLookup({ collection }: { collection: 'schedule' | 'matches' }) {
   const { seasonId = '' } = useParams();
   const { client } = useSession();
@@ -143,7 +171,10 @@ export function ScheduleLookup({ collection }: { collection: 'schedule' | 'match
   );
   return (
     <section>
-      <h1>{collection === 'schedule' ? 'Lịch thi đấu' : 'Trận đấu và kết quả'}</h1>
+      <div className={css.pageHead}>
+        <h1>{collection === 'schedule' ? 'Lịch thi đấu' : 'Trận đấu và kết quả'}</h1>
+        <span className={`${css.pill} ${css.pillNeutral}`}>Giờ Việt Nam (UTC+7)</span>
+      </div>
       <Filters
         refreshKey={refreshKey}
         key={seasonId + collection + filters}
@@ -151,41 +182,72 @@ export function ScheduleLookup({ collection }: { collection: 'schedule' | 'match
         params={filters}
         apply={setParams}
       />
-      {changed && <p role="status">Dữ liệu đã thay đổi. Đã trở về trang đầu.</p>}
-      <div className={css.matchTools}>
-        <AdminSelect
-          label="Số trận mỗi trang"
-          hideLabel={false}
-          value={params.get('pageSize') ?? '20'}
-          options={['10', '20', '50', '100'].map((value) => ({ value, label: value }))}
-          onChange={(value) => {
-            const next = new URLSearchParams(filters);
-            next.set('pageSize', value);
-            setParams(next);
-          }}
-        />
-        <button type="button" onClick={refreshMatches}>
-          Cập nhật trận đấu
-        </button>
+      {changed && (
+        <div className={`${css.stateBanner} ${css.stateInfo}`} role="status">
+          <span>Dữ liệu đã thay đổi. Đã trở về trang đầu.</span>
+        </div>
+      )}
+      <div className={css.resultsToolbar}>
+        <div className={css.resultsMeta}>
+          {response && (
+            <>
+              <span>
+                Tổng cộng <strong>{response.meta.total}</strong> trận
+              </span>
+              <small>· Tải lúc {loadedTime(response.meta.loadedAt)} (giờ Việt Nam)</small>
+            </>
+          )}
+        </div>
+        <div className={css.matchTools}>
+          <AdminSelect
+            label="Số trận mỗi trang"
+            hideLabel={false}
+            value={params.get('pageSize') ?? '20'}
+            options={['10', '20', '50', '100'].map((value) => ({ value, label: value }))}
+            onChange={(value) => {
+              const next = new URLSearchParams(filters);
+              next.set('pageSize', value);
+              setParams(next);
+            }}
+          />
+          <button type="button" onClick={refreshMatches}>
+            <AdminIcon name="refresh" />
+            Cập nhật trận đấu
+          </button>
+        </div>
       </div>
-      {loading && <p role="status">Đang tải trận đấu…</p>}
+      {loading && (
+        <div className={css.stateLoading} role="status">
+          Đang tải trận đấu…
+        </div>
+      )}
       {error && (
-        <p role="alert">
-          {error.status === 400
-            ? 'Bộ lọc không hợp lệ.'
-            : error.status === 404
-              ? 'Không tìm thấy mùa giải.'
-              : 'Không thể tải danh sách trận đấu.'}{' '}
-          <button onClick={refreshMatches}>Thử lại</button>
-        </p>
+        <div className={`${css.stateBanner} ${css.stateError}`} role="alert">
+          <span>
+            {error.status === 400
+              ? 'Bộ lọc không hợp lệ.'
+              : error.status === 404
+                ? 'Không tìm thấy mùa giải.'
+                : 'Không thể tải danh sách trận đấu.'}
+          </span>
+          <button type="button" onClick={refreshMatches}>
+            Thử lại
+          </button>
+        </div>
       )}
       {response && (
         <>
-          <small>Tải lúc {loadedTime(response.meta.loadedAt)} (giờ Việt Nam)</small>
-          {!response.data.length && <p>Không có trận đấu phù hợp.</p>}
-          {response.data.map((match) => (
-            <Fixture key={match.id} match={match} />
-          ))}
+          {!response.data.length ? (
+            <div className={css.stateEmpty}>
+              <p>Không có trận đấu phù hợp.</p>
+            </div>
+          ) : (
+            <div className={css.fixtureList}>
+              {response.data.map((match) => (
+                <Fixture key={match.id} match={match} />
+              ))}
+            </div>
+          )}
           <Pagination data={{ items: response.data, ...response.meta }} change={(n) => change(n)} />
         </>
       )}

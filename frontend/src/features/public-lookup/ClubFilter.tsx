@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import { useSession } from '../../shared/http/use-session';
 import { AdminSelect } from '../accounts/AdminSelect';
 import { readPage } from './public-api';
+import css from './PublicLookup.module.css';
+
 export function ClubFilter({
   source = 'schedule',
   seasonId,
@@ -61,7 +63,7 @@ export function ClubFilter({
     return () => controller.abort();
   }, [client, seasonId, attempt, source]);
   return (
-    <div>
+    <div className={css.clubFilterWrap}>
       <AdminSelect
         label="Câu lạc bộ"
         searchable
@@ -80,6 +82,7 @@ export function ClubFilter({
       {failed && (
         <button
           type="button"
+          className={css.clubFilterRetry}
           onClick={() => {
             fail(false);
             retry((n) => n + 1);

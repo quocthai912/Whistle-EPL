@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useParams } from 'react-router';
 import { useSession } from '../../shared/http/use-session';
+import { AdminIcon } from '../accounts/AdminIcon';
 import type { Details } from './public-api';
 import { readDetail } from './public-api';
 import type { PublicResponse } from './public-model';
@@ -48,33 +49,46 @@ export function DirectoryDetails<K extends 'clubs' | 'players'>({
 
   return (
     <section>
-      <Link to={back}>‹ Danh sách {noun}</Link>
+      <Link className={css.backLink} to={back}>
+        ‹ Danh sách {noun}
+      </Link>
       <div className={css.clubHeader}>
         <h1>Hồ sơ {noun}</h1>
         <button type="button" onClick={() => retry((n) => n + 1)}>
+          <AdminIcon name="refresh" />
           Làm mới
         </button>
       </div>
       {result?.key !== key ? (
-        <p role="status">Đang tải hồ sơ {noun}…</p>
+        <div className={css.stateLoading} role="status">
+          Đang tải hồ sơ {noun}…
+        </div>
       ) : result.response ? (
         <>
-          <small>Tải lúc {loadedTime(result.response.meta.loadedAt)} (giờ Việt Nam)</small>
+          <div className={css.resultsToolbar}>
+            <small>Tải lúc {loadedTime(result.response.meta.loadedAt)} (giờ Việt Nam)</small>
+          </div>
           {render(result.response.data, seasonId)}
         </>
       ) : result.code === 'STATISTICS_NOT_READY' ? (
-        <p role="status">Chưa đủ dữ liệu để thống kê bàn thắng.</p>
+        <div className={`${css.stateBanner} ${css.stateWarn}`} role="status">
+          <span>Chưa đủ dữ liệu để thống kê bàn thắng.</span>
+        </div>
       ) : result.status === 404 ? (
-        <p role="alert">Không tìm thấy {noun}.</p>
+        <div className={css.stateNotFound} role="alert">
+          <p>Không tìm thấy {noun}.</p>
+        </div>
       ) : result.status === 400 ? (
-        <p role="alert">Mã {noun} không hợp lệ.</p>
+        <div className={`${css.stateBanner} ${css.stateError}`} role="alert">
+          <span>Mã {noun} không hợp lệ.</span>
+        </div>
       ) : (
-        <p role="alert">
-          Không thể tải hồ sơ {noun}.{' '}
+        <div className={`${css.stateBanner} ${css.stateError}`} role="alert">
+          <span>Không thể tải hồ sơ {noun}.</span>
           <button type="button" onClick={() => retry((n) => n + 1)}>
             Thử lại
           </button>
-        </p>
+        </div>
       )}
     </section>
   );
