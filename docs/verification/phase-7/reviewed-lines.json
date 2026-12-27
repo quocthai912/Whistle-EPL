@@ -1,0 +1,25 @@
+{
+  "contracts/uc22.md": {
+    "1": "# UC22 interface contract · draft"
+  },
+  "plan.md": {
+    "3": "**Branch**: `phase-7/specs` | **Date**: 2026-12-28 | **Spec**: [UC22 draft](spec.md)",
+    "5": "**Input**: specs/007-phase-7-season-reports/spec.md. Proposed design for review. No implementation authorization.",
+    "23": "| II · Scope | G0 document foundation and [ledger](../../context/progress-checker.md) PHASE 1/2/5 dependencies reviewed. PHASE 6 demo limits retained. Drafting requested together. | This package is for review only. Obtain Specification approval, review Plan, approve Tasks and link one Issue per approved Task before execution. No Phase checkbox advanced. |",
+    "28": "No design exception identified. Governance gates remain pending."
+  },
+  "README.md": {
+    "3": "Draft on `phase-7/specs` following [Q148-A](../../context/README.md#q148---phase-7-final-shared-understanding). The [Context Package](../../context/README.md) remains authoritative. This directory contains proposed delivery artifacts only.",
+    "5": "[Final Approval Gate](approval.md) records A1, three independent reviews, corrections and rechecks. Team Leader decision pending.",
+    "7": "1. Review the [Specification](spec.md) and [quality checklist](checklists/requirements.md). The clarification pass found no critical ambiguity requiring another business answer.",
+    "8": "2. After Specification approval, review the [Plan](plan.md), [research](research.md), [data model](data-model.md), [HTTP, workbook and UI contracts](contracts/uc22.md) and [validation guide](quickstart.md).",
+    "9": "3. Reconcile [Tasks](tasks.md) and [coverage](coverage.md) with approved revisions before Task approval and Issue creation. No Issue or implementation is authorized by drafting."
+  },
+  "spec.md": {
+    "5": "**Status**: Draft for Team Leader review. Implementation NOT_STARTED.  "
+  },
+  "tasks.md": {
+    "3": "Draft derived from [Specification](spec.md), [Plan](plan.md), [model](data-model.md), [research](research.md), [contract](contracts/uc22.md) and [validation guide](quickstart.md). See [coverage](coverage.md). No Task is approved or performed. Apply the constitutional approval and Issue sequence before implementation.",
+    "7": "Repository-relative paths include proposed files. T numbers are stable within this draft. After lists direct dependencies. P means separate files after the listed predecessors pass. Run parallel verification only on isolated targets. For each test-first group record the failing behavior before implementation, then rerun through green at the story checkpoint. All references identify required behavior."
+  }
+}

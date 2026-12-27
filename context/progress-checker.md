@@ -744,11 +744,31 @@ The [2026-12-25 local lecturer-demo exception](quality.md#phase-6-lecturer-demo-
 
 ## PHASE 7 - Reports and season summary
 
+**Package approval · 2026-12-28.** After the independent reviews and rechecks, the Team Leader approved the [UC22 Specification, Implementation Plan and T001–T057](../specs/007-phase-7-season-reports/approval.md). This decision follows Q148-A. Execution, UI layout approval and software acceptance remain separate.
+
+**Issue publication verified · 2026-12-28.** [T001 / #396](https://github.com/quocthai912/Whistle-EPL/issues/396) through [T057 / #452](https://github.com/quocthai912/Whistle-EPL/issues/452) are OPEN at publication. GitHub readback matched all 57 [Task links](../specs/007-phase-7-season-reports/tasks.md), 68 native dependencies and four approved source comments in the [register](../specs/007-phase-7-season-reports/approval.md#github-issue-register). No Task is complete.
+
 **Confirmed media/API scope:** Consume media in appropriate previews; structured XLSX exports exclude embedded images under [D078](business.md#d078---xlsx-create-only-import-and-controlled-export). See [media policy](design/media.md) and [INT-01](design/integrations.md). This adds scope/evidence requirements, not progress.
 
 **Implementation Status:** `NOT_STARTED`.
 
 **Scope:** UC22: generate, preview, and export BM5.1-BM5.3 as XLSX under D078; check season-summary readiness. PHASE 5 owns source calculations; PHASE 9 owns general data exchange.
+
+**Preparation:** Compare BM5.2 preview and XLSX for [D122 transfers](use-cases/publication.md#d122---bm52-scorer-rows-across-clubs) and [D123 historical categories](use-cases/publication.md#d123---bm52-historical-u21-category) before and after UC19. Include missing U21 data and exclusion of homegrown information. [Readiness review](phase-7-readiness.md) records the separate preparation gate. The Team Leader approved [Q148-A](README.md#q148---phase-7-final-shared-understanding) on 2026-12-28. PHASE 7 is READY_FOR_SPECIFICATION. All software verification below remains outstanding.
+Verify [D124](use-cases/publication.md#d124---bm52-empty-exports) across the first Official Result and after UC19 removes the last personal goal. Inspect the zero-row workbook and distinguish blocked downloads from successful empty lists.
+For [D125](use-cases/publication.md#d125---initial-bm51-standings), verify the initial BM5.1 preview, direct download denial before confirmation and retention of unplayed clubs after the first Official Result.
+For [D126](use-cases/publication.md#d126---bm51-pending-playoff-disclosure), compare every pending group, position and stake in the preview and standalone workbook before approval, after partial resolution and after a changed-basis review. Check that unresolved conclusions still block summary confirmation.
+For [D127](use-cases/publication.md#d127---sporting-basis-of-approved-ranking-resolutions), verify independent UC19 rechecks across groups, retained evidence for unchanged orders, suspension on sporting changes, separate summary reconfirmation and rollback when any required check fails.
+For [D128](use-cases/publication.md#d128---ranking-resolution-no-longer-required), verify independent disposition after disappearance of a tie, stale approval rejection, scoped release, retained history and no automatic revival on recurrence.
+For [D129](use-cases/publication.md#d129---reuse-of-playoff-evidence), verify evidence applicability, exact playoff scope, independent successor approval, stale-source rejection and continued D126 disclosure until approval.
+For [D130](use-cases/publication.md#d130---ranking-resolution-case-identity), verify concurrent case creation, split and merged scopes, pre-Draft obligations and both sequences of old-case disposition and new-case approval.
+For [D131](use-cases/publication.md#d131---season-summary-draft-readiness), verify read-only readiness, all Draft creation gates, concurrent UC19, exact snapshots and milestone rechecks independently of D074 closure readiness.
+For [D132](use-cases/publication.md#d132---single-active-summary-version-and-preparer), race and repeat creation, verify sole-preparer submission, current authority, viewer eligibility for independent confirmation and cross-season isolation.
+For [D133](use-cases/publication.md#d133---controlled-summary-draft-withdrawal), verify reasoned withdrawal by either authorized manager, submit races, audit rollback, retained history and a separate D131 check for any replacement.
+For [D134](use-cases/publication.md#d134---stale-summary-drafts), distinguish replacement after changed official references from resumption after temporary holds and blocked verification during source outages. Check unchanged snapshots and submission races.
+For [D135](use-cases/publication.md#d135---season-summary-viewing-and-xlsx-export), compare BM5.3 with its exact confirmed snapshot and test pending proposals, direct historical download denial, review holds, restoration and Closed-season export.
+For [D136](use-cases/publication.md#d136---competition-report-dates), check Vietnam midnight and device-zone independence for BM5.1/BM5.2 and preserve each BM5.3 version's Draft date across confirmation and later downloads.
+For [D137](use-cases/publication.md#d137---preview-consistency-and-xlsx-release), race permission and source changes before and during generation, verify final release and failure behavior, and include both checks within HQ-04.
 
 **References:** QĐ5.1-5.7, BM5.1-5.3 pp.9-11; §2.4.1.22 pp.127-130; HQ-04, TH-03/05/06, TT-04, BM-02/05/06, AT-03/04. [UC22](use-cases/publication.md).
 
@@ -758,9 +778,9 @@ The [2026-12-25 local lecturer-demo exception](quality.md#phase-6-lecturer-demo-
 
 ### Progress Checklist
 
-- [ ] The three reports and season-summary conditions Specification is approved.
-- [ ] The report preview/export Implementation Plan is completed.
-- [ ] Tasks and dependencies are approved and linked to Issues under the conventions.
+- [x] The three reports and season-summary conditions Specification is approved.
+- [x] The report preview/export Implementation Plan is completed.
+- [x] Tasks and dependencies are approved and linked to Issues under the conventions.
 - [ ] UC22 previews and exports all BM5.1-BM5.3 fields from official data for the correct season.
 - [ ] Ranking, awards, and complete-result prerequisites for summaries are verified against approved decisions.
 - [ ] Missing-data/permission/inconsistency/export-failure cases do not return incorrect official reports.

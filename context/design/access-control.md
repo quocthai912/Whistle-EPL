@@ -79,7 +79,10 @@ Owns action-scoped delegation under the existing UC03/UC06 responsibilities. Acc
 UC14 scope clarification: postponement approval uses the existing schedule-adjustment delegation operation under [D067](../use-cases/scheduling.md#d067---approved-postponement-and-return-through-uc14).
 
 
-UC22 playoff-based ranking-resolution approval remains nondelegable under [D071](../use-cases/publication.md#d071---approved-playoff-based-ranking-resolutions-within-uc22); summary confirmation/reconfirmation is independently controlled and nondelegable under [D073](../use-cases/publication.md#d073---versioned-season-summary-confirmation-and-reconfirmation).
+UC22 requires independent, nondelegable approval for [D071 playoff orders](../use-cases/publication.md#d071---approved-playoff-based-ranking-resolutions-within-uc22), [D128 review dispositions](../use-cases/publication.md#d128---ranking-resolution-no-longer-required) and [D073 summary confirmation or reconfirmation](../use-cases/publication.md#d073---versioned-season-summary-confirmation-and-reconfirmation).
+For an existing summary Draft, apply [D132](../use-cases/publication.md#d132---single-active-summary-version-and-preparer) in addition to current seasonal authority. Only the creator may prepare and submit that version. Viewing alone does not confer editor status.
+[D133](../use-cases/publication.md#d133---controlled-summary-draft-withdrawal) separately permits a currently assigned Season Manager to withdraw an unsubmitted Draft in an Open season. This nondelegable action grants no preparation or submission rights.
+For BM5.3 apply [D135](../use-cases/publication.md#d135---season-summary-viewing-and-xlsx-export) independently to each internal view and XLSX request. Viewing a historical or unconfirmed version grants no download right.
 
 UC24 news publication/withdrawal remains nondelegable under [D077](../use-cases/publication.md#d077---season-scoped-versioned-news-publication).
 

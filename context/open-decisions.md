@@ -29,7 +29,12 @@ operational/human-usability/later-Phase inputs remain open; later Phase statuses
 
 ## Actual inputs and unexecuted preparation
 
-**PHASE 6 remaining execution work:** Public GET admission/DTO/source composition, scoped pagination detection and queries, public screen implementation and the remaining security/browser/load/regression checks are pending at their [owning workflow stages](phase-6-readiness.md#open-decisions-and-inputs-by-required-stage). Applicable operational inputs below remain OPEN. Preparation approval does not close them or approve software; the subsequent [Specification/Plan/69-Task package approval](../specs/006-phase-6-competition-lookup/approval.md) authorizes Issue publication but does not execute this work, and [T001–T003](../docs/verification/phase-6/t001-t003-publication.md) have since completed setup and layout approval.
+For PHASE 7, see the [remaining design, verification and operational obligations](phase-7-readiness.md#14-open-decisions-by-required-stage).
+
+**PHASE 6 remaining evidence:** Preserve the original HQ-01/HQ-03 failures,
+unverified D097 reference workload and [regression limits](../docs/verification/phase-6/regression.md)
+outside the accepted [local lecturer demo](../docs/verification/phase-6/acceptance.md).
+Applicable operational inputs remain open.
 
 These items track operational inputs and implementation or verification deliverables. The [Phase ledger](progress-checker.md#phase-1-audit-and-verification-evidence---2026-11-06) records completed PHASE 1 foundation acceptance. The open portions of O08, O12, O13 and O14 apply to production deployment or later verification in their owning Phases. Future Specifications and Plans elaborate approved contracts when separately authorized. Source identifiers remain traceable through sources, ADRs and the owning documents.
 
