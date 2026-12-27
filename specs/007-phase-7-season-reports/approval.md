@@ -53,6 +53,40 @@ These SHA-256 values identify the ten files immediately before approval metadata
 | spec.md | E7E67D5DE804CC7A38022A693B0835B4C00C816470BAA4BD343FEF642017CBC8 |
 | tasks.md | 63003B723FC991DBEA98A9A3D130169DBBF521A3B61CA6E2F2DAEC1341F380A2 |
 
+## Delivered files
+
+The [delivery commit](https://github.com/quocthai912/Whistle-EPL/commit/539f8106679097b0ac6a5f40387d8465d6634564) contains the complete package after approval and Issue linking.
+The table below hashes the raw Git blob contents (UTF-8, LF) with SHA-256.
+The [reviewed files](#reviewed-files) table above hashes earlier local bytes.
+All ten reviewed files used LF internally and CRLF for the final newline only.
+The additional differences are listed below. Source numbers refer to the
+[verified Issue comments](#published-source-snapshots) recorded before backlinks.
+
+For audit purposes, `contracts/uc22.md` was first committed in
+[4d83586](https://github.com/quocthai912/Whistle-EPL/blob/4d835867ebaf2af7b0b2be8512b181668374f818/specs/007-phase-7-season-reports/contracts/uc22.md).
+Its reviewed heading ended in `draft`. The delivered heading ends in
+`approved 2026-12-28`. Restoring that suffix and the final CRLF reproduces
+the historical digest. Every other contract byte matches. The delivered
+digest also matches the file entry in [Source 3](https://github.com/quocthai912/Whistle-EPL/issues/396#issuecomment-8127335106).
+
+| File | Delivered SHA-256 | Source | Changes beyond the final newline |
+|---|---|---|---|
+| checklists/requirements.md | `5fbd05bf44601524fcde25e6b26657630adf58d774c55b77f1499b61f04546d3` | 4 | None |
+| contracts/uc22.md | `c848fdf45ea487471fe49a213f39de3a679a3e978edc98222dfc094613bca689` | 3 | Approval heading |
+| coverage.md | `b2da482a9457065ef51e5f1c7224ba6463fc941b69065d742a480ef05d013178` | 2 | None |
+| data-model.md | `1a6947ebf5bdaffc89d231e43e87f745662d01259f9f8f9edf055140c0640ca9` | 3 | None |
+| plan.md | `d47f613a5391b1993751c01f6ddb4e2d87803ed15b30b31136b8f51018dfb1e9` | 3 | Approval and governance status |
+| quickstart.md | `1b9f94c903d35c9b37a2f37377afb2240bbdd7bab461bbb69a7034805bf42d31` | 4 | None |
+| README.md | `83c7b65802ba611343813027cb5c43dbe3f8ffc5ffa6a36d585d29f6f2eb5187` | 4 | Approval and review instructions |
+| research.md | `6977bab399b1952937cceead8cb54b173e7b91fc4ef2835dd94fcefa45b4f71e` | 3 | None |
+| spec.md | `f28b121fb66cbef34a1ea29eab2c48c53eb1e7c9f646b89dae49ee054b2c4cc3` | 1 | Status line and its trailing spaces |
+| tasks.md | `543c5e90f02a0af3ff92182a3b56f3a84f2dea43f9ff7e4ef2809d0dfd93b836` | 2 | Approval metadata and 57 Issue backlinks |
+
+The comment hashes below cover entire messages. Their embedded file hashes
+match the delivered files directly except for `tasks.md`, where removing
+the 57 Issue backlink lines restores the published snapshot. Task definitions
+and direct dependencies are unchanged.
+
 ## GitHub Issue register
 
 **VERIFIED · 2026-12-28 (+07)** · GitHub CLI readback on quocthai912/Whistle-EPL confirmed 57 distinct OPEN Issues, one per Task, with 68 exact native blocked-by relationships. Titles, source markers, acceptance text, dependency references, ready-for-agent labels, no assignees and all 57 unchecked criteria matched. T001 has no earlier PHASE 7 Task. All others have at least one direct blocker. The label records scope and does not waive blockers.
