@@ -87,6 +87,17 @@ match the delivered files directly except for `tasks.md`, where removing
 the 57 Issue backlink lines restores the published snapshot. Task definitions
 and direct dependencies are unchanged.
 
+### Reproduce both tables
+
+From the repository root with Python 3 and the delivery commit available,
+run `python docs/verification/phase-7/verify-approval.py`. The
+[verifier](../../docs/verification/phase-7/verify-approval.py) reads Git blobs
+directly, checks the delivered digests, removes only the Task backlinks,
+restores the [original metadata lines](../../docs/verification/phase-7/reviewed-lines.json)
+and final CRLF, then checks all ten historical digests. The 13 original
+lines come from the retained pre-approval copies. The command requires
+no private working files and makes no changes.
+
 ## GitHub Issue register
 
 **VERIFIED · 2026-12-28 (+07)** · GitHub CLI readback on quocthai912/Whistle-EPL confirmed 57 distinct OPEN Issues, one per Task, with 68 exact native blocked-by relationships. Titles, source markers, acceptance text, dependency references, ready-for-agent labels, no assignees and all 57 unchecked criteria matched. T001 has no earlier PHASE 7 Task. All others have at least one direct blocker. The label records scope and does not waive blockers.
