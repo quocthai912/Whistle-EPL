@@ -251,7 +251,7 @@ function MatchPreviewRow({
             {shortClock ?? (match.state === 'POSTPONED' ? 'Hoãn' : '–')}
           </span>
         )}
-        <span className={`${css.team} ${css.teamAway}`}>
+        <span className={css.team}>
           <ClubLogo
             small
             seasonId={seasonId}

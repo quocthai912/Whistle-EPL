@@ -22,9 +22,9 @@ export function Fixture({ match, detail = false }: { match: PublicMatch; detail?
   const st = statuses[match.state];
   const shortClock = match.scheduledAt ? loadedTime(match.scheduledAt).slice(11, 16) : null;
 
-  function team(club: PublicMatch['homeClub'], away = false) {
+  function team(club: PublicMatch['homeClub']) {
     return (
-      <span className={`${css.team} ${away ? css.teamAway : ''}`}>
+      <span className={css.team}>
         <ClubLogo small seasonId={seasonId} name={club.name} logo={club.logo} />
         {club.name}
       </span>
@@ -152,7 +152,7 @@ export function Fixture({ match, detail = false }: { match: PublicMatch; detail?
             {shortClock ?? (match.state === 'POSTPONED' ? 'Hoãn' : '–')}
           </span>
         )}
-        {team(match.awayClub, true)}
+        {team(match.awayClub)}
       </div>
       <div className={css.fixtureVenue}>
         {match.scheduledAt ? (
