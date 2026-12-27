@@ -1,5 +1,9 @@
 # Whistle-EPL Context Package
 
+**PHASE 7 · Issue publication verified 2026-12-28.** The [GitHub Issue register](../specs/007-phase-7-season-reports/approval.md#github-issue-register) maps T001–T057 to #396–#452. All 57 were OPEN with 68 native dependencies at readback. [Approved Specification snapshot](https://github.com/quocthai912/Whistle-EPL/issues/396#issuecomment-8127333789) and companion comments preserve the local sources before Git publication.
+
+**PHASE 7 · 2026-12-28 · Package approved.** Following [Q148-A](#q148---phase-7-final-shared-understanding), the Team Leader explicitly approved the [Specification](../specs/007-phase-7-season-reports/spec.md), [reviewed Plan](../specs/007-phase-7-season-reports/plan.md) and [57 Tasks](../specs/007-phase-7-season-reports/tasks.md) and authorized GitHub Issues with native dependencies. The [approval register](../specs/007-phase-7-season-reports/approval.md) preserves the decision and publication evidence. The [readiness report](phase-7-readiness.md) retains UC22 scope, D122–D137 and evidence limits. Implementation remains `NOT_STARTED`.
+
 **PHASE 6 · 2026-12-26 (+07) · `COMPLETED` for the local lecturer demo only.** The [Team Leader decision](../docs/verification/phase-6/acceptance.md) covers one to three local viewers. [T067–T069 publication and closure](../docs/verification/phase-6/t067-t069-publication.md) verifies `fb5d1ba` on `refs/heads/chore/phase-6-final-acceptance` and brings the approved baseline to **69/69 Tasks complete and published**; GitHub verified **69 CLOSED / 0 OPEN** (`#372`–`#374` `CLOSED`/`COMPLETED`). No hosted CI run exists for `fb5d1ba`. The original HQ-01/03 failures, unverified D097 reference workload, US4/T072 note and [regression limits](../docs/verification/phase-6/regression.md) remain recorded. Earlier counts below are historical.
 
 **PHASE 6 · 2026-12-25 (+07)** — `IN_PROGRESS`. [T001–T003 merged via PR #376](../docs/verification/phase-6/t001-t003-publication.md). [T004–T008 merged via PR #378](../docs/verification/phase-6/t004-t008-publication.md). [T009–T012 published at `df65d9d`](../docs/verification/phase-6/t009-t012-publication.md) on `refs/heads/feat/phase-6-public-data-projections`. [T013–T019 published at `67a68a6`](../docs/verification/phase-6/t013-t019-publication.md) on `refs/heads/feat/phase-6-public-media-and-lookup-shell`. [T020–T024 published at `5884a5c`](../docs/verification/phase-6/us1.md) on `refs/heads/feat/phase-6-season-lookup`. [T025–T030 published at `dcb29c8`](../docs/verification/phase-6/us2.md) on `refs/heads/feat/phase-6-match-lookup`. [T031–T036 published at `8d17235`](../docs/verification/phase-6/us3.md) on `refs/heads/feat/phase-6-club-lookup`. [T037–T042 published at `d07f29b`](../docs/verification/phase-6/us4.md) on `refs/heads/feat/phase-6-player-lookup`. [T043–T048 published at `0e5911d`](../docs/verification/phase-6/us5.md) on `refs/heads/feat/phase-6-statistics-lookup`. [T049–T054 published at `3f491fd`](../docs/verification/phase-6/us6.md) on `refs/heads/feat/phase-6-season-dashboard`. [T055–T058 published at `6b2e9cd`](../docs/verification/phase-6/t055-t058.md) on `refs/heads/test/phase-6-cross-cutting-verification`. [T059–T062 published at `4bbb64a`](../docs/verification/phase-6/automated.md) on `refs/heads/test/phase-6-integration-verification`. [T063–T066 evidence published at `363022f`](../docs/verification/phase-6/t063-t066-publication.md) on `refs/heads/test/phase-6-acceptance-verification`. **66/69 Tasks complete.** T064 and T065 count for the approved local demo only. GitHub verified 66 CLOSED / 3 OPEN. T067–T069 and all five software/acceptance checks remain open.
@@ -536,3 +540,150 @@ Team Leader, 2026-12-18 (Asia/Bangkok), following PR #375 review:
 > Tôi đồng ý Q131-A. Hãy sửa cả 4 vấn đề CodeRabbit đã nêu, đồng bộ tài liệu và các Issues liên quan, chạy analyze lại, sau đó commit và push lên PR #375.
 
 [D121](use-cases/publication.md#d121---public-u21-category) defines the public field boundary. [ADR 0008](../docs/adr/0008-public-information-and-player-birth-dates.md#q131---public-u21-category) records the rationale. This amends the approved PHASE 6 package without changing software status or acceptance.
+
+The Q132–Q147 entries retain the open questions at each interview step.
+[Q148-A](#q148---phase-7-final-shared-understanding) closes the preparation gate.
+
+## Q132 - BM5.2 scorer rows across clubs
+
+On 2026-12-27 the Team Leader explicitly selected **Q132-A** in the PHASE 7
+preparation interview and requested documentation updates and continued grilling.
+[D122](use-cases/publication.md#d122---bm52-scorer-rows-across-clubs)
+owns the rule. [ADR 0014](../docs/adr/0014-shared-ranks-and-individual-awards.md#q132---bm52-scorer-rows-across-clubs)
+records the alternatives. Approval covers row identity and historical
+attribution only. [Specification readiness](phase-7-readiness.md) remains pending.
+
+## Q133 - BM5.2 historical U21 category
+
+On 2026-12-28 the Team Leader explicitly selected **Q133-A** in the PHASE 7
+preparation interview and requested documentation updates and continued grilling.
+This approves the full [D123](use-cases/publication.md#d123---bm52-historical-u21-category)
+rule for BM5.2. [ADR 0014](../docs/adr/0014-shared-ranks-and-individual-awards.md#q133---bm52-historical-u21-category)
+records the rationale. Final readiness remains pending.
+
+## Q134 - BM5.2 empty exports
+
+On 2026-12-28 the Team Leader explicitly selected **Q134-A** in the PHASE 7
+preparation interview and requested documentation updates and continued grilling.
+This approves [D124](use-cases/publication.md#d124---bm52-empty-exports)
+for BM5.2 only. [ADR 0014](../docs/adr/0014-shared-ranks-and-individual-awards.md#q134---bm52-empty-exports)
+records the trade-offs. PHASE 7 readiness remains pending.
+
+## Q135 - Initial BM5.1 standings
+
+On 2026-12-28 the Team Leader explicitly selected **Q135-A** in the PHASE 7
+preparation interview and requested documentation updates and continued grilling.
+This approves [D125](use-cases/publication.md#d125---initial-bm51-standings).
+[ADR 0014](../docs/adr/0014-shared-ranks-and-individual-awards.md#q135---initial-bm51-standings)
+records the alternatives. The approval covers the first Official Result
+threshold. It does not settle export during a pending playoff or final readiness.
+
+## Q136 - BM5.1 pending playoff disclosure
+
+On 2026-12-28 the Team Leader explicitly selected **Q136-A** in the PHASE 7
+preparation interview and requested documentation updates and continued grilling.
+This approves [D126](use-cases/publication.md#d126---bm51-pending-playoff-disclosure)
+for current BM5.1 preview and XLSX. [ADR 0014](../docs/adr/0014-shared-ranks-and-individual-awards.md#q136---bm51-pending-playoff-disclosure)
+records the trade-offs. The changed-basis test and final readiness remain open.
+
+## Q137 - Sporting basis of approved ranking resolutions
+
+On 2026-12-28 the Team Leader explicitly selected **Q137-A** in the PHASE 7
+preparation interview and requested documentation updates and continued grilling.
+This approves all ten [D127 rules](use-cases/publication.md#d127---sporting-basis-of-approved-ranking-resolutions).
+[ADR 0014](../docs/adr/0014-shared-ranks-and-individual-awards.md#q137---sporting-basis-of-approved-ranking-resolutions)
+records the trade-offs. Disposition after a tie disappears and final readiness remain open.
+
+## Q138 - Ranking resolution no longer required
+
+On 2026-12-28 the Team Leader explicitly selected **Q138-A** in the PHASE 7
+preparation interview and requested documentation updates and continued grilling.
+This approves the full [D128 disposition](use-cases/publication.md#d128---ranking-resolution-no-longer-required)
+when the corresponding tie disappears. [ADR 0014](../docs/adr/0014-shared-ranks-and-individual-awards.md#q138---ranking-resolution-no-longer-required)
+records the trade-offs. Surviving ties and final readiness remain under review.
+
+## Q139 - Reuse of playoff evidence
+
+On 2026-12-28 the Team Leader explicitly selected **Q139-A** in the PHASE 7
+preparation interview and requested documentation updates and continued grilling.
+The complete [D129 rule](use-cases/publication.md#d129---reuse-of-playoff-evidence)
+requires a new independently approved version for reuse of qualifying evidence.
+[ADR 0014](../docs/adr/0014-shared-ranks-and-individual-awards.md#q139---reuse-of-playoff-evidence)
+records the trade-offs. Changed playoff scope and final readiness remain open.
+
+## Q140 - Ranking-resolution case identity
+
+On 2026-12-28 the Team Leader explicitly selected **Q140-A** in the PHASE 7
+preparation interview and requested documentation updates and continued grilling.
+This approves the full [D130 rule](use-cases/publication.md#d130---ranking-resolution-case-identity)
+including independent handling of old and new scopes.
+[ADR 0014](../docs/adr/0014-shared-ranks-and-individual-awards.md#q140---ranking-resolution-case-identity)
+records the trade-offs. Final specification readiness remains pending.
+
+## Q141 - Season summary Draft readiness
+
+On 2026-12-28 the Team Leader explicitly selected **Q141-A** in the PHASE 7
+preparation interview and requested documentation updates and continued grilling.
+This approves the full [D131 rule](use-cases/publication.md#d131---season-summary-draft-readiness)
+including all ten creation gates. [ADR 0014](../docs/adr/0014-shared-ranks-and-individual-awards.md#q141---season-summary-draft-readiness)
+records the rationale. Draft concurrency and final readiness remain open.
+
+## Q142 - Single active summary version and preparer
+
+On 2026-12-28 the Team Leader explicitly selected **Q142-A** in the PHASE 7
+preparation interview and requested documentation updates and continued grilling.
+This approves [D132](use-cases/publication.md#d132---single-active-summary-version-and-preparer)
+including its concurrency, authority and preservation rules.
+[ADR 0014](../docs/adr/0014-shared-ranks-and-individual-awards.md#q142---single-active-summary-version-and-preparer)
+records the alternatives. The recovery procedure and final readiness remain open.
+
+## Q143 - Controlled summary Draft withdrawal
+
+On 2026-12-28 the Team Leader explicitly selected **Q143-A** in the PHASE 7
+preparation interview and requested documentation updates and continued grilling.
+This approves the full [D133 rule](use-cases/publication.md#d133---controlled-summary-draft-withdrawal).
+[ADR 0014](../docs/adr/0014-shared-ranks-and-individual-awards.md#q143---controlled-summary-draft-withdrawal)
+records the trade-offs. The stale Draft policy and final readiness remain open.
+
+## Q144 - Stale summary Drafts
+
+On 2026-12-28 the Team Leader explicitly selected **Q144-A** in the PHASE 7
+preparation interview and requested documentation updates and continued grilling.
+This approves [D134](use-cases/publication.md#d134---stale-summary-drafts)
+for unsubmitted BM5.3 versions. [ADR 0014](../docs/adr/0014-shared-ranks-and-individual-awards.md#q144---stale-summary-drafts)
+records the trade-offs. Export eligibility and final readiness remain open.
+
+## Q145 - Season summary viewing and XLSX export
+
+On 2026-12-28 the Team Leader explicitly selected **Q145-A** in the PHASE 7
+preparation interview and requested documentation updates and continued grilling.
+This approves all ten [D135 export rules](use-cases/publication.md#d135---season-summary-viewing-and-xlsx-export).
+[ADR 0014](../docs/adr/0014-shared-ranks-and-individual-awards.md#q145---season-summary-viewing-and-xlsx-export)
+records the trade-offs. Report dates and final readiness remain open.
+
+## Q146 - Competition report dates
+
+On 2026-12-28 the Team Leader explicitly selected **Q146-A** in the PHASE 7
+preparation interview and requested documentation updates and continued grilling.
+This approves [D136](use-cases/publication.md#d136---competition-report-dates)
+including the Vietnam calendar-day boundary and per-version summary date.
+[ADR 0014](../docs/adr/0014-shared-ranks-and-individual-awards.md#q146---competition-report-dates)
+records the alternatives. Source changes during export and final readiness remain open.
+
+## Q147 - Preview consistency and XLSX release
+
+On 2026-12-28 the Team Leader explicitly selected **Q147-A** in the PHASE 7
+preparation interview and requested synchronization, independent review and
+preparation of the final approval gate. [D137](use-cases/publication.md#d137---preview-consistency-and-xlsx-release)
+owns the approved rule. [ADR 0018](../docs/adr/0018-xlsx-create-only-data-exchange.md#q147---preview-consistency-and-xlsx-release)
+records the trade-offs. Q148-A below supplies the separate final confirmation.
+
+## Q148 - PHASE 7 final shared understanding
+
+On 2026-12-28 the Team Leader explicitly selected **Q148-A** and approved
+**READY_FOR_SPECIFICATION** for PHASE 7. The approval covers UC22, BM5.1–BM5.3,
+D122–D137 and inherited rules, cross-phase contracts, unchanged quality
+thresholds and the evidence limits in the [final report](phase-7-readiness.md#17-team-leader-shared-understanding-and-approval).
+[ADR 0014](../docs/adr/0014-shared-ranks-and-individual-awards.md#q148---phase-7-final-shared-understanding)
+retains the approval statement and scope. Specification execution requires
+a separate instruction. Phase statuses and acceptance checklists are unchanged.
