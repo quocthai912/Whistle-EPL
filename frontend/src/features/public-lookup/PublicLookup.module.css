@@ -687,7 +687,7 @@
 
 .fixture {
   display: grid;
-  grid-template-columns: 152px minmax(0, 1fr) 186px auto;
+  grid-template-columns: 152px minmax(0, 1fr) 186px 164px;
   gap: 14px;
   align-items: center;
   padding: 14px 18px;
@@ -711,7 +711,7 @@
 
 .fixturePairing {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 80px minmax(0, 1fr);
   align-items: center;
   gap: 12px;
 }
@@ -723,11 +723,6 @@
   font-weight: 600;
   min-width: 0;
   overflow-wrap: break-word;
-}
-
-.teamAway {
-  justify-content: flex-end;
-  text-align: right;
 }
 
 .fixtureScore {
@@ -1282,6 +1277,11 @@
   min-width: 56px;
 }
 
+.statistics table.standingsTable th:nth-child(2),
+.dashboardStandingsTable th:nth-child(2) {
+  text-align: left;
+}
+
 .statistics table.standingsTable td:nth-child(2),
 .dashboardStandingsTable td:nth-child(2) {
   min-width: 148px;
@@ -1297,20 +1297,33 @@
   min-width: 44px;
 }
 
-.statistics table.achievements td:first-child {
-  min-width: 240px;
+@media (min-width: 961px) {
+  .statistics table.standingsTable th:nth-child(2),
+  .statistics table.standingsTable td:nth-child(2) {
+    width: 21%;
+    padding-left: 60px;
+  }
+}
+
+.statistics table.achievements {
+  table-layout: fixed;
+  min-width: 640px;
+  overflow-wrap: anywhere;
+}
+
+.statistics table.achievements th {
+  text-align: left;
 }
 
 .statistics table.achievements th:nth-child(2),
 .statistics table.achievements td:nth-child(2) {
-  text-align: right;
+  text-align: center;
   white-space: nowrap;
-  width: 150px;
-  min-width: 110px;
+  width: 24%;
 }
 
-.statistics table.achievements td:nth-child(3) {
-  min-width: 200px;
+.statistics table.achievements .chipRow .pill {
+  white-space: normal;
 }
 
 .statistics .clubIdentity {
@@ -1587,14 +1600,23 @@
 
 .dashboardMatchPairing {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) 80px minmax(0, 1fr);
   align-items: center;
   gap: 10px;
 }
 
-.dashboardMatchPairing > :last-child {
-  justify-content: flex-end;
-  text-align: right;
+.dashboardScore,
+.dashboardVs,
+.fixtureScore,
+.fixtureVs {
+  justify-self: center;
+}
+
+@media (min-width: 581px) {
+  .team:last-child {
+    width: min(100%, 152px);
+    justify-self: end;
+  }
 }
 
 .dashboardScore {
@@ -1829,8 +1851,6 @@
   .dashboardMatchPairing > .team,
   .fixturePairing > .team {
     grid-column: 1;
-    justify-content: flex-start;
-    text-align: left;
   }
   .dashboardMatchPairing > .dashboardScore,
   .dashboardMatchPairing > .dashboardVs,
