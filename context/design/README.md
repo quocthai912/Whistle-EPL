@@ -180,6 +180,22 @@ Q119-A/Q120-A separately confirm D111/D112; [Round 4 approval](../README.md#phas
 | D119 | [Representative seasonal player descriptors/name search](../use-cases/publication.md#d119---representative-seasonal-player-descriptors-and-name-search) | [0008 / Q128](../../docs/adr/0008-public-information-and-player-birth-dates.md#q128---representative-seasonal-player-descriptors-and-name-search) |
 | D120 | [Distinct seasonal registered-player count](../use-cases/publication.md#d120---distinct-seasonal-registered-player-count) | [0008 / Q129](../../docs/adr/0008-public-information-and-player-birth-dates.md#q129---distinct-seasonal-registered-player-count) |
 | D121 | [Public U21 category](../use-cases/publication.md#d121---public-u21-category) | [0008 / Q131](../../docs/adr/0008-public-information-and-player-birth-dates.md#q131---public-u21-category) |
+| D122 | [BM5.2 scorer rows across clubs](../use-cases/publication.md#d122---bm52-scorer-rows-across-clubs) | [0014 / Q132](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q132---bm52-scorer-rows-across-clubs) |
+| D123 | [BM5.2 historical U21 category](../use-cases/publication.md#d123---bm52-historical-u21-category) | [0014 / Q133](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q133---bm52-historical-u21-category) |
+| D124 | [BM5.2 empty exports](../use-cases/publication.md#d124---bm52-empty-exports) | [0014 / Q134](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q134---bm52-empty-exports) |
+| D125 | [Initial BM5.1 standings](../use-cases/publication.md#d125---initial-bm51-standings) | [0014 / Q135](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q135---initial-bm51-standings) |
+| D126 | [BM5.1 pending playoff disclosure](../use-cases/publication.md#d126---bm51-pending-playoff-disclosure) | [0014 / Q136](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q136---bm51-pending-playoff-disclosure) |
+| D127 | [Sporting basis of approved ranking resolutions](../use-cases/publication.md#d127---sporting-basis-of-approved-ranking-resolutions) | [0014 / Q137](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q137---sporting-basis-of-approved-ranking-resolutions) |
+| D128 | [Ranking resolution no longer required](../use-cases/publication.md#d128---ranking-resolution-no-longer-required) | [0014 / Q138](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q138---ranking-resolution-no-longer-required) |
+| D129 | [Reuse of playoff evidence](../use-cases/publication.md#d129---reuse-of-playoff-evidence) | [0014 / Q139](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q139---reuse-of-playoff-evidence) |
+| D130 | [Ranking-resolution case identity](../use-cases/publication.md#d130---ranking-resolution-case-identity) | [0014 / Q140](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q140---ranking-resolution-case-identity) |
+| D131 | [Season summary Draft readiness](../use-cases/publication.md#d131---season-summary-draft-readiness) | [0014 / Q141](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q141---season-summary-draft-readiness) |
+| D132 | [Single active summary version and preparer](../use-cases/publication.md#d132---single-active-summary-version-and-preparer) | [0014 / Q142](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q142---single-active-summary-version-and-preparer) |
+| D133 | [Controlled summary Draft withdrawal](../use-cases/publication.md#d133---controlled-summary-draft-withdrawal) | [0014 / Q143](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q143---controlled-summary-draft-withdrawal) |
+| D134 | [Stale summary Drafts](../use-cases/publication.md#d134---stale-summary-drafts) | [0014 / Q144](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q144---stale-summary-drafts) |
+| D135 | [Season summary viewing and XLSX export](../use-cases/publication.md#d135---season-summary-viewing-and-xlsx-export) | [0014 / Q145](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q145---season-summary-viewing-and-xlsx-export) |
+| D136 | [Competition report dates](../use-cases/publication.md#d136---competition-report-dates) | [0014 / Q146](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q146---competition-report-dates) |
+| D137 | [Preview consistency and XLSX release](../use-cases/publication.md#d137---preview-consistency-and-xlsx-release) | [0018 / Q147](../../docs/adr/0018-xlsx-create-only-data-exchange.md#q147---preview-consistency-and-xlsx-release) |
 
 ## Other confirmed instructions
 
@@ -200,4 +216,4 @@ Q98 option A remains the 2026-10-26 whole-package baseline for D001-D097, all 25
 
 **Status:** APPROVED. The explicit Team Leader confirmation covers the current English owner documents, D001-D097, LOGO-01/INT-01/POSTPONE-01/DASHBOARD-01/LS-01/DOCS-01, 25 UC flows/execution matrices, D095 dictionary/ERDs and its 253-key nationality catalog, and D097 toolchain/fixture/quality contract. [Root approval metadata](../README.md#q98---whole-package-approval) is the source of truth.
 
-The [remaining register](../open-decisions.md) now contains real deployment inputs and unexecuted implementation/verification only. Package approval establishes the Chapter 3/design baseline and does not complete a Phase, supply runtime evidence or authorize prohibited implementation work.
+The [remaining register](../open-decisions.md) tracks unresolved work. Package approval establishes the Chapter 3/design baseline and does not complete a Phase, supply runtime evidence or authorize prohibited implementation work.

@@ -110,7 +110,11 @@ One business context with a single English-only glossary in the sole current Con
 
 **Standings (BXH)**: Seasonal club performance calculated from official results, including matches, wins, draws, losses, goals for, goals against, goal difference, points, and rank (BM5.1; QĐ5).
 
+**Initial standings**: The standings of approved clubs before the season's first Official Result, with all totals at zero and every club sharing rank 1 ([D125](use-cases/publication.md#d125---initial-bm51-standings)).
+
 **BT / BB / HS**: BM5.1 source labels for goals for, goals against, and goal difference respectively; goal difference equals goals scored minus goals conceded (QĐ5.2).
+
+**Goalscorers List entry**: One player's positive season total of valid individual goals, with each scoring club paired with the player's recorded U21 status for the corresponding registration ([D122](use-cases/publication.md#d122---bm52-scorer-rows-across-clubs), [D123](use-cases/publication.md#d123---bm52-historical-u21-category), [D124](use-cases/publication.md#d124---bm52-empty-exports)).
 
 **Top scorer**: The award for players with the highest valid seasonal goal total; players tied for the highest total share it, excluding own goals (QĐ5.4).
 
@@ -154,11 +158,37 @@ One business context with a single English-only glossary in the sole current Con
 
 **Head-to-head tied group**: Clubs equal after the main ranking criteria whose mutual match results provide the basis for additional season-end ranking comparisons ([D070](use-cases/publication.md#d070---fixed-group-season-end-head-to-head-calculation)).
 
+**Playoff scope**: The season, clubs still tied after head-to-head comparison, positions to decide and stakes that together identify one required playoff ([D130](use-cases/publication.md#d130---ranking-resolution-case-identity)).
+
+**Ranking-resolution case**: The history of proposed and approved orders and review decisions for one playoff scope. A playoff can be required before anyone opens its case ([D130](use-cases/publication.md#d130---ranking-resolution-case-identity)).
+
+**Playoff evidence**: The recorded facts and original report or decision reference supporting the outcome of a real playoff for specific clubs, positions and stakes ([D071](use-cases/publication.md#d071---approved-playoff-based-ranking-resolutions-within-uc22), [D129](use-cases/publication.md#d129---reuse-of-playoff-evidence)).
+
+**No longer required**: An independently approved conclusion that a suspended playoff order is no longer needed because the corresponding consequential tie has disappeared ([D128](use-cases/publication.md#d128---ranking-resolution-no-longer-required)).
+
+**Sporting basis of a ranking resolution**: The seasonal rules, official match facts, tied groups, ranking values, positions and stakes that establish the need for a particular playoff order ([D127](use-cases/publication.md#d127---sporting-basis-of-approved-ranking-resolutions)).
+
+**Pending ranking resolution**: A season-end tie that still prevents determining the champion, qualification or relegation after the applicable head-to-head criteria, with no approved order currently applicable ([D070](use-cases/publication.md#d070---fixed-group-season-end-head-to-head-calculation), [D126](use-cases/publication.md#d126---bm51-pending-playoff-disclosure)).
+
 **Playoff-based ranking resolution**: An evidenced, approved ordering of a club group still tied at consequential season-end positions, based on a real playoff outcome and distinct from regular-season match statistics ([D071](use-cases/publication.md#d071---approved-playoff-based-ranking-resolutions-within-uc22)).
 
 **Qualification place**: A position within a season's configured leading group qualifying by league rank; it does not establish eligibility under external cup, licensing or competition rules ([D072](use-cases/registration.md#d072---seasonal-qualification-and-relegation-counts)).
 
 **Relegation place**: A position within a season's configured bottom group designated for relegation ([D072](use-cases/registration.md#d072---seasonal-qualification-and-relegation-counts)).
+
+**Stale summary Draft**: An unsubmitted season summary whose recorded official basis has changed since preparation. A temporary review hold alone does not make it stale ([D134](use-cases/publication.md#d134---stale-summary-drafts)).
+
+**Summary Draft withdrawal**: The recorded end of an unsubmitted season summary Draft, preserving its contents and original preparer without creating a replacement ([D133](use-cases/publication.md#d133---controlled-summary-draft-withdrawal)).
+
+**Season summary preparer**: The Season Manager who created a particular summary Draft and is responsible for preparing and submitting that version ([D132](use-cases/publication.md#d132---single-active-summary-version-and-preparer)).
+
+**Season summary Draft**: A prepared, unconfirmed version of BM5.3 containing the season outcomes derived from official sources at preparation time ([D131](use-cases/publication.md#d131---season-summary-draft-readiness)).
+
+**Report preview basis**: The selected season, report type, reviewed information and official sources that identify the report a user agreed to export ([D137](use-cases/publication.md#d137---preview-consistency-and-xlsx-release)).
+
+**Competition report date**: The Vietnam calendar date of preview aggregation for standings and goalscorers, or of Draft creation for a particular season summary version ([D136](use-cases/publication.md#d136---competition-report-dates)).
+
+**Current valid confirmed summary**: The season's designated confirmed summary whose official basis remains current and whose use is free of outstanding review or reconfirmation requirements ([D135](use-cases/publication.md#d135---season-summary-viewing-and-xlsx-export)).
 
 **Confirmed season summary**: An independently confirmed, versioned snapshot of a season's final competition outcomes and supporting official sources ([D073](use-cases/publication.md#d073---versioned-season-summary-confirmation-and-reconfirmation)).
 

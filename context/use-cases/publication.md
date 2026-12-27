@@ -51,6 +51,26 @@ No detailed conditions: display data within the default scope. Season discovery 
 
 ## UC22
 
+[D136](#d136---competition-report-dates) defines Date for BM5.1/BM5.2 and Report date for BM5.3.
+[D137](#d137---preview-consistency-and-xlsx-release) governs export from a reviewed preview.
+
+**Historical names in BM5.2 and BM5.3.** Apply D035/D059, D083 and the
+[D119 context boundary](#d119---representative-seasonal-player-descriptors-and-name-search).
+Group by player identity. When the same scorer or award recipient has distinct
+official names across contributing appearances, retain those names together
+in the existing player or award field for that person. Keep BM5.2 names aligned
+with their scoring club and registration contexts. Preserve one total or award
+recipient per identity, even when another player has the same name. Use no
+latest-master or lookup-name substitution. Exact formatting belongs to Plan.
+
+BM5.1 preview and the first-result export threshold follow
+[D125](#d125---initial-bm51-standings). For unresolved season-end ties see
+[D126](#d126---bm51-pending-playoff-disclosure).
+
+BM5.2 follows [D122](#d122---bm52-scorer-rows-across-clubs) for scorer rows,
+[D123](#d123---bm52-historical-u21-category) for Registration category and
+[D124](#d124---bm52-empty-exports) for empty lists.
+
 Current ranking-resolution and summary rules: [D070](#d070---fixed-group-season-end-head-to-head-calculation), [D071](#d071---approved-playoff-based-ranking-resolutions-within-uc22), [D073](#d073---versioned-season-summary-confirmation-and-reconfirmation).
 
 Current rules: [D066](publication.md#d066---shared-standings-ranks-and-shared-individual-awards).
@@ -327,6 +347,10 @@ The rules below are the authoritative current policy for this domain. The UC flo
 - **Effect:** Only an approved version resolves ranking and supports season summary. Keep regular-season points, goal difference, goals and player statistics unchanged; playoff outcomes are not added to those aggregates.
 - **Versions/corrections:** Submitted content is immutable. Withdrawal/return and a new submitted version support changes. Correcting an approved resolution also requires independent preparation/approval and preserved history.
 - **Changed basis:** If an official regular-season result correction changes the tied group or resolution basis, mark the resolution Needs review, stop applying it to finalize the affected conclusions and block season-summary confirmation until resolved. Retain history rather than silently treating the old resolution as current.
+  [D127](#d127---sporting-basis-of-approved-ranking-resolutions) defines the comparison for each applied order after UC19.
+  [D128](#d128---ranking-resolution-no-longer-required) governs review when the corresponding consequential tie disappears.
+  [D129](#d129---reuse-of-playoff-evidence) governs evidence reuse when the same playoff is still required.
+  [D130](#d130---ranking-resolution-case-identity) distinguishes a changed playoff scope from a changed basis within one case.
 - **First-version boundary:** Reuse UC22 without a new UC. No detailed playoff scheduling, lineup or event management is required. D063/D065 remain the regular match/report scope; a resolution record does not create another regular-season fixture/result. Qualification/relegation configuration follows [D072](registration.md#d072---seasonal-qualification-and-relegation-counts); season-summary lifecycle follows [D073](#d073---versioned-season-summary-confirmation-and-reconfirmation).
 
 ### D073 - Versioned season-summary confirmation and reconfirmation
@@ -334,8 +358,15 @@ The rules below are the authoritative current policy for this domain. The UC flo
 **Status:** CONFIRMED by the Team Leader, Q73 option A and its full common package. [Approval and rationale](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q73---versioned-season-summary-confirmation).
 
 - **Case and workflow:** One summary case per season contains historical versions, with Draft -> Pending confirmation -> Confirmed and at most one pending version. Submitted content is immutable; withdraw/return it before preparing and submitting a new version.
+  [D131](#d131---season-summary-draft-readiness) governs read-only readiness checks and creation of initial and successor Drafts.
+  [D132](#d132---single-active-summary-version-and-preparer) governs concurrent creation, preparation and submission.
+  [D133](#d133---controlled-summary-draft-withdrawal) governs ending an unsubmitted Draft.
+  [D134](#d134---stale-summary-drafts) distinguishes a changed Draft basis from a temporary submission block.
+  [D135](#d135---season-summary-viewing-and-xlsx-export) governs internal viewing and XLSX eligibility by version and review state.
 - **Authority:** One authorized Season Manager prepares/submits; a different authorized Season Manager confirms. A preparer/editor cannot confirm that version. Confirmation and reconfirmation are nondelegable in the first version.
 - **Readiness:** Every regular-season scheduled match has an Official Result, consequential rankings are resolved under D070-D072, and no official-result or ranking-resolution correction proposal remains pending in the season. Recheck these conditions, current rights and source versions at confirmation.
+
+  [D130](#d130---ranking-resolution-case-identity) requires checking both current ranking obligations and outstanding historical reviews, even before any new Draft exists.
 
   [D110](#d110---unresolved-eligibility-impact-review-and-finalization-readiness)
   additionally gates finalization on unresolved historical eligibility-impact review,
@@ -481,6 +512,487 @@ Approved by the Team Leader on 2026-12-18 under [Q131-A](../README.md#q131---pub
 - Keep the homegrown determination, assessment state and evidence internal. Omit these fields entirely, including null placeholders and derived labels.
 - Under D054, a VALID U21 registration can have no homegrown assessment. Preserve that distinction from a negative determination internally. It does not disqualify membership or change D120 counts. Existing registration validation and squad quotas are unchanged.
 
+### D122 - BM5.2 scorer rows across clubs
+
+**Confirmed** by the Team Leader on 2026-12-27 under [Q132-A](../README.md#q132---bm52-scorer-rows-across-clubs).
+[ADR 0014](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q132---bm52-scorer-rows-across-clubs)
+records the rationale for this UC22 interpretation of BM5.2 and QĐ5.4/5.6.
+
+- Each listed scorer appears once per season by stable player identity.
+  Order by descending valid individual season goals across all clubs.
+  Count each such goal once and exclude own goals.
+- In the existing Team name and Registration category columns, list only
+  clubs for which the player scored valid individual goals. Align each club
+  with the corresponding historical registration category from the official
+  scoring appearance. Preserve the association when category values repeat.
+  Use D035/D059 snapshots and D064/D083 attribution throughout.
+- Preview and XLSX preserve the same rows, associations, order and totals.
+  A transfer alone never moves goals. Recompute from current official sources
+  after UC19. No extra column, split player total or latest-club substitution.
+
+### D123 - BM5.2 historical U21 category
+
+**Confirmed** under [Q133-A](../README.md#q133---bm52-historical-u21-category)
+on 2026-12-28. [ADR 0014](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q133---bm52-historical-u21-category)
+records the alternatives and rationale.
+
+- For each D122 scoring context, read the confirmed U21 finding from the
+  historical registration version linked to the current official scoring
+  appearance (D054/D059/D064/D083). Preview and XLSX use exactly the same
+  Vietnamese labels: true maps to `U21` and false maps to `Không thuộc U21`.
+- Never recalculate from current age, the reporting date or another season's
+  cutoff. Follow the replacement official appearance after an approved UC19
+  correction. Preserve the association with each scoring club.
+- Exclude homegrown findings, assessment status and supporting evidence from
+  BM5.2. An absent homegrown assessment alone does not invalidate a valid U21
+  registration. A missing required U21 finding is incomplete source data.
+  Report the condition and block official export without inferring a value
+  or silently dropping the scorer.
+
+### D124 - BM5.2 empty exports
+
+**Confirmed** under [Q134-A](../README.md#q134---bm52-empty-exports)
+on 2026-12-28. [ADR 0014](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q134---bm52-empty-exports)
+records the rationale. This rule applies only to BM5.2.
+
+Include only players with a positive valid individual season goal total.
+Apply UC22 authorization and source checks to both preview and download.
+
+| Selected season at reporting time | Preview | XLSX |
+|---|---|---|
+| Missing, inconsistent or unavailable required sources | Explain the source problem | Block |
+| Valid sources, no current Official Result | Explain that no result is official yet | Block |
+| Valid sources, at least one current Official Result, no personal goals | Show an empty Goalscorers List | Allow the report title, Season, Date and all original column headers with zero player rows |
+| Valid sources, at least one current Official Result and positive personal goals | Show D122/D123 rows | Export the matching full list |
+
+Do not add a placeholder player, message row or business field. Apply the
+same rule after UC19 removes the last personal goal. Own goals still count
+in official scores and competition totals. D066 awards no Top Scorer at zero.
+
+### D125 - Initial BM5.1 standings
+
+**Confirmed** under [Q135-A](../README.md#q135---initial-bm51-standings)
+on 2026-12-28. [ADR 0014](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q135---initial-bm51-standings)
+records the rationale.
+
+- With UC22 authority, approved participants and complete valid sources,
+  preview all approved clubs before the first Official Result. Set matches,
+  wins, draws, losses, BT, BB, HS and points to zero. All clubs share rank 1
+  under D066. Club code determines presentation order only. Clearly state
+  that no result is official yet.
+- Block BM5.1 XLSX until at least one match in the selected season has a
+  current Official Result. Draft and pending reports do not qualify. Once
+  this threshold is met, allow the current standings export subject to
+  applicable UC22 checks. Include clubs yet to play with zero totals and
+  their actual calculated ranks.
+- Check access and sources independently for preview and download. Missing,
+  inconsistent or unavailable required sources must never produce synthetic
+  zero standings or a successful export. PHASE 6 public behavior is unchanged.
+
+### D126 - BM5.1 pending playoff disclosure
+
+**Confirmed** on 2026-12-28 under [Q136-A](../README.md#q136---bm51-pending-playoff-disclosure).
+[ADR 0014](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q136---bm51-pending-playoff-disclosure)
+records the alternatives and rationale.
+
+- With authorized access, valid current sources and D125 satisfied, allow
+  both preview and XLSX of the current standings while a D070 consequential
+  tie awaits an applicable D071 decision. Preserve shared ranks and all
+  original BM5.1 columns. Do not assign a champion, qualification or
+  relegation outcome that the current ranks cannot establish.
+- Display a prominent notice in the preview and in the workbook itself.
+  Identify every unresolved group, the clubs, the affected positions and
+  each stake still undecided. The notice must remain understandable without
+  the application. It adds no business column or sporting criterion.
+  Ordinary shared ranks with no consequential tie need no playoff notice.
+- Draft and pending orders have no effect. Apply an approved, applicable
+  order on the next report and clear only the corresponding notice.
+  Stop applying an order marked Needs review. If a consequential tie remains,
+  show the notice again using the current group and positions.
+- D073 still blocks summary confirmation while a required ranking decision
+  remains outstanding. Missing, inconsistent or unavailable sources still
+  block official export under UC22.
+
+### D127 - Sporting basis of approved ranking resolutions
+
+**Confirmed** under [Q137-A](../README.md#q137---sporting-basis-of-approved-ranking-resolutions)
+on 2026-12-28. [ADR 0014](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q137---sporting-basis-of-approved-ranking-resolutions)
+records the alternatives and rationale. This refines D071 for approved
+orders already in effect. Exact-version checks for new approvals remain mandatory.
+
+1. On every approved UC19 correction, use the D083 full-season recalculation
+   to recheck every applied ranking resolution in that season.
+2. A changed statistics revision triggers revalidation. It alone cannot
+   establish that the sporting basis changed.
+3. Compare each order's approved sporting basis with the recalculated facts
+   before applying playoff orders. Include all of the following.
+   - Season, frozen scoring and ranking rules, Q/R, relevant boundaries and
+     completeness of regular-season Official Results.
+   - Original tied group under the main criteria, remaining tied group after
+     D070, positions to resolve and stakes affected.
+   - Points, goal difference and goals scored for each original group member.
+   - Identities, home/away sides and scores of the original group's mutual
+     matches, plus D070 head-to-head points and away goals for each member.
+4. Keep the order effective when all these facts are unchanged, even if
+   official report versions changed. A scorer-only correction is one example.
+5. If any sporting fact changes, including disappearance of the tie, mark
+   the resolution Needs review, stop applying it and preserve history.
+   Apply the D071 confirmation block and D126 disclosure rules.
+6. Assess each order independently. A change affecting one group need not
+   suspend another order in the same season.
+7. Record the recheck, old and new source references and conclusion even
+   when the order remains effective. Preserve the approved version intact.
+8. If technical failure or inconsistent data prevents a complete comparison,
+   roll back UC19. A verified change and a failed check are distinct.
+9. Commit the correction, rebuilt statistics, resolution decisions and
+   evidence, summary markers and audit together under D083/D084/D096.
+10. D073/D112 still require a successor summary and independent reconfirmation
+    when the official report version changes, even if the score and every
+    playoff order remain unchanged.
+
+### D128 - Ranking resolution no longer required
+
+**Confirmed** on 2026-12-28 under [Q138-A](../README.md#q138---ranking-resolution-no-longer-required).
+[ADR 0014](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q138---ranking-resolution-no-longer-required)
+records the alternatives. Statistics & Reporting owns this disposition within
+the existing UC22 ranking-resolution case.
+
+- **Eligibility.** Require an Open season, a D127-suspended order under
+  Needs review, complete valid Official Results and a fresh D070 calculation
+  showing no corresponding consequential tie under [D130](#d130---ranking-resolution-case-identity). A surviving consequential tie
+  cannot be bypassed through this action. No manual ranks or fictional playoff
+  results are accepted.
+- **Workflow.** An assigned Season Manager prepares and submits a versioned
+  proposal for No longer required. Submission enters Pending review disposition
+  and freezes its content. Return or withdrawal restores Needs review. Preserve
+  the prior submission and use a new version for any replacement. A different
+  assigned Season Manager independently approves the exact submitted version.
+  Exclude every preparer and editor of that proposal. Approval is nondelegable.
+- **Evidence.** Retain the affected case and approved version, triggering
+  UC19 correction, before and after sporting bases, system recalculation,
+  reason, preparer, approver, timestamps and action history.
+- **Final checks.** Recheck current authority, Open state, case and proposal
+  versions, exact source basis and continued absence of the relevant tie
+  in the synchronized approval transaction. Reject stale decisions even if
+  the latest totals look unchanged. Preserve history and require fresh review
+  against current sources. A returning tie precludes this disposition.
+- **Effect.** During review the old order remains suspended and the D071
+  confirmation block remains. Approval concludes the case as No longer
+  required and releases only this case's block. Preserve the original approved
+  version and history. BM5.1 uses recalculated standings throughout. The
+  disposition does not change BM5.2, restore a prior summary, waive any
+  other readiness condition or close the season. D073/D112 still require
+  independent confirmation of a successor to an outdated summary.
+- **Recurrence.** If the tie returns after disposition, reassess it under
+  D070/D071. Never automatically reactivate the historical order.
+
+### D129 - Reuse of playoff evidence
+
+**Confirmed** on 2026-12-28 under [Q139-A](../README.md#q139---reuse-of-playoff-evidence).
+[ADR 0014](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q139---reuse-of-playoff-evidence)
+records the alternatives. This rule concerns a D127 suspension within UC22.
+
+- **Eligibility.** Require the same Open season, an order under Needs review,
+  complete valid current Official Results and a fresh D070 calculation.
+  Compare the clubs still requiring a playoff after D070, the exact positions
+  to decide and the stakes with the original playoff. All three sets must
+  match. The original group used for head-to-head calculation may have
+  changed. Never extract a partial order from a playoff for a different group.
+- **Evidence.** Verify that the original real playoff evidence remains valid,
+  applicable and neither cancelled, withdrawn nor superseded. The proposed
+  order must agree with that evidence. Retain the prior resolution version
+  reference, original D071 evidence, new D127 sporting basis, differences
+  from the previous basis, reason and finding of applicability, preparer,
+  approver and timestamps. No new external reconfirmation document or
+  scanned attachment is mandatory.
+- **Workflow.** Prepare a successor Draft in the same case. Submit an
+  immutable version for independent, nondelegable approval by a different
+  assigned Season Manager who neither prepared nor edited that version.
+  Recheck eligibility, authority and exact current sources at submission
+  and approval. Reject stale approval even when the three sets still match.
+  Return or withdrawal preserves the submission and permits a new version.
+- **Effect.** Preserve the suspended version without alteration or automatic
+  reactivation. Until the successor is approved, keep the D126 notice and
+  block D073 confirmation. Only the approved successor supplies the order.
+  Clear only the corresponding block and notice. Preserve all other gates,
+  the need to reconfirm an outdated summary and regular-season statistics.
+  D128 cannot dispose of a continuing playoff requirement.
+
+### D130 - Ranking-resolution case identity
+
+**Confirmed** on 2026-12-28 under [Q140-A](../README.md#q140---ranking-resolution-case-identity).
+[ADR 0014](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q140---ranking-resolution-case-identity)
+records the alternatives and rationale. This defines the corresponding tie
+in D128 and the case boundary for D129.
+
+- **Scope.** Identify a playoff obligation by season and the exact sets of
+  clubs still requiring a playoff after D070, positions to decide and stakes
+  affected. Compare stable identities without regard to display order, names
+  or codes. The original head-to-head group is part of the D127 sporting
+  basis and may change without changing this scope.
+- **Same scope.** Continue an existing case under Needs review with a
+  successor version. Apply D129 when reusing evidence. Never automatically
+  reactivate a concluded case. Prevent duplicate active cases for the same
+  scope, including concurrent creation.
+- **Changed scope.** Re-evaluate obligations on every approved UC19 change.
+  Recognize each new D070 obligation immediately, even before a manager
+  creates a Draft. Use a separate D071 case for each new scope with real
+  evidence covering exactly that scope. Do not reuse an old order or a
+  subset of its evidence across scopes. This creates no playoff fixture,
+  schedule or match result in the system.
+- **Old scope.** Keep a suspended order under Needs review. Once current
+  sources establish that its exact scope has disappeared, allow independent
+  D128 disposition for that old scope alone, even if another scope now
+  covers the same championship or boundary. Preserve every previous approval.
+  An unchanged outstanding scope cannot be dismissed this way.
+- **Traceability.** Record the triggering correction and the relationship
+  from each affected old case to the new scopes even before their cases
+  exist. Preserve case links as they become available for replacements,
+  splits and mergers. Never infer that all cases in a season are related.
+- **Independence.** Process old reviews and new cases in either order.
+  Recheck exact sources at submission and approval, including intervening
+  corrections. Approval or disposition of one case never resolves another.
+  Preserve season isolation, audit, history and atomicity under D084/D096.
+- **Readiness.** Block D073 confirmation until every current obligation
+  has an applicable approved order and every outstanding historical review
+  is resolved. Pending case counts alone are insufficient. D126 notices
+  track current unresolved groups. Retain other summary and closure gates.
+
+### D131 - Season summary Draft readiness
+
+**Confirmed** on 2026-12-28 under [Q141-A](../README.md#q141---season-summary-draft-readiness).
+[ADR 0014](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q141---season-summary-draft-readiness)
+records the alternatives and rationale.
+
+**Read-only assessment.** An authorized Season Manager may inspect readiness
+at any time, including before results exist and while Closed. Show the count
+of Official Results against scheduled regular-season matches, unresolved
+ranking obligations and reviews, pending corrections, eligibility holds and
+missing or unavailable sources. Distinguish unavailable facts from verified
+zero counts. A read creates neither a case nor a version and performs no
+business mutation.
+
+**Creation gates.** Require all ten conditions for an initial or successor
+BM5.3 Draft at the time of the write.
+
+1. The actor currently holds Season Manager authority for the selected season.
+2. The season is Open.
+3. Every scheduled regular-season match has a valid current Official Result.
+4. All current consequential ties are resolved, including obligations detected
+   before a case is opened.
+5. No historical ranking-resolution review remains open under D127–D130.
+6. No official-result or ranking-resolution correction proposal is pending.
+7. No unresolved D110 eligibility-impact review exists, even without pending UC19.
+8. Required sources and statistical projections are available, complete,
+   consistent and scoped to this season.
+9. The system can derive every BM5.3 field. No positive award recipient,
+   a skipped podium rank and zero relegations under R=0 are valid outcomes.
+10. The season's summary case has no version Pending confirmation. Apply
+    [D132](#d132---single-active-summary-version-and-preparer) as well to prevent duplicate active Drafts.
+
+**Creation and later checks.** In a synchronized, season-scoped write,
+derive the summary on the server and retain its snapshot, exact D073 source
+basis, creator and creation time. Reject manual aggregate overrides. A Draft
+has no confirmed effect. D073 successor reasons and history still apply.
+Recheck authority, applicable readiness conditions and source basis at
+submission, confirmation and reconfirmation. At confirmation check the
+exact pending version itself. Reject stale sources and competing changes.
+
+**Closure boundary.** D074 closure-only prerequisites, including ended
+playing-registration intervals, do not gate Draft creation. Summary creation
+or confirmation never closes the season.
+
+### D132 - Single active summary version and preparer
+
+**Confirmed** on 2026-12-28 under [Q142-A](../README.md#q142---single-active-summary-version-and-preparer).
+[ADR 0014](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q142---single-active-summary-version-and-preparer)
+records the alternatives and rationale.
+
+- **Concurrency limit.** Each season's single D073 summary case may contain
+  at most one version across Draft and Pending confirmation combined. A
+  submitted version occupies the same place until decided or withdrawn.
+  Retain confirmed, returned, withdrawn and other concluded versions.
+  A still-valid confirmation remains effective alongside an eligible D073/D131
+  successor Draft or pending proposal.
+- **Preparation.** The creator is the sole preparer of that Draft. Only
+  that person may perform permitted preparation actions and submit it, and
+  only with current authority for the season and the applicable D131 checks.
+  Other assigned Season Managers may view it within scope. Viewing adds no
+  editor membership and grants no right to edit or submit on another's behalf.
+  No preparer can override server-derived aggregates.
+- **Independence.** Preserve D095 editor history. Exclude the preparer and
+  every editor of the version from confirming it. A viewer who meets all
+  other conditions may independently confirm after submission. Confirmation
+  and reconfirmation remain nondelegable.
+- **Creation and retry.** Synchronize the season and case, including first
+  creation, and recheck authority, Open state, D131 and active versions
+  within the transaction. Concurrent or repeated creation must never
+  overwrite another Draft, create duplicates or consume an extra business
+  version number. Report a competing creation as a conflict with permitted
+  access to the existing Draft. Preserve isolation between seasons.
+- **Interrupted preparation.** Loss of authority blocks further actions.
+  Preserve the Draft, preparer and history. No automatic reassignment,
+  in-place preparer substitution, silent deletion or submission by a
+  replacement is permitted. Follow [D133](#d133---controlled-summary-draft-withdrawal) for controlled recovery.
+
+### D133 - Controlled summary Draft withdrawal
+
+**Confirmed** on 2026-12-28 under [Q143-A](../README.md#q143---controlled-summary-draft-withdrawal).
+[ADR 0014](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q143---controlled-summary-draft-withdrawal)
+records alternatives and rationale.
+
+- **Authority.** In an Open season, the preparer or another currently
+  assigned Season Manager may end an unsubmitted BM5.3 Draft. The preparer
+  need not have lost access. This action is nondelegable and requires no
+  independent approval. Administrative authority alone grants no access.
+  It does not permit editing or submitting another person's Draft.
+- **Intent.** Identify the exact Draft and original preparer, require a
+  reason from every actor and obtain explicit confirmation. A cancellation
+  of the prompt leaves the Draft unchanged.
+- **Execution.** Synchronize with submission, other withdrawals, authority
+  changes and season closure. Recheck current authority, Open state, season,
+  case, version, expected revision and unsubmitted Draft state at the write.
+  Allow only one transition. If submission wins, reject Draft withdrawal.
+  If withdrawal wins, reject submission. Roll back on required audit failure.
+- **History.** Record withdrawal of the Draft separately from withdrawal
+  after submission, even if both use Withdrawn. Retain the actor, time,
+  reason, original preparer, version number, snapshot, sources and editor
+  history. Preserve any valid current confirmation. Do not rewrite content,
+  transfer ownership or alter a Pending confirmation through this action.
+- **Independent gates.** Ending the Draft does not require D131 readiness.
+  A stale source or pending UC19 need not prevent withdrawal. Never create
+  a replacement automatically. An authorized manager must explicitly request
+  a new version under D131/D132, with a fresh server calculation from current
+  official sources, a new version number, its own preparer and editor history.
+- **Independence by version.** Preparing or ending an earlier Draft alone
+  does not make someone an editor of its successor. Check current rights and
+  exclude the successor's preparer and all its editors from confirming it,
+  including a withdrawing manager who subsequently prepares that successor.
+
+### D134 - Stale summary Drafts
+
+**Confirmed** on 2026-12-28 under [Q144-A](../README.md#q144---stale-summary-drafts).
+[ADR 0014](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q144---stale-summary-drafts)
+records the alternatives. This rule applies to unsubmitted BM5.3 Drafts.
+
+- **Compare exact sources.** Check the stored D073 regulation version,
+  current Official Result version references, applicable ranking-resolution
+  versions and statistics revision against the selected season's current
+  basis. Check outstanding proposals and review holds separately. Equal
+  displayed totals cannot establish an unchanged basis.
+- **Changed basis.** Identify the Draft as stale and reject submission,
+  including when UC19 replaces an official report without changing the score
+  or an approved ranking version changes without altering the order. Preserve
+  the snapshot. Neither a manual refresh nor an automatic rebuild may replace
+  the basis in that version. The Draft still occupies the D132 active slot.
+  Withdraw it explicitly under D133 before requesting a newly aggregated
+  successor under D131/D132. Never create the successor automatically.
+- **Temporary block.** Keep the Draft and block submission during a pending
+  correction or unresolved eligibility review. Once all blockers clear,
+  the original preparer may submit the same Draft only after a fresh check
+  of authority, applicable D131/D132 conditions and exact unchanged sources.
+  A withdrawn or rejected proposal or verified no-impact finding alone
+  neither makes the Draft stale nor establishes that all gates pass.
+- **Unavailable sources.** Block operations requiring verification while
+  the basis cannot be checked. Preserve the snapshot and report the problem.
+  An unavailable read proves neither change nor equality. Recheck on recovery.
+  D133 withdrawal remains independent of summary creation readiness.
+- **Other states.** Submitted content remains immutable under D073. D110
+  and D112 continue to govern confirmed summaries.
+
+### D135 - Season summary viewing and XLSX export
+
+**Confirmed** on 2026-12-28 under [Q145-A](../README.md#q145---season-summary-viewing-and-xlsx-export).
+[ADR 0014](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q145---season-summary-viewing-and-xlsx-export)
+records the alternatives. Apply UC22 seasonal authority to each view and
+download, including direct requests and Closed seasons.
+
+| BM5.3 version or condition | Authorized internal view | XLSX for that version |
+|---|---|---|
+| No version yet | D131 readiness | Block |
+| Draft or Pending confirmation | Preview with state for preparation or review | Block |
+| Stale Draft | Preserved snapshot with warning | Block |
+| Returned, Withdrawn or superseded confirmation | Labeled history with traceability | Block |
+| Current valid Confirmed version, Open or Closed | Confirmed snapshot | Allow |
+| Needs reconfirmation | Outdated snapshot with warning | Block |
+| Unresolved D110 eligibility review | Preserved snapshot with review warning | Block |
+
+- **Source.** Export only the current valid Confirmed version from its exact
+  immutable snapshot. Verify its current identity, official basis, integrity
+  and holds. Reject a request for an ineligible version. Never substitute
+  another version or publish recalculated values under an old confirmation.
+  Fail closed if required verification is unavailable or inconsistent.
+- **Pending work.** A successor Draft or pending summary proposal leaves a
+  still-valid current confirmation exportable. Pending UC19 alone does not
+  replace an Official Result or invalidate the confirmed snapshot. Check
+  independent blockers even while those proposals are pending.
+- **Recovery.** A changed official basis blocks export until independent
+  confirmation of a valid successor, even with equal totals. An unresolved
+  eligibility review blocks export even without pending UC19. Restore export
+  of the unchanged confirmation only when D112 permits restoration and all
+  other export checks pass. Retain the D074 right to export a valid current
+  confirmation while Closed.
+
+### D136 - Competition report dates
+
+**Confirmed** on 2026-12-28 under [Q146-A](../README.md#q146---competition-report-dates).
+[ADR 0014](../../docs/adr/0014-shared-ranks-and-individual-awards.md#q146---competition-report-dates)
+records the alternatives and rationale.
+
+- **Common rule.** The server determines the calendar date of the relevant
+  event in Asia/Ho_Chi_Minh under D024. Preserve that date across preview
+  and XLSX under TT-04 without device-zone conversion or manual override.
+  Presentation formatting belongs to Plan. Add no business fields.
+- **BM5.1 and BM5.2 Date.** Use the date the system aggregates the selected
+  report for preview. A download requested on a later Vietnam calendar day
+  requires a new preview, even if the statistics have not changed. Do not
+  silently change the date on export. UC22 adds no historical date selector
+  for reconstructing past standings or goalscorer lists.
+- **BM5.3 Report date.** Set the version's report date on successful Draft
+  creation under D131. Preserve it through submission, confirmation and
+  every download of that eligible version under D135. Reopening the season
+  alone leaves the date intact. Each successor takes its own Draft creation
+  date. Retain confirmation time and action history separately under
+  D073/D094. The BM5.1/BM5.2 midnight rule does not redetermine this date.
+
+### D137 - Preview consistency and XLSX release
+
+**Confirmed** on 2026-12-28 under [Q147-A](../README.md#q147---preview-consistency-and-xlsx-release).
+[ADR 0018](../../docs/adr/0018-xlsx-create-only-data-exchange.md#q147---preview-consistency-and-xlsx-release)
+records the alternatives and rationale. This applies to all three UC22 reports.
+
+Bind the user's export confirmation to the selected season, report type,
+reviewed content and official basis. Verify the basis on the server.
+Changes unrelated to this report's content, official basis or eligibility,
+including changes in another season, do not invalidate it.
+
+| Report | Relevant basis beyond season and type |
+|---|---|
+| BM5.1 | D136 Date, current official references, statistics revision, ranking rules, applicable orders, affected groups and D126 notices |
+| BM5.2 | D136 Date, current official references, statistics revision, historical scoring and registration contexts under D122–D124 |
+| BM5.3 | Exact current confirmed version, immutable snapshot including Report date, official basis, validity and review holds under D135 |
+
+1. Before generation, check current session, seasonal authority, the reviewed
+   basis and the applicable D124–D126, D135 and D136 conditions.
+2. Generate the complete authorized workbook from one consistent view.
+   Preserve all rows, fields, associations and notices. Use literal safe cells,
+   bounded memory and resources, protected temporary storage if needed and
+   cleanup on success or failure. Never expose internal files at public URLs.
+3. Immediately before releasing any XLSX bytes, make a final synchronized
+   decision against current authority, basis, eligibility, date and workbook
+   completeness. A preview or earlier successful check reserves no access.
+   Crossing Vietnam midnight before release requires a new BM5.1/BM5.2
+   preview. BM5.3 retains its version date.
+4. Withhold the workbook on failure. Deny expired or revoked access without
+   revealing protected data. On relevant change, require a fresh preview
+   and explicit export confirmation once eligible. Never silently substitute
+   a version, refresh the file or serve stale output. Unavailable sources
+   and generation errors must be reported without partial success.
+5. The final decision is the release boundary. Later changes do not recall
+   a valid release or require business locks throughout network transfer.
+   Retain HQ-04 including consistency checks and generation. D091's import
+   row limit and 30-minute import preview lifetime do not apply.
+
 ## Derived REST and DTO contract map
 
 This table derives routes/input groups from approved D001-D085 and this document's owning UCs; it is a technical design draft, not controller/DTO code or a generated feature Specification. Routes are relative to /api/v1. Braced segments are path parameters, not unrestricted operations: every action is explicitly allowlisted. Unspecified field lengths, enum spellings and detailed per-role/error mappings remain in the open register.
@@ -488,7 +1000,7 @@ This table derives routes/input groups from approved D001-D085 and this document
 | UC | Route/operation family | Input/output contract | Binding checks |
 |---|---|---|---|
 | UC21 | GET /public/seasons/{seasonId}/matches; GET /public/matches/{matchId} | Allowlisted season/round/club filters and public match fields; internal report views stay in the results module. | D032/D063; unofficial score/report data is not exposed. |
-| UC22 | GET /seasons/{seasonId}/reports/{reportType}; GET /seasons/{seasonId}/reports/{reportType}/export; POST /seasons/{seasonId}/ranking-resolutions; POST /seasons/{seasonId}/summary-versions | reportType allowlists BM5.1-BM5.3. Ranking/summary cases use explicit version-scoped submit/approve/confirm/return/withdraw commands; resolution input covers exact affected clubs/order/playoff basis, summary values are server-derived. | D070-D073/D078; authorized XLSX output is binary; no aggregate override payload. |
+| UC22 | GET /seasons/{seasonId}/reports/{reportType}; GET /seasons/{seasonId}/reports/{reportType}/export; POST /seasons/{seasonId}/ranking-resolutions; POST /seasons/{seasonId}/summary-versions | reportType allowlists BM5.1-BM5.3. Bind export to the reviewed report, exact applicable version and server-verified preview basis. Explicit version-scoped submit/approve/confirm/return/withdraw commands. Distinguish D071 orders from D128 dispositions. | D070-D073/D078/D128. Apply D135–D137 before generation and at release. Withhold XLSX bytes on failed verification or relevant change. Authorized success is binary. Summary and disposition calculations are server-derived. No aggregate override or disposition rank input. |
 | UC23 | GET /public/seasons/{seasonId}/clubs; GET /public/seasons/{seasonId}/players; GET /public/seasons/{seasonId}/standings; GET /public/seasons/{seasonId}/player-statistics; GET /public/seasons/{seasonId}/dashboard | Permitted filters/pagination and seasonal profile/statistical views; dashboard DTO has D068 counters, preview blocks and successful-load metadata. | D032/D066/D068/D069/D083; exact detail-route names can be elaborated without changing access/snapshot rules. |
 | UC24 | GET/POST /seasons/{seasonId}/news; POST /news/{newsId}/versions; PATCH /news-versions/{versionId}; POST /news/{newsId}/{action} | title/bodyText, season, draft revision and chosen content version; PATCH accepts Draft versions only. Editing Published content requires a successor Draft through POST /news/{newsId}/versions; publication and withdrawal remain explicit actions, with required withdrawal reason. | D077; managers can self-publish within assigned season, including Closed seasons; no season-independent news. |
 | UC25 | GET /public/seasons/{seasonId}/news; GET /public/news/{newsId} | Current permitted published version only: title/bodyText/season/publishedAt; newest current publication first. | D077; drafts, withdrawn history, staff-account details and internal reasons remain restricted. |
@@ -502,7 +1014,7 @@ Read this with the existing route/DTO map and [shared D096 contract](../design/a
 | UC | Authority and permitted action family | Final state/scope checks and atomic effects |
 |---|---|---|
 | UC21 | Public Viewer for published match/result lookup; internal report data uses owning results permissions | GET safe field projection. Explicit published match state and current Official Result only; no pending score/correction/reference leak. |
-| UC22 | Assigned Season Manager for report/export and ranking/summary preparation; independent assigned Season Manager for ranking-resolution/summary approval | R for resolution approval/summary confirmation. Exact source revision and tied-group/official-result readiness, D070-D073 editor exclusion and nondelegability. BM5 XLSX under D078/D091; public lookup grants no internal bulk export. |
+| UC22 | Assigned Season Manager for report/export and ranking, disposition or summary preparation. Only the D132 preparer may prepare and submit an existing summary Draft. D133 permits a separate controlled withdrawal by any assigned Season Manager. Independent assigned Season Manager for approval or confirmation. | R for resolution approval (including D128 disposition) and summary confirmation. Check exact sources, D071 group eligibility or D128 absence of the corresponding tie, D131/D132 summary gates, editor exclusion and nondelegability. Apply D133 withdrawal checks independently of creation readiness. Commit disposition, scoped block release, history, audit and receipt atomically. BM5 XLSX under D078/D091. Public lookup grants no internal bulk export. |
 | UC23 | Public Viewer for permitted club/player/standings/statistical lookup; internal profile/history reads follow D033/D034 | GET field projection and D094 current media scope; D068 Dashboard reuses permitted official data and explicit Loading/Empty/Error. Date of birth remains the approved public exception, not full registration/evidence access. |
 | UC24 | Assigned Season Manager prepares/publishes/revises/withdraws seasonal news | R for publication/withdrawal. D077 explicitly allows self-publication and Closed-season news work; no independent approver or delegation is added. Exact version/current-publication/audit updates remain atomic. |
 | UC25 | Public Viewer reads current published news | GET current published version/title/body/season/publication time only. Draft/withdrawn/internal actor/reason/history content is excluded. |

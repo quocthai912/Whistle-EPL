@@ -17,3 +17,37 @@ Choose fixed versioned club/stadium/player templates and synchronous bounded pro
 ## Q97 - Selected XLSX implementation tools
 
 The Team Leader approved [D097](../../context/design/architecture.md#d097---pnpm-toolchain-development-quality-and-reference-operations), selecting ExcelJS with yauzl/fast-xml-parser bounded ZIP/XML preflight. This settles the library choice left open in D078/D091 while preserving create-only scope, atomicity, templates, security/size limits and authorized export behavior. Exact versions and executable security/value-preservation checks remain PHASE 1/owning-Phase evidence; selecting a library does not prove those checks pass.
+
+## Q147 - Preview consistency and XLSX release
+
+**Accepted · D137 · 2026-12-28.** The Team Leader explicitly selected
+[Q147-A](../../context/README.md#q147---preview-consistency-and-xlsx-release).
+[UC22](../../context/use-cases/publication.md#d137---preview-consistency-and-xlsx-release)
+owns the basis and release rules.
+
+**Context and drivers.** QĐ5.1/5.6 require current, traceable reports.
+Between preview and release, PHASE 1 access, PHASE 5 official sources or
+PHASE 7 orders, holds, dates or summary versions can change. UC22 requires
+review before download and no incomplete success. Preserve BM-02, TT-04,
+D078/D091/D096 and HQ-04.
+
+**Alternatives and decision.** A checks before generation and immediately
+before releasing a complete workbook. B checks only at the start and can
+miss revocation or correction. C silently regenerates content the user
+never reviewed. D locks a season throughout generation and risks delaying
+UC19 and other writes. A protects the reviewed intent and establishes a
+precise release point without holding locks through transfer.
+
+**Consequences.** A relevant change can waste generation work and requires
+renewed review. Bound resources, protect temporary output and measure both
+checks within HQ-04. Reuse server-side authorization and consistent reads.
+Plan chooses the binding mechanism and synchronization strategy. PHASE 9
+import limits do not constrain UC22 exports.
+
+**Verification.** Change each report's basis before and during generation,
+revoke authority, expire the session, cross midnight, fail generation and
+simulate unavailable sources. Inspect that no workbook bytes escape before
+successful release. Test unrelated changes and changes after release too.
+
+The Team Leader included D137 in the [Q148-A final PHASE 7 approval](0014-shared-ranks-and-individual-awards.md#q148---phase-7-final-shared-understanding)
+on 2026-12-28. Workbook verification and HQ-04 measurement remain required.
