@@ -305,6 +305,20 @@ reportSuite('UC22 protected HTTP command seam', () => {
     expect(applications).toBe(1);
     expect((await c.history().expect(200)).body.items[0].reason).toBe(reason);
   });
+  test('normalizes CRLF and bare CR in audit history and replays the LF-only reason', async () => {
+    const c = await client();
+    const prior = (await c.history().expect(200)).body.total;
+    const first = await c.post({ reason: 'Line one\r\nLine two\rLine three' }).expect(200);
+    const reason = 'Line one\nLine two\nLine three';
+    const history = (await c.history().expect(200)).body;
+    expect(history.total).toBe(prior + 1);
+    expect(history.items[0].reason).toBe(reason);
+
+    const replay = await c.post({ reason }).expect(200);
+    expect(replay.body).toEqual(first.body);
+    expect(applications).toBe(1);
+    expect((await c.history().expect(200)).body.total).toBe(prior + 1);
+  });
   test('an independent manager can return a stale submission with a reason and no source key', async () => {
     action = 'SUMMARY_RETURNED';
     const c = await client();
