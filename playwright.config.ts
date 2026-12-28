@@ -1,4 +1,5 @@
 import { defineConfig } from '@playwright/test';
+import { reportBrowserMode } from './tests/e2e/phase-7-fixture';
 import { assertIsolatedTarget } from './backend/tests/fixtures/isolated-target.guard';
 
 // Playwright's failure-context DOM snapshots include password input values.
@@ -12,16 +13,18 @@ assertIsolatedTarget(process.env.E2E_TEST_DATABASE_URL ?? '');
 
 export default defineConfig({
   testDir: './tests/e2e',
-  testMatch: [
-    '**/auth.spec.ts',
-    '**/administration.spec.ts',
-    '**/audit.spec.ts',
-    '**/phase-2-*.spec.ts',
-    '**/phase-3-*.spec.ts',
-    '**/phase-4-*.spec.ts',
-    '**/phase-5-*.spec.ts',
-    '**/phase-6-*.spec.ts',
-  ],
+  testMatch: reportBrowserMode(process.env)
+    ? ['**/phase-7-*.spec.ts']
+    : [
+        '**/auth.spec.ts',
+        '**/administration.spec.ts',
+        '**/audit.spec.ts',
+        '**/phase-2-*.spec.ts',
+        '**/phase-3-*.spec.ts',
+        '**/phase-4-*.spec.ts',
+        '**/phase-5-*.spec.ts',
+        '**/phase-6-*.spec.ts',
+      ],
   globalSetup: './tests/e2e/global-setup.ts',
   fullyParallel: false,
   workers: 1,

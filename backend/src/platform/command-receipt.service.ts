@@ -5,7 +5,31 @@ import { normalizeMultilineText } from './business-text';
 import type { TransactionContext } from './transaction-context';
 
 const UUID4 = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+const creation = {
+  target: 'uuid',
+  required: ['seasonId', 'contentDigest', 'reviewedBasisDigest'],
+  optional: ['expectedRevision', 'caseId'],
+} as const;
+const advance = {
+  target: 'uuid',
+  required: ['seasonId', 'caseId', 'expectedRevision', 'contentDigest', 'reviewedBasisDigest'],
+} as const;
+const release = {
+  target: 'uuid',
+  required: ['seasonId', 'caseId', 'expectedRevision', 'contentDigest', 'reason'],
+} as const;
 const rules = {
+  RANKING_CREATED: creation,
+  RANKING_SUBMITTED: advance,
+  RANKING_APPROVED: advance,
+  RANKING_RETURNED: release,
+  RANKING_WITHDRAWN: release,
+  SUMMARY_CREATED: creation,
+  SUMMARY_SUBMITTED: advance,
+  SUMMARY_CONFIRMED: advance,
+  SUMMARY_RETURNED: release,
+  SUMMARY_WITHDRAWN: release,
+  SUMMARY_DRAFT_WITHDRAWN: release,
   MATCH_REPORT_DRAFT_CREATED: {
     target: 'uuid',
     required: ['seasonId', 'expectedMatchRevision', 'contentDigest'],

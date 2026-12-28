@@ -54,7 +54,11 @@ export class DatabaseService {
     execute: (context: TransactionContext) => Promise<T>,
     discover?: (db: Prisma.TransactionClient) => Promise<LockResource[]>,
     executionActor?: TrustedExecutionActor,
-    onMissing?: (db: Prisma.TransactionClient, missing: MissingLockResource) => Promise<never>,
+    onMissing?: (
+      db: Prisma.TransactionClient,
+      missing: MissingLockResource,
+      context: TransactionContext,
+    ) => Promise<never>,
   ): Promise<T> {
     for (let attempt = 1; attempt <= 3; attempt++) {
       try {
@@ -65,7 +69,8 @@ export class DatabaseService {
             try {
               await context.acquire(locks, discover);
             } catch (error) {
-              if (onMissing && error instanceof MissingLockResource) return onMissing(db, error);
+              if (onMissing && error instanceof MissingLockResource)
+                return onMissing(db, error, context);
               throw error;
             }
             // clock_timestamp is sampled after all waits, never transaction-start now().

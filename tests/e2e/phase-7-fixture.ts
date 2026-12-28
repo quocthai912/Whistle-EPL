@@ -1,0 +1,25 @@
+import { phase7Target } from '../../backend/tests/fixtures/phase-7-environment';
+
+export function reportBrowserMode(env: NodeJS.ProcessEnv) {
+  const target = new URL(env.E2E_TEST_DATABASE_URL ?? '');
+  if (env.PHASE7_BROWSER === undefined && target.pathname !== '/whistle_test_browser_phase7')
+    return false;
+  if (
+    env.PHASE7_BROWSER !== '1' ||
+    Object.keys(env).some((key) => key.startsWith('PHASE6_')) ||
+    !/^https:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(env.E2E_BASE_URL ?? '')
+  )
+    throw new Error('Select only PHASE 7 with trusted local HTTPS.');
+  phase7Target('browser', env);
+  return true;
+}
+export async function prepareReportBrowser() {
+  if (
+    !reportBrowserMode(process.env) ||
+    process.env.E2E_RESET_ACK !== 'RESET_ISOLATED_TEST_DATABASE'
+  )
+    throw new Error('Expected explicit PHASE 7 reset acknowledgement.');
+  const { seedReports } = await import('../../backend/tests/fixtures/phase-7-season');
+  const seed = await seedReports('browser', ['partial'], 4);
+  process.env.PHASE7_SEASON_ID = seed.seasons[0].seasonId;
+}
