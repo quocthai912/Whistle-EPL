@@ -12,7 +12,7 @@ Branch `phase-7/specs`. Base HEAD `c6bce91600ff51a78579829e5e2820f3a76d2abc`. Th
 2. Accepted the reviewed [Plan](plan.md) for that Specification with [research](research.md), [model](data-model.md), [interface contract](contracts/uc22.md) and [verification guide](quickstart.md). This includes the rule that the assigned preparer can withdraw their own stale ranking Draft or submission and an independent reviewer can return a stale submission. Recovery preserves history and checks authority, Open state, scope and revision. D133 separately governs summary Draft withdrawal.
 3. Approved [T001–T057](tasks.md) with 68 direct dependencies and [coverage](coverage.md). If an earlier item changes, reassess its downstream artifacts before approving them.
 
-The Team Leader authorized Issue publication and native dependency links. Implementation, layout approval, commit, push and software acceptance remain separate under the [constitution](../../.specify/memory/constitution.md). PHASE 7 was NOT_STARTED at approval. See the [setup publication record](../../docs/verification/phase-7/t001-t003-publication.md) for subsequent execution.
+The Team Leader authorized Issue publication and native dependency links. Implementation, layout approval, commit, push and software acceptance remain separate under the [constitution](../../.specify/memory/constitution.md). PHASE 7 was NOT_STARTED at approval. See the [setup publication record](../../docs/verification/phase-7/t001-t003-publication.md) and [foundation publication record](../../docs/verification/phase-7/t004-t010-publication.md) for subsequent execution.
 
 ## Corrections and independent re-review
 

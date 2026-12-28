@@ -1,6 +1,6 @@
 # Whistle-EPL Context Package
 
-**PHASE 7 · 2026-12-28 · `IN_PROGRESS`.** [T001–T003](../docs/verification/phase-7/t001-t003-publication.md) published at `3ff5484` on `chore/phase-7-implementation-setup`. **3/57 Tasks complete.** GitHub verified 3 CLOSED / 54 OPEN. Software acceptance remains open.
+**PHASE 7 · 2026-12-28 · `IN_PROGRESS`.** [T001–T003](../docs/verification/phase-7/t001-t003-publication.md) published at `3ff5484` on `chore/phase-7-implementation-setup`. [T004–T010](../docs/verification/phase-7/t004-t010-publication.md) published at `4264f6b` on `feat/phase-7-reporting-foundation`. **10/57 Tasks complete.** GitHub verified 10 CLOSED / 47 OPEN. Software acceptance remains open.
 
 **PHASE 7 · Issue publication verified 2026-12-28.** The [GitHub Issue register](../specs/007-phase-7-season-reports/approval.md#github-issue-register) maps T001–T057 to #396–#452. All 57 were OPEN with 68 native dependencies at readback. [Approved Specification snapshot](https://github.com/quocthai912/Whistle-EPL/issues/396#issuecomment-8127333789) and companion comments preserve the local sources before Git publication.
 
