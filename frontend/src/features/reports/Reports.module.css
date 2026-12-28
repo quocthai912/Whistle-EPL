@@ -1,0 +1,34 @@
+.wrap {
+  overflow-wrap: anywhere;
+}
+.seasonPicker {
+  display: grid;
+  align-self: start;
+  min-width: 0;
+  gap: 8px;
+}
+.report {
+  table-layout: fixed;
+  overflow-wrap: break-word;
+  min-width: 900px;
+}
+.report th:first-child {
+  width: 72px;
+}
+.report th:nth-child(2) {
+  width: 27%;
+}
+.report[data-form='BM5.2'] th:nth-child(3) {
+  width: 26%;
+}
+.scrollHint {
+  display: none;
+}
+@media (max-width: 1290px) {
+  .scrollHint {
+    display: block;
+    color: #65718a;
+    margin: 0;
+    font-size: 13px;
+  }
+}
