@@ -744,7 +744,7 @@ The [2026-12-25 local lecturer-demo exception](quality.md#phase-6-lecturer-demo-
 
 ## PHASE 7 - Reports and season summary
 
-**PHASE 7 · 2026-12-28 · `IN_PROGRESS`.** [T001–T003](../docs/verification/phase-7/t001-t003-publication.md) published at `3ff5484` on `chore/phase-7-implementation-setup`. **3/57 Tasks complete.** GitHub verified 3 CLOSED / 54 OPEN. Software acceptance remains open.
+**PHASE 7 · 2026-12-28 · `IN_PROGRESS`.** [T001–T003](../docs/verification/phase-7/t001-t003-publication.md) published at `3ff5484` on `chore/phase-7-implementation-setup`. [T004–T010](../docs/verification/phase-7/t004-t010-publication.md) published at `4264f6b` on `feat/phase-7-reporting-foundation`. **10/57 Tasks complete.** GitHub verified 10 CLOSED / 47 OPEN. Software acceptance remains open.
 
 **Package approval · 2026-12-28.** After the independent reviews and rechecks, the Team Leader approved the [UC22 Specification, Implementation Plan and T001–T057](../specs/007-phase-7-season-reports/approval.md). This decision follows Q148-A. Execution, UI layout approval and software acceptance remain separate.
 
