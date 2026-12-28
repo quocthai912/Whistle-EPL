@@ -9,11 +9,11 @@ Repository-relative paths include proposed files. T numbers are stable within th
 
 ## Phase 1: Setup (Shared Infrastructure)
 
-- [ ] T001 Record G0, approved revision, upstream dependency and D098 baseline in docs/verification/phase-7/baseline.md. List O05/06/07/11/13/16 limits and verify implementation gates. **After** approval gates. **Trace** FR-001 FR-022 SC-005.
+- [X] T001 Record G0, approved revision, upstream dependency and D098 baseline in docs/verification/phase-7/baseline.md. List O05/06/07/11/13/16 limits and verify implementation gates. **After** approval gates. **Trace** FR-001 FR-022 SC-005.
   **Issue:** [#396](https://github.com/quocthai912/Whistle-EPL/issues/396)
-- [ ] T002 [P] Audit navigation, public tables, SeasonLifecycleReview and OfficialCorrectionReview. Record screen family, state matrix and substantial layout approval in docs/verification/phase-7/ui-review.md before UI work. **After** T001. **Trace** FR-002 SC-006.
+- [X] T002 [P] Audit navigation, public tables, SeasonLifecycleReview and OfficialCorrectionReview. Record screen family, state matrix and substantial layout approval in docs/verification/phase-7/ui-review.md before UI work. **After** T001. **Trace** FR-002 SC-006.
   **Issue:** [#397](https://github.com/quocthai912/Whistle-EPL/issues/397)
-- [ ] T003 [P] Pin compatible D097 ExcelJS in backend/package.json and pnpm-lock.yaml. Verify frozen install, Node 24 CJS build and native dependencies. **After** T001. **Trace** FR-012 SC-002.
+- [X] T003 [P] Pin compatible D097 ExcelJS in backend/package.json and pnpm-lock.yaml. Verify frozen install, Node 24 CJS build and native dependencies. **After** T001. **Trace** FR-012 SC-002.
   **Issue:** [#398](https://github.com/quocthai912/Whistle-EPL/issues/398)
 
 ## Phase 2: Foundational (Blocking Prerequisites)
