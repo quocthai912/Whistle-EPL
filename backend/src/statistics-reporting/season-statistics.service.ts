@@ -2,8 +2,11 @@ import type { LockResource, TransactionContext } from '../platform/transaction-c
 import type { ReadDatabase } from '../platform/public-read-execution';
 import { isKnownRollback } from '../platform/database.service';
 import { contentDigest } from '../platform/content-digest';
+import { publishedScheduleVersion } from '../scheduling/published-schedule-version';
 import {
   calculateStandings,
+  verifyPublishedFixtures,
+  validRankingRules,
   type StandingRow,
   type FrozenRankingRules,
 } from './standings-calculation';
@@ -15,8 +18,6 @@ export type StatisticsReadContext = Readonly<{
 }>;
 
 export type PublicStatisticsReadiness = 'READY' | 'INSUFFICIENT' | 'SOURCE_UNAVAILABLE';
-
-const requiredRankingCriteria = ['POINTS', 'GOAL_DIFFERENCE', 'GOALS_FOR'] as const;
 
 const regulationRankingSelect = {
   seasonId: true,
@@ -45,33 +46,9 @@ function hasCompleteRankingRules(
   seasonId: string,
 ): boolean {
   if (!rule || rule.seasonId !== seasonId) return false;
-  const {
-    winPoints,
-    drawPoints,
-    lossPoints,
-    qualificationCount,
-    relegationCount,
-    rankingPriority,
-  } = rule;
-  if (
-    ![winPoints, drawPoints, lossPoints, qualificationCount, relegationCount].every(
-      (value): value is number => typeof value === 'number' && Number.isSafeInteger(value),
-    )
-  ) {
-    return false;
-  }
-  if (
-    !(winPoints! > drawPoints! && drawPoints! > lossPoints!) ||
-    qualificationCount! < 0 ||
-    relegationCount! < 0
-  ) {
-    return false;
-  }
-  if (rankingPriority.length !== requiredRankingCriteria.length) return false;
-  const ordered = [...rankingPriority].sort((a, b) => a.position - b.position);
+  const ordered = [...rule.rankingPriority].sort((a, b) => a.position - b.position);
   if (ordered.some((item, index) => item.position !== index + 1)) return false;
-  const codes = new Set(ordered.map((item) => item.criterionCode));
-  return requiredRankingCriteria.every((code) => codes.has(code));
+  return validRankingRules({ ...rule, rankingPriority: ordered.map((item) => item.criterionCode) });
 }
 
 /** A full rebuild belongs to the caller transaction. There is no internal commit. */
@@ -212,7 +189,7 @@ export class SeasonStatistics {
     }
   }
 
-  private async sources(context: StatisticsReadContext, seasonId: string) {
+  private async sources(context: StatisticsReadContext, seasonId: string, forReport = false) {
     context.assertLockCoverage([{ kind: 'season', key: seasonId, mode: 'shared' }]);
     const season = await context.db.season.findUniqueOrThrow({ where: { id: seasonId } });
     const participants = await context.db.clubApplication.findMany({
@@ -229,6 +206,22 @@ export class SeasonStatistics {
       orderBy: { id: 'asc' },
     });
     const official = matches.filter((row) => row.officialReportVersionId !== null);
+    if (forReport) {
+      const version = await publishedScheduleVersion(context, seasonId);
+      if (version || matches.length) {
+        verifyPublishedFixtures(
+          clubs,
+          matches.map((m) => ({
+            id: m.id,
+            home: m.homeClubId,
+            away: m.awayClubId,
+            initialVersionId: m.initialVersionId,
+            currentScheduleRevisionId: m.currentScheduleRevisionId,
+          })),
+          version,
+        );
+      }
+    }
     const ids = official.map((row) => row.officialReportVersionId!);
     const reports = await context.db.matchReportVersion.findMany({
       where: { id: { in: ids }, seasonId, state: 'CONFIRMED' },
@@ -299,19 +292,15 @@ export class SeasonStatistics {
         rank: 1,
       }));
     else {
-      const freeze = await context.db.seasonResultFreeze.findUniqueOrThrow({ where: { seasonId } });
+      const freeze = retainedFreeze;
+      if (!freeze) throw new Error('Missing result freeze.');
       const rule = await context.db.regulationVersion.findUniqueOrThrow({
         where: { id: freeze.rankingRegulationVersionId },
         include: { rankingPriority: { orderBy: { position: 'asc' } } },
       });
       if (
-        [
-          rule.winPoints,
-          rule.drawPoints,
-          rule.lossPoints,
-          rule.qualificationCount,
-          rule.relegationCount,
-        ].some((value) => value === null)
+        !hasCompleteRankingRules(rule, seasonId) ||
+        !['EFFECTIVE', 'SUPERSEDED'].includes(rule.state)
       )
         throw new Error('Frozen ranking rule is incomplete.');
       const rules: FrozenRankingRules = {
@@ -354,6 +343,10 @@ export class SeasonStatistics {
       rows,
       players: achievements.players,
       interpretation: {
+        seasonName: season.name,
+        frozenRankingBasis,
+        pendingScopes: ranking?.pendingScopes ?? [],
+        originalGroups: ranking?.originalGroups ?? [],
         clubs,
         rows: (ranking?.rows ?? rows).map((row) => ({ ...row, points: row.points.toString() })),
         completeRegularSeason: ranking?.completeRegularSeason ?? false,
@@ -419,8 +412,12 @@ export class SeasonStatistics {
   }
 
   /** Recompute expected values from immutable current sources; revision equality alone is insufficient. */
-  async inspect(context: StatisticsReadContext, seasonId: string) {
-    const source = await this.sources(context, seasonId);
+  async inspect(
+    context: StatisticsReadContext,
+    seasonId: string,
+    purpose: 'statistics' | 'report' = 'statistics',
+  ) {
+    const source = await this.sources(context, seasonId, purpose === 'report');
     const clubs = await context.db.clubSeasonStats.findMany({
       where: { seasonId },
       orderBy: { clubId: 'asc' },

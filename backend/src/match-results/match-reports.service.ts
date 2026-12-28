@@ -1,4 +1,8 @@
+import type { Prisma } from '../generated/prisma/client';
 import type { BusinessExecutionScope } from '../platform/business-execution';
+import type { PublicReadContext } from '../platform/public-read-execution';
+import { scoringRegistrations } from '../registry-registration/registration-dependency-facts';
+
 import { BusinessExecutionService } from '../platform/business-execution';
 import {
   assertRevision,
@@ -17,6 +21,91 @@ import { AuditWriterService } from '../audit/audit-writer.service';
 import { canCopyReportSuccessor, copyReport } from './report-content';
 import { parseUtcInstant } from '../platform/utc-instant';
 import { normalizeMultilineText } from '../platform/business-text';
+
+function isSnapshotObject(value: Prisma.JsonValue | undefined): value is Prisma.JsonObject {
+  return value !== null && typeof value === 'object' && !Array.isArray(value);
+}
+
+/** Only the official pointers already verified under the caller's season lock. */
+export async function officialScoringContexts(
+  context: Pick<PublicReadContext, 'db' | 'assertLockCoverage'>,
+  seasonId: string,
+  ids: string[],
+) {
+  context.assertLockCoverage([{ kind: 'season', key: seasonId, mode: 'shared' }]);
+  const reports = await context.db.matchReportVersion.findMany({
+    where: { seasonId, id: { in: ids }, state: 'CONFIRMED' },
+    orderBy: { id: 'asc' },
+    select: {
+      id: true,
+      matchId: true,
+      officialSnapshot: true,
+      appearances: {
+        orderBy: { id: 'asc' },
+        where: { goalEvents: { some: { goalType: { isOwnGoal: false } } } },
+        select: {
+          id: true,
+          playerId: true,
+          clubId: true,
+          registrationCaseId: true,
+          registrationVersionId: true,
+          recordedName: true,
+          _count: { select: { goalEvents: { where: { goalType: { isOwnGoal: false } } } } },
+        },
+      },
+    },
+  });
+  if (reports.length !== ids.length) throw new Error('Missing official scoring sources.');
+  const versions = await scoringRegistrations(
+    context,
+    seasonId,
+    reports.flatMap((r) => r.appearances.map((a) => a.registrationVersionId)),
+  );
+  return reports.flatMap((report) => {
+    const snapshot = report.officialSnapshot;
+    if (!isSnapshotObject(snapshot) || !Array.isArray(snapshot.appearances))
+      throw new Error('Missing official appearances.');
+    const source = snapshot.source;
+    if (
+      !isSnapshotObject(source) ||
+      source.reportVersionId !== report.id ||
+      source.seasonId !== seasonId ||
+      source.matchId !== report.matchId
+    )
+      throw new Error('Wrong official snapshot.');
+    const appearances = snapshot.appearances;
+    return report.appearances.map((a) => {
+      const found = appearances.filter((row) => isSnapshotObject(row) && row.id === a.id);
+      const row = found[0],
+        v = versions.get(a.registrationVersionId);
+      if (
+        found.length !== 1 ||
+        !isSnapshotObject(row) ||
+        row.playerId !== a.playerId ||
+        row.clubId !== a.clubId ||
+        row.registrationVersionId !== a.registrationVersionId ||
+        row.registrationCaseId !== a.registrationCaseId ||
+        typeof row.name !== 'string' ||
+        !row.name.trim() ||
+        (a.recordedName !== null && row.name !== a.recordedName) ||
+        !v ||
+        v.caseId !== a.registrationCaseId ||
+        v.clubId !== a.clubId ||
+        v.playerId !== a.playerId
+      )
+        throw new Error('Invalid scoring appearance.');
+      return {
+        identity: a.playerId,
+        registrationVersionId: a.registrationVersionId,
+        name: row.name,
+        club: v.club,
+        clubCode: v.clubCode,
+        u21: v.u21,
+        goals: a._count.goalEvents,
+      };
+    });
+  });
+}
 
 export type ReportValidationQuery = {
   category?: string;
