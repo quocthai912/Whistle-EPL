@@ -16,7 +16,9 @@ pnpm db:generate
 
 Only in a disposable, independently verified migration shell with its isolated DATABASE_URL run `pnpm db:migrate` and `pnpm db:status`. In a separate integration shell supply the guarded TEST_DATABASE_URL. The integration fixture helper builds and resets each scenario. For Playwright set trusted E2E_BASE_URL and isolated E2E_TEST_DATABASE_URL per tests/e2e/global-setup.ts, run matching HTTPS apps and select the PHASE7_BROWSER=1 mode. Use test-only secrets from protected environment.
 
-For integration and browser runs set NODE_ENV=test. Use explicit loopback ports, no URL query or fragment and no operational connection. Use whistle_test_browser_phase7 for the dedicated browser target, isolated from integration and restore. Set E2E_RESET_ACK to RESET_ISOLATED_TEST_DATABASE only after checking the disposable target. Leave PHASE6_MEDIA_ROOT unset. T010 must reset first, seed the PHASE 7 fixture second and run its bootstrap smoke test in both browsers. Never rely on a fixture seeded before global setup.
+For integration and browser runs set NODE_ENV=test. Use explicit loopback ports, no URL query or fragment and no operational connection. Use whistle_test_browser_phase7 for the dedicated browser target, isolated from integration and restore. Set E2E_RESET_ACK to RESET_ISOLATED_TEST_DATABASE only after checking the disposable target.
+
+Before enabling `PHASE7_BROWSER=1`, use a clean shell or unset every variable prefixed with `PHASE6_`, including `PHASE6_TEST_DATABASE_URL` and `PHASE6_MEDIA_ROOT`. Playwright rejects mixed modes even when a variable has an empty value. T010 must reset first, seed the PHASE 7 fixture second and run its bootstrap smoke test in both browsers. Never rely on a fixture seeded before global setup.
 
 ```powershell
 pnpm format:check

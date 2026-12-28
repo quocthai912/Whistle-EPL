@@ -3,6 +3,8 @@ import { Controller, Get, Post, Req, HttpCode, type INestApplication } from '@ne
 import { Test } from '@nestjs/testing';
 import type { Request } from 'express';
 import request from 'supertest';
+import { AuditController } from '../../src/audit/audit.controller';
+import { AuditQueryService } from '../../src/audit/audit-query.service';
 import { DatabaseService } from '../../src/platform/database.service';
 import { SafeErrorFilter } from '../../src/platform/error.filter';
 import { SESSION_COOKIE } from '../../src/identity-access/csrf.service';
@@ -24,6 +26,7 @@ reportSuite('UC22 protected HTTP command seam', () => {
   let seasonId: string, caseId: string, versionId: string;
   let facts: ReportFacts;
   let basis: string;
+  let applications: number;
   let discoveries = 0;
   let simulateTopologyChange = false;
   let action: 'SUMMARY_CONFIRMED' | 'SUMMARY_RETURNED' = 'SUMMARY_CONFIRMED';
@@ -75,6 +78,7 @@ reportSuite('UC22 protected HTTP command seam', () => {
             content: { total: 2 },
           }),
           apply: async (context) => {
+            applications++;
             const row = await context.db.seasonSummaryCase.update({
               where: { id: caseId },
               data: { revision: { increment: 1 } },
@@ -104,7 +108,10 @@ reportSuite('UC22 protected HTTP command seam', () => {
         data: { seasonId, caseId, versionNumber: 1, preparedBy: accounts.manager },
       })
     ).id;
-    const module = await Test.createTestingModule({ controllers: [Probe] }).compile();
+    const module = await Test.createTestingModule({
+      controllers: [Probe, AuditController],
+      providers: [{ provide: AuditQueryService, useValue: new AuditQueryService(db, auth) }],
+    }).compile();
     app = module.createNestApplication();
     app.useGlobalFilters(new SafeErrorFilter());
     await app.init();
@@ -128,6 +135,7 @@ reportSuite('UC22 protected HTTP command seam', () => {
       sourceId: basis,
     };
     discoveries = 0;
+    applications = 0;
     simulateTopologyChange = false;
   });
   async function session(accountId: string) {
@@ -164,7 +172,12 @@ reportSuite('UC22 protected HTTP command seam', () => {
         .set('Idempotency-Key', id)
         .send({ expectedRevision: String(facts.revision), sourceKey, ...body });
     const history = () => request(app.getHttpServer()).get('/history').set('Cookie', live.cookie);
-    return { ...live, sourceKey, post, history };
+    const audit = () =>
+      request(app.getHttpServer())
+        .get('/api/v1/audit-logs')
+        .query({ objectId: caseId })
+        .set('Cookie', live.cookie);
+    return { ...live, sourceKey, post, history, audit };
   }
   test.each(['admin', 'other', 'officer', 'manager'] as const)(
     'denies %s as decision maker',
@@ -268,12 +281,39 @@ reportSuite('UC22 protected HTTP command seam', () => {
     basis = randomUUID();
     await (await client()).post().expect(409);
   });
+  test.each([
+    ['blank', ' \r\n\t '],
+    ['too long', 'a'.repeat(2001)],
+    ['non-string', 42],
+    ['NUL-containing', 'a\0b'],
+    ['malformed Unicode', 'a\ud800b'],
+  ])('rejects a %s confirmation reason before applying the decision', async (_, reason) => {
+    const c = await client();
+    const prior = (await c.history().expect(200)).body.total;
+    await c.post({ reason }).expect(400);
+    expect(applications).toBe(0);
+    expect((await c.history().expect(200)).body.total).toBe(prior);
+    // The same key and revision must remain usable with the optional reason omitted.
+    await c.post().expect(200);
+    expect(applications).toBe(1);
+  });
+  test('accepts 2,000 normalized Unicode code points and replays equivalent input', async () => {
+    const c = await client();
+    const reason = '⚽'.repeat(1998) + '🏆é';
+    await c.post({ reason: ' ' + reason.normalize('NFD') + ' ' }).expect(200);
+    await c.post({ reason }).expect(200);
+    expect(applications).toBe(1);
+    expect((await c.history().expect(200)).body.items[0].reason).toBe(reason);
+  });
   test('an independent manager can return a stale submission with a reason and no source key', async () => {
     action = 'SUMMARY_RETURNED';
     const c = await client();
     basis = randomUUID();
     const body = { sourceKey: undefined, reason: 'Changed official sources' };
     await c.post({ sourceKey: undefined }).expect(400);
+    await c.post({ sourceKey: undefined, reason: '  ' }).expect(400);
+    await c.post({ sourceKey: undefined, reason: 'x'.repeat(2001) }).expect(400);
+    expect(applications).toBe(0);
     await c.post(body).expect(200);
     await c.post({ ...body, reason: ' Changed official sources ' }).expect(200);
     await c.post({ ...body, reason: 'Different reason' }).expect(409);
@@ -281,6 +321,61 @@ reportSuite('UC22 protected HTTP command seam', () => {
       reason: body.reason,
       after: { state: 'RETURNED', sourceId: facts.sourceId },
     });
+  });
+  test('UC04 exposes only report metadata before and after losing UC22 access', async () => {
+    const reviewer = await client();
+    const admin = await client('admin');
+    const reason = 'Private report review ' + randomUUID();
+    await reviewer.post({ reason }).expect(200);
+    await reviewer.audit().expect(403);
+    const event = (await reviewer.history().expect(200)).body.items[0];
+    expect(event).toMatchObject({
+      reason,
+      before: { state: 'SUBMITTED' },
+      after: { versionId, sourceId: basis },
+    });
+    async function checkMetadata() {
+      const { body } = await admin.audit().expect(200);
+      expect(body.items).toContainEqual(
+        expect.objectContaining({
+          id: event.id,
+          actorId: accounts.reviewer,
+          occurredAt: event.occurredAt,
+          actionCode: 'SUMMARY_CONFIRMED',
+          objectKind: 'SeasonSummaryCase',
+          objectId: caseId,
+          seasonId,
+          outcome: 'SUCCESS',
+          reason: null,
+          before: null,
+          after: null,
+        }),
+      );
+      for (const value of [reason, versionId, basis, reviewer.sourceKey])
+        expect(JSON.stringify(body)).not.toContain(value);
+    }
+    await admin.history().expect(403);
+    await checkMetadata();
+    const { id } = await db.client.seasonRoleAssignment.create({
+      data: {
+        seasonId,
+        accountId: accounts.admin,
+        roleCode: 'SEASON_MANAGER',
+        grantedBy: accounts.manager,
+        grantedAt: await db.now(),
+      },
+    });
+    try {
+      expect((await admin.history().expect(200)).body.items[0]).toEqual(event);
+      await checkMetadata();
+    } finally {
+      await db.client.seasonRoleAssignment.update({
+        where: { id },
+        data: { revokedAt: await db.now() },
+      });
+    }
+    await admin.history().expect(403);
+    await checkMetadata();
   });
   test('a closed season permits history but denies a new decision', async () => {
     const c = await client();

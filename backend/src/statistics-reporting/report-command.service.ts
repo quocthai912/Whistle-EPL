@@ -12,9 +12,16 @@ import {
   requireReportContributor,
   type ReportWrite,
 } from '../identity-access/authority.policy';
-import { assertRevision, conflict, denied, missing, uuid } from '../identity-access/accounts.dto';
+import {
+  assertRevision,
+  businessText,
+  conflict,
+  denied,
+  invalid,
+  missing,
+  uuid,
+} from '../identity-access/accounts.dto';
 import { readCookie, SESSION_COOKIE } from '../identity-access/csrf.service';
-import { ApplicationError } from '../platform/application-error';
 import { contentDigest } from '../platform/content-digest';
 import { CommandReceiptService, type ReceiptOutcome } from '../platform/command-receipt.service';
 import { DatabaseService } from '../platform/database.service';
@@ -23,7 +30,6 @@ import type {
   MissingLockResource,
   TransactionContext,
 } from '../platform/transaction-context';
-import { normalizeMultilineText } from '../platform/business-text';
 
 type Subject = { seasonId: string; caseId?: string; versionId?: string };
 type Snapshot = { revision: bigint; state: string; sourceId: string };
@@ -55,9 +61,6 @@ export function reportSourceKey(
 ) {
   return contentDigest({ actor, action, facts, current: review.current, content: review.content });
 }
-const invalid = () =>
-  new ApplicationError(400, 'VALIDATION_FAILED', 'Vui lòng kiểm tra dữ liệu đã nhập.');
-
 // Missing row locks abort acquisition before DatabaseService's normal authority check.
 // Recheck only access, never load proposal content or execute a partially locked command.
 async function missingReportResource(
@@ -200,8 +203,8 @@ export class ReportCommandService {
           throw invalid();
         if (input.reason !== undefined && typeof input.reason !== 'string') throw invalid();
         const reason =
-          input.reason === undefined ? undefined : normalizeMultilineText(input.reason);
-        if (release && !reason) throw invalid();
+          input.reason === undefined ? undefined : businessText(input.reason, 'reason');
+        if (release && reason === undefined) throw invalid();
         const load = async () => {
           const facts = await owner.load(context);
           if (
