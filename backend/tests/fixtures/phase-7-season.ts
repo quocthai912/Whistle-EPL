@@ -6,7 +6,18 @@ import { loadSeasons } from './phase-6-expected-results';
 import { seedLeague, initializeStatistics } from './phase-6-lookup';
 import { phase7Target } from './phase-7-environment';
 
-type Profile = 'empty' | 'partial' | 'postponed' | 'complete' | 'draw' | 'twoNil';
+type Profile =
+  | 'empty'
+  | 'partial'
+  | 'postponed'
+  | 'complete'
+  | 'draw'
+  | 'twoNil'
+  | 'paginated'
+  | 'missingFinding'
+  | 'missingSnapshot'
+  | 'conflict'
+  | 'transfer';
 
 export async function seedReports(
   mode: 'integration' | 'browser',
@@ -60,13 +71,13 @@ export async function seedReports(
     revoked: randomUUID(),
   };
   const seasons = [];
+  const scorers: { id: string; code: string; shirt: number; club: string }[] = [];
+  const password = 'Synthetic PHASE 7 ' + randomUUID();
   try {
     const sql = await pool.connect();
     try {
       await sql.query('BEGIN');
-      const hash = await new SecurityPrimitivesService().hashPassword(
-        'Synthetic PHASE 7 ' + randomUUID(),
-      );
+      const hash = await new SecurityPrimitivesService().hashPassword(password);
       for (const [name, id] of Object.entries(accounts)) {
         await sql.query(
           'INSERT INTO account(id,personnel_code,full_name,username,password_hash,must_change_password) VALUES($1,$2,$3,$4,$5,false)',
@@ -79,8 +90,10 @@ export async function seedReports(
       );
       for (const [i, plan] of plans.entries()) {
         const p = plan.profile;
-        const count = p === 'empty' ? 0 : p === 'complete' ? plan.fixtures.length : 1;
-        const { season } = await seedLeague(
+        const count =
+          p === 'empty' ? 0 : p === 'complete' || p === 'paginated' ? plan.fixtures.length : 1;
+        if (p === 'paginated' && clubCount !== 20) throw new Error('Full roster required.');
+        const { season, roster } = await seedLeague(
           sql,
           accounts.officer,
           accounts.reviewer,
@@ -91,7 +104,16 @@ export async function seedReports(
           p === 'postponed',
           p === 'draw' ? '0-0' : p === 'twoNil' ? '2-0' : '1-0',
           clubCount,
+          p === 'paginated' ||
+            p === 'missingFinding' ||
+            p === 'missingSnapshot' ||
+            p === 'conflict' ||
+            p === 'transfer'
+            ? p
+            : 'standard',
         );
+        if (p === 'paginated')
+          scorers.push(...roster.filter((r) => r.shirt === 2 || r.shirt === 3));
         seasons.push(season);
         for (const actor of [
           accounts.manager,
@@ -124,5 +146,6 @@ export async function seedReports(
     url,
     seasons.filter((_, i) => profiles[i] !== 'empty').map((s) => s.seasonId),
   );
-  return { accounts, seasons, digest };
+  if (mode === 'browser') process.env.PHASE7_BROWSER_PASSWORD = password;
+  return { accounts, seasons, digest, scorers };
 }

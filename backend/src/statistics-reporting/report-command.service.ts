@@ -63,7 +63,7 @@ export function reportSourceKey(
 }
 // Missing row locks abort acquisition before DatabaseService's normal authority check.
 // Recheck only access, never load proposal content or execute a partially locked command.
-async function missingReportResource(
+export async function missingReportResource(
   _db: Prisma.TransactionClient,
   _resource: MissingLockResource,
   context: TransactionContext,

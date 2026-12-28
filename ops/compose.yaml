@@ -33,6 +33,9 @@ services:
       MAINTENANCE_MARKER_PATH: /operation-state/maintenance.json
       MEDIA_STORAGE_PROFILE: local
       MEDIA_ROOT: /var/lib/whistle-epl/media
+      REPORT_STAGING_ROOT: /run/whistle-reports
+    tmpfs:
+      - /run/whistle-reports:rw,noexec,nosuid,nodev,size=80m,mode=0700,uid=1000,gid=1000
     volumes:
       - ${OPERATION_STATE_DIR:?Protected host state directory}:/operation-state:ro
       - type: bind
