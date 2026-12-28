@@ -1,6 +1,6 @@
 # PHASE 7 · US1 competition reports
 
-Local review on 2026-12-28–29 by Codex, working tree based on
+[Published at e6f3862](t011-t023-publication.md) on 2026-12-29. Local review on 2026-12-28–29 by Codex used the working tree based on
 `ee89a9dcb7857bd6fd8c2676348bd45e7e70fd86`. Scope covers T011–T023.
 See [UC22](../../../specs/007-phase-7-season-reports/contracts/uc22.md),
 [quickstart](../../../specs/007-phase-7-season-reports/quickstart.md)

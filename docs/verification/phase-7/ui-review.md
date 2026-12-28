@@ -10,8 +10,8 @@ on 2026-12-28 (“Duyệt bố cục trên”). Approval covers this arrangement
 the responsive and review behavior below. The user subsequently approved
 the 1440 × 1132 desktop mockup of the BM5.1 preview showing Chelsea and
 Newcastle United tied for positions 4–5. It used the existing workspace
-styles and synthetic data in Chrome. The mockup remains local. Browser
-verification of the implemented workflows and SC-006 remain pending.
+styles and synthetic data in Chrome. The mockup remains local. [Chrome and Edge](reports.md) verified the implemented US1 workflows.
+Full SC-006 verification remains open.
 
     Báo cáo mùa giải
     [Mùa giải ▾]  [Loại báo cáo ▾]  Trạng thái nguồn

@@ -20,7 +20,9 @@ Repository-relative paths include proposed files. T numbers are stable within th
 
 ## Phase 2: Foundational (Blocking Prerequisites)
 
-[Foundation publication and evidence](../../docs/verification/phase-7/t004-t010-publication.md) · T004–T010 complete at `4264f6b` (10/57 overall).
+[Foundation publication and evidence](../../docs/verification/phase-7/t004-t010-publication.md) · T004–T010 complete at `4264f6b` (10/57 at that milestone).
+
+[T011–T023 publication](../../docs/verification/phase-7/t011-t023-publication.md) · BM5.1 and BM5.2 complete at `e6f3862` (23/57 overall).
 
 - [X] T004 Build guarded deterministic season builders in backend/tests/fixtures/phase-7-season.ts for empty, partial, postponed, complete and multi-season states. Refuse nonisolated reset and seed only synthetic identities. **After** T002, T003. **Trace** FR-003 FR-004 SC-001 SC-003 SC-004.
   **Issue:** [#399](https://github.com/quocthai912/Whistle-EPL/issues/399)
