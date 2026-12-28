@@ -14,7 +14,7 @@ D134 separates changed official sources from temporary submission blocks.
 D135 restricts BM5.3 export to the current valid confirmed snapshot.
 D136 establishes report dates. D137 binds release to the reviewed basis.
 The independent review record is in §16. Section 17 records final Team Leader approval.
-[PHASE 7](progress-checker.md) remains NOT_STARTED.
+[PHASE 7](progress-checker.md) is IN_PROGRESS after [setup](../docs/verification/phase-7/t001-t003-publication.md).
 
 ## 2. Baseline and evidence limits
 
@@ -440,4 +440,4 @@ execution, implementation, publication or software acceptance.
 **Subsequent decision · 2026-12-28.** The Team Leader separately approved the
 [Specification, Plan and 57 Tasks](../specs/007-phase-7-season-reports/approval.md)
 and requested Issue publication with dependencies. This preserves the scope
-of Q148-A above. Implementation remains NOT_STARTED.
+of Q148-A above. Implementation was NOT_STARTED at that decision.

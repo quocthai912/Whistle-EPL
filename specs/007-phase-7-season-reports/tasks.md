@@ -9,6 +9,8 @@ Repository-relative paths include proposed files. T numbers are stable within th
 
 ## Phase 1: Setup (Shared Infrastructure)
 
+[Setup publication and evidence](../../docs/verification/phase-7/t001-t003-publication.md) · T001–T003 complete (3/57).
+
 - [X] T001 Record G0, approved revision, upstream dependency and D098 baseline in docs/verification/phase-7/baseline.md. List O05/06/07/11/13/16 limits and verify implementation gates. **After** approval gates. **Trace** FR-001 FR-022 SC-005.
   **Issue:** [#396](https://github.com/quocthai912/Whistle-EPL/issues/396)
 - [X] T002 [P] Audit navigation, public tables, SeasonLifecycleReview and OfficialCorrectionReview. Record screen family, state matrix and substantial layout approval in docs/verification/phase-7/ui-review.md before UI work. **After** T001. **Trace** FR-002 SC-006.
