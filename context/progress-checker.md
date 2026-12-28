@@ -195,7 +195,7 @@ After G0, select a Phase with satisfied dependencies → Specification against a
 | PHASE 4 - Schedule creation and adjustment | Double round-robin schedules, conflict checks, approval, adjustment | PHASE 2, PHASE 3 | `COMPLETED` |
 | PHASE 5 - Official results and statistics | Match reports, results, confirmation/correction, automatic standings/statistics | PHASE 1, PHASE 2, PHASE 3, PHASE 4 | `COMPLETED` |
 | PHASE 6 - Competition information lookup | BM4.1-4.4, schedules, matches, clubs/players, public standings/statistics | PHASE 2, PHASE 3, PHASE 4, PHASE 5 | `COMPLETED` (local demo only) |
-| PHASE 7 - Reports and season summary | Preview/generate/export BM5.1-5.3 | PHASE 1, PHASE 2, PHASE 5 | `NOT_STARTED` |
+| PHASE 7 - Reports and season summary | Preview/generate/export BM5.1-5.3 | PHASE 1, PHASE 2, PHASE 5 | `IN_PROGRESS` |
 | PHASE 8 - News and announcements | Manage/publish/view news | PHASE 1, PHASE 2; season association under O15 | `NOT_STARTED` |
 | PHASE 9 - Data exchange import and export | Approved-format data import/export, without replacing UC22 | PHASE 1, PHASE 2, PHASE 3, PHASE 4 | `NOT_STARTED` |
 | PHASE 10 - Integration, regression, and system acceptance | Integration, backup/recovery, quality, operations, handover | PHASE 1-PHASE 9 `COMPLETED` | `NOT_STARTED` |
@@ -744,17 +744,19 @@ The [2026-12-25 local lecturer-demo exception](quality.md#phase-6-lecturer-demo-
 
 ## PHASE 7 - Reports and season summary
 
+**PHASE 7 · 2026-12-28 · `IN_PROGRESS`.** [T001–T003](../docs/verification/phase-7/t001-t003-publication.md) published at `3ff5484` on `chore/phase-7-implementation-setup`. **3/57 Tasks complete.** GitHub verified 3 CLOSED / 54 OPEN. Software acceptance remains open.
+
 **Package approval · 2026-12-28.** After the independent reviews and rechecks, the Team Leader approved the [UC22 Specification, Implementation Plan and T001–T057](../specs/007-phase-7-season-reports/approval.md). This decision follows Q148-A. Execution, UI layout approval and software acceptance remain separate.
 
-**Issue publication verified · 2026-12-28.** [T001 / #396](https://github.com/quocthai912/Whistle-EPL/issues/396) through [T057 / #452](https://github.com/quocthai912/Whistle-EPL/issues/452) are OPEN at publication. GitHub readback matched all 57 [Task links](../specs/007-phase-7-season-reports/tasks.md), 68 native dependencies and four approved source comments in the [register](../specs/007-phase-7-season-reports/approval.md#github-issue-register). No Task is complete.
+**Issue publication verified · 2026-12-28.** [T001 / #396](https://github.com/quocthai912/Whistle-EPL/issues/396) through [T057 / #452](https://github.com/quocthai912/Whistle-EPL/issues/452) are OPEN at publication. GitHub readback matched all 57 [Task links](../specs/007-phase-7-season-reports/tasks.md), 68 native dependencies and four approved source comments in the [register](../specs/007-phase-7-season-reports/approval.md#github-issue-register). No Task was complete at publication.
 
 **Confirmed media/API scope:** Consume media in appropriate previews; structured XLSX exports exclude embedded images under [D078](business.md#d078---xlsx-create-only-import-and-controlled-export). See [media policy](design/media.md) and [INT-01](design/integrations.md). This adds scope/evidence requirements, not progress.
 
-**Implementation Status:** `NOT_STARTED`.
+**Implementation Status:** `IN_PROGRESS`.
 
 **Scope:** UC22: generate, preview, and export BM5.1-BM5.3 as XLSX under D078; check season-summary readiness. PHASE 5 owns source calculations; PHASE 9 owns general data exchange.
 
-**Preparation:** Compare BM5.2 preview and XLSX for [D122 transfers](use-cases/publication.md#d122---bm52-scorer-rows-across-clubs) and [D123 historical categories](use-cases/publication.md#d123---bm52-historical-u21-category) before and after UC19. Include missing U21 data and exclusion of homegrown information. [Readiness review](phase-7-readiness.md) records the separate preparation gate. The Team Leader approved [Q148-A](README.md#q148---phase-7-final-shared-understanding) on 2026-12-28. PHASE 7 is READY_FOR_SPECIFICATION. All software verification below remains outstanding.
+**Preparation:** Compare BM5.2 preview and XLSX for [D122 transfers](use-cases/publication.md#d122---bm52-scorer-rows-across-clubs) and [D123 historical categories](use-cases/publication.md#d123---bm52-historical-u21-category) before and after UC19. Include missing U21 data and exclusion of homegrown information. [Readiness review](phase-7-readiness.md) records the separate preparation gate. The Team Leader approved [Q148-A](README.md#q148---phase-7-final-shared-understanding) on 2026-12-28. Q148-A established specification readiness. All software verification below remains outstanding.
 Verify [D124](use-cases/publication.md#d124---bm52-empty-exports) across the first Official Result and after UC19 removes the last personal goal. Inspect the zero-row workbook and distinguish blocked downloads from successful empty lists.
 For [D125](use-cases/publication.md#d125---initial-bm51-standings), verify the initial BM5.1 preview, direct download denial before confirmation and retention of unplayed clubs after the first Official Result.
 For [D126](use-cases/publication.md#d126---bm51-pending-playoff-disclosure), compare every pending group, position and stake in the preview and standalone workbook before approval, after partial resolution and after a changed-basis review. Check that unresolved conclusions still block summary confirmation.

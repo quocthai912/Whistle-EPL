@@ -2,7 +2,7 @@
 
 **Feature Branch**: `phase-7/specs`  
 **Created**: 2026-12-28  
-**Status**: APPROVED by the Team Leader on 2026-12-28. Implementation NOT_STARTED.
+**Status**: APPROVED by the Team Leader on 2026-12-28. [Implementation](../../docs/verification/phase-7/t001-t003-publication.md) IN_PROGRESS.
 **Input**: UC22 under [Q148-A](../../context/README.md#q148---phase-7-final-shared-understanding), [QĐ5.1–5.7](../../context/business.md#qđ5), BM5 pp.9–11 and §2.4.1.22 pp.127–130, figures 2.48–2.49. [Source limits](../../context/sources.md) apply. O16 remains open because the original PDF was unavailable for direct comparison.
 
 An assigned Season Manager needs to explain where every reported value came from, resolve decisive ties and issue a workbook that matches the report reviewed. A second independent Season Manager decides proposals. A report never confers authority to edit its sources. [UC22](../../context/use-cases/publication.md#uc22) owns the business rules. [Readiness §§3–11](../../context/phase-7-readiness.md) supply field provenance and additional mandatory acceptance examples.
