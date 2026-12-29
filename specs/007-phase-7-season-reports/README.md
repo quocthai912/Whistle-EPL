@@ -1,6 +1,6 @@
 # PHASE 7 · UC22 review package
 
-Approved 2026-12-28 on `phase-7/specs` following [Q148-A](../../context/README.md#q148---phase-7-final-shared-understanding). The [Context Package](../../context/README.md) remains authoritative. Implementation is IN_PROGRESS. [Setup](../../docs/verification/phase-7/t001-t003-publication.md) and [foundation](../../docs/verification/phase-7/t004-t010-publication.md) are published. T001–T010 are complete (10/57).
+Approved 2026-12-28 on `phase-7/specs` following [Q148-A](../../context/README.md#q148---phase-7-final-shared-understanding). The [Context Package](../../context/README.md) remains authoritative. Implementation is IN_PROGRESS. [Setup](../../docs/verification/phase-7/t001-t003-publication.md) and [foundation](../../docs/verification/phase-7/t004-t010-publication.md) are published. [T011–T023 publication](../../docs/verification/phase-7/t011-t023-publication.md) brings progress to 23/57. T024–T057 remain open.
 
 [Final Approval Gate](approval.md) records A1, three independent reviews, corrections and rechecks. The Team Leader approved Option A and authorized Issue publication.
 

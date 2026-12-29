@@ -20,7 +20,9 @@ Repository-relative paths include proposed files. T numbers are stable within th
 
 ## Phase 2: Foundational (Blocking Prerequisites)
 
-[Foundation publication and evidence](../../docs/verification/phase-7/t004-t010-publication.md) · T004–T010 complete at `4264f6b` (10/57 overall).
+[Foundation publication and evidence](../../docs/verification/phase-7/t004-t010-publication.md) · T004–T010 complete at `4264f6b` (10/57 at that milestone).
+
+[T011–T023 publication](../../docs/verification/phase-7/t011-t023-publication.md) · BM5.1 and BM5.2 complete at `e6f3862` (23/57 overall).
 
 - [X] T004 Build guarded deterministic season builders in backend/tests/fixtures/phase-7-season.ts for empty, partial, postponed, complete and multi-season states. Refuse nonisolated reset and seed only synthetic identities. **After** T002, T003. **Trace** FR-003 FR-004 SC-001 SC-003 SC-004.
   **Issue:** [#399](https://github.com/quocthai912/Whistle-EPL/issues/399)
@@ -43,34 +45,34 @@ Repository-relative paths include proposed files. T numbers are stable within th
 
 ### Tests for User Story 1
 
-- [ ] T011 [P] [US1] Write failing aggregation tests in backend/tests/unit/phase-7-reports.spec.ts using both 0–0 and 2–0 first matches, fixed groups, own goals, transfers, U21 gaps, repeated labels and alternative rules. **After** T010. **Trace** FR-003 FR-004 FR-005 FR-006 FR-007 FR-008 FR-009 FR-013 FR-014 SC-001.
+- [X] T011 [P] [US1] Write failing aggregation tests in backend/tests/unit/phase-7-reports.spec.ts using both 0–0 and 2–0 first matches, fixed groups, own goals, transfers, U21 gaps, repeated labels and alternative rules. **After** T010. **Trace** FR-003 FR-004 FR-005 FR-006 FR-007 FR-008 FR-009 FR-013 FR-014 SC-001.
   **Issue:** [#406](https://github.com/quocthai912/Whistle-EPL/issues/406)
-- [ ] T012 [P] [US1] Write backend/tests/integration/phase-7-export.spec.ts with held generation, fresh and stale header, changed sources, unrelated changes, midnight, revocation, write failure and zero-byte denial assertions. **After** T010. **Trace** FR-001 FR-009 FR-010 FR-011 FR-012 SC-002 SC-005.
+- [X] T012 [P] [US1] Write backend/tests/integration/phase-7-export.spec.ts with held generation, fresh and stale header, changed sources, unrelated changes, midnight, revocation, write failure and zero-byte denial assertions. **After** T010. **Trace** FR-001 FR-009 FR-010 FR-011 FR-012 SC-002 SC-005.
   **Issue:** [#407](https://github.com/quocthai912/Whistle-EPL/issues/407)
-- [ ] T013 [P] [US1] Write frontend/tests/phase-7-reports.test.tsx for pagination, late responses, empty and failure distinction, confirmation, accessible feedback, invalid MIME, protected download and image regression. **After** T010. **Trace** FR-002 FR-006 FR-011 FR-012 SC-001 SC-006.
+- [X] T013 [P] [US1] Write frontend/tests/phase-7-reports.test.tsx for pagination, late responses, empty and failure distinction, confirmation, accessible feedback, invalid MIME, protected download and image regression. **After** T010. **Trace** FR-002 FR-006 FR-011 FR-012 SC-001 SC-006.
   **Issue:** [#408](https://github.com/quocthai912/Whistle-EPL/issues/408)
 
 ### Implementation for User Story 1
 
-- [ ] T014 [US1] Extend backend/src/statistics-reporting/standings-calculation.ts and backend/src/statistics-reporting/season-statistics.service.ts to verify directed published membership and frozen rules, expose fixed original-group facts, and retain all unplayed clubs. **After** T011, T012, T013. **Trace** FR-003 FR-004 FR-005 FR-013 SC-001 SC-003.
+- [X] T014 [US1] Extend backend/src/statistics-reporting/standings-calculation.ts and backend/src/statistics-reporting/season-statistics.service.ts to verify directed published membership and frozen rules, expose fixed original-group facts, and retain all unplayed clubs. **After** T011, T012, T013. **Trace** FR-003 FR-004 FR-005 FR-013 SC-001 SC-003.
   **Issue:** [#409](https://github.com/quocthai912/Whistle-EPL/issues/409)
-- [ ] T015 [US1] Read official appearance versions and approved names via backend/src/match-results/match-reports.service.ts and backend/src/registry-registration/registration-dependency-facts.ts. One consistent season view. U21 is required for each scoring context. **After** T014. **Trace** FR-003 FR-007 FR-008 SC-001.
+- [X] T015 [US1] Read official appearance versions and approved names via backend/src/match-results/match-reports.service.ts and backend/src/registry-registration/registration-dependency-facts.ts. One consistent season view. U21 is required for each scoring context. **After** T014. **Trace** FR-003 FR-007 FR-008 SC-001.
   **Issue:** [#410](https://github.com/quocthai912/Whistle-EPL/issues/410)
-- [ ] T016 [US1] Implement backend/src/statistics-reporting/report-projection.service.ts with full ordered BM5.1/2 fields, scope warnings, paired labels, stable identity totals, Vietnam dates and first-result gates. Reconcile manual oracles. **After** T015. **Trace** FR-005 FR-006 FR-007 FR-008 FR-009 FR-014 SC-001.
+- [X] T016 [US1] Implement backend/src/statistics-reporting/report-projection.service.ts with full ordered BM5.1/2 fields, scope warnings, paired labels, stable identity totals, Vietnam dates and first-result gates. Reconcile manual oracles. **After** T015. **Trace** FR-005 FR-006 FR-007 FR-008 FR-009 FR-014 SC-001.
   **Issue:** [#411](https://github.com/quocthai912/Whistle-EPL/issues/411)
-- [ ] T017 [P] [US1] Implement form-specific canonical digest and fresh decision reads in backend/src/statistics-reporting/report-preview.service.ts. Bind account and reviewed fields per contract. Exclude unrelated changes. **After** T016. **Trace** FR-009 FR-010 FR-011 SC-005.
+- [X] T017 [P] [US1] Implement form-specific canonical digest and fresh decision reads in backend/src/statistics-reporting/report-preview.service.ts. Bind account and reviewed fields per contract. Exclude unrelated changes. **After** T016. **Trace** FR-009 FR-010 FR-011 SC-005.
   **Issue:** [#412](https://github.com/quocthai912/Whistle-EPL/issues/412)
-- [ ] T018 [P] [US1] Implement backend/src/statistics-reporting/report-workbook.service.ts with ExcelJS literal cells, safe line wrapping, headings, standalone playoff notices and empty scorer output. Compare reopened cells with fixture values. **After** T016. **Trace** FR-005 FR-007 FR-008 FR-012 FR-014 SC-001 SC-002.
+- [X] T018 [P] [US1] Implement backend/src/statistics-reporting/report-workbook.service.ts with ExcelJS literal cells, safe line wrapping, headings, standalone playoff notices and empty scorer output. Compare reopened cells with fixture values. **After** T016. **Trace** FR-005 FR-007 FR-008 FR-012 FR-014 SC-001 SC-002.
   **Issue:** [#413](https://github.com/quocthai912/Whistle-EPL/issues/413)
-- [ ] T019 [US1] Implement backend/src/statistics-reporting/report-release.service.ts with bounded private staging, prebuild and synchronized release checks, cleanup, size and integrity validation. No public address. Discard staged content on every exit. **After** T017, T018. **Trace** FR-001 FR-009 FR-010 FR-011 FR-012 SC-002 SC-005.
+- [X] T019 [US1] Implement backend/src/statistics-reporting/report-release.service.ts with bounded private staging, prebuild and synchronized release checks, cleanup, size and integrity validation. No public address. Discard staged content on every exit. **After** T017, T018. **Trace** FR-001 FR-009 FR-010 FR-011 FR-012 SC-002 SC-005.
   **Issue:** [#414](https://github.com/quocthai912/Whistle-EPL/issues/414)
-- [ ] T020 [US1] Wire BM5.1/2 preview and export in backend/src/statistics-reporting/reports.controller.ts and backend/src/app.module.ts. Verify authorized binary, no-store, typed JSON failures and direct denial. **After** T019. **Trace** FR-001 FR-002 FR-006 FR-010 FR-011 FR-012 SC-001 SC-005.
+- [X] T020 [US1] Wire BM5.1/2 preview and export in backend/src/statistics-reporting/reports.controller.ts and backend/src/app.module.ts. Verify authorized binary, no-store, typed JSON failures and direct denial. **After** T019. **Trace** FR-001 FR-002 FR-006 FR-010 FR-011 FR-012 SC-001 SC-005.
   **Issue:** [#415](https://github.com/quocthai912/Whistle-EPL/issues/415)
-- [ ] T021 [US1] Extend frontend/src/shared/http/client.ts and frontend/src/features/reports/api.ts for scoped previewKey header, content checks, JSON failures, session expiry and object URL cleanup. Preserve existing image behavior. **After** T020. **Trace** FR-002 FR-010 FR-011 FR-012 SC-005 SC-006.
+- [X] T021 [US1] Extend frontend/src/shared/http/client.ts and frontend/src/features/reports/api.ts for scoped previewKey header, content checks, JSON failures, session expiry and object URL cleanup. Preserve existing image behavior. **After** T020. **Trace** FR-002 FR-010 FR-011 FR-012 SC-005 SC-006.
   **Issue:** [#416](https://github.com/quocthai912/Whistle-EPL/issues/416)
-- [ ] T022 [US1] Add frontend/src/features/reports/ReportsWorkspace.tsx with approved selector, paged preview, complete notices, cancellation and explicit download. Wire scoped route in frontend/src/app/router.tsx and navigation in frontend/src/app/App.tsx. **After** T021. **Trace** FR-002 FR-005 FR-006 FR-007 FR-008 FR-009 FR-014 SC-001 SC-006.
+- [X] T022 [US1] Add frontend/src/features/reports/ReportsWorkspace.tsx with approved selector, paged preview, complete notices, cancellation and explicit download. Wire scoped route in frontend/src/app/router.tsx and navigation in frontend/src/app/App.tsx. **After** T021. **Trace** FR-002 FR-005 FR-006 FR-007 FR-008 FR-009 FR-014 SC-001 SC-006.
   **Issue:** [#417](https://github.com/quocthai912/Whistle-EPL/issues/417)
-- [ ] T023 [US1] Exercise real downloads in tests/e2e/phase-7-reports.spec.ts on both browsers with more than 20 rows. Reopen and compare every field including literal names. Run US1 suites and record docs/verification/phase-7/reports.md. **After** T022. **Trace** FR-002 FR-003 FR-005 FR-006 FR-007 FR-008 FR-009 FR-010 FR-011 FR-012 FR-014 SC-001 SC-002 SC-006.
+- [X] T023 [US1] Exercise real downloads in tests/e2e/phase-7-reports.spec.ts on both browsers with more than 20 rows. Reopen and compare every field including literal names. Run US1 suites and record docs/verification/phase-7/reports.md. **After** T022. **Trace** FR-002 FR-003 FR-005 FR-006 FR-007 FR-008 FR-009 FR-010 FR-011 FR-012 FR-014 SC-001 SC-002 SC-006.
   **Issue:** [#418](https://github.com/quocthai912/Whistle-EPL/issues/418)
 
 ## Phase 4: User Story 2 - Resolve decisive ties and review corrections (P2)

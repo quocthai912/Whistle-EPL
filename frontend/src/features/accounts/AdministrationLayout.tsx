@@ -17,6 +17,7 @@ import { PlayerRegistrationsPage } from '../registrations/PlayerRegistrationsPag
 import { SchedulingWorkspace } from '../scheduling/SchedulingWorkspace';
 import { schedulingSeasonScope } from '../scheduling/scheduling-model';
 import { ResultsWorkspace } from '../results/ResultsWorkspace';
+import { ReportsPage } from '../reports/ReportsWorkspace';
 
 /** Shows the selected administration page only to sessions with the corresponding role. */
 export default function AdministrationLayout({
@@ -35,10 +36,12 @@ export default function AdministrationLayout({
     | 'club-applications'
     | 'player-registrations'
     | 'schedules'
+    | 'reports'
     | 'results';
 }) {
   const { session } = useSession();
-  const { seasonId } = useParams();
+  const { seasonId: routeSeasonId } = useParams();
+  const seasonId = page === 'reports' ? routeSeasonId?.toLowerCase() : routeSeasonId;
   const admin = session?.systemAdministrator;
   const manager = !!session?.seasonManagerIds?.length;
   const canReadClubs = manager || session?.sharedMasterKinds?.includes('CLUB_MASTER');
@@ -74,38 +77,54 @@ export default function AdministrationLayout({
     registrationSeasonIds.size ||
     regulationSeasonIds.size
   );
+  const reportIds = session?.seasonManagerIds ?? [];
   const permitted =
-    page === 'home'
-      ? true
-      : page === 'stadiums'
-        ? canReadStadiums
-        : page === 'clubs'
-          ? canReadClubs
-          : page === 'players'
-            ? canReadPlayers
-            : page === 'club-applications' || page === 'player-registrations'
-              ? seasonId
-                ? registrationSeasonIds.has(seasonId)
-                : registrationSeasonIds.size > 0
-              : page === 'results'
+    page === 'reports'
+      ? !!seasonId && reportIds.includes(seasonId)
+      : page === 'home'
+        ? true
+        : page === 'stadiums'
+          ? canReadStadiums
+          : page === 'clubs'
+            ? canReadClubs
+            : page === 'players'
+              ? canReadPlayers
+              : page === 'club-applications' || page === 'player-registrations'
                 ? seasonId
-                  ? resultsSeasonIds.has(seasonId)
-                  : resultsSeasonIds.size > 0
-                : page === 'schedules'
+                  ? registrationSeasonIds.has(seasonId)
+                  : registrationSeasonIds.size > 0
+                : page === 'results'
                   ? seasonId
-                    ? schedulingSeasonIds.has(seasonId)
-                    : schedulingSeasonIds.size > 0
-                  : page === 'regulations'
+                    ? resultsSeasonIds.has(seasonId)
+                    : resultsSeasonIds.size > 0
+                  : page === 'schedules'
                     ? seasonId
-                      ? regulationSeasonIds.has(seasonId)
-                      : regulationSeasonIds.size > 0
-                    : page === 'seasons'
-                      ? canCreateSeason || hasSeasonRole
-                      : page === 'delegations'
-                        ? admin || manager
-                        : admin;
+                      ? schedulingSeasonIds.has(seasonId)
+                      : schedulingSeasonIds.size > 0
+                    : page === 'regulations'
+                      ? seasonId
+                        ? regulationSeasonIds.has(seasonId)
+                        : regulationSeasonIds.size > 0
+                      : page === 'seasons'
+                        ? canCreateSeason || hasSeasonRole
+                        : page === 'delegations'
+                          ? admin || manager
+                          : admin;
   const navigation = (
     <nav className={css.nav} aria-label="Quản trị">
+      {manager && (
+        <Link
+          to={
+            '/workspace/seasons/' +
+            (seasonId && reportIds.includes(seasonId) ? seasonId : reportIds[0]) +
+            '/reports'
+          }
+          aria-current={page === 'reports' ? 'page' : undefined}
+        >
+          <AdminIcon name="regulations" />
+          Báo cáo mùa giải
+        </Link>
+      )}
       {resultsSeasonIds.size > 0 && (
         <Link
           to="/workspace/seasons/results"
@@ -257,6 +276,8 @@ export default function AdministrationLayout({
             <AccountsPage />
           ) : page === 'delegations' ? (
             <DelegationsPage />
+          ) : page === 'reports' && seasonId ? (
+            <ReportsPage seasonId={seasonId} />
           ) : page === 'results' ? (
             <ResultsWorkspace />
           ) : page === 'schedules' ? (

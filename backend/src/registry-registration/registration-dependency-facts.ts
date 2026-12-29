@@ -1,6 +1,8 @@
 import { schedulingMasterImpactProvider } from '../scheduling/scheduling-dependency-facts';
 import { resultMasterImpactIds } from '../match-results/results-dependency-facts';
 import type { Prisma } from '../generated/prisma/client';
+import type { PublicReadContext } from '../platform/public-read-execution';
+
 import type { LockResource, TransactionContext } from '../platform/transaction-context';
 import type {
   DependencyModuleRegistration,
@@ -11,6 +13,56 @@ import {
   INACTIVE_PLAYING_DISPOSITIONS,
   isActivePlayingDisposition,
 } from './registration-intervals';
+
+/** Resolve the exact historical versions, including registrations ended by a transfer. */
+export async function scoringRegistrations(
+  context: Pick<PublicReadContext, 'db' | 'assertLockCoverage'>,
+  seasonId: string,
+  ids: string[],
+) {
+  context.assertLockCoverage([{ kind: 'season', key: seasonId, mode: 'shared' }]);
+  const versions = await context.db.registrationVersion.findMany({
+    where: { seasonId, id: { in: ids }, state: 'VALID' },
+    select: {
+      id: true,
+      caseId: true,
+      u21Finding: true,
+      officialSnapshot: true,
+      registration: { select: { clubId: true, playerId: true } },
+    },
+  });
+  if (versions.length !== new Set(ids).size) throw new Error('Missing scoring registration.');
+  const object = (value: Prisma.JsonValue | undefined) =>
+    value && typeof value === 'object' && !Array.isArray(value) ? value : null;
+  return new Map(
+    versions.map((v) => {
+      const snapshot = object(v.officialSnapshot);
+      const club = object(snapshot?.club);
+      const registration = object(snapshot?.registration);
+      if (
+        !club ||
+        club.id !== v.registration.clubId ||
+        typeof club.code !== 'string' ||
+        !club.code.trim() ||
+        typeof club.name !== 'string' ||
+        !club.name.trim() ||
+        object(snapshot?.player)?.id !== v.registration.playerId ||
+        object(snapshot?.season)?.id !== seasonId ||
+        registration?.caseId !== v.caseId ||
+        registration.versionId !== v.id ||
+        (registration.u21Finding != null &&
+          (typeof registration.u21Finding !== 'boolean' ||
+            (v.u21Finding !== null && registration.u21Finding !== v.u21Finding)))
+      )
+        throw new Error('Scoring registration snapshot mismatch.');
+      const u21 = registration.u21Finding == null ? null : v.u21Finding;
+      return [
+        v.id,
+        { ...v.registration, caseId: v.caseId, club: club.name, clubCode: club.code, u21 },
+      ];
+    }),
+  );
+}
 
 type ActiveValidatedRegistration = {
   id: string;

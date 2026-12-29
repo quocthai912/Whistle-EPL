@@ -14,7 +14,7 @@ D134 separates changed official sources from temporary submission blocks.
 D135 restricts BM5.3 export to the current valid confirmed snapshot.
 D136 establishes report dates. D137 binds release to the reviewed basis.
 The independent review record is in §16. Section 17 records final Team Leader approval.
-[PHASE 7](progress-checker.md) is IN_PROGRESS after [setup](../docs/verification/phase-7/t001-t003-publication.md).
+[PHASE 7](progress-checker.md) is IN_PROGRESS through [T023](../docs/verification/phase-7/t011-t023-publication.md).
 
 ## 2. Baseline and evidence limits
 

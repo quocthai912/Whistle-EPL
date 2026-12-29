@@ -21,6 +21,11 @@ import { ProgressionCorrectionsService } from './match-results/progression-corre
 import { ResultDecisionsService } from './match-results/result-decisions.service';
 import { ScheduleReconciliationService } from './scheduling/schedule-reconciliation.service';
 import { SeasonStatistics } from './statistics-reporting/season-statistics.service';
+import { ReportsController } from './statistics-reporting/reports.controller';
+import { ReportPreviewService } from './statistics-reporting/report-preview.service';
+import { ReportReleaseService } from './statistics-reporting/report-release.service';
+import { WorkbookStaging } from './statistics-reporting/report-staging';
+import { WorkbookPool } from './statistics-reporting/report-workbook.pool';
 import { StatisticsQueryService } from './statistics-reporting/statistics-query.service';
 import { statisticsDependencyModule } from './statistics-reporting/statistics-dependency-facts';
 import { Controller, Get, Module, ServiceUnavailableException } from '@nestjs/common';
@@ -147,6 +152,7 @@ class ReadinessController {
   imports: [ScheduleModule.forRoot()],
   controllers: [
     MatchReportsController,
+    ReportsController,
     HealthController,
     ReadinessController,
     AuthController,
@@ -252,6 +258,15 @@ class ReadinessController {
         new StatisticsPublicReadService(statistics, query),
     },
     { provide: SeasonStatistics, useFactory: () => new SeasonStatistics() },
+    ReportPreviewService,
+    ReportReleaseService,
+    WorkbookStaging,
+    { provide: 'REPORT_DELIVERY_TIMEOUT_MS', useValue: 120_000 },
+    {
+      provide: WorkbookPool,
+      useFactory: () =>
+        new WorkbookPool(require.resolve('./statistics-reporting/report-workbook.worker')),
+    },
     {
       provide: ScheduleReconciliationService,
       inject: [AuditWriterService],

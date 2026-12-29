@@ -25,6 +25,7 @@ export function AuthRoute({
     | 'player-registrations'
     | 'regulations'
     | 'schedules'
+    | 'reports'
     | 'results';
 }) {
   const { ready, session, bootstrapError, retry } = useSession();
@@ -52,6 +53,7 @@ export function AuthRoute({
     page === 'player-registrations' ||
     page === 'regulations' ||
     page === 'schedules' ||
+    page === 'reports' ||
     page === 'results'
   )
     return (

@@ -514,12 +514,15 @@ async function seedDatabase(
   }
 }
 
+type ScoringProfile =
+  'standard' | 'paginated' | 'missingFinding' | 'missingSnapshot' | 'conflict' | 'transfer';
 async function seedRegistry(
   db: PoolClient,
   season: Phase5SchemaSeason,
   facts: Pick<Facts, 'clubs' | 'memberships'>,
   actor: string,
   seasonCode = 'MAIN',
+  profile: ScoringProfile = 'standard',
 ) {
   const players = new Map<string, string>();
   const sid = season.seasonId;
@@ -567,6 +570,7 @@ async function seedRegistry(
         nationalityCode: r.nationality,
         positionCode: r.position,
       };
+      const firstScorer = i === 0 && r.shirt === 2;
       const registration = {
         caseId: r.id,
         versionId: r.versionId,
@@ -574,7 +578,12 @@ async function seedRegistry(
         shirtNumber: r.shirt,
         playingStart: r.playingStart,
         playingEnd: r.playingEnd,
-        u21Finding: r.u21,
+        u21Finding:
+          firstScorer && profile === 'missingSnapshot'
+            ? null
+            : firstScorer && profile === 'conflict'
+              ? !r.u21
+              : r.u21,
         homegrownFinding: r.homegrownFinding,
         trainingEvidence: 'synthetic-private-canary',
       };
@@ -601,7 +610,7 @@ async function seedRegistry(
           r.shirt,
           r.playingStart,
           r.playingEnd,
-          r.u21,
+          firstScorer && profile === 'missingFinding' ? null : r.u21,
           r.homegrownFinding,
           r.current ? disposition : null,
           {
@@ -738,6 +747,7 @@ export async function seedLeague(
   postponed = false,
   firstScore = '1-0',
   clubCount = 20,
+  scoringProfile: ScoringProfile = 'standard',
 ) {
   const { year, code } = plan;
   const playerCode = (index: number, shirt: number) =>
@@ -775,7 +785,7 @@ export async function seedLeague(
         ...registration(shirt, homegrown, u21),
         player,
         code: player,
-        name: player,
+        name: scoringProfile === 'paginated' && shirt === 3 ? '=Nguyễn ' + player : player,
         club: clubs[i].code,
         id: shirt === 1 ? c.registrationId : randomUUID(),
         versionId: shirt === 1 ? c.registrationVersionId : randomUUID(),
@@ -786,9 +796,32 @@ export async function seedLeague(
       };
     }),
   );
-  const players = await seedRegistry(db, season, { clubs, memberships }, actor, code);
+  if (scoringProfile === 'transfer') {
+    const scorer = memberships[1];
+    const moved = year + '-09-01T00:00:00Z';
+    memberships.push({
+      ...scorer,
+      id: randomUUID(),
+      versionId: randomUUID(),
+      club: clubs[2].code,
+      shirt: 9,
+      playingStart: moved,
+    });
+    scorer.playingEnd = moved;
+  }
+  const players = await seedRegistry(
+    db,
+    season,
+    { clubs, memberships },
+    actor,
+    code,
+    scoringProfile,
+  );
+  const hosts = new Set<number>();
   const matches = plan.fixtures.map(({ home, slot }, index) => {
-    const scorer = memberships[home * plan.roster.length + 1];
+    const firstHome = scoringProfile === 'paginated' && !hosts.has(home);
+    hosts.add(home);
+    const scorer = memberships[home * plan.roster.length + (firstHome ? 2 : 1)];
     return {
       home: clubs[home].code,
       status:
