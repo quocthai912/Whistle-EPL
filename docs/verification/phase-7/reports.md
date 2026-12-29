@@ -125,9 +125,9 @@ limit. The server checks length, ZIP markers and digest before repeating
 authorization and source checks and streaming from the same descriptor.
 Compose configures an 80 MiB private tmpfs. Local runs use temporary
 directories on Windows. Compose validation checks configuration only.
-The writer rejects cells or rows beyond worksheet limits, including a
-BM5.2 label group exceeding 23 aligned lines. The largest valid number
-of contexts for one scorer has not been established.
+At publication the writer rejected BM5.2 label groups exceeding 23 aligned
+lines. See the [PR 456 regression record](pr-456.md) for the subsequent
+local changes to workbook layout, delivery and recovery.
 
 Two BM5.1 regression cases reproduced a worksheet height failure with 20
 tied clubs whose names have 150 or 200 characters. The writer now splits

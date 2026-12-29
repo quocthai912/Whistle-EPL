@@ -4,6 +4,21 @@ See [T004–T010 evidence](../../docs/verification/phase-7/t004-t010-publication
 
 ## Environment
 
+Use an absolute, private, writable `REPORT_STAGING_ROOT` on a local
+filesystem. Keep one root per PID namespace and one staging module per
+backend process. Never share it across containers or hosts. Compose
+provides a separate 80 MiB tmpfs. Local fallback uses the OS temporary
+directory. Reserve room for two 32 MiB workbooks. The 120-second delivery
+deadline starts after the final authorization check. An interrupted
+download requires a new request.
+
+At startup the application checks versioned report directories for
+abandoned workbooks. It retries failed recovery before allowing an export.
+If storage remains unavailable, export returns 503. Live or unverifiable
+owners, unexpected contents and legacy directories without ownership
+metadata are left alone. Inspect legacy files during maintenance with
+all writers stopped. Never clear a shared temporary directory.
+
 Use D097 versions from [Plan](plan.md), PostgreSQL 17 UTC, trusted loopback HTTPS, isolated database and media/temp roots. Provision test-only managers A and B, another season manager, administrator-only, public and revoked identities. Use synthetic data and deterministic clocks. Record seed, fixture digest and independent expected values. Never print secrets or bootstrap production. Use existing test guards with dedicated loopback whistle_test_phase7_integration and separate browser targets. Refuse unverified targets before any reset. Run from repository root.
 
 ```powershell
