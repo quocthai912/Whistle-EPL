@@ -31,6 +31,15 @@ import type {
   TransactionContext,
 } from '../platform/transaction-context';
 
+// Use well-formed IDs for lock discovery. Report malformed IDs after authorization.
+export function lockHint(value: unknown) {
+  if (typeof value !== 'string') return undefined;
+  try {
+    return uuid(value);
+  } catch {
+    return undefined;
+  }
+}
 type Subject = { seasonId: string; caseId?: string; versionId?: string };
 type Snapshot = { revision: bigint; state: string; sourceId: string };
 export type ReportFacts = Subject & Snapshot & { preparedBy: string; editors: readonly string[] };
@@ -43,6 +52,8 @@ type Command = Subject & {
 };
 type Review = { current: unknown; content: unknown; stored?: unknown };
 type Owner = {
+  normalize?: () => Pick<Command, 'expectedRevision' | 'sourceKey' | 'content' | 'reason'>;
+  projectCreation?: (context: TransactionContext, outcome: ReceiptOutcome) => Promise<void>;
   discover?: (db: Prisma.TransactionClient) => Promise<LockResource[]>;
   load: (context: TransactionContext) => Promise<ReportFacts>;
   review: (context: TransactionContext) => Promise<Review>;
@@ -156,18 +167,16 @@ export class ReportCommandService {
     const candidate = await sessions.candidate(readCookie(request, SESSION_COOKIE));
     if (!candidate) return sessions.missing();
     const actor = candidate.accountId;
-    const { action, expectedRevision, sourceKey } = input;
-    const seasonId = uuid(input.seasonId);
-    const caseId = input.caseId === undefined ? undefined : uuid(input.caseId);
-    const versionId = input.versionId === undefined ? undefined : uuid(input.versionId);
+    const { action } = input;
+    const seasonId = lockHint(input.seasonId),
+      caseId = lockHint(input.caseId),
+      versionId = lockHint(input.versionId);
     const { states, basis } = reportPolicy[action];
     const creating = states.length === 0;
     const release = !basis;
     const ranking = action.startsWith('RANKING_');
-    const locks: LockResource[] = [
-      ...sessions.locks(candidate),
-      { kind: 'season', key: seasonId, mode: 'exclusive' },
-    ];
+    const locks: LockResource[] = [...sessions.locks(candidate)];
+    if (seasonId) locks.push({ kind: 'season', key: seasonId, mode: 'exclusive' });
     if (caseId)
       locks.push({
         kind: ranking ? 'rankingResolutionCase' : 'seasonSummaryCase',
@@ -185,6 +194,7 @@ export class ReportCommandService {
       const live = await sessions.require(context, candidate, now);
       if (live.account.mustChangePassword) throw denied();
       csrf.requireToken(request.get('X-CSRF-Token'), live.session.csrfToken);
+      if (!seasonId) throw invalid();
       const state = await requireReportAction(context.db, actor, seasonId, action);
       if (state !== 'OPEN') throw conflict();
     };
@@ -192,6 +202,18 @@ export class ReportCommandService {
       locks,
       authorize,
       async (context) => {
+        if (
+          !seasonId ||
+          (input.caseId !== undefined && !caseId) ||
+          (input.versionId !== undefined && !versionId)
+        )
+          throw invalid();
+        const {
+          expectedRevision,
+          sourceKey,
+          reason: rawReason,
+          content,
+        } = owner.normalize?.() ?? input;
         if (creating ? !!versionId : !caseId || !versionId) throw invalid();
         if (
           caseId
@@ -201,9 +223,8 @@ export class ReportCommandService {
           throw invalid();
         if (!release && (typeof sourceKey !== 'string' || !/^[a-f0-9]{64}$/.test(sourceKey)))
           throw invalid();
-        if (input.reason !== undefined && typeof input.reason !== 'string') throw invalid();
-        const reason =
-          input.reason === undefined ? undefined : businessText(input.reason, 'reason');
+        if (rawReason !== undefined && typeof rawReason !== 'string') throw invalid();
+        const reason = rawReason === undefined ? undefined : businessText(rawReason, 'reason');
         if (release && reason === undefined) throw invalid();
         const load = async () => {
           const facts = await owner.load(context);
@@ -257,6 +278,7 @@ export class ReportCommandService {
           };
         };
         const project = async (_: TransactionContext, outcome: ReceiptOutcome) => {
+          if (creating) await owner.projectCreation?.(context, outcome);
           await sessions.touch(
             context,
             await sessions.require(context, candidate, await context.now()),
@@ -277,7 +299,7 @@ export class ReportCommandService {
               seasonId,
               ...(caseId && { caseId }),
               ...(expectedRevision && { expectedRevision }),
-              contentDigest: contentDigest({ content: input.content, reason }),
+              contentDigest: contentDigest({ content, reason }),
               ...(release ? { reason: reason! } : { reviewedBasisDigest: sourceKey! }),
             },
           },
@@ -285,7 +307,7 @@ export class ReportCommandService {
           project,
         );
       },
-      owner.discover,
+      seasonId ? owner.discover : undefined,
       principal,
       missingReportResource,
     );

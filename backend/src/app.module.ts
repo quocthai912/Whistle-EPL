@@ -22,6 +22,8 @@ import { ResultDecisionsService } from './match-results/result-decisions.service
 import { ScheduleReconciliationService } from './scheduling/schedule-reconciliation.service';
 import { SeasonStatistics } from './statistics-reporting/season-statistics.service';
 import { ReportsController } from './statistics-reporting/reports.controller';
+import { RankingResolutionsController } from './statistics-reporting/ranking-resolutions.controller';
+import { RankingResolutionsService } from './statistics-reporting/ranking-resolutions.service';
 import { ReportPreviewService } from './statistics-reporting/report-preview.service';
 import { ReportReleaseService } from './statistics-reporting/report-release.service';
 import { WorkbookStaging } from './statistics-reporting/report-staging';
@@ -153,6 +155,7 @@ class ReadinessController {
   controllers: [
     MatchReportsController,
     ReportsController,
+    RankingResolutionsController,
     HealthController,
     ReadinessController,
     AuthController,
@@ -259,6 +262,7 @@ class ReadinessController {
     },
     { provide: SeasonStatistics, useFactory: () => new SeasonStatistics() },
     ReportPreviewService,
+    RankingResolutionsService,
     ReportReleaseService,
     WorkbookStaging,
     { provide: 'REPORT_DELIVERY_TIMEOUT_MS', useValue: 120_000 },
