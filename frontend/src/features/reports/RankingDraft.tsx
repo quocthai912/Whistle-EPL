@@ -104,7 +104,15 @@ export function RankingDraft({ item, editing, prior, name, save, cancel }: Props
       )}
       {!editing && item.reusable && prior && (
         <label className={css.check}>
-          <input type="checkbox" checked={reuse} onChange={(e) => setReuse(e.target.checked)} />
+          <input
+            type="checkbox"
+            checked={reuse}
+            onChange={(e) => {
+              const next = e.target.checked;
+              setReuse(next);
+              if (!next && !parseDisplayDate(date)) setDate('');
+            }}
+          />
           Dùng lại biên bản gốc · {prior.content.originalReference}
         </label>
       )}
@@ -144,7 +152,7 @@ export function RankingDraft({ item, editing, prior, name, save, cancel }: Props
             Ngày thi đấu
             <DateOnlyPicker
               label="Ngày thi đấu"
-              initialDate={editing?.content.playedOn}
+              initialDate={parseDisplayDate(date) || undefined}
               required
               onDateTextChange={setDate}
             />

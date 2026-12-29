@@ -266,3 +266,172 @@ test('unknown approval survives failed verification and prevents tab changes', a
   expect(keys[0]).toBeTruthy();
   expect(keys[1]).toBe(keys[0]);
 });
+test('toggling evidence reuse off restores the previously entered date in the picker', async () => {
+  const commands: { url: string; body: { playedOn?: string } }[] = [];
+  const scope = { clubIds: [a, b], positions: [1, 2], stakes: ['CHAMPION'] };
+  const prior = {
+    seasonId,
+    caseId,
+    versionId,
+    revision: '7',
+    kind: 'ORDER',
+    state: 'RETURNED',
+    preparedBy: preparer,
+    scope,
+    content: {
+      orderedClubIds: [a, b],
+      playedOn: '2026-12-10',
+      originalReference: 'BB-OLD',
+      playoffSummary: 'Biên bản cũ',
+    },
+    basisStatus: 'CURRENT',
+    blockers: [],
+    allowedActions: [],
+  };
+  resultUi(
+    async (input, init) => {
+      const url = String(input);
+      if (init?.method === 'POST') {
+        commands.push({ url, body: JSON.parse(String(init.body)) });
+        return resultResponse({ caseId, versionId: b, state: 'DRAFT', revision: '8' });
+      }
+      if (url.includes('ranking-resolutions')) {
+        if (url.includes('versionId=')) return resultResponse(prior);
+        if (url.includes(caseId))
+          return resultResponse({ caseId, versions: [{ ...prior, versionNumber: 1 }] });
+        return resultResponse({
+          clubs: [
+            { id: a, name: 'Sông Lam' },
+            { id: b, name: 'Hà Nội' },
+          ],
+          items: [
+            {
+              kind: 'ORDER',
+              caseId,
+              revision: '7',
+              predecessorVersionId: versionId,
+              priorDecisionVersionId: versionId,
+              reusable: true,
+              scope,
+              sourceKey,
+            },
+          ],
+        });
+      }
+      return Response.json({
+        data: {
+          season: { id: seasonId, name: 'Mùa thử' },
+          form: 'BM5.1',
+          date: '2026-12-29',
+          previewKey: 'a'.repeat(64),
+          exportable: true,
+          conditions: [],
+          notices: [],
+          rows: [],
+        },
+        meta: { page: 1, pageSize: 20, total: 0 },
+        requestId: 'test',
+      });
+    },
+    <ReportsWorkspace seasonId={seasonId} />,
+  );
+  await click(/^Phân hạng$/);
+  const dateInput = (await screen.findByLabelText('Ngày thi đấu')) as HTMLInputElement;
+  fireEvent.change(dateInput, { target: { value: '15/12/2026' } });
+  const toggle = screen.getByRole('checkbox', { name: /Dùng lại biên bản gốc/ });
+  fireEvent.click(toggle);
+  fireEvent.click(toggle);
+  expect(((await screen.findByLabelText('Ngày thi đấu')) as HTMLInputElement).value).toBe(
+    '15/12/2026',
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'Sông Lam' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Hà Nội' }));
+  fireEvent.change(screen.getByLabelText(/Biên bản gốc/), { target: { value: 'BB-NEW' } });
+  fireEvent.change(screen.getByLabelText(/Tóm tắt kết quả/), {
+    target: { value: 'Sông Lam thắng' },
+  });
+  fireEvent.change(screen.getByLabelText(/Lý do đề xuất/), { target: { value: 'Thay thế' } });
+  await click(/^Tạo bản nháp$/);
+  await waitFor(() => expect(commands).toHaveLength(1));
+  expect(commands[0].body.playedOn).toBe('2026-12-15');
+});
+test('reloading after an unknown first creation reconciles the persisted case by scope', async () => {
+  const scope = { clubIds: [a, b], positions: [1, 2], stakes: ['CHAMPION'] };
+  let persisted = false;
+  const createdVersion = {
+    seasonId,
+    caseId,
+    versionId,
+    revision: '2',
+    kind: 'ORDER',
+    state: 'DRAFT',
+    preparedBy: preparer,
+    scope,
+    content: {
+      orderedClubIds: [a, b],
+      playedOn: '2026-12-15',
+      originalReference: 'BB-CREATED',
+      playoffSummary: 'Sông Lam thắng',
+    },
+    basisStatus: 'CURRENT',
+    blockers: [],
+    allowedActions: [{ action: 'edit', sourceKey }, { action: 'withdraw' }],
+  };
+  resultUi(
+    async (input, init) => {
+      const url = String(input);
+      if (init?.method === 'POST') {
+        persisted = true;
+        return new Response(null, { status: 503 });
+      }
+      if (url.includes('ranking-resolutions')) {
+        if (url.includes('versionId=')) return resultResponse(createdVersion);
+        if (url.includes(caseId))
+          return resultResponse({ caseId, versions: [{ ...createdVersion, versionNumber: 1 }] });
+        return resultResponse({
+          clubs: [
+            { id: a, name: 'Sông Lam' },
+            { id: b, name: 'Hà Nội' },
+          ],
+          items: [
+            persisted
+              ? { kind: 'ORDER', caseId, versionId, scope, state: 'DRAFT' }
+              : { kind: 'ORDER', scope, sourceKey },
+          ],
+        });
+      }
+      return Response.json({
+        data: {
+          season: { id: seasonId, name: 'Mùa thử' },
+          form: 'BM5.1',
+          date: '2026-12-29',
+          previewKey: 'a'.repeat(64),
+          exportable: true,
+          conditions: [],
+          notices: [],
+          rows: [],
+        },
+        meta: { page: 1, pageSize: 20, total: 0 },
+        requestId: 'test',
+      });
+    },
+    <ReportsWorkspace seasonId={seasonId} />,
+  );
+  await click(/^Phân hạng$/);
+  await click(/^Sông Lam$/);
+  await click(/^Hà Nội$/);
+  fireEvent.change(await screen.findByLabelText('Ngày thi đấu'), {
+    target: { value: '15/12/2026' },
+  });
+  fireEvent.change(screen.getByLabelText(/Biên bản gốc/), { target: { value: 'BB-CREATED' } });
+  fireEvent.change(screen.getByLabelText(/Tóm tắt kết quả/), {
+    target: { value: 'Sông Lam thắng' },
+  });
+  await click(/^Tạo bản nháp$/);
+  expect(await screen.findByRole('alert')).toHaveTextContent(/Chưa xác định được kết quả/);
+  await click(/Tải lại hồ sơ/);
+  await screen.findByText(/BB-CREATED/);
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: /Lịch sử phân hạng/ })).toBeEnabled(),
+  );
+});

@@ -32,9 +32,17 @@ type Selection = {
 type View = Selection & { catalog: Catalog; history?: History; version?: Version };
 type Names = (id: string) => string;
 type Props = { seasonId: string; tab: Tab; onDone: () => void; lock: (busy: boolean) => void };
-function identity(item: Item) {
+function scopeIdentity(item: Item) {
   const { clubIds, positions, stakes } = item.scope;
-  return JSON.stringify([item.kind, item.caseId, [...clubIds].sort(), positions, stakes]);
+  return JSON.stringify([
+    item.kind,
+    [...clubIds].sort(),
+    [...positions].sort((a, b) => a - b),
+    [...stakes].sort(),
+  ]);
+}
+function identity(item: Item) {
+  return JSON.stringify([item.caseId, scopeIdentity(item)]);
 }
 
 export function RankingReview({ seasonId, tab, onDone, lock }: Props) {
@@ -75,7 +83,12 @@ export function RankingReview({ seasonId, tab, onDone, lock }: Props) {
       const item = selected.caseId
         ? items.find((i) => i.caseId === selected.caseId)
         : selected.item
-          ? items.find((i) => selected.item && identity(i) === identity(selected.item))
+          ? (items.find((i) => selected.item && identity(i) === identity(selected.item)) ??
+            (!selected.item.caseId
+              ? items.find(
+                  (i) => selected.item && scopeIdentity(i) === scopeIdentity(selected.item),
+                )
+              : undefined))
           : tab === 'review'
             ? items.find((i) => i.state === 'SUBMITTED')
             : tab === 'prepare'
@@ -166,7 +179,7 @@ export function RankingReview({ seasonId, tab, onDone, lock }: Props) {
         setError(e.message);
       } else if (e instanceof HttpFailure && e.status === 409) {
         navigate(
-          { caseId: view?.caseId, versionId: view?.version?.versionId },
+          { item: view?.item, caseId: view?.caseId, versionId: view?.version?.versionId },
           e.code === 'REVISION_CONFLICT'
             ? 'Phiên bản đã thay đổi. Vui lòng xem lại.'
             : e.code === 'BASIS_CHANGED'
