@@ -226,6 +226,48 @@ test('BM5.2 keeps a 200-character official name aligned across two scoring regis
     expect(cell.font.size).toBeLessThan(11);
   }
 });
+test.each([
+  [23, 1],
+  [24, 2],
+  [50, 3],
+])('BM5.2 preserves %i registrations in one scorer group', async (count, parts) => {
+  const history = Array.from({ length: count }, (_, index) => ({
+    ...scorer,
+    registrationVersionId: String(index).padStart(2, '0'),
+    name: '=An ' + index,
+    club: 'CLB ' + index,
+    u21: index % 3 === 0,
+    goals: 1,
+  }));
+  const sheet = await reopen(
+    scorersReport(
+      'EPL',
+      at,
+      [...history, { ...scorer, identity: 'next', name: 'Bình', goals: 1 }],
+      count,
+    ),
+  );
+  expect(sheet.rowCount).toBe(5 + parts);
+  for (const [col, expected] of [
+    ['B', history.map((h) => h.name)],
+    ['C', history.map((h) => h.club)],
+    ['D', history.map((h) => (h.u21 ? 'U21' : 'Không thuộc U21'))],
+  ] as const) {
+    const values = Array.from({ length: parts }, (_, i) =>
+      String(sheet.getCell(col + (5 + i)).value),
+    );
+    expect(values.join('\n')).toEqual(expected.join('\n'));
+  }
+  for (let i = 5; i < 5 + parts; i++) {
+    expect(sheet.getRow(i).height).toBeLessThanOrEqual(409);
+    expect(sheet.getCell('A' + i).master.address).toBe('A5');
+    expect(sheet.getCell('E' + i).master.address).toBe('E5');
+  }
+  expect(sheet.getCell('A5').value).toBe(1);
+  expect(sheet.getCell('E5').value).toBe(count);
+  expect(sheet.getCell('A' + (5 + parts)).value).toBe(2);
+  expect(sheet.getCell('E' + (5 + parts)).value).toBe(1);
+});
 test('own goals belong only to the beneficiary score', () => {
   const report = {
     ...match('A', 'B'),

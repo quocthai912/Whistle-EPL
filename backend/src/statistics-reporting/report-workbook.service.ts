@@ -33,19 +33,26 @@ const maxRowHeight = 409;
 const rowHeight = (lines: number) => lines * 17 + 6;
 
 /** Keep each registration aligned even when one of its labels wraps. */
-function alignedLabels(
+function* alignedLabels(
   contexts: Extract<CompetitionReport, { form: 'BM5.2' }>['rows'][number]['contexts'],
 ) {
-  const columns: string[][] = [[], [], []];
+  let columns: string[][] = [[], [], []];
   for (const { name, club, category } of contexts) {
     if (!category) throw new Error('Missing historical category.');
-    const labels = [name, club, category];
-    const lines = Math.max(...labels.map((label) => label.split('\n').length));
-    labels.forEach((label, i) =>
-      columns[i].push(label + '\n'.repeat(lines - label.split('\n').length)),
-    );
+    const parts = [name, club, category].map((label) => label.split('\n'));
+    const lines = Math.max(...parts.map((values) => values.length));
+    // Prefer a break between registrations. Only split a single oversized label
+    // when it cannot fit even on a fresh physical row.
+    for (let line = 0; line < lines; line++) {
+      const needed = line === 0 ? lines : 1;
+      if (columns[0].length && rowHeight(columns[0].length + needed) > maxRowHeight) {
+        yield columns.map((values) => values.join('\n'));
+        columns = [[], [], []];
+      }
+      parts.forEach((values, i) => columns[i].push(values[line] ?? ''));
+    }
   }
-  return columns.map((values) => values.join('\n'));
+  if (columns[0].length) yield columns.map((values) => values.join('\n'));
 }
 
 export async function writeWorkbook(report: CompetitionReport, output: Writable) {
@@ -68,8 +75,8 @@ export async function writeWorkbook(report: CompetitionReport, output: Writable)
   sheet.columns = widths.map((width) => ({ width }));
   const mergedWidth = widths.reduce((a, b) => a + b);
   const noticeLines = (text: string) => Math.ceil(labelWidth(text) / mergedWidth);
-  function append(
-    values: (string | number)[],
+  function makeRow(
+    values: (string | number | null)[],
     style: 'title' | 'header' | 'notice' | 'data' = 'data',
     merge = false,
   ) {
@@ -108,7 +115,10 @@ export async function writeWorkbook(report: CompetitionReport, output: Writable)
     row.height = style === 'title' ? 30 : rowHeight(lines);
     if (row.height > maxRowHeight || row.number > 1048576)
       throw new Error('Report exceeds worksheet limits.');
-    row.commit();
+    return row;
+  }
+  function append(...args: Parameters<typeof makeRow>) {
+    makeRow(...args).commit();
   }
   append([table ? 'Bảng xếp hạng' : 'Danh sách cầu thủ ghi bàn'], 'title', true);
   append(['Mùa giải', report.season]);
@@ -148,7 +158,20 @@ export async function writeWorkbook(report: CompetitionReport, output: Writable)
     }
   } else {
     append(scorers, 'header');
-    for (const row of report.rows) append([row.no, ...alignedLabels(row.contexts), row.total]);
+    for (const row of report.rows) {
+      let first: number | undefined;
+      let last: ReturnType<typeof makeRow> | undefined;
+      for (const labels of alignedLabels(row.contexts)) {
+        last = makeRow([first ? null : row.no, ...labels, first ? null : row.total]);
+        first ??= last.number;
+      }
+      if (!first || !last) throw new Error('Missing scoring registration.');
+      if (first !== last.number) {
+        for (const col of [1, 5]) sheet.mergeCells(first, col, last.number, col);
+      }
+      // ExcelJS flushes all preceding rows when committing the last row of a merge.
+      last.commit();
+    }
   }
   sheet.commit();
   await book.commit();
