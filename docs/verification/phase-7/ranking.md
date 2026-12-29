@@ -1,6 +1,6 @@
 # PHASE 7 · US2 ranking review and official corrections
 
-Local verification on 2026-12-29 used the working tree based on
+[Published at 6c9edfe](t024-t036-publication.md) on 2026-12-29. Local verification on 2026-12-29 used the working tree based on
 `b235f5623f0686e33f31a41985a622caf627ff7c`, including T024–T034.
 This record covers [T035 and T036](../../../specs/007-phase-7-season-reports/tasks.md)
 and the [review states](ui-review.md). Phase acceptance remains open.
