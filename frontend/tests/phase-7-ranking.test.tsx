@@ -434,4 +434,128 @@ test('reloading after an unknown first creation reconciles the persisted case by
   await waitFor(() =>
     expect(screen.getByRole('button', { name: /Lịch sử phân hạng/ })).toBeEnabled(),
   );
-});
+}, 15000);
+test('reloading after an uncertain successor creation opens the new draft instead of the approved version', async () => {
+  const scope = { clubIds: [a, b], positions: [1, 2], stakes: ['CHAMPION'] };
+  const successorId = b;
+  let persisted = false;
+  const approvedVersion = {
+    seasonId,
+    caseId,
+    versionId,
+    revision: '7',
+    kind: 'ORDER',
+    state: 'APPROVED',
+    preparedBy: preparer,
+    scope,
+    content: {
+      orderedClubIds: [a, b],
+      playedOn: '2026-12-10',
+      originalReference: 'BB-APPROVED',
+      playoffSummary: 'Bản đã duyệt',
+    },
+    basisStatus: 'CURRENT',
+    blockers: [],
+    allowedActions: [],
+  };
+  const draftVersion = {
+    seasonId,
+    caseId,
+    versionId: successorId,
+    revision: '8',
+    kind: 'ORDER',
+    state: 'DRAFT',
+    preparedBy: preparer,
+    scope,
+    content: {
+      predecessorVersionId: versionId,
+      orderedClubIds: [b, a],
+      playedOn: '2026-12-18',
+      originalReference: 'BB-SUCCESSOR',
+      playoffSummary: 'Bản kế nhiệm',
+      reason: 'Sửa biên bản',
+    },
+    basisStatus: 'CURRENT',
+    blockers: [],
+    allowedActions: [{ action: 'edit', sourceKey }, { action: 'withdraw' }],
+  };
+  resultUi(
+    async (input, init) => {
+      const url = String(input);
+      if (init?.method === 'POST') {
+        persisted = true;
+        return new Response(null, { status: 503 });
+      }
+      if (url.includes('ranking-resolutions')) {
+        if (url.includes('versionId=' + successorId)) return resultResponse(draftVersion);
+        if (url.includes('versionId=' + versionId)) return resultResponse(approvedVersion);
+        if (url.includes(caseId))
+          return resultResponse({
+            caseId,
+            versions: persisted
+              ? [
+                  { ...draftVersion, versionNumber: 2 },
+                  { ...approvedVersion, versionNumber: 1 },
+                ]
+              : [{ ...approvedVersion, versionNumber: 1 }],
+          });
+        return resultResponse({
+          clubs: [
+            { id: a, name: 'Sông Lam' },
+            { id: b, name: 'Hà Nội' },
+          ],
+          items: [
+            persisted
+              ? { kind: 'ORDER', caseId, versionId: successorId, scope, state: 'DRAFT' }
+              : {
+                  kind: 'ORDER',
+                  caseId,
+                  versionId,
+                  revision: '7',
+                  predecessorVersionId: versionId,
+                  scope,
+                  state: 'APPROVED',
+                  sourceKey,
+                },
+          ],
+        });
+      }
+      return Response.json({
+        data: {
+          season: { id: seasonId, name: 'Mùa thử' },
+          form: 'BM5.1',
+          date: '2026-12-29',
+          previewKey: 'a'.repeat(64),
+          exportable: true,
+          conditions: [],
+          notices: [],
+          rows: [],
+        },
+        meta: { page: 1, pageSize: 20, total: 0 },
+        requestId: 'test',
+      });
+    },
+    <ReportsWorkspace seasonId={seasonId} />,
+  );
+  await click(/^Phân hạng$/);
+  await screen.findByText(/BB-APPROVED/);
+  await click(/^Sông Lam$/);
+  await click(/^Hà Nội$/);
+  fireEvent.change(await screen.findByLabelText('Ngày thi đấu'), {
+    target: { value: '18/12/2026' },
+  });
+  fireEvent.change(screen.getByLabelText(/Biên bản gốc/), { target: { value: 'BB-SUCCESSOR' } });
+  fireEvent.change(screen.getByLabelText(/Tóm tắt kết quả/), {
+    target: { value: 'Bản kế nhiệm' },
+  });
+  fireEvent.change(screen.getByLabelText(/Lý do đề xuất/), { target: { value: 'Sửa biên bản' } });
+  await click(/^Tạo bản nháp$/);
+  expect(await screen.findByRole('alert')).toHaveTextContent(/Chưa xác định được kết quả/);
+  await click(/Tải lại hồ sơ/);
+  await screen.findByText(/BB-SUCCESSOR/);
+  expect(screen.queryByText(/BB-APPROVED/)).toBeNull();
+  expect(await screen.findByRole('button', { name: 'Chỉnh sửa' })).toBeVisible();
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: /Lịch sử phân hạng/ })).toBeEnabled(),
+  );
+}, 15000);

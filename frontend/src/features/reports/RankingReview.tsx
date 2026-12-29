@@ -255,7 +255,12 @@ export function RankingReview({ seasonId, tab, onDone, lock }: Props) {
             onClick={() => {
               setBusy(true);
               setError('');
-              select({ item, caseId: view?.caseId, versionId: v?.versionId, check: true });
+              select({
+                item,
+                caseId: view?.caseId,
+                versionId: uncertain.path ? v?.versionId : undefined,
+                check: true,
+              });
             }}
           >
             Tải lại hồ sơ

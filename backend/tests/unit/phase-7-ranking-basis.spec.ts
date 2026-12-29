@@ -35,6 +35,37 @@ test('readiness §10 uses the original A/B/C group for the second qualifying pla
   );
 });
 
+test('pending subgroup keeps the original A/B/C group and all six mutual matches', () => {
+  const fixture = N6_TIE_ORACLE;
+  const clubs = fixture.clubs.map((id) => ({ id, code: id }));
+  const rules = { ...fixture.rules, qualificationCount: 2 };
+  const overrides: Record<string, [number, number]> = {
+    AB: [3, 0],
+    AD: [3, 2],
+    EB: [1, 4],
+  };
+  const matches = fixture.scores.flatMap((row, i) =>
+    row.flatMap((score, j) => {
+      if (!score) return [];
+      const home = clubs[i].id,
+        away = clubs[j].id;
+      const [homeScore, awayScore] = overrides[home + away] ?? score;
+      return [{ id: home + away, home, away, homeScore, awayScore }];
+    }),
+  );
+  const result = calculateStandings({ clubs, matches, rules, seasonEnd: true });
+  const bases = rankingBasis(result, matches, rules);
+  const qualifying = bases.filter((b) => b.scope.positions.includes(2));
+  expect(qualifying).toHaveLength(1);
+  expect(qualifying[0].scope).toEqual({
+    clubIds: ['B', 'C'],
+    positions: [2, 3],
+    stakes: ['QUALIFICATION'],
+  });
+  expect(qualifying[0].members.map((m) => m.club)).toEqual(['A', 'B', 'C']);
+  expect(qualifying[0].mutual.map((m) => m.id)).toEqual(['AB', 'AC', 'BA', 'BC', 'CA', 'CB']);
+});
+
 test('disjoint title and relegation groups compare only their own mutual scores', () => {
   const clubs = ['d', 'c', 'b', 'a'].map((id) => ({ id, code: id }));
   const matches = clubs.flatMap(({ id: home }) =>
