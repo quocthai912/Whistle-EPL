@@ -2,9 +2,10 @@ import { SessionStore } from './session-store';
 
 const xlsx = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 
+const requestFailure = 'Không thể hoàn tất yêu cầu. Vui lòng thử lại sau.';
 const notices: Record<string, string> = {
   TEMPORARILY_UNAVAILABLE: 'Dịch vụ tạm thời không khả dụng. Vui lòng thử lại sau.',
-  INTERNAL_ERROR: 'Hệ thống gặp lỗi khi xử lý yêu cầu. Vui lòng thử lại sau.',
+  INTERNAL_ERROR: requestFailure,
   LOGIN_FAILED: 'Tên đăng nhập hoặc mật khẩu không hợp lệ.',
   CURRENT_PASSWORD_INVALID: 'Mật khẩu hiện tại không hợp lệ.',
   PASSWORD_CHANGE_REQUIRED: 'Vui lòng đổi mật khẩu trước khi tiếp tục.',
@@ -47,7 +48,7 @@ export class HttpFailure extends Error {
     readonly details?: readonly FieldErrorDetail[],
     readonly candidates?: readonly MasterNameCandidate[],
   ) {
-    super(notices[code] ?? 'Không thể hoàn tất yêu cầu. Vui lòng thử lại sau.');
+    super(notices[code] ?? requestFailure);
   }
 }
 type Options = {

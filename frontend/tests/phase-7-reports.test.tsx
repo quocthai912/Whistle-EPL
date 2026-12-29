@@ -126,7 +126,10 @@ test.each([
       status,
       code,
       requestId: 'p7',
-      message: expect.not.stringContaining('private detail'),
+      message:
+        status === 500
+          ? 'Không thể hoàn tất yêu cầu. Vui lòng thử lại sau.'
+          : expect.not.stringContaining('private detail'),
     });
     expect(!!store.getSnapshot().session).toBe(status !== 401);
     if (status === 401) expect(store.getSnapshot().notice).toMatch(/hết hạn/);
