@@ -24,6 +24,13 @@ function expectedScorers(): Row[] {
 async function checkPreview(page: Page, expected: Row[]) {
   const body = page.locator('tbody tr');
   await expect(body).toHaveCount(expected.length);
+  await expect(page.getByText(/Ngày tổng hợp/)).not.toContainText(/\d+ dòng/);
+  expect(
+    await page
+      .getByRole('table')
+      .locator('th, td')
+      .evaluateAll((cells) => cells.every((cell) => getComputedStyle(cell).textAlign === 'center')),
+  ).toBe(true);
   expect(
     await body.evaluateAll((rows) =>
       rows.map((row) => Array.from(row.querySelectorAll('td'), (c) => c.textContent)),
@@ -35,7 +42,8 @@ async function checkDownload(page: Page, form: string, rows: Row[]) {
   await page.getByRole('button', { name: 'Xuất XLSX' }).click();
   const dialog = page.getByRole('dialog');
   await expect(dialog).toContainText('P7_0');
-  await expect(dialog).toContainText(form);
+  await expect(dialog).toContainText(String(rows[0][0]));
+  await expect(dialog).not.toContainText(form);
   const pending = page.waitForEvent('download');
   await dialog.getByRole('button', { name: 'Tải xuống' }).click();
   const file = await pending;
@@ -83,7 +91,7 @@ test('manager reviews both forms and downloads all rows from the second scorer p
     ...standings,
   ]);
   await page.getByRole('combobox', { name: 'Loại báo cáo' }).click();
-  await page.getByRole('option', { name: /BM5\.2/ }).click();
+  await page.getByRole('option', { name: 'Danh sách cầu thủ ghi bàn', exact: true }).click();
   const scorers = expectedScorers();
   const body = page.locator('tbody tr');
   for (const offset of [0, 20]) {

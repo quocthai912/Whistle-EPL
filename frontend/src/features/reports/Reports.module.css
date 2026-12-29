@@ -12,6 +12,10 @@
   overflow-wrap: break-word;
   min-width: 900px;
 }
+.report[data-form] :is(th, td) {
+  text-align: center;
+  vertical-align: middle;
+}
 .report th:first-child {
   width: 72px;
 }

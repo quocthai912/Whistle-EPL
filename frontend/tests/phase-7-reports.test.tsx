@@ -49,6 +49,7 @@ test('explicit refresh accepts a new basis in a single request without a conflic
   let reads = 0;
   await open(async () => page(1, ++reads === 1 ? undefined : 'b'.repeat(64)));
   await screen.findByText('CLB 1');
+  expect(screen.getByText(/Ngày tổng hợp/)).not.toHaveTextContent(/\d+ dòng/);
   fireEvent.click(await button(/Làm mới/));
   await screen.findByText('CLB vừa cập nhật');
   expect(reads).toBe(2);
@@ -92,8 +93,9 @@ test('scoring contexts keep one number and one total across paired rows', async 
   );
   await screen.findByText('CLB 1');
   fireEvent.mouseDown(screen.getByRole('combobox', { name: 'Loại báo cáo' }));
-  fireEvent.click(await screen.findByRole('option', { name: /BM5\.2/ }));
+  fireEvent.click(await screen.findByRole('option', { name: 'Danh sách cầu thủ ghi bàn' }));
   await screen.findByText('An Nguyễn');
+  expect(screen.getByText(/Ngày tổng hợp/)).not.toHaveTextContent(/\d+ dòng/);
   const [, first, second] = screen.getAllByRole('row');
   const cells = within(first).getAllByRole('cell');
   expect(cells.map((c) => c.textContent)).toEqual(['1', 'An', 'Đội A', 'U21', '5']);
@@ -190,7 +192,7 @@ test('pages above twenty discard the late response from the previous form', asyn
     expect(fetcher.mock.calls.some(([url]) => String(url).includes('page=2'))).toBe(true),
   );
   fireEvent.mouseDown(screen.getByRole('combobox', { name: /Loại báo cáo/i }));
-  fireEvent.click(await screen.findByRole('option', { name: /BM5\.2/ }));
+  fireEvent.click(await screen.findByRole('option', { name: 'Danh sách cầu thủ ghi bàn' }));
   await screen.findByText(/chưa có cầu thủ|không có cầu thủ/i);
   expect(screen.queryByText(/Cuộn ngang trong bảng/)).toBeNull();
   await act(async () => {
@@ -234,7 +236,7 @@ test('both forms explain the first-result gate and withhold export', async () =>
   await screen.findByText('CLB A');
   await blocked();
   fireEvent.mouseDown(screen.getByRole('combobox', { name: /Loại báo cáo/i }));
-  fireEvent.click(await screen.findByRole('option', { name: /BM5\.2/ }));
+  fireEvent.click(await screen.findByRole('option', { name: 'Danh sách cầu thủ ghi bàn' }));
   await waitFor(() => expect(screen.queryByText('CLB A')).toBeNull());
   await blocked();
 });

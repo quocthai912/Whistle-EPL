@@ -187,10 +187,7 @@ function ReportView({
             label="Loại báo cáo"
             hideLabel={false}
             value={form}
-            options={Object.entries(forms).map(([value, name]) => ({
-              value,
-              label: value + ' · ' + name,
-            }))}
+            options={Object.entries(forms).map(([value, label]) => ({ value, label }))}
             onChange={(id) => select(id as Form)}
           />
         </div>
@@ -211,7 +208,7 @@ function ReportView({
               <div className={styles.wrap}>
                 <h2>{forms[form]}</h2>
                 <p>
-                  {report.season.name} · Ngày tổng hợp {date} · {report.total} dòng
+                  {report.season.name} · Ngày tổng hợp {date}
                 </p>
               </div>
               {report.exportable && <span className={css.badge}>Đủ điều kiện xuất</span>}
@@ -280,7 +277,7 @@ function ReportView({
               cancelText="Hủy"
             >
               <p className={styles.wrap}>
-                {report.season.name} · {form} · {forms[form]}
+                {report.season.name} · {forms[form]}
               </p>
               <p>
                 Ngày tổng hợp {date}. Tải toàn bộ báo cáo ({report.total} dòng)?
