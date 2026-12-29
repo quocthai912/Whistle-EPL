@@ -15,4 +15,4 @@ registerHooks({
     return { format: 'commonjs', source, shortCircuit: true };
   },
 });
-require('../../src/statistics-reporting/report-workbook.worker.ts');
+if (require.main === module) require('../../src/statistics-reporting/report-workbook.worker.ts');

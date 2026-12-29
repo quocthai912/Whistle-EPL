@@ -24,6 +24,7 @@ import { SeasonStatistics } from './statistics-reporting/season-statistics.servi
 import { ReportsController } from './statistics-reporting/reports.controller';
 import { ReportPreviewService } from './statistics-reporting/report-preview.service';
 import { ReportReleaseService } from './statistics-reporting/report-release.service';
+import { WorkbookStaging } from './statistics-reporting/report-staging';
 import { WorkbookPool } from './statistics-reporting/report-workbook.pool';
 import { StatisticsQueryService } from './statistics-reporting/statistics-query.service';
 import { statisticsDependencyModule } from './statistics-reporting/statistics-dependency-facts';
@@ -259,6 +260,8 @@ class ReadinessController {
     { provide: SeasonStatistics, useFactory: () => new SeasonStatistics() },
     ReportPreviewService,
     ReportReleaseService,
+    WorkbookStaging,
+    { provide: 'REPORT_DELIVERY_TIMEOUT_MS', useValue: 120_000 },
     {
       provide: WorkbookPool,
       useFactory: () =>

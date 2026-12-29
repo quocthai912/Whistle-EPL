@@ -1,9 +1,9 @@
-import { Injectable } from '@nestjs/common';
+import { Inject, Injectable } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { createHash } from 'node:crypto';
-import { mkdtemp, open, rm, type FileHandle } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { isAbsolute, join } from 'node:path';
+import { open, rm, type FileHandle } from 'node:fs/promises';
+import { join } from 'node:path';
+import { WorkbookStaging } from './report-staging';
 import { pipeline } from 'node:stream/promises';
 import { ApplicationError } from '../platform/application-error';
 import { ReportPreviewService, type ReportTarget } from './report-preview.service';
@@ -41,6 +41,8 @@ export class ReportReleaseService {
   constructor(
     private readonly previews: ReportPreviewService,
     private readonly pool: WorkbookPool,
+    private readonly staging: WorkbookStaging,
+    @Inject('REPORT_DELIVERY_TIMEOUT_MS') private readonly deliveryTimeoutMs: number,
   ) {}
 
   async send(request: Request, response: Response, target: ReportTarget) {
@@ -57,9 +59,7 @@ export class ReportReleaseService {
         admitted = true;
       });
       if (abort.signal.aborted) return;
-      const root = process.env.REPORT_STAGING_ROOT ?? tmpdir();
-      if (!isAbsolute(root)) throw unavailable();
-      const dir = await mkdtemp(join(root, 'whistle-report-'));
+      const dir = await this.staging.create();
       try {
         const path = join(dir, 'report.xlsx');
         const receipt = await this.pool.write({ report, path, limit: maxBytes }, abort.signal);
@@ -77,9 +77,11 @@ export class ReportReleaseService {
           response.setHeader('Content-Length', receipt.size);
           response.setHeader('X-Content-Type-Options', 'nosniff');
           response.strictContentLength = true;
+          // Bound the whole transfer, even if a slow receiver occasionally drains.
           await pipeline(
             file.createReadStream({ start: 0, end: receipt.size - 1, autoClose: false }),
             response,
+            { signal: AbortSignal.timeout(this.deliveryTimeoutMs) },
           );
         } finally {
           await file.close();

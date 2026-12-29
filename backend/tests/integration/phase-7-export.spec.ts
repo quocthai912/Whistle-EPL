@@ -2,6 +2,9 @@ import { Test } from '@nestjs/testing';
 import type { INestApplication } from '@nestjs/common';
 import request from 'supertest';
 import { Workbook } from 'exceljs';
+import type { Request, Response } from 'express';
+import { Writable } from 'node:stream';
+import { ReportReleaseService } from '../../src/statistics-reporting/report-release.service';
 import { mkdtemp, readdir, rm, truncate } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -48,6 +51,8 @@ reportSuite('UC22 reviewed workbook release', () => {
     const module = await Test.createTestingModule({ imports: [AppModule] })
       .overrideProvider(WorkbookPool)
       .useValue(workers)
+      .overrideProvider('REPORT_DELIVERY_TIMEOUT_MS')
+      .useValue(2000)
       .overrideProvider(DatabaseService)
       .useValue(db)
       .compile();
@@ -388,6 +393,59 @@ reportSuite('UC22 reviewed workbook release', () => {
     await download(await preview())
       .expect(200)
       .expect('Content-Type', new RegExp(mime));
+  });
+  test('a stalled receiver loses its slot and private file before another download', async () => {
+    const key = await preview();
+    const req = {
+      headers: { cookie },
+      query: {},
+      get: (name: string) => (name === 'X-Report-Preview' ? key : undefined),
+    } as Request;
+    const release = app.get(ReportReleaseService);
+    let started!: () => void;
+    const writing = new Promise<void>((resolve) => {
+      started = resolve;
+    });
+    const stalled = Object.assign(
+      new Writable({
+        highWaterMark: 1,
+        write() {
+          started(); /* Receiver never drains. */
+        },
+      }),
+      { setHeader() {}, headersSent: true },
+    );
+    const sending = release.send(req, stalled as unknown as Response, {
+      seasonId,
+      reportType: form,
+    });
+    try {
+      await Promise.race([
+        writing,
+        sending.then(() => {
+          throw new Error('No bytes sent');
+        }),
+      ]);
+      let timer: NodeJS.Timeout | undefined;
+      try {
+        await Promise.race([
+          sending,
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(() => reject(new Error('Stalled transfer did not expire')), 7000);
+          }),
+        ]);
+      } finally {
+        clearTimeout(timer);
+      }
+      expect(stalled.destroyed).toBe(true);
+      expect(await readdir(root)).toEqual([]);
+    } finally {
+      stalled.destroy();
+      await sending;
+    }
+    expect((await Promise.all([download(key), download(key)])).map((r) => r.status)).toEqual([
+      200, 200,
+    ]);
   });
   test('two held releases reject a third without staging it and release capacity afterwards', async () => {
     const key = await preview();
