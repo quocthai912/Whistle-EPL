@@ -313,10 +313,7 @@ export class StatisticsPublicReadService {
     private readonly statisticsQuery: StatisticsQueryService,
   ) {}
 
-  private async loadVerifiedSnapshot(
-    context: PublicReadContext,
-    seasonId: string,
-  ): Promise<StatisticsSnapshot> {
+  private async assertPublicReady(context: PublicReadContext, seasonId: string) {
     const readiness = await this.statistics.classifyPublicReadiness(context, seasonId);
     if (readiness === 'INSUFFICIENT') {
       throw new ApplicationError(
@@ -326,9 +323,27 @@ export class StatisticsPublicReadService {
       );
     }
     if (readiness === 'SOURCE_UNAVAILABLE') invalidPublicSource();
+  }
+
+  private async loadVerifiedSnapshot(
+    context: PublicReadContext,
+    seasonId: string,
+  ): Promise<StatisticsSnapshot> {
+    await this.assertPublicReady(context, seasonId);
 
     try {
       return await this.statisticsQuery.snapshot(context, seasonId);
+    } catch (error) {
+      if (isKnownRollback(error)) throw error;
+      invalidPublicSource();
+    }
+  }
+
+  private async loadVerifiedScoringSnapshot(context: PublicReadContext, seasonId: string) {
+    await this.assertPublicReady(context, seasonId);
+
+    try {
+      return await this.statisticsQuery.scoringSnapshot(context, seasonId);
     } catch (error) {
       if (isKnownRollback(error)) throw error;
       invalidPublicSource();
@@ -366,7 +381,7 @@ export class StatisticsPublicReadService {
     clubs: ReadonlyMap<string, ApprovedSeasonalClubFact>,
     playerIds: string[],
   ): Promise<SeasonGoals> {
-    const snapshot = await this.loadVerifiedSnapshot(context, seasonId);
+    const snapshot = await this.loadVerifiedScoringSnapshot(context, seasonId);
     const reportSources = await loadCurrentOfficialReportSources(
       context,
       seasonId,

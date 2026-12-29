@@ -86,6 +86,17 @@ export async function prepareRankingRecheck(
   seasonId: string,
 ) {
   ctx.assertLockCoverage(await rankingLocks(ctx.db, seasonId));
+  const active = await ctx.db.rankingResolutionCase.count({
+    where: {
+      seasonId,
+      reviewStatus: { not: 'NO_LONGER_REQUIRED' },
+      OR: [
+        { currentApprovedVersionId: { not: null } },
+        { reviewStatus: { in: ['NEEDS_REVIEW', 'PENDING_REVIEW'] } },
+      ],
+    },
+  });
+  if (!active) return async () => {};
   const before = await sources(ctx, statistics, seasonId);
   return async (correctionVersionId: string, actorId: string, createdAt: Date) => {
     const after = await sources(ctx, statistics, seasonId);

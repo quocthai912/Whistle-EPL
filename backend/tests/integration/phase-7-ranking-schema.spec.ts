@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
+import { confirmPhase5Report } from '../fixtures/phase-5-schema';
 import { rankingHttp } from './phase-7-ranking-http';
 import { reportSuite } from './phase-7-suite';
 
@@ -223,5 +224,30 @@ reportSuite('UC22 PostgreSQL ranking invariants', () => {
       db.release();
       await pool.end();
     }
+  }, 120000);
+  test('rejects an official correction that skips ranking recheck while an order is active', async () => {
+    const { accounts, seasons } = h.seed;
+    const { matchId } = seasons[1].matches[0];
+    await h.approve(await h.draft());
+    const pending = await h.correction(0, 2);
+    const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+    const db = await pool.connect();
+    try {
+      await db.query('BEGIN');
+      await confirmPhase5Report(db, pending.id, accounts.reviewer);
+      await db.query('UPDATE match SET official_report_version_id=$1 WHERE id=$2', [
+        pending.id,
+        matchId,
+      ]);
+      await expect(db.query('COMMIT')).rejects.toMatchObject({
+        code: '23514',
+        message: expect.stringMatching(/Official correction requires ranking recheck/),
+      });
+    } finally {
+      await db.query('ROLLBACK');
+      db.release();
+      await pool.end();
+    }
+    await pending.approve().expect(200);
   }, 120000);
 });

@@ -1,3 +1,4 @@
+import { Pool } from 'pg';
 import { reportSuite } from './phase-7-suite';
 import { randomUUID } from 'node:crypto';
 import { rankingHttp, fresh } from './phase-7-ranking-http';
@@ -128,5 +129,62 @@ reportSuite('UC22 scoped decisions and report consumers', () => {
       .send(h.path(p) + '/approve', { ...body, actorId: h.seed.accounts.reviewer }, 'manager')
       .expect(400);
     await h.act(p, 'approve');
+  }, 90000);
+  test('keeps standings fail-closed on a mismatched order while public player goals still read', async () => {
+    const { accounts, seasons } = h.seed;
+    const { seasonId, matches } = seasons[1];
+    const [a, b] = [matches[0].home.clubId, matches[0].away.clubId].sort();
+    const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
+    const db = await pool.connect();
+    try {
+      await db.query('BEGIN');
+      const scope = randomUUID();
+      const parent = randomUUID();
+      const version = randomUUID();
+      await db.query(
+        "INSERT INTO ranking_obligation(id,season_id,club_ids,positions,stakes) VALUES($1,$2,$3,ARRAY[1,2],ARRAY['CHAMPION'])",
+        [scope, seasonId, [a, b]],
+      );
+      await db.query(
+        'INSERT INTO ranking_resolution_case(id,season_id,obligation_id) VALUES($1,$2,$3)',
+        [parent, seasonId, scope],
+      );
+      await db.query(
+        `INSERT INTO ranking_resolution_version(id,season_id,case_id,version_number,prepared_by,kind,evidence_mode,played_on,playoff_summary,original_reference,basis_statistics_revision,source_snapshot,sporting_basis)
+         VALUES($1,$2,$3,1,$4,'ORDER','FRESH',CURRENT_DATE,'Summary','BB-MISMATCH',1,'{}','{}')`,
+        [version, seasonId, parent, accounts.manager],
+      );
+      await db.query(
+        'INSERT INTO ranking_resolution_version_editor(version_id,account_id) VALUES($1,$2)',
+        [version, accounts.manager],
+      );
+      await db.query(
+        'INSERT INTO ranking_resolution_club(season_id,resolution_version_id,club_id,affected_position,resolved_order) VALUES($1,$2,$3,1,1),($1,$2,$4,2,2)',
+        [seasonId, version, a, b],
+      );
+      await db.query(
+        "UPDATE ranking_resolution_version SET state='SUBMITTED',submitted_at=now() WHERE id=$1",
+        [version],
+      );
+      await db.query(
+        "UPDATE ranking_resolution_version SET state='APPROVED',decided_at=now(),decided_by=$2 WHERE id=$1",
+        [version, accounts.reviewer],
+      );
+      await db.query(
+        "UPDATE ranking_resolution_case SET review_status='CLEAR',current_approved_version_id=$1 WHERE id=$2",
+        [version, parent],
+      );
+      await db.query('COMMIT');
+    } catch (error) {
+      await db.query('ROLLBACK');
+      throw error;
+    } finally {
+      db.release();
+      await pool.end();
+    }
+    await h.readRequest('/public' + h.base + '/standings').expect(503);
+    const players = await h.get('/public' + h.base + '/players');
+    expect(players.length).toBeGreaterThan(0);
+    expect(players.some((p: { seasonGoals: number }) => p.seasonGoals > 0)).toBe(true);
   }, 90000);
 });

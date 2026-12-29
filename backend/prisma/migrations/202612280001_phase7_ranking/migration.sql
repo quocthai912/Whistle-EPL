@@ -490,4 +490,31 @@ END $$;
 CREATE TRIGGER ranking_recheck_guard BEFORE INSERT ON ranking_recheck
   FOR EACH ROW EXECUTE FUNCTION check_ranking_recheck();
 
+CREATE FUNCTION check_correction_recheck() RETURNS trigger LANGUAGE plpgsql AS $$
+BEGIN
+  IF OLD.official_report_version_id IS NOT NULL
+    AND NEW.official_report_version_id IS DISTINCT FROM OLD.official_report_version_id
+    AND EXISTS (
+      SELECT 1 FROM ranking_resolution_case c
+      WHERE c.season_id = NEW.season_id
+        AND c.review_status <> 'NO_LONGER_REQUIRED'
+        AND (c.current_approved_version_id IS NOT NULL OR c.review_status IN ('NEEDS_REVIEW', 'PENDING_REVIEW'))
+        AND NOT EXISTS (
+          SELECT 1 FROM ranking_recheck r
+          JOIN ranking_resolution_version v ON v.id = r.approved_version_id
+          WHERE r.season_id = NEW.season_id
+            AND r.correction_version_id = NEW.official_report_version_id
+            AND v.case_id = c.id
+            AND (c.current_approved_version_id IS NULL OR r.approved_version_id = c.current_approved_version_id)
+        )
+    ) THEN
+    RAISE EXCEPTION 'Official correction requires ranking recheck for active or suspended orders' USING ERRCODE='23514';
+  END IF;
+  RETURN NULL;
+END $$;
+CREATE CONSTRAINT TRIGGER correction_ranking_recheck_guard
+  AFTER UPDATE OF official_report_version_id ON match
+  DEFERRABLE INITIALLY DEFERRED FOR EACH ROW
+  EXECUTE FUNCTION check_correction_recheck();
+
 COMMIT;

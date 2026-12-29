@@ -25,6 +25,26 @@ export class StatisticsQueryService {
     );
   }
 
+  /** Verified scoring-only projection for public player lookup; unaffected by playoff orders. */
+  async scoringSnapshot(context: StatisticsReadContext, seasonId: string) {
+    context.assertLockCoverage([{ kind: 'season', key: seasonId, mode: 'shared' }]);
+    const view = await new ProjectionIntegrityService(this.statistics).verify(context, seasonId);
+    return {
+      currentOfficialReportVersionIds: view.reportVersionIds,
+      playerRows: view.players.map((row) => ({
+        playerId: row.playerId,
+        goals: row.goals,
+        clubContributions: view.interpretation.achievements.byClub
+          .filter((c) => c.player === row.playerId)
+          .map((c) => ({
+            clubId: c.club,
+            goals: c.goals,
+            cleanSheets: c.cleanSheets,
+          })),
+      })),
+    };
+  }
+
   /** Authorized owning callers reuse this interpretation inside their admitted transaction. */
   async snapshot(context: StatisticsReadContext, seasonId: string) {
     context.assertLockCoverage([{ kind: 'season', key: seasonId, mode: 'shared' }]);
