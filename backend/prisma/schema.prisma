@@ -10,6 +10,11 @@ datasource db {
 
 // SQL migrations additionally own CHECKs, live unique indexes and immutable history.
 model Account {
+  rankingCancellations                       RankingEvidenceCancellation[]
+  rankingPrepared                            RankingResolutionVersion[]                @relation("rankingPreparer")
+  rankingDecided                             RankingResolutionVersion[]                @relation("rankingDecider")
+  rankingEdits                               RankingResolutionVersionEditor[]
+  rankingRechecks                            RankingRecheck[]
   actualTimeCorrections                      MatchActualTimeCorrection[]
   scheduleChangePreparedVersions             ScheduleChangeVersion[]                   @relation("changePreparer")
   scheduleChangeDecidedVersions              ScheduleChangeVersion[]                   @relation("changeDecider")
@@ -467,6 +472,8 @@ model LoginFailure {
 }
 
 model Season {
+  rankingRevision                    BigInt                              @default(0) @map("ranking_revision")
+  rankingObligations                 RankingObligation[]
   scheduleChangeCases                ScheduleChangeCase[]
   id                                 String                              @id @default(uuid(4)) @db.Uuid
   code                               String                              @unique
@@ -928,7 +935,7 @@ model Nationality {
 }
 
 model Player {
-  eligibilityRevision BigInt @default(1) @map("eligibility_revision")
+  eligibilityRevision          BigInt                        @default(1) @map("eligibility_revision")
   id                           String                        @id @default(uuid(4)) @db.Uuid
   code                         String                        @unique
   fullName                     String                        @map("full_name")
@@ -958,6 +965,7 @@ model Player {
 }
 
 model ClubApplication {
+  rankingOrders              RankingResolutionClub[]
   id                         String                              @id @default(uuid(4)) @db.Uuid
   seasonId                   String                              @map("season_id") @db.Uuid
   season                     Season                              @relation(fields: [seasonId], references: [id], onDelete: Restrict, onUpdate: NoAction)
@@ -1651,6 +1659,7 @@ model MatchReportCase {
 }
 
 model MatchReportVersion {
+  rankingRechecks                    RankingRecheck[]
   actualTimeCorrections              MatchActualTimeCorrection[]
   id                                 String                              @id @default(uuid(4)) @db.Uuid
   seasonId                           String                              @map("season_id") @db.Uuid
@@ -2158,4 +2167,169 @@ model SeasonSummaryEligibilityHold {
   @@index([seasonId], map: "season_summary_eligibili_season_id_idx_5051805")
   @@index([summaryCaseId], map: "season_summary_eligibili_summary_case_id_idx_c181e3b")
   @@map("season_summary_eligibility_hold")
+}
+
+// Scope identities exist before any manager opens a case. SQL enforces canonical sets.
+model RankingObligation {
+  createdAt DateTime                @default(now()) @map("created_at") @db.Timestamptz(6)
+  id        String                  @id @default(uuid(4)) @db.Uuid
+  seasonId  String                  @map("season_id") @db.Uuid
+  season    Season                  @relation(fields: [seasonId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  clubIds   String[]                @map("club_ids") @db.Uuid
+  positions Int[]
+  stakes    String[]
+  cases     RankingResolutionCase[]
+  edges     RankingScopeLink[]
+
+  @@unique([seasonId, id])
+  @@unique([seasonId, clubIds, positions, stakes], map: "ranking_scope_identity")
+  @@map("ranking_obligation")
+}
+
+model RankingResolutionCase {
+  createdAt                DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt                DateTime                   @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  id                       String                     @id @default(uuid(4)) @db.Uuid
+  seasonId                 String                     @map("season_id") @db.Uuid
+  obligationId             String                     @map("obligation_id") @db.Uuid
+  obligation               RankingObligation          @relation(fields: [seasonId, obligationId], references: [seasonId, id], onDelete: Restrict, onUpdate: NoAction)
+  revision                 BigInt                     @default(1)
+  reviewStatus             String                     @default("CLEAR") @map("review_status")
+  currentApprovedVersionId String?                    @map("current_approved_version_id") @db.Uuid
+  currentApproved          RankingResolutionVersion?  @relation("rankingPointer", fields: [id, currentApprovedVersionId], references: [caseId, id], onDelete: NoAction, onUpdate: NoAction)
+  versions                 RankingResolutionVersion[] @relation("rankingVersions")
+
+  @@unique([seasonId, id])
+  @@index([seasonId, reviewStatus])
+  @@index([currentApprovedVersionId])
+  @@map("ranking_resolution_case")
+}
+
+model RankingResolutionVersion {
+  updatedAt                 DateTime                         @default(now()) @updatedAt @map("updated_at") @db.Timestamptz(6)
+  cancellation              RankingEvidenceCancellation?
+  id                        String                           @id @default(uuid(4)) @db.Uuid
+  seasonId                  String                           @map("season_id") @db.Uuid
+  caseId                    String                           @map("case_id") @db.Uuid
+  parent                    RankingResolutionCase            @relation("rankingVersions", fields: [seasonId, caseId], references: [seasonId, id], onDelete: Restrict, onUpdate: NoAction)
+  currentFor                RankingResolutionCase[]          @relation("rankingPointer")
+  versionNumber             Int                              @map("version_number")
+  revision                  BigInt                           @default(1)
+  kind                      String
+  state                     String                           @default("DRAFT")
+  preparedBy                String                           @map("prepared_by") @db.Uuid
+  preparer                  Account                          @relation("rankingPreparer", fields: [preparedBy], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  createdAt                 DateTime                         @default(now()) @map("created_at") @db.Timestamptz(6)
+  submittedAt               DateTime?                        @map("submitted_at") @db.Timestamptz(6)
+  decidedAt                 DateTime?                        @map("decided_at") @db.Timestamptz(6)
+  decidedBy                 String?                          @map("decided_by") @db.Uuid
+  decider                   Account?                         @relation("rankingDecider", fields: [decidedBy], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  decisionReason            String?                          @map("decision_reason")
+  reason                    String?
+  basisStatisticsRevision   BigInt                           @map("basis_statistics_revision")
+  sourceSnapshot            Json                             @map("source_snapshot")
+  sportingBasis             Json                             @map("sporting_basis")
+  evidenceMode              String?                          @map("evidence_mode")
+  playedOn                  DateTime?                        @map("played_on") @db.Date
+  playoffSummary            String?                          @map("playoff_summary")
+  originalReference         String?                          @map("original_reference")
+  applicabilityFinding      String?                          @map("applicability_finding")
+  basisDifferences          Json?                            @map("basis_differences")
+  predecessorVersionId      String?                          @map("predecessor_version_id") @db.Uuid
+  predecessor               RankingResolutionVersion?        @relation("predecessorRanking", fields: [caseId, predecessorVersionId], references: [caseId, id], onDelete: NoAction, onUpdate: NoAction)
+  predecessorFor            RankingResolutionVersion[]       @relation("predecessorRanking")
+  priorDecisionVersionId    String?                          @map("prior_decision_version_id") @db.Uuid
+  priorDecision             RankingResolutionVersion?        @relation("priorDecisionRanking", fields: [caseId, priorDecisionVersionId], references: [caseId, id], onDelete: NoAction, onUpdate: NoAction)
+  priorDecisionFor          RankingResolutionVersion[]       @relation("priorDecisionRanking")
+  originalEvidenceVersionId String?                          @map("original_evidence_version_id") @db.Uuid
+  originalEvidence          RankingResolutionVersion?        @relation("originalEvidenceRanking", fields: [caseId, originalEvidenceVersionId], references: [caseId, id], onDelete: NoAction, onUpdate: NoAction)
+  originalEvidenceFor       RankingResolutionVersion[]       @relation("originalEvidenceRanking")
+  correctionVersionId       String?                          @map("correction_version_id") @db.Uuid
+  comparisonId              String?                          @map("comparison_id") @db.Uuid
+  comparison                RankingRecheck?                  @relation("rankingComparison", fields: [comparisonId, priorDecisionVersionId, correctionVersionId], references: [id, approvedVersionId, correctionVersionId], onDelete: NoAction, onUpdate: NoAction, map: "ranking_disposition_comparison")
+  editors                   RankingResolutionVersionEditor[]
+  clubs                     RankingResolutionClub[]
+  rechecks                  RankingRecheck[]
+
+  @@unique([caseId, versionNumber])
+  @@unique([caseId, id])
+  @@unique([seasonId, id])
+  @@index([preparedBy])
+  @@index([decidedBy])
+  @@map("ranking_resolution_version")
+}
+
+model RankingResolutionVersionEditor {
+  versionId     String                   @map("version_id") @db.Uuid
+  version       RankingResolutionVersion @relation(fields: [versionId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  accountId     String                   @map("account_id") @db.Uuid
+  account       Account                  @relation(fields: [accountId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  firstEditedAt DateTime                 @default(now()) @map("first_edited_at") @db.Timestamptz(6)
+
+  @@id([versionId, accountId])
+  @@index([accountId])
+  @@map("ranking_resolution_version_editor")
+}
+
+model RankingResolutionClub {
+  resolutionVersionId String                   @map("resolution_version_id") @db.Uuid
+  seasonId            String                   @map("season_id") @db.Uuid
+  version             RankingResolutionVersion @relation(fields: [seasonId, resolutionVersionId], references: [seasonId, id], onDelete: Restrict, onUpdate: NoAction)
+  clubId              String                   @map("club_id") @db.Uuid
+  club                ClubApplication          @relation(fields: [seasonId, clubId], references: [seasonId, clubId], onDelete: Restrict, onUpdate: NoAction)
+  affectedPosition    Int                      @map("affected_position")
+  resolvedOrder       Int                      @map("resolved_order")
+
+  @@id([resolutionVersionId, clubId])
+  @@unique([resolutionVersionId, affectedPosition])
+  @@unique([resolutionVersionId, resolvedOrder])
+  @@map("ranking_resolution_club")
+}
+
+model RankingRecheck {
+  id                  String                     @id @default(uuid(4)) @db.Uuid
+  seasonId            String                     @map("season_id") @db.Uuid
+  approvedVersionId   String                     @map("approved_version_id") @db.Uuid
+  approved            RankingResolutionVersion   @relation(fields: [seasonId, approvedVersionId], references: [seasonId, id], onDelete: Restrict, onUpdate: NoAction)
+  correctionVersionId String                     @map("correction_version_id") @db.Uuid
+  correction          MatchReportVersion         @relation(fields: [seasonId, correctionVersionId], references: [seasonId, id], onDelete: Restrict, onUpdate: NoAction)
+  oldReferences       Json                       @map("old_references")
+  newReferences       Json                       @map("new_references")
+  beforeFacts         Json                       @map("before_facts")
+  afterFacts          Json                       @map("after_facts")
+  outcome             String
+  actorId             String                     @map("actor_id") @db.Uuid
+  actor               Account                    @relation(fields: [actorId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  createdAt           DateTime                   @default(now()) @map("created_at") @db.Timestamptz(6)
+  links               RankingScopeLink[]
+  dispositions        RankingResolutionVersion[] @relation("rankingComparison")
+
+  @@unique([seasonId, id])
+  @@unique([approvedVersionId, correctionVersionId], map: "ranking_recheck_once")
+  @@unique([id, approvedVersionId, correctionVersionId], map: "ranking_recheck_target")
+  @@map("ranking_recheck")
+}
+
+model RankingScopeLink {
+  seasonId     String            @map("season_id") @db.Uuid
+  recheckId    String            @map("recheck_id") @db.Uuid
+  recheck      RankingRecheck    @relation(fields: [seasonId, recheckId], references: [seasonId, id], onDelete: Restrict, onUpdate: NoAction)
+  obligationId String            @map("obligation_id") @db.Uuid
+  obligation   RankingObligation @relation(fields: [seasonId, obligationId], references: [seasonId, id], onDelete: Restrict, onUpdate: NoAction)
+
+  @@id([recheckId, obligationId])
+  @@index([seasonId, obligationId])
+  @@map("ranking_scope_link")
+}
+
+// External evidence cancellation is retained independently of an immutable approval.
+model RankingEvidenceCancellation {
+  versionId String                   @id @map("version_id") @db.Uuid
+  version   RankingResolutionVersion @relation(fields: [versionId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  actorId   String                   @map("actor_id") @db.Uuid
+  actor     Account                  @relation(fields: [actorId], references: [id], onDelete: Restrict, onUpdate: NoAction)
+  reason    String
+  createdAt DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  @@map("ranking_evidence_cancellation")
 }
