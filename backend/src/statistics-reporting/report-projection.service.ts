@@ -2,6 +2,7 @@ import { officialScoringContexts } from '../match-results/match-reports.service'
 import { loadSeasonApprovedClubFacts } from '../registry-registration/registry-public-facts';
 import { currentVietnamDateIso } from '../platform/vietnam-date';
 import { SeasonStatistics, type StatisticsReadContext } from './season-statistics.service';
+import { effectiveStandings } from './effective-standings';
 import type { PendingScope, StandingRow } from './standings-calculation';
 import { ApplicationError } from '../platform/application-error';
 import { isKnownRollback } from '../platform/database.service';
@@ -122,17 +123,13 @@ export class CompetitionReports {
   constructor(private readonly statistics: SeasonStatistics) {}
   async read(context: StatisticsReadContext, seasonId: string, form: 'BM5.1' | 'BM5.2', at: Date) {
     try {
-      const {
-        complete,
-        statisticsRevision,
-        reportVersionIds,
-        interpretation: view,
-        players,
-      } = await this.statistics.inspect(context, seasonId, 'report');
+      const { complete, statisticsRevision, reportVersionIds, interpretation, players } =
+        await this.statistics.inspect(context, seasonId, 'report');
       if (!complete) throw new Error('Inconsistent seasonal projection.');
       const basis = { statisticsRevision, reportVersionIds };
       const count = reportVersionIds.length;
       if (form === 'BM5.1') {
+        const view = await effectiveStandings(context, seasonId, interpretation);
         const approved = await loadSeasonApprovedClubFacts(context, seasonId);
         const clubs = approved.clubs.map((c) => ({ id: c.clubId, name: c.name }));
         return {
@@ -142,11 +139,12 @@ export class CompetitionReports {
             clubs: approved.clubSources,
             rules: view.frozenRankingBasis,
             groups: view.originalGroups,
+            rankingResolutionVersionIds: view.rankingResolutionVersionIds,
           },
         };
       }
       const contributions = await officialScoringContexts(context, seasonId, reportVersionIds);
-      const report = scorersReport(view.seasonName, at, contributions, count);
+      const report = scorersReport(interpretation.seasonName, at, contributions, count);
       const expected = new Map(
         players.filter((p) => p.goals > 0).map((p) => [p.playerId, p.goals]),
       );

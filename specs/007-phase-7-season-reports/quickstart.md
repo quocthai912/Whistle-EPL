@@ -1,6 +1,6 @@
 # PHASE 7 validation guide
 
-See [T004–T010 evidence](../../docs/verification/phase-7/t004-t010-publication.md) for the completed foundation checks. See the [US1 checks](../../docs/verification/phase-7/reports.md) and [T011–T023 publication](../../docs/verification/phase-7/t011-t023-publication.md) for the competition reports. The commands below describe reproduction and later validation. Follow [contract](contracts/uc22.md), [model](data-model.md), [quality](../../context/quality.md) and the complete [fixture matrix](../../context/phase-7-readiness.md#10-edge-cases-and-expected-outcomes).
+See [T004–T010 evidence](../../docs/verification/phase-7/t004-t010-publication.md) for the completed foundation checks. See the [US1 checks](../../docs/verification/phase-7/reports.md) and [T011–T023 publication](../../docs/verification/phase-7/t011-t023-publication.md) for the competition reports, and the [US2 checks](../../docs/verification/phase-7/ranking.md) and [T024–T036 publication](../../docs/verification/phase-7/t024-t036-publication.md) for ranking resolutions and UC19 rechecks. The commands below describe reproduction and later validation. Follow [contract](contracts/uc22.md), [model](data-model.md), [quality](../../context/quality.md) and the complete [fixture matrix](../../context/phase-7-readiness.md#10-edge-cases-and-expected-outcomes).
 
 ## Environment
 

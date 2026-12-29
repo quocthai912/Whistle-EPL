@@ -10,6 +10,7 @@ type Profile =
   | 'empty'
   | 'partial'
   | 'postponed'
+  | 'ranking'
   | 'complete'
   | 'draw'
   | 'twoNil'
@@ -27,11 +28,12 @@ export async function seedReports(
   const url = phase7Target(mode);
   if (!profiles.length || profiles.length > 10)
     throw new Error('Select one to ten synthetic seasons.');
+  const sizes = profiles.map((p) => (mode === 'browser' && p === 'ranking' ? 4 : clubCount));
   const plans = loadSeasons('historical')
     .slice(0, profiles.length)
     .map((plan, i) => ({
       ...plan,
-      ...(clubCount === 4 && {
+      ...(sizes[i] === 4 && {
         roster: plan.roster.slice(0, 2),
         regulation: { ...plan.regulation, qualificationCount: 2, relegationCount: 1 },
         fixtures: [
@@ -91,23 +93,29 @@ export async function seedReports(
       for (const [i, plan] of plans.entries()) {
         const p = plan.profile;
         const count =
-          p === 'empty' ? 0 : p === 'complete' || p === 'paginated' ? plan.fixtures.length : 1;
+          p === 'empty'
+            ? 0
+            : p === 'ranking' || p === 'complete' || p === 'paginated'
+              ? plan.fixtures.length
+              : 1;
         if (p === 'paginated' && clubCount !== 20) throw new Error('Full roster required.');
         const { season, roster } = await seedLeague(
           sql,
           accounts.officer,
           accounts.reviewer,
           plan,
-          i,
+          // seedLeague derives player codes from offset × roster length.
+          sizes[i] !== clubCount ? i * 20 : i,
           'R' + i,
           count,
           p === 'postponed',
           p === 'draw' ? '0-0' : p === 'twoNil' ? '2-0' : '1-0',
-          clubCount,
+          sizes[i],
           p === 'paginated' ||
             p === 'missingFinding' ||
             p === 'missingSnapshot' ||
             p === 'conflict' ||
+            p === 'ranking' ||
             p === 'transfer'
             ? p
             : 'standard',

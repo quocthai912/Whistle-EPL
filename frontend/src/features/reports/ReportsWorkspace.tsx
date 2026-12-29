@@ -9,6 +9,7 @@ import { WorkspaceDialog } from '../accounts/WorkspaceDialog';
 import shared from '../accounts/Administration.module.css';
 import css from '../results/Results.module.css';
 import { preview, download, forms, stakes, type Form, type Preview } from './api';
+import { RankingReview, type Tab } from './RankingReview';
 
 type Option = { label: string; value: string };
 type SeasonPicker = {
@@ -87,6 +88,8 @@ function ReportView({
   select: (f: Form) => void;
 }) {
   const { client } = useSession();
+  const [tab, setTab] = useState<Tab>('preview');
+  const [locked, setLocked] = useState(false);
   const [query, setQuery] = useState<{ page: number; key?: string }>({ page: 1 });
   const [report, setReport] = useState<Preview>();
   const [error, setError] = useState('');
@@ -163,6 +166,7 @@ function ReportView({
             <div className={styles.seasonPicker} role="group" aria-label="Mùa giải">
               <AdminSelect
                 label="Mùa giải"
+                disabled={locked}
                 hideLabel={false}
                 value={seasonId}
                 options={
@@ -185,104 +189,145 @@ function ReportView({
           )}
           <AdminSelect
             label="Loại báo cáo"
+            disabled={locked}
             hideLabel={false}
             value={form}
             options={Object.entries(forms).map(([value, label]) => ({ value, label }))}
             onChange={(id) => select(id as Form)}
           />
         </div>
-        {error && (
-          <div className={css.error} role="alert">
-            {error}
-          </div>
+        {form === 'BM5.1' && (
+          <nav className={css.versionStrip} aria-label="Nghiệp vụ phân hạng">
+            {(
+              [
+                ['preview', 'Xem trước'],
+                ['prepare', 'Phân hạng'],
+                ['review', 'Xem xét phân hạng'],
+                ['history', 'Lịch sử phân hạng'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                disabled={busy || locked}
+                aria-pressed={tab === id}
+                onClick={() => {
+                  if (id === 'preview') loadPage(1);
+                  setTab(id);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
         )}
-        {!report ? (
-          error ? (
-            <button onClick={() => loadPage(1)}>Tải lại</button>
-          ) : (
-            <p role="status">Đang tải báo cáo…</p>
-          )
+        {tab !== 'preview' ? (
+          <RankingReview
+            key={tab}
+            seasonId={seasonId}
+            tab={tab}
+            lock={setLocked}
+            onDone={() => {
+              setLocked(false);
+              setTab('preview');
+              loadPage(1);
+            }}
+          />
         ) : (
           <>
-            <div className={css.heading}>
-              <div className={styles.wrap}>
-                <h2>{forms[form]}</h2>
-                <p>
-                  {report.season.name} · Ngày tổng hợp {date}
-                </p>
+            {error && (
+              <div className={css.error} role="alert">
+                {error}
               </div>
-              {report.exportable && <span className={css.badge}>Đủ điều kiện xuất</span>}
-            </div>
-            {report.conditions.map((reason) => (
-              <p key={reason} className={css.notice}>
-                {reason === 'NO_OFFICIAL_RESULT'
-                  ? 'Chưa có kết quả chính thức. Chưa thể xuất báo cáo.'
-                  : 'Thiếu thông tin đăng ký U21. Chưa thể xuất báo cáo.'}
-              </p>
-            ))}
-            {report.notices.map((n) => (
-              <div key={n.first} className={css.notice + ' ' + styles.wrap}>
-                <strong>
-                  Chờ phân hạng · Vị trí {n.first}–{n.last} ·{' '}
-                  {n.stakes.map((s) => stakes[s]).join(', ')}
-                </strong>
-                <div>{n.teams.join(', ')}</div>
-              </div>
-            ))}
-            <ReportTable report={report} />
-            <div className={css.heading}>
-              <div className={css.actions}>
-                <button
-                  disabled={busy || query.page === 1}
-                  onClick={() => loadPage(query.page - 1, report.previewKey)}
-                >
-                  Trang trước
-                </button>
-                <span aria-live="polite">
-                  {query.page} / {pages}
-                </span>
-                <button
-                  disabled={busy || query.page >= pages}
-                  onClick={() => loadPage(query.page + 1, report.previewKey)}
-                >
-                  Trang sau
-                </button>
-              </div>
-              <div className={css.actions}>
-                <button disabled={busy} onClick={() => loadPage(1)}>
-                  Làm mới
-                </button>
-                {report.exportable && (
-                  <button
-                    ref={exportButton}
-                    data-primary
-                    disabled={busy}
-                    onClick={() => setConfirmOpen(true)}
-                  >
-                    Xuất XLSX
-                  </button>
-                )}
-              </div>
-            </div>
-            {(busy || done) && (
-              <p role="status">{busy ? 'Đang tạo tệp…' : 'Đã bắt đầu tải tệp XLSX.'}</p>
             )}
-            <WorkspaceDialog
-              open={confirm}
-              title="Xác nhận xuất XLSX"
-              onCancel={() => setConfirmOpen(false)}
-              afterClose={() => exportButton.current?.focus()}
-              onOk={() => void exportWorkbook()}
-              okText="Tải xuống"
-              cancelText="Hủy"
-            >
-              <p className={styles.wrap}>
-                {report.season.name} · {forms[form]}
-              </p>
-              <p>
-                Ngày tổng hợp {date}. Tải toàn bộ báo cáo ({report.total} dòng)?
-              </p>
-            </WorkspaceDialog>
+            {!report ? (
+              error ? (
+                <button onClick={() => loadPage(1)}>Tải lại</button>
+              ) : (
+                <p role="status">Đang tải báo cáo…</p>
+              )
+            ) : (
+              <>
+                <div className={css.heading}>
+                  <div className={styles.wrap}>
+                    <h2>{forms[form]}</h2>
+                    <p>
+                      {report.season.name} · Ngày tổng hợp {date}
+                    </p>
+                  </div>
+                  {report.exportable && <span className={css.badge}>Đủ điều kiện xuất</span>}
+                </div>
+                {report.conditions.map((reason) => (
+                  <p key={reason} className={css.notice}>
+                    {reason === 'NO_OFFICIAL_RESULT'
+                      ? 'Chưa có kết quả chính thức. Chưa thể xuất báo cáo.'
+                      : 'Thiếu thông tin đăng ký U21. Chưa thể xuất báo cáo.'}
+                  </p>
+                ))}
+                {report.notices.map((n) => (
+                  <div key={n.first} className={css.notice + ' ' + styles.wrap}>
+                    <strong>
+                      Chờ phân hạng · Vị trí {n.first}–{n.last} ·{' '}
+                      {n.stakes.map((s) => stakes[s]).join(', ')}
+                    </strong>
+                    <div>{n.teams.join(', ')}</div>
+                  </div>
+                ))}
+                <ReportTable report={report} />
+                <div className={css.heading}>
+                  <div className={css.actions}>
+                    <button
+                      disabled={busy || query.page === 1}
+                      onClick={() => loadPage(query.page - 1, report.previewKey)}
+                    >
+                      Trang trước
+                    </button>
+                    <span aria-live="polite">
+                      {query.page} / {pages}
+                    </span>
+                    <button
+                      disabled={busy || query.page >= pages}
+                      onClick={() => loadPage(query.page + 1, report.previewKey)}
+                    >
+                      Trang sau
+                    </button>
+                  </div>
+                  <div className={css.actions}>
+                    <button disabled={busy} onClick={() => loadPage(1)}>
+                      Làm mới
+                    </button>
+                    {report.exportable && (
+                      <button
+                        ref={exportButton}
+                        data-primary
+                        disabled={busy}
+                        onClick={() => setConfirmOpen(true)}
+                      >
+                        Xuất XLSX
+                      </button>
+                    )}
+                  </div>
+                </div>
+                {(busy || done) && (
+                  <p role="status">{busy ? 'Đang tạo tệp…' : 'Đã bắt đầu tải tệp XLSX.'}</p>
+                )}
+                <WorkspaceDialog
+                  open={confirm}
+                  title="Xác nhận xuất XLSX"
+                  onCancel={() => setConfirmOpen(false)}
+                  afterClose={() => exportButton.current?.focus()}
+                  onOk={() => void exportWorkbook()}
+                  okText="Tải xuống"
+                  cancelText="Hủy"
+                >
+                  <p className={styles.wrap}>
+                    {report.season.name} · {forms[form]}
+                  </p>
+                  <p>
+                    Ngày tổng hợp {date}. Tải toàn bộ báo cáo ({report.total} dòng)?
+                  </p>
+                </WorkspaceDialog>
+              </>
+            )}
           </>
         )}
       </div>

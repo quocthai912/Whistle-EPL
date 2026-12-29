@@ -515,7 +515,34 @@ async function seedDatabase(
 }
 
 type ScoringProfile =
-  'standard' | 'paginated' | 'missingFinding' | 'missingSnapshot' | 'conflict' | 'transfer';
+  | 'standard'
+  | 'ranking'
+  | 'paginated'
+  | 'missingFinding'
+  | 'missingSnapshot'
+  | 'conflict'
+  | 'transfer';
+function registrationEvidence(
+  profile: ScoringProfile,
+  playingStart: string,
+  regulationId: string,
+  actor: string,
+) {
+  const ranking = profile === 'ranking';
+  const verified = ranking ? new Date(Date.parse(playingStart) - 86400000) : null;
+  // UC19 checks the receipt and training evidence omitted by read-only lookup fixtures.
+  return [
+    verified,
+    ranking ? 'ON_TIME' : null,
+    ranking ? regulationId : null,
+    ranking ? 'SEASONS' : null,
+    ranking ? 3 : null,
+    ranking ? 'Three training seasons' : null,
+    ranking ? 'P7-TRAINING' : null,
+    ranking ? true : null,
+    ranking ? actor : null,
+  ];
+}
 async function seedRegistry(
   db: PoolClient,
   season: Phase5SchemaSeason,
@@ -599,8 +626,8 @@ async function seedRegistry(
             : 'ACTIVE'
           : r.disposition;
       await db.query(
-        `INSERT INTO registration_version(id,season_id,case_id,version_number,prepared_by,state,shirt_number,playing_start,playing_end,u21_finding,homegrown_finding,playing_disposition,official_snapshot)
- VALUES($1,$2,$3,1,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+        `INSERT INTO registration_version(id,season_id,case_id,version_number,prepared_by,state,shirt_number,playing_start,playing_end,u21_finding,homegrown_finding,playing_disposition,official_snapshot,received_at,receipt_timing_status,receipt_regulation_version_id,decision_regulation_version_id,evidence_branch,qualifying_value,evidence_summary,evidence_reference,affiliated_association_basis,verified_by,verified_at)
+ VALUES($1,$2,$3,1,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$15,$16,$17,$18,$19,$20,$21,$13)`,
         [
           r.versionId,
           sid,
@@ -616,9 +643,13 @@ async function seedRegistry(
           {
             player,
             registration,
+            ...(profile === 'ranking' && {
+              basis: { verifiedRegulationVersionId: season.regulationId },
+            }),
             club: snapshot,
             season: { id: sid, code: seasonCode, name: seasonCode },
           },
+          ...registrationEvidence(profile, r.playingStart, season.regulationId, actor),
         ],
       );
       if (r.current)
@@ -782,7 +813,7 @@ export async function seedLeague(
     plan.roster.map(({ shirt, u21, homegrown }) => {
       const player = playerCode(i, shirt);
       return {
-        ...registration(shirt, homegrown, u21),
+        ...registration(shirt, scoringProfile === 'ranking' || homegrown, u21),
         player,
         code: player,
         name: scoringProfile === 'paginated' && shirt === 3 ? '=Nguyễn ' + player : player,

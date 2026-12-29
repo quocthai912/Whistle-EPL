@@ -1,5 +1,6 @@
 import type { LockResource, TransactionContext } from '../platform/transaction-context';
 import type { ReadDatabase } from '../platform/public-read-execution';
+import { rankingBasis, type SportingBasis } from './ranking-basis';
 import { isKnownRollback } from '../platform/database.service';
 import { contentDigest } from '../platform/content-digest';
 import { publishedScheduleVersion } from '../scheduling/published-schedule-version';
@@ -277,6 +278,7 @@ export class SeasonStatistics {
     });
     let rows: StandingRow[];
     let ranking: ReturnType<typeof calculateStandings> | undefined;
+    let bases: SportingBasis[] = [];
     let frozenRankingBasis: unknown = null;
     if (!source.length)
       rows = clubs.map((club) => ({
@@ -327,6 +329,7 @@ export class SeasonStatistics {
       };
       rows = calculateStandings({ clubs, matches: source, rules }).rows;
       ranking = calculateStandings({ clubs, matches: source, rules, seasonEnd: true });
+      bases = rankingBasis(ranking, source, rules);
     }
     const achievements = calculateAchievements(source);
     return {
@@ -343,6 +346,7 @@ export class SeasonStatistics {
       rows,
       players: achievements.players,
       interpretation: {
+        bases,
         seasonName: season.name,
         frozenRankingBasis,
         pendingScopes: ranking?.pendingScopes ?? [],

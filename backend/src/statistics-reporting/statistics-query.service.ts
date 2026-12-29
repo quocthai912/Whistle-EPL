@@ -1,4 +1,5 @@
 import type { Request } from 'express';
+import { effectiveStandings } from './effective-standings';
 import { HttpBusinessExecutionAdapter } from '../platform/http-business-execution';
 import { requireReportReader } from '../match-results/report-projection';
 import { invalid } from '../identity-access/accounts.dto';
@@ -24,11 +25,31 @@ export class StatisticsQueryService {
     );
   }
 
+  /** Verified scoring-only projection for public player lookup; unaffected by playoff orders. */
+  async scoringSnapshot(context: StatisticsReadContext, seasonId: string) {
+    context.assertLockCoverage([{ kind: 'season', key: seasonId, mode: 'shared' }]);
+    const view = await new ProjectionIntegrityService(this.statistics).verify(context, seasonId);
+    return {
+      currentOfficialReportVersionIds: view.reportVersionIds,
+      playerRows: view.players.map((row) => ({
+        playerId: row.playerId,
+        goals: row.goals,
+        clubContributions: view.interpretation.achievements.byClub
+          .filter((c) => c.player === row.playerId)
+          .map((c) => ({
+            clubId: c.club,
+            goals: c.goals,
+            cleanSheets: c.cleanSheets,
+          })),
+      })),
+    };
+  }
+
   /** Authorized owning callers reuse this interpretation inside their admitted transaction. */
   async snapshot(context: StatisticsReadContext, seasonId: string) {
     context.assertLockCoverage([{ kind: 'season', key: seasonId, mode: 'shared' }]);
     const view = await new ProjectionIntegrityService(this.statistics).verify(context, seasonId);
-    const meaning = view.interpretation;
+    const meaning = await effectiveStandings(context, seasonId, view.interpretation);
     const players = await context.db.player.findMany({
       where: { id: { in: view.playerIds } },
       select: { id: true, code: true, fullName: true },
@@ -71,7 +92,9 @@ export class StatisticsQueryService {
       leadersTruncated: false,
       rankingResolutionStatus: meaning.consequentialTieGroups.length
         ? 'UNRESOLVED'
-        : 'NOT_REQUIRED',
+        : meaning.rankingResolutionVersionIds.length
+          ? 'RESOLVED'
+          : 'NOT_REQUIRED',
     };
   }
 }

@@ -20,7 +20,14 @@ export async function prepareReportBrowser() {
   )
     throw new Error('Expected explicit PHASE 7 reset acknowledgement.');
   const { seedReports } = await import('../../backend/tests/fixtures/phase-7-season');
-  const seed = await seedReports('browser', ['paginated', 'empty'], 20);
+  // Each browser mutates a separate complete season. Preserve the US1 download fixture.
+  const seed =
+    process.env.PHASE7_RANKING_ONLY === '1'
+      ? await seedReports('browser', ['ranking', 'ranking'], 4)
+      : await seedReports('browser', ['paginated', 'empty', 'ranking', 'ranking'], 20);
+  process.env.PHASE7_RANKING = JSON.stringify(
+    seed.seasons.slice(-2).map((s) => ({ seasonId: s.seasonId, matchId: s.matches[0].matchId })),
+  );
   process.env.PHASE7_SCORERS = JSON.stringify(seed.scorers);
   process.env.PHASE7_EMPTY_ID = seed.seasons[1].seasonId;
   console.log('PHASE 7 plan digest', seed.digest);
