@@ -63,14 +63,28 @@ export async function writeWorkbook(report: CompetitionReport, output: Writable)
     useSharedStrings: false,
   });
   const sheet = book.addWorksheet(report.form);
+  const summary = report.form === 'BM5.3';
   const table = report.form === 'BM5.1';
-  const widths = table ? [16, 48, 13, 13, 13, 13, 13, 13, 13, 21] : [16, 64, 64, 25, 25];
+  const widths = summary
+    ? [18, 22, 48, 48]
+    : table
+      ? [16, 48, 13, 13, 13, 13, 13, 13, 13, 21]
+      : [16, 64, 64, 25, 25];
   if (report.form === 'BM5.2') {
     for (const row of report.rows)
       for (const context of row.contexts) {
         widths[1] = Math.min(255, Math.max(widths[1], labelWidth(context.name)));
         widths[2] = Math.min(255, Math.max(widths[2], labelWidth(context.club)));
       }
+  } else if (report.form === 'BM5.3' && report.content) {
+    for (const award of [report.content.topScorer, report.content.goldenGlove]) {
+      for (const recipient of award.recipients) {
+        for (const ctx of recipient.contexts) {
+          widths[2] = Math.min(255, Math.max(widths[2], labelWidth(ctx.name)));
+          widths[3] = Math.min(255, Math.max(widths[3], labelWidth(ctx.club)));
+        }
+      }
+    }
   }
   sheet.columns = widths.map((width) => ({ width }));
   const mergedWidth = widths.reduce((a, b) => a + b);
@@ -85,7 +99,7 @@ export async function writeWorkbook(report: CompetitionReport, output: Writable)
     );
     if (merge) sheet.mergeCells(row.number, 1, row.number, widths.length);
     let lines = 1;
-    const paired = !table && style === 'data' && values.length === 5;
+    const paired = !table && !summary && style === 'data' && values.length === 5;
     const fontSize = paired
       ? Math.min(
           11,
@@ -120,57 +134,136 @@ export async function writeWorkbook(report: CompetitionReport, output: Writable)
   function append(...args: Parameters<typeof makeRow>) {
     makeRow(...args).commit();
   }
-  append([table ? 'Bảng xếp hạng' : 'Danh sách cầu thủ ghi bàn'], 'title', true);
-  append(['Mùa giải', report.season]);
-  append(['Ngày', report.date.split('-').reverse().join('/')]);
-  if (report.form === 'BM5.1') {
-    for (const notice of report.notices) {
-      const positions = 'Chờ phân hạng · Vị trí ' + notice.first + '–' + notice.last;
-      const outcomes = notice.stakes.map((s) => stakes[s]).join(', ');
-      const describe = (names: string) => [positions, names, outcomes].join(' · ');
-      // Keep each club intact and repeat the scope on every continuation row.
-      let names = '';
-      for (const team of notice.teams) {
-        const next = names ? names + ', ' + team : team;
-        if (names && rowHeight(noticeLines(describe(next))) > maxRowHeight) {
-          append([describe(names)], 'notice', true);
-          names = team;
-        } else names = next;
+  if (report.form === 'BM5.3') {
+    if (!report.date || !report.content) throw new Error('Missing summary snapshot content.');
+    const content = report.content;
+    append(['Tổng kết mùa giải'], 'title', true);
+    append(['Mùa giải', report.season]);
+    append(['Ngày lập báo cáo', report.date.split('-').reverse().join('/')]);
+    append(['Danh hiệu đội bóng'], 'header', true);
+    append(['Hạng mục', 'Số lượng', 'Câu lạc bộ', 'Ghi chú'], 'header');
+    for (const slot of content.podium) {
+      if (slot.clubs.length === 0) {
+        append([slot.label, 0, slot.absenceLabel ?? 'Không có', 'Bỏ qua thứ hạng']);
+      } else {
+        append([
+          slot.label,
+          slot.clubs.length,
+          slot.clubs.map((club) => club.name).join('\n'),
+          slot.clubs.length > 1 ? 'Đồng hạng' : '',
+        ]);
       }
-      append([describe(names)], 'notice', true);
     }
-    append(standings, 'header');
-    for (const r of report.rows) {
-      const points = Number(r.points);
-      if (!Number.isSafeInteger(points)) throw new Error('Inexact points.');
-      append([
-        r.rank,
-        r.team,
-        r.played,
-        r.wins,
-        r.draws,
-        r.losses,
-        r.goalsFor,
-        r.goalsAgainst,
-        r.goalDifference,
-        points,
-      ]);
+    append(['Đội xuống hạng'], 'header', true);
+    append(['STT', 'Thứ hạng', 'Tên đội'], 'header');
+    if (content.relegated.length === 0) {
+      append([null, null, content.relegatedAbsence ?? 'Không có']);
+    } else {
+      for (const row of content.relegated) {
+        append([row.no, row.rank, row.name]);
+      }
     }
+    const writeAward = (title: string, valueLabel: string, award: typeof content.topScorer) => {
+      append([title], 'header', true);
+      append(['STT', valueLabel, 'Tên cầu thủ', 'Câu lạc bộ'], 'header');
+      if (award.value === null || award.recipients.length === 0) {
+        append([null, null, award.absenceLabel ?? 'Không có', '']);
+      } else {
+        award.recipients.forEach((recipient, index) => {
+          let first: number | undefined;
+          let last: ReturnType<typeof makeRow> | undefined;
+          let chunkNames: string[] = [];
+          let chunkClubs: string[] = [];
+          const flush = () => {
+            if (!chunkNames.length && !chunkClubs.length) return;
+            last = makeRow([
+              first ? null : index + 1,
+              first ? null : award.value,
+              chunkNames.join('\n'),
+              chunkClubs.join('\n'),
+            ]);
+            first ??= last.number;
+            chunkNames = [];
+            chunkClubs = [];
+          };
+          for (const ctx of recipient.contexts) {
+            const nameLines = ctx.name.split('\n');
+            const clubLines = ctx.club.split('\n');
+            const maxLines = Math.max(nameLines.length, clubLines.length);
+            for (let i = 0; i < maxLines; i++) {
+              const needed = i === 0 ? maxLines : 1;
+              if (chunkNames.length && rowHeight(chunkNames.length + needed) > maxRowHeight) {
+                flush();
+              }
+              chunkNames.push(nameLines[i] ?? '');
+              chunkClubs.push(clubLines[i] ?? '');
+            }
+          }
+          flush();
+          if (first && last && first !== last.number) {
+            for (const col of [1, 2]) sheet.mergeCells(first, col, last.number, col);
+          }
+          // ExcelJS flushes all preceding rows when committing the last row of a merge.
+          last?.commit();
+        });
+      }
+    };
+    writeAward('Vua phá lưới', 'Số bàn thắng', content.topScorer);
+    writeAward('Găng tay vàng', 'Số trận giữ sạch lưới', content.goldenGlove);
+    append(['Tổng số bàn thắng toàn giải', content.totalCompetitionGoals], 'header');
   } else {
-    append(scorers, 'header');
-    for (const row of report.rows) {
-      let first: number | undefined;
-      let last: ReturnType<typeof makeRow> | undefined;
-      for (const labels of alignedLabels(row.contexts)) {
-        last = makeRow([first ? null : row.no, ...labels, first ? null : row.total]);
-        first ??= last.number;
+    append([table ? 'Bảng xếp hạng' : 'Danh sách cầu thủ ghi bàn'], 'title', true);
+    append(['Mùa giải', report.season]);
+    append(['Ngày', report.date.split('-').reverse().join('/')]);
+    if (report.form === 'BM5.1') {
+      for (const notice of report.notices) {
+        const positions = 'Chờ phân hạng · Vị trí ' + notice.first + '–' + notice.last;
+        const outcomes = notice.stakes.map((s) => stakes[s]).join(', ');
+        const describe = (names: string) => [positions, names, outcomes].join(' · ');
+        // Keep each club intact and repeat the scope on every continuation row.
+        let names = '';
+        for (const team of notice.teams) {
+          const next = names ? names + ', ' + team : team;
+          if (names && rowHeight(noticeLines(describe(next))) > maxRowHeight) {
+            append([describe(names)], 'notice', true);
+            names = team;
+          } else names = next;
+        }
+        append([describe(names)], 'notice', true);
       }
-      if (!first || !last) throw new Error('Missing scoring registration.');
-      if (first !== last.number) {
-        for (const col of [1, 5]) sheet.mergeCells(first, col, last.number, col);
+      append(standings, 'header');
+      for (const r of report.rows) {
+        const points = Number(r.points);
+        if (!Number.isSafeInteger(points)) throw new Error('Inexact points.');
+        append([
+          r.rank,
+          r.team,
+          r.played,
+          r.wins,
+          r.draws,
+          r.losses,
+          r.goalsFor,
+          r.goalsAgainst,
+          r.goalDifference,
+          points,
+        ]);
       }
-      // ExcelJS flushes all preceding rows when committing the last row of a merge.
-      last.commit();
+    } else {
+      append(scorers, 'header');
+      for (const row of report.rows) {
+        let first: number | undefined;
+        let last: ReturnType<typeof makeRow> | undefined;
+        for (const labels of alignedLabels(row.contexts)) {
+          last = makeRow([first ? null : row.no, ...labels, first ? null : row.total]);
+          first ??= last.number;
+        }
+        if (!first || !last) throw new Error('Missing scoring registration.');
+        if (first !== last.number) {
+          for (const col of [1, 5]) sheet.mergeCells(first, col, last.number, col);
+        }
+        // ExcelJS flushes all preceding rows when committing the last row of a merge.
+        last.commit();
+      }
     }
   }
   sheet.commit();

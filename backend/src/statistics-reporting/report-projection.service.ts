@@ -6,6 +6,8 @@ import { effectiveStandings } from './effective-standings';
 import type { PendingScope, StandingRow } from './standings-calculation';
 import { ApplicationError } from '../platform/application-error';
 import { isKnownRollback } from '../platform/database.service';
+import type { SummarySourceStatus } from './summary-readiness.service';
+import type { SummaryContent } from './summary-snapshot';
 
 type Contribution = Awaited<ReturnType<typeof officialScoringContexts>>[number];
 type Context = {
@@ -115,6 +117,51 @@ export function scorersReport(
     form: 'BM5.2' as const,
     rows,
     notices: [],
+  };
+}
+
+export type SummaryReportProjection = {
+  form: 'BM5.3';
+  season: string;
+  date: string | null;
+  versionId: string | null;
+  versionNumber: number | null;
+  state: string | null;
+  sourceStatus: SummarySourceStatus | null;
+  exportable: boolean;
+  conditions: readonly string[];
+  warnings: readonly string[];
+  notices: [];
+  rows: [];
+  content: SummaryContent | null;
+};
+
+export function summaryReport(input: {
+  season: string;
+  date: string | null;
+  versionId: string | null;
+  versionNumber: number | null;
+  state: string | null;
+  sourceStatus: SummarySourceStatus | null;
+  exportable: boolean;
+  conditions: readonly string[];
+  warnings: readonly string[];
+  content: SummaryContent | null;
+}): SummaryReportProjection {
+  return {
+    form: 'BM5.3',
+    season: input.season,
+    date: input.date,
+    versionId: input.versionId,
+    versionNumber: input.versionNumber,
+    state: input.state,
+    sourceStatus: input.sourceStatus,
+    exportable: input.exportable,
+    conditions: [...input.conditions],
+    warnings: [...input.warnings],
+    notices: [],
+    rows: [],
+    content: input.content,
   };
 }
 
