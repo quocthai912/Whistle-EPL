@@ -1,6 +1,6 @@
 # PHASE 7 · T055–T056 · Local lecturer demo
 
-Measured 2027-01-01 (+07) on the working tree based on 9b21811. The user requested a practical local run with explicit limits. [T055 and T056](../../../specs/007-phase-7-season-reports/tasks.md) trace to [SC-001, SC-002 and SC-006](../../../specs/007-phase-7-season-reports/spec.md). No Phase acceptance or waiver of D097, D105 or HQ thresholds is implied.
+The initial lookup and export runs used the working tree based on 9b21811 on 2027-01-01 (+07). The subsequent HQ-02 run used the same application code at 2706e31. The user requested a practical local run with explicit limits. [T055 and T056](../../../specs/007-phase-7-season-reports/tasks.md) trace to [SC-001, SC-002 and SC-006](../../../specs/007-phase-7-season-reports/spec.md). **T056 is complete for the local lecturer demo only** under the [approved exception](../../../context/quality.md#phase-7-lecturer-demo-exception-for-t056). Original timing failures and unverified reference workloads remain recorded below. PHASE 7 acceptance is open.
 
 ## Environment and fixture
 
@@ -57,7 +57,30 @@ Both the k6 exit code and the Python check are required. Run the reader even on 
 
 The PHASE 5 and PHASE 6 workload controls initially passed 16/19. Three PHASE 6 cases failed because their mock pagination token violated the existing readBasis format. Correcting only the synthetic token restored 19/19. These are harness checks, not throughput samples.
 
-HQ-02 confirmation and correction have no valid measured waves here. No reset, lock-wait, immediate-statistics or separate success/conflict/failure distributions can be claimed. HQ-03 has no ten-season or unrelated-season isolation measurement here. A D097 run still requires the PHASE 5 and PHASE 6 scripts, one minute of warm-up and ten measured minutes with 20 authorized users, separate same-season confirmation and full-season correction campaigns under D105, fresh valid waves, excluded setup and recorded resets, and independent 95% within 2 s gates for each write type and lookup group. T056 remains partial. T057 and Team Leader acceptance remain open.
+HQ-03 has no ten-season or unrelated-season isolation measurement here. A D097 run still requires the PHASE 5 and PHASE 6 scripts, one minute of warm-up and ten measured minutes with 20 authorized users, separate same-season confirmation and full-season correction campaigns under D105, fresh valid waves, excluded setup and recorded resets, and independent 95% within 2 s gates for each write type and lookup group. T057 and Team Leader acceptance remain open.
+
+### HQ-02 local confirmation and correction measurements
+
+**Both groups missed the original 95% within 2 seconds target.** Initial confirmations reached 10/24 (41.7%) and correction approvals reached 12/24 (50%). All 48 measured writes returned HTTP 200 with the expected version. None conflicted or failed. Timings below are milliseconds, with nearest-rank p95. The small samples describe this machine only.
+
+| Decision | Concurrent users | Successful | Conflicts | Other failures | Within 2 s | Median | p95 | Maximum |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Initial confirmation | 1 | 4 | 0 | 0 | 3/4 | 1085.3 | 2909.5 | 2909.5 |
+| Initial confirmation | 2 | 8 | 0 | 0 | 3/8 | 2065.7 | 4385.9 | 4385.9 |
+| Initial confirmation | 3 | 12 | 0 | 0 | 4/12 | 2679.4 | 7795.2 | 7795.2 |
+| Initial confirmation | All | 24 | 0 | 0 | 10/24 | 2267.4 | 5233.6 | 7795.2 |
+| Correction approval | 1 | 4 | 0 | 0 | 4/4 | 1214.2 | 1375.2 | 1375.2 |
+| Correction approval | 2 | 8 | 0 | 0 | 4/8 | 1940.0 | 3297.5 | 3297.5 |
+| Correction approval | 3 | 12 | 0 | 0 | 4/12 | 2371.6 | 3888.1 | 3888.1 |
+| Correction approval | All | 24 | 0 | 0 | 12/24 | 1940.0 | 3790.5 | 3888.1 |
+
+The follow-up ran on 2027-01-01 (+07) at [2706e31](https://github.com/quocthai912/Whistle-EPL/commit/2706e31538d266aae0dfc4cb4de671f351b0ea61) on the Windows host above, with a separate PostgreSQL 17.11 database on loopback port 5582 and trusted Caddy HTTPS on 8582. A local Node driver adapted the PHASE 5 fixture and decision workflow. It used the unchanged backend and two synthetic seasons of 20 clubs, 600 players and 380 matches each. Each match had two goalkeepers and no cards. Initial confirmations added fresh 0–0 results to 80 official matches. Corrections started with all 380 official at 0–0, changed distinct matches to 1–0 and credited the home keeper at minute 25. Preparation and approval used separate accounts.
+
+Each group began with one excluded write (1,563.99 ms confirmation and 1,604.62 ms correction). Twelve measured waves followed in the order 1, 2, 3, 3, 2, 1 repeated twice. Each wave sent the specified number of decisions concurrently on distinct matches in one season. Timing covered the HTTPS decision request through the full committed response including any lock waits. Login, preparing and submitting proposals, checks between waves and browser rendering were outside the timer. There were no resets between waves. Lock waits were not measured separately.
+
+After every wave, the driver checked the official version set, match scores, club records, points, goals for and against, individual goals and clean sheets against independent calculations. Both warm-ups also reconciled. The first season ended with 105 official draws. The second retained 380 official results and reached 25 goals. This validates the tested updates, with a sparse event profile and no 20-user D105 claim.
+
+Local evidence under ignored `.verification/hq02demo/` includes `demo.cjs`, `events.jsonl`, `hq02.csv`, `run.log`, `seed.log` and `migrate.log`. All 50 CSV rows matched the per-wave log, including the two excluded wave-zero writes. Temporary credentials and test containers were removed.
 
 ### Three concurrent local viewers
 
