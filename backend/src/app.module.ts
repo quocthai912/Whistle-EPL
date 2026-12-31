@@ -24,6 +24,9 @@ import { SeasonStatistics } from './statistics-reporting/season-statistics.servi
 import { ReportsController } from './statistics-reporting/reports.controller';
 import { RankingResolutionsController } from './statistics-reporting/ranking-resolutions.controller';
 import { RankingResolutionsService } from './statistics-reporting/ranking-resolutions.service';
+import { SummaryReadinessService } from './statistics-reporting/summary-readiness.service';
+import { SummaryVersionsController } from './statistics-reporting/summary-versions.controller';
+import { SummaryVersionsService } from './statistics-reporting/summary-versions.service';
 import { ReportPreviewService } from './statistics-reporting/report-preview.service';
 import { ReportReleaseService } from './statistics-reporting/report-release.service';
 import { WorkbookStaging } from './statistics-reporting/report-staging';
@@ -100,7 +103,7 @@ import { RegistrationPlansService } from './registry-registration/registration-p
 
 import { schedulingDependencyModule } from './scheduling/scheduling-dependency-facts';
 
-// Register complete owned capabilities; UC22 finalization remains deliberately deferred.
+// Register complete owned capabilities including UC22 seasonClosingReadiness.
 const installedDependencyModules: readonly DependencyModuleRegistration[] = [
   registryRegistrationDependencyModule,
   schedulingDependencyModule,
@@ -156,6 +159,7 @@ class ReadinessController {
     MatchReportsController,
     ReportsController,
     RankingResolutionsController,
+    SummaryVersionsController,
     HealthController,
     ReadinessController,
     AuthController,
@@ -261,6 +265,13 @@ class ReadinessController {
         new StatisticsPublicReadService(statistics, query),
     },
     { provide: SeasonStatistics, useFactory: () => new SeasonStatistics() },
+    {
+      provide: SummaryReadinessService,
+      inject: [SeasonStatistics, SeasonDependenciesService],
+      useFactory: (statistics: SeasonStatistics, dependencies: SeasonDependenciesService) =>
+        new SummaryReadinessService(statistics, dependencies),
+    },
+    SummaryVersionsService,
     ReportPreviewService,
     RankingResolutionsService,
     ReportReleaseService,

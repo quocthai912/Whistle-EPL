@@ -21,6 +21,7 @@ import { AuditWriterService } from '../audit/audit-writer.service';
 import { canCopyReportSuccessor, copyReport } from './report-content';
 import { parseUtcInstant } from '../platform/utc-instant';
 import { normalizeMultilineText } from '../platform/business-text';
+import { compareUtf8Bytes } from '../season-regulations/summary-snapshot-schema';
 
 function isSnapshotObject(value: Prisma.JsonValue | undefined): value is Prisma.JsonObject {
   return value !== null && typeof value === 'object' && !Array.isArray(value);
@@ -105,6 +106,133 @@ export async function officialScoringContexts(
       };
     });
   });
+}
+
+/** Reads distinct contributing official appearance (name, club) pairs for BM5.3 awards. */
+export async function officialAwardNames(
+  context: Pick<PublicReadContext, 'db' | 'assertLockCoverage'>,
+  seasonId: string,
+  ids: string[],
+  targets: { topScorerIds: readonly string[]; goldenGloveIds: readonly string[] },
+) {
+  context.assertLockCoverage([{ kind: 'season', key: seasonId, mode: 'shared' }]);
+  const scorerSet = new Set(targets.topScorerIds);
+  const keeperSet = new Set(targets.goldenGloveIds);
+  const topScorerContexts = new Map<string, Map<string, { name: string; club: string }>>();
+  const goldenGloveContexts = new Map<string, Map<string, { name: string; club: string }>>();
+  if (!ids.length || (!scorerSet.size && !keeperSet.size)) {
+    return {
+      topScorerContexts: new Map<string, { name: string; club: string }[]>(),
+      goldenGloveContexts: new Map<string, { name: string; club: string }[]>(),
+    };
+  }
+  const reports = await context.db.matchReportVersion.findMany({
+    where: { seasonId, id: { in: ids }, state: 'CONFIRMED' },
+    orderBy: { id: 'asc' },
+    select: {
+      id: true,
+      matchId: true,
+      enteredHomeScore: true,
+      enteredAwayScore: true,
+      officialSnapshot: true,
+      appearances: {
+        orderBy: { id: 'asc' },
+        select: {
+          id: true,
+          playerId: true,
+          clubId: true,
+          matchPositionCode: true,
+          registrationCaseId: true,
+          registrationVersionId: true,
+          recordedName: true,
+          _count: { select: { goalEvents: { where: { goalType: { isOwnGoal: false } } } } },
+        },
+      },
+    },
+  });
+  if (reports.length !== ids.length) throw new Error('Missing official award sources.');
+  const matchRows = await context.db.match.findMany({
+    where: { seasonId, id: { in: reports.map((r) => r.matchId) } },
+    select: { id: true, homeClubId: true, awayClubId: true },
+  });
+  const matchesById = new Map(matchRows.map((m) => [m.id, m]));
+  const regIds = reports.flatMap((r) =>
+    r.appearances
+      .filter(
+        (a) =>
+          (scorerSet.has(a.playerId) && a._count.goalEvents > 0) ||
+          (keeperSet.has(a.playerId) && a.matchPositionCode === 'GK'),
+      )
+      .map((a) => a.registrationVersionId),
+  );
+  const versions = await scoringRegistrations(context, seasonId, regIds);
+  const addContext = (
+    map: Map<string, Map<string, { name: string; club: string }>>,
+    playerId: string,
+    name: string,
+    club: string,
+  ) => {
+    const inner = map.get(playerId) ?? new Map<string, { name: string; club: string }>();
+    inner.set(JSON.stringify([club, name]), { name, club });
+    map.set(playerId, inner);
+  };
+  for (const report of reports) {
+    const match = matchesById.get(report.matchId);
+    if (!match) throw new Error('Missing match for official award source.');
+    const snapshot = report.officialSnapshot;
+    if (!isSnapshotObject(snapshot) || !Array.isArray(snapshot.appearances))
+      throw new Error('Missing official appearances.');
+    const source = snapshot.source;
+    if (
+      !isSnapshotObject(source) ||
+      source.reportVersionId !== report.id ||
+      source.seasonId !== seasonId ||
+      source.matchId !== report.matchId
+    )
+      throw new Error('Wrong official snapshot.');
+    for (const a of report.appearances) {
+      const scored = scorerSet.has(a.playerId) && a._count.goalEvents > 0;
+      const conceded =
+        a.clubId === match.homeClubId ? report.enteredAwayScore : report.enteredHomeScore;
+      const cleanSheet =
+        keeperSet.has(a.playerId) && a.matchPositionCode === 'GK' && conceded === 0;
+      if (!scored && !cleanSheet) continue;
+      const found = snapshot.appearances.filter((row) => isSnapshotObject(row) && row.id === a.id);
+      const row = found[0];
+      const v = versions.get(a.registrationVersionId);
+      if (
+        found.length !== 1 ||
+        !isSnapshotObject(row) ||
+        row.playerId !== a.playerId ||
+        row.clubId !== a.clubId ||
+        row.registrationVersionId !== a.registrationVersionId ||
+        row.registrationCaseId !== a.registrationCaseId ||
+        typeof row.name !== 'string' ||
+        !row.name.trim() ||
+        (a.recordedName !== null && row.name !== a.recordedName) ||
+        !v ||
+        v.caseId !== a.registrationCaseId ||
+        v.clubId !== a.clubId ||
+        v.playerId !== a.playerId
+      )
+        throw new Error('Invalid award appearance.');
+      if (scored) addContext(topScorerContexts, a.playerId, row.name, v.club);
+      if (cleanSheet) addContext(goldenGloveContexts, a.playerId, row.name, v.club);
+    }
+  }
+  const sortContexts = (map: Map<string, Map<string, { name: string; club: string }>>) =>
+    new Map(
+      [...map.entries()].map(([k, inner]) => [
+        k,
+        [...inner.values()].sort(
+          (a, b) => compareUtf8Bytes(a.club, b.club) || compareUtf8Bytes(a.name, b.name),
+        ),
+      ]),
+    );
+  return {
+    topScorerContexts: sortContexts(topScorerContexts),
+    goldenGloveContexts: sortContexts(goldenGloveContexts),
+  };
 }
 
 export type ReportValidationQuery = {

@@ -1,9 +1,9 @@
 import { AuditWriterService } from '../audit/audit-writer.service';
 import type { TransactionContext } from '../platform/transaction-context';
 import type { SeasonDependenciesPort } from '../season-regulations/season-dependencies.port';
-import { validSummarySnapshot } from '../season-regulations/season-dependencies.service';
 import { conflict } from '../identity-access/accounts.dto';
 import { ApplicationError } from '../platform/application-error';
+import { loadEffectiveSummaryBasis, matchesCurrentSummaryVersionBasis } from './summary-basis';
 
 /** Statistics owns stored summary eligibility metadata; snapshots remain retained content. */
 export class SummaryEligibilityService {
@@ -91,20 +91,14 @@ export class SummaryEligibilityService {
             where: { id: summary.currentConfirmedVersionId },
           })
         : null;
-      const snapshot = version?.sourceSnapshot;
-      const matches = await context.db.match.findMany({
-        where: { seasonId: season.id, officialReportVersionId: { not: null } },
-        select: { officialReportVersionId: true },
-      });
-      const currentReports = matches.map((row) => row.officialReportVersionId!).sort();
+      const effectiveBasis = await loadEffectiveSummaryBasis(
+        context,
+        season.id,
+        season.currentRegulationVersionId,
+      );
       const unchanged =
         !!version &&
-        validSummarySnapshot(snapshot) &&
-        snapshot.basis.regulationVersionId === season.currentRegulationVersionId &&
-        JSON.stringify([...snapshot.basis.officialReportVersionIds].sort()) ===
-          JSON.stringify(currentReports) &&
-        snapshot.basis.rankingResolutionVersionIds.length === 0 &&
-        version.basisStatisticsRevision === season.statisticsRevision;
+        matchesCurrentSummaryVersionBasis(version, season.statisticsRevision, effectiveBasis);
       const remaining = await context.db.seasonSummaryEligibilityHold.count({
         where: { summaryCaseId: summary.id, releasedAt: null },
       });
