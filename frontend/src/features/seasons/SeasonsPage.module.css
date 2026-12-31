@@ -2,9 +2,8 @@
   min-width: 830px;
 }
 
-.seasonTable th:first-child,
-.seasonTable td:first-child {
-  width: 58px;
+.seasonTable :is(th, td):nth-child(5),
+.seasonTable :is(th, td):nth-child(6) {
   text-align: center;
 }
 
@@ -158,9 +157,14 @@
   background: #ffffff;
 }
 
+.historyHeading time {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
 .historyHeading {
   display: flex;
-  align-items: flex-start;
+  align-items: baseline;
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
