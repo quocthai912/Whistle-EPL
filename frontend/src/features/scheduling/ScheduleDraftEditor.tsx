@@ -360,7 +360,7 @@ export function ScheduleDraftEditor({
                   role="region"
                   aria-label="Bảng so sánh thay đổi"
                 >
-                  <table className={`${css.table} ${css.findingsTable}`}>
+                  <table className={`${css.table} ${css.conflictsTable}`}>
                     <thead>
                       <tr>
                         <th>Trận đấu</th>
@@ -491,7 +491,7 @@ export function ScheduleDraftEditor({
                   role="region"
                   aria-label="Bảng phân bổ trận đấu"
                 >
-                  <table className={css.table}>
+                  <table className={`${css.table} ${css.allocations}`}>
                     <thead>
                       <tr>
                         <th>Vòng</th>
