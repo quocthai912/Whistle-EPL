@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { makeValidSummarySnapshot } from '../fixtures/summary-snapshot-fixture';
 import { Pool, type PoolClient } from 'pg';
 import type { Request } from 'express';
 import { AuthService } from '../../src/identity-access/auth.service';
@@ -883,7 +884,17 @@ describe('PHASE 2 shared business execution security', () => {
       data: { seasonId },
     });
     const summaryVersion = await database.client.seasonSummaryVersion.create({
-      data: { seasonId, caseId: summaryCase.id, versionNumber: 1, preparedBy: actor.id },
+      data: {
+        seasonId,
+        caseId: summaryCase.id,
+        versionNumber: 1,
+        preparedBy: actor.id,
+        basisStatisticsRevision: 0n,
+        sourceSnapshot: makeValidSummarySnapshot({
+          regulationVersionId: randomUUID(),
+        }),
+        reportDate: new Date('2026-11-17T00:00:00.000Z'),
+      },
     });
     const lifecycleRequest = await database.client.seasonLifecycleRequest.create({
       data: { seasonId },

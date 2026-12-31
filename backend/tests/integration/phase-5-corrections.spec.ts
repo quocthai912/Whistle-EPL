@@ -1121,7 +1121,20 @@ describe('US3 official result corrections through protected HTTP and independent
         officialReportVersionIds: [v1Id],
         rankingResolutionVersionIds: [],
       },
-      content: { verifiedSummary: 'unchanged-historical-snapshot' },
+      content: {
+        schemaVersion: 1,
+        seasonName: 'Correction Fixture',
+        podium: [
+          { position: 1, label: 'Vô địch', clubs: [], absenceLabel: 'Không có' },
+          { position: 2, label: 'Á quân', clubs: [], absenceLabel: 'Không có' },
+          { position: 3, label: 'Hạng ba', clubs: [], absenceLabel: 'Không có' },
+        ],
+        relegated: [],
+        relegatedAbsence: 'Không có',
+        topScorer: { value: null, recipients: [], absenceLabel: 'Không có' },
+        goldenGlove: { value: null, recipients: [], absenceLabel: 'Không có' },
+        totalCompetitionGoals: 0,
+      },
     };
     await f.database.client.seasonSummaryCase.create({
       data: { id: summaryCaseId, seasonId: season.seasonId, needsReconfirmation: false },
@@ -1135,6 +1148,7 @@ describe('US3 official result corrections through protected HTTP and independent
         state: 'DRAFT',
         preparedBy: officer.accountId,
         basisStatisticsRevision: 1n,
+        reportDate: new Date('2026-12-11T00:00:00.000Z'),
         sourceSnapshot: originalSnapshot,
       },
     });
@@ -1242,13 +1256,17 @@ describe('US3 official result corrections through protected HTTP and independent
       )
       .expect(200);
 
-    // Summary source-change marked needsReconfirmation=true, historical summary snapshot preserved verbatim, UC22 still deferred.
+    // Summary source-change marked needsReconfirmation=true, historical summary snapshot preserved verbatim, closing readiness active.
     const deps = f.app.get(SeasonDependenciesService);
+    const closingDiscovery = await deps.discover('seasonClosingReadiness', f.database.client, {
+      seasonId: season.seasonId,
+    });
     const checked = await f.database.write(
       [
         { kind: 'season', key: season.seasonId, mode: 'shared' },
         { kind: 'seasonSummaryCase', key: summaryCaseId, mode: 'shared' },
         { kind: 'seasonSummaryVersion', key: summaryVersionId, mode: 'shared' },
+        ...closingDiscovery.locks,
       ],
       async () => {},
       async (context) => ({
@@ -1271,7 +1289,17 @@ describe('US3 official result corrections through protected HTTP and independent
       status: 'KNOWN',
       facts: { statisticsRevision: '2', reportVersionIds: [v2Id], complete: true },
     });
-    expect(checked.closure).toMatchObject({ status: 'UNAVAILABLE', facts: null });
+    expect(checked.closure).toMatchObject({
+      status: 'KNOWN',
+      facts: {
+        summary: {
+          currentConfirmedVersionId: summaryVersionId,
+          needsReconfirmation: true,
+          currentStatisticsRevision: '2',
+          basisStatisticsRevision: '1',
+        },
+      },
+    });
 
     // Historical V1 report detail preserves original recorded player name and historical snapshot.
     const v1Read = (

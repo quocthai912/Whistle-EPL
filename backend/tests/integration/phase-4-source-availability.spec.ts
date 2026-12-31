@@ -366,6 +366,6 @@ describe('PHASE 4 actual registered scheduling facts', () => {
       await database.client.$transaction((db) =>
         dependencies.discover('seasonClosingReadiness', db, { seasonId: query.seasonId }),
       ),
-    ).toMatchObject({ status: 'UNAVAILABLE' });
+    ).toMatchObject({ status: 'KNOWN' });
   });
 });

@@ -7,6 +7,7 @@ import {
   phase5ReportFixtures,
 } from './phase-5-schema';
 import { SeasonStatistics } from '../../src/statistics-reporting/season-statistics.service';
+import { makeValidSummarySnapshot } from './summary-snapshot-fixture';
 
 export async function createOfficialEligibilitySeasonFixture(
   fixture: ReturnType<typeof setupPhase3HttpFixture>,
@@ -138,14 +139,11 @@ export async function createOfficialEligibilitySeasonFixture(
           versionNumber: 1,
           preparedBy: fixture.staff.registrationOfficerA,
           basisStatisticsRevision: 1n,
-          sourceSnapshot: {
-            basis: {
-              regulationVersionId: season.regulationId,
-              officialReportVersionIds: [report.versionId],
-              rankingResolutionVersionIds: [],
-            },
-            content: { summary: 'Confirmed fixture summary' },
-          },
+          reportDate: new Date('2026-12-11T00:00:00.000Z'),
+          sourceSnapshot: makeValidSummarySnapshot({
+            regulationVersionId: season.regulationId,
+            officialReportVersionIds: [report.versionId],
+          }),
         },
       });
       const now = await fixture.database.now();

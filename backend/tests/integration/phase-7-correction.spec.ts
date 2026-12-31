@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Pool } from 'pg';
+import { makeValidSummarySnapshot } from '../fixtures/summary-snapshot-fixture';
 import { reportSuite } from './phase-7-suite';
 import { rankingHttp, fresh } from './phase-7-ranking-http';
 
@@ -109,20 +110,28 @@ reportSuite('UC19 rechecks of approved UC22 orders', () => {
     try {
       const summaryNow = '2026-12-28T12:00:00Z';
       const basisRev = (await official()).statisticsRevision;
+      const regRow = (
+        await pool.query('SELECT current_regulation_version_id FROM season WHERE id=$1', [seasonId])
+      ).rows[0] as { current_regulation_version_id: string };
       await pool.query(
         'INSERT INTO season_summary_case(id,season_id,needs_reconfirmation) VALUES($1,$2,false)',
         [summaryCaseId, seasonId],
       );
       await pool.query(
-        `INSERT INTO season_summary_version(id,case_id,season_id,version_number,state,prepared_by,basis_statistics_revision,source_snapshot)
-         VALUES($1,$2,$3,1,'DRAFT',$4,$5,$6)`,
+        `INSERT INTO season_summary_version(id,case_id,season_id,version_number,state,prepared_by,basis_statistics_revision,source_snapshot,report_date)
+         VALUES($1,$2,$3,1,'DRAFT',$4,$5,$6,'2026-12-28')`,
         [
           summaryVersionId,
           summaryCaseId,
           seasonId,
           h.seed.accounts.manager,
           basisRev,
-          JSON.stringify({ fixture: 'phase-7-correction-rollback' }),
+          JSON.stringify(
+            makeValidSummarySnapshot(
+              { regulationVersionId: regRow.current_regulation_version_id },
+              'phase-7-correction-rollback',
+            ),
+          ),
         ],
       );
       await pool.query(

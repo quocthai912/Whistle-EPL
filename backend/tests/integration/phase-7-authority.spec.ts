@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Controller, Get, Post, Req, HttpCode, type INestApplication } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { makeValidSummarySnapshot } from '../fixtures/summary-snapshot-fixture';
 import type { Request } from 'express';
 import request from 'supertest';
 import { AuditController } from '../../src/audit/audit.controller';
@@ -102,10 +103,22 @@ reportSuite('UC22 protected HTTP command seam', () => {
     db = new DatabaseService(process.env.TEST_DATABASE_URL!);
     auth = new AuthService(db);
     guard = new ReportCommandService(db, auth, origin);
+    const seasonRow = await db.client.season.findUniqueOrThrow({ where: { id: seasonId } });
     caseId = (await db.client.seasonSummaryCase.create({ data: { seasonId } })).id;
     versionId = (
       await db.client.seasonSummaryVersion.create({
-        data: { seasonId, caseId, versionNumber: 1, preparedBy: accounts.manager },
+        data: {
+          seasonId,
+          caseId,
+          versionNumber: 1,
+          preparedBy: accounts.manager,
+          basisStatisticsRevision: 0n,
+          sourceSnapshot: makeValidSummarySnapshot(
+            { regulationVersionId: seasonRow.currentRegulationVersionId! },
+            'phase-7-authority',
+          ),
+          reportDate: new Date('2026-12-28T00:00:00.000Z'),
+        },
       })
     ).id;
     const module = await Test.createTestingModule({

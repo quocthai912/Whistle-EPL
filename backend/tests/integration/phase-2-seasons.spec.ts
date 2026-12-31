@@ -1,5 +1,6 @@
 import { createPhase1Fixtures, resetPhase1Fixtures } from '../fixtures/phase-1-fixtures';
 import { randomUUID } from 'node:crypto';
+import { makeValidSummarySnapshot } from '../fixtures/summary-snapshot-fixture';
 import { Pool } from 'pg';
 import type { PoolClient } from 'pg';
 import { Test } from '@nestjs/testing';
@@ -807,12 +808,15 @@ describe('PHASE 2 relational schema', () => {
     ]);
     const firstSummaryVersionId = randomUUID();
     const secondSummaryVersionId = randomUUID();
+    const validSchemaSnapshot = JSON.stringify(
+      makeValidSummarySnapshot({ regulationVersionId: randomUUID() }),
+    );
     await pool.query(
       `INSERT INTO season_summary_version(
          id, season_id, case_id, version_number, prepared_by,
          basis_statistics_revision, source_snapshot, report_date
-       ) VALUES ($1,$2,$3,1,$4,0,'{"fixture":"typed evidence"}'::jsonb,'2027-05-31'),
-                ($5,$6,$7,1,$4,0,'{"fixture":"typed evidence"}'::jsonb,'2028-05-31')`,
+       ) VALUES ($1,$2,$3,1,$4,0,$8::jsonb,'2027-05-31'),
+                ($5,$6,$7,1,$4,0,$8::jsonb,'2028-05-31')`,
       [
         firstSummaryVersionId,
         firstSeason.id,
@@ -821,6 +825,7 @@ describe('PHASE 2 relational schema', () => {
         secondSummaryVersionId,
         secondSeason.id,
         secondSummaryCaseId,
+        validSchemaSnapshot,
       ],
     );
     await expect(
@@ -833,7 +838,13 @@ describe('PHASE 2 relational schema', () => {
     ).rejects.toMatchObject({ code: '23514' });
     await pool.query(
       `UPDATE season_summary_version
-       SET state = 'CONFIRMED', submitted_at = now(), decided_at = now(), decided_by = $1
+       SET state = 'SUBMITTED', submitted_at = now()
+       WHERE id = $1`,
+      [firstSummaryVersionId],
+    );
+    await pool.query(
+      `UPDATE season_summary_version
+       SET state = 'CONFIRMED', decided_at = now(), decided_by = $1
        WHERE id = $2`,
       [fixtures.accounts[1].id, firstSummaryVersionId],
     );
@@ -841,12 +852,13 @@ describe('PHASE 2 relational schema', () => {
       `UPDATE season_summary_case SET current_confirmed_version_id = $1 WHERE id = $2`,
       [firstSummaryVersionId, firstSummaryCaseId],
     );
+    // Cross-case confirmed pointer is rejected by summary_case_guard (23514) before FK check (23503).
     await expect(
       pool.query(`UPDATE season_summary_case SET current_confirmed_version_id = $1 WHERE id = $2`, [
         secondSummaryVersionId,
         firstSummaryCaseId,
       ]),
-    ).rejects.toMatchObject({ code: '23503' });
+    ).rejects.toMatchObject({ code: '23514' });
 
     const firstLifecycleId = randomUUID();
     const secondLifecycleId = randomUUID();
@@ -1832,14 +1844,9 @@ describe('PHASE 2 season creation HTTP contract', () => {
       versionNumber: 1,
     });
     const registrationId = randomUUID();
-    const sourceSnapshot = {
-      basis: {
-        regulationVersionId: regulationId,
-        officialReportVersionIds: [],
-        rankingResolutionVersionIds: [],
-      },
-      content: { standings: [] },
-    };
+    const sourceSnapshot = makeValidSummarySnapshot({
+      regulationVersionId: regulationId,
+    });
     await observer.query('INSERT INTO season_summary_case(id,season_id) VALUES ($1,$2)', [
       caseId,
       id,
@@ -1854,7 +1861,14 @@ describe('PHASE 2 season creation HTTP contract', () => {
     );
     await observer.query(
       `
-      UPDATE season_summary_version SET state='CONFIRMED', submitted_at=clock_timestamp(),
+      UPDATE season_summary_version SET state='SUBMITTED', submitted_at=clock_timestamp()
+      WHERE id=$1
+    `,
+      [summaryId],
+    );
+    await observer.query(
+      `
+      UPDATE season_summary_version SET state='CONFIRMED',
         decided_at=clock_timestamp(), decided_by=$2 WHERE id=$1
     `,
       [summaryId, approver.account.id],

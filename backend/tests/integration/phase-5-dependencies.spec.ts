@@ -20,7 +20,7 @@ describe('Installed Results capabilities', () => {
   afterAll(async () => {
     await database.close();
   });
-  it('starts with complete real sources and returns known empty freeze without claiming UC22 readiness', async () => {
+  it('starts with complete real sources and returns known empty freeze and closing readiness', async () => {
     const sources = await createSeasonDependenciesService(database);
     const result = await database.write(
       [{ kind: 'season', key: base.seasons[0].id, mode: 'shared' }],
@@ -39,7 +39,14 @@ describe('Installed Results capabilities', () => {
       status: 'KNOWN',
       facts: { firstOfficialReportVersionId: null, confirmedReportVersionIds: [] },
     });
-    expect(result.closure).toMatchObject({ status: 'UNAVAILABLE', facts: null });
+    expect(result.closure).toMatchObject({
+      status: 'KNOWN',
+      facts: {
+        summary: { caseExists: false, currentConfirmedVersionId: null },
+        unresolvedRequests: [],
+        waitingEffects: [],
+      },
+    });
   });
   it('keeps owning regulation and report identities separate for catalog usage', async () => {
     const pool = new Pool({ connectionString: process.env.TEST_DATABASE_URL });
