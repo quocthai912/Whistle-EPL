@@ -2,7 +2,7 @@ import { useState, useEffect, useLayoutEffect, useRef, Fragment } from 'react';
 import { useNavigate } from 'react-router';
 import { formatDisplayDate } from '../../shared/date-format';
 import styles from './Reports.module.css';
-import { HttpFailure } from '../../shared/http/client';
+import { HttpFailure, type HttpClient } from '../../shared/http/client';
 import { useSession } from '../../shared/http/use-session';
 import { AdminSelect } from '../accounts/AdminSelect';
 import { WorkspaceDialog } from '../accounts/WorkspaceDialog';
@@ -10,6 +10,47 @@ import shared from '../accounts/Administration.module.css';
 import css from '../results/Results.module.css';
 import { preview, download, forms, stakes, type Form, type Preview } from './api';
 import { RankingReview, type Tab } from './RankingReview';
+import { SummaryContentView, SummaryReadinessPanel, SummaryReview } from './SummaryReview';
+import {
+  sourceStatusLabels,
+  summaryApi,
+  summaryStateLabels,
+  type SummaryReadiness,
+} from './summary';
+
+async function loadSummaryPreview(client: HttpClient, seasonId: string, signal: AbortSignal) {
+  // A confirmation or hold may change between the two transactions.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    signal.throwIfAborted();
+    const [data, readiness] = await Promise.all([
+      preview(client, seasonId, 'BM5.3', 1, signal),
+      summaryApi(client, seasonId).read(signal),
+    ]);
+    if (
+      data.form !== 'BM5.3' ||
+      (data.versionId ?? null) !== (readiness.currentConfirmedVersionId ?? null)
+    )
+      continue;
+    if (
+      data.exportable &&
+      (!data.versionId ||
+        !data.content ||
+        data.sourceStatus !== 'CURRENT' ||
+        readiness.needsReconfirmation ||
+        readiness.needsEligibilityReview ||
+        readiness.eligibilityHolds?.length !== 0 ||
+        readiness.unavailableSources.length ||
+        !readiness.scheduledCount ||
+        readiness.officialCount !== readiness.scheduledCount ||
+        readiness.missingSources.includes('INCOMPLETE_SCHEDULE'))
+    )
+      continue;
+    return { data, readiness };
+  }
+  throw new HttpFailure(409, 'BASIS_CHANGED');
+}
+
+type WorkspaceTab = Tab | 'summary' | 'summary-history';
 
 type Option = { label: string; value: string };
 type SeasonPicker = {
@@ -88,10 +129,11 @@ function ReportView({
   select: (f: Form) => void;
 }) {
   const { client } = useSession();
-  const [tab, setTab] = useState<Tab>('preview');
+  const [tab, setTab] = useState<WorkspaceTab>('preview');
   const [locked, setLocked] = useState(false);
   const [query, setQuery] = useState<{ page: number; key?: string }>({ page: 1 });
   const [report, setReport] = useState<Preview>();
+  const [summaryReadiness, setSummaryReadiness] = useState<SummaryReadiness>();
   const [error, setError] = useState('');
   const [confirm, setConfirmOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -100,10 +142,19 @@ function ReportView({
   const exportButton = useRef<HTMLButtonElement>(null);
   useLayoutEffect(() => () => active.current?.abort(), []);
   useEffect(() => {
+    if (tab !== 'preview') return;
     const request = new AbortController();
-    void preview(client, seasonId, form, query.page, request.signal)
-      .then((data) => {
+    const load =
+      form === 'BM5.3'
+        ? loadSummaryPreview(client, seasonId, request.signal)
+        : preview(client, seasonId, form, query.page, request.signal).then((data) => ({
+            data,
+            readiness: undefined,
+          }));
+    void load
+      .then(({ data, readiness }) => {
         if (request.signal.aborted) return;
+        setSummaryReadiness(readiness);
         if (query.key && query.key !== data.previewKey) {
           setError('Dữ liệu đã thay đổi. Vui lòng xem lại từ trang đầu.');
           if (query.page === 1) setReport(data);
@@ -121,10 +172,11 @@ function ReportView({
           );
       });
     return () => request.abort();
-  }, [client, seasonId, form, query]);
+  }, [client, seasonId, form, query, tab]);
   function loadPage(page: number, key?: string) {
     setQuery({ page, key });
     setReport(undefined);
+    setSummaryReadiness(undefined);
     setError('');
     setDone(false);
   }
@@ -154,7 +206,8 @@ function ReportView({
     }
   }
   const pages = report ? Math.max(1, Math.ceil(report.total / report.pageSize)) : 1;
-  const date = report && formatDisplayDate(report.date);
+  const date = report?.date ? formatDisplayDate(report.date) : null;
+  const isSummary = form === 'BM5.3';
   return (
     <section className={css.page} aria-label="Báo cáo mùa giải">
       <header className={css.heading}>
@@ -220,7 +273,42 @@ function ReportView({
             ))}
           </nav>
         )}
-        {tab !== 'preview' ? (
+        {form === 'BM5.3' && (
+          <nav className={css.versionStrip} aria-label="Nghiệp vụ tổng kết mùa giải">
+            {(
+              [
+                ['preview', 'Xem trước'],
+                ['summary', 'Tổng kết'],
+                ['summary-history', 'Lịch sử'],
+              ] as const
+            ).map(([id, label]) => (
+              <button
+                key={id}
+                disabled={busy || locked}
+                aria-pressed={tab === id}
+                onClick={() => {
+                  if (id === 'preview') loadPage(1);
+                  setTab(id);
+                }}
+              >
+                {label}
+              </button>
+            ))}
+          </nav>
+        )}
+        {tab === 'summary' || tab === 'summary-history' ? (
+          <SummaryReview
+            key={tab}
+            seasonId={seasonId}
+            tab={tab === 'summary' ? 'summary' : 'history'}
+            lock={setLocked}
+            onConfirmed={() => {
+              setLocked(false);
+              setTab('preview');
+              loadPage(1);
+            }}
+          />
+        ) : tab !== 'preview' ? (
           <RankingReview
             key={tab}
             seasonId={seasonId}
@@ -251,59 +339,136 @@ function ReportView({
                   <div className={styles.wrap}>
                     <h2>{forms[form]}</h2>
                     <p>
-                      {report.season.name} · Ngày tổng hợp {date}
+                      {report.season.name}
+                      {date
+                        ? (isSummary ? ' · Ngày lập báo cáo ' : ' · Ngày tổng hợp ') + date
+                        : ''}
                     </p>
                   </div>
                   {report.exportable && <span className={css.badge}>Đủ điều kiện xuất</span>}
                 </div>
-                {report.conditions.map((reason) => (
-                  <p key={reason} className={css.notice}>
-                    {reason === 'NO_OFFICIAL_RESULT'
-                      ? 'Chưa có kết quả chính thức. Chưa thể xuất báo cáo.'
-                      : 'Thiếu thông tin đăng ký U21. Chưa thể xuất báo cáo.'}
-                  </p>
-                ))}
-                {report.notices.map((n) => (
-                  <div key={n.first} className={css.notice + ' ' + styles.wrap}>
-                    <strong>
-                      Chờ phân hạng · Vị trí {n.first}–{n.last} ·{' '}
-                      {n.stakes.map((s) => stakes[s]).join(', ')}
-                    </strong>
-                    <div>{n.teams.join(', ')}</div>
-                  </div>
-                ))}
-                <ReportTable report={report} />
+                {report.form === 'BM5.3' ? (
+                  <>
+                    {(summaryReadiness ?? report.readiness) && (
+                      <SummaryReadinessPanel
+                        readiness={summaryReadiness ?? report.readiness!}
+                        seasonState={summaryReadiness?.seasonState}
+                        needsReconfirmation={summaryReadiness?.needsReconfirmation}
+                        needsEligibilityReview={summaryReadiness?.needsEligibilityReview}
+                        conditions={
+                          !report.versionId && summaryReadiness
+                            ? summaryReadiness.conditions
+                            : [...report.conditions, ...(report.warnings ?? [])]
+                        }
+                      />
+                    )}
+                    {report.versionNumber !== undefined && report.versionNumber !== null && (
+                      <dl className={[css.facts, styles.summaryFacts].join(' ')}>
+                        <div>
+                          <dt>Phiên bản</dt>
+                          <dd>Phiên bản {report.versionNumber}</dd>
+                        </div>
+                        {report.state && (
+                          <div>
+                            <dt>Trạng thái</dt>
+                            <dd>{summaryStateLabels[report.state] ?? report.state}</dd>
+                          </div>
+                        )}
+                        {report.sourceStatus && (
+                          <div>
+                            <dt>Trạng thái nguồn</dt>
+                            <dd>
+                              {sourceStatusLabels[report.sourceStatus] ?? report.sourceStatus}
+                            </dd>
+                          </div>
+                        )}
+                      </dl>
+                    )}
+                    {report.content ? (
+                      <SummaryContentView content={report.content} showHeading={false} />
+                    ) : report.versionId ? (
+                      <p className={css.notice}>
+                        Chưa thể xác minh nội dung bản tổng kết đã xác nhận. Vui lòng kiểm tra hồ sơ
+                        trong mục Tổng kết.
+                      </p>
+                    ) : (
+                      <p className={css.notice}>
+                        Chưa có bản tổng kết đã xác nhận. Chuyển sang mục Tổng kết để lập hoặc xét
+                        duyệt phiên bản.
+                      </p>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    {report.conditions.map((reason) => (
+                      <p key={reason} className={css.notice}>
+                        {reason === 'NO_OFFICIAL_RESULT'
+                          ? 'Chưa có kết quả chính thức. Chưa thể xuất báo cáo.'
+                          : 'Thiếu thông tin đăng ký U21. Chưa thể xuất báo cáo.'}
+                      </p>
+                    ))}
+                    {report.notices.map((n) => (
+                      <div key={n.first} className={css.notice + ' ' + styles.wrap}>
+                        <strong>
+                          Chờ phân hạng · Vị trí {n.first}–{n.last} ·{' '}
+                          {n.stakes.map((s) => stakes[s]).join(', ')}
+                        </strong>
+                        <div>{n.teams.join(', ')}</div>
+                      </div>
+                    ))}
+                    <ReportTable report={report} />
+                  </>
+                )}
                 <div className={css.heading}>
-                  <div className={css.actions}>
-                    <button
-                      disabled={busy || query.page === 1}
-                      onClick={() => loadPage(query.page - 1, report.previewKey)}
-                    >
-                      Trang trước
-                    </button>
-                    <span aria-live="polite">
-                      {query.page} / {pages}
-                    </span>
-                    <button
-                      disabled={busy || query.page >= pages}
-                      onClick={() => loadPage(query.page + 1, report.previewKey)}
-                    >
-                      Trang sau
-                    </button>
-                  </div>
+                  {!isSummary ? (
+                    <div className={css.actions}>
+                      <button
+                        disabled={busy || query.page === 1}
+                        onClick={() => loadPage(query.page - 1, report.previewKey)}
+                      >
+                        Trang trước
+                      </button>
+                      <span aria-live="polite">
+                        {query.page} / {pages}
+                      </span>
+                      <button
+                        disabled={busy || query.page >= pages}
+                        onClick={() => loadPage(query.page + 1, report.previewKey)}
+                      >
+                        Trang sau
+                      </button>
+                    </div>
+                  ) : (
+                    <div />
+                  )}
                   <div className={css.actions}>
                     <button disabled={busy} onClick={() => loadPage(1)}>
                       Làm mới
                     </button>
-                    {report.exportable && (
+                    {isSummary ? (
                       <button
                         ref={exportButton}
                         data-primary
-                        disabled={busy}
+                        disabled={
+                          busy ||
+                          !report.exportable ||
+                          !(report.form === 'BM5.3' && report.versionId)
+                        }
                         onClick={() => setConfirmOpen(true)}
                       >
                         Xuất XLSX
                       </button>
+                    ) : (
+                      report.exportable && (
+                        <button
+                          ref={exportButton}
+                          data-primary
+                          disabled={busy}
+                          onClick={() => setConfirmOpen(true)}
+                        >
+                          Xuất XLSX
+                        </button>
+                      )
                     )}
                   </div>
                 </div>
@@ -321,9 +486,18 @@ function ReportView({
                 >
                   <p className={styles.wrap}>
                     {report.season.name} · {forms[form]}
+                    {report.form === 'BM5.3' && report.versionNumber
+                      ? ' · Phiên bản ' + report.versionNumber
+                      : ''}
                   </p>
                   <p>
-                    Ngày tổng hợp {date}. Tải toàn bộ báo cáo ({report.total} dòng)?
+                    {isSummary
+                      ? 'Ngày lập báo cáo ' + (date ?? '') + '. Tải bản tổng kết đã xác nhận?'
+                      : 'Ngày tổng hợp ' +
+                        (date ?? '') +
+                        '. Tải toàn bộ báo cáo (' +
+                        report.total +
+                        ' dòng)?'}
                   </p>
                 </WorkspaceDialog>
               </>
@@ -335,7 +509,7 @@ function ReportView({
   );
 }
 
-function ReportTable({ report }: { report: Preview }) {
+function ReportTable({ report }: { report: Extract<Preview, { form: 'BM5.1' | 'BM5.2' }> }) {
   const headings =
     report.form === 'BM5.1'
       ? ['Hạng', 'Đội', 'Trận', 'Thắng', 'Hòa', 'Thua', 'BT', 'BB', 'HS', 'Điểm']
