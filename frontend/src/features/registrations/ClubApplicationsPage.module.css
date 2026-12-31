@@ -113,6 +113,12 @@
   gap: 8px;
 }
 
+.proposedRow > input {
+  min-width: 0;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
 .proposedRow {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 110px auto;
