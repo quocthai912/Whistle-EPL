@@ -1,12 +1,12 @@
 # PHASE 7 · US3 season summary UI and browser verification
 
-Local working tree based on `4efc21c` (uncommitted Batch 1–3 implementation for T037–T051).
+Review started at `4efc21c`. [T037–T051 publication](t037-t051-publication.md) was verified on 2026-12-31 at `2ed497d` on `feat/phase-7-season-summary`.
 This record covers [T050 and T051](../../../specs/007-phase-7-season-reports/tasks.md) and the
 [approved layout](ui-review.md). Phase acceptance remains open.
 
 ## Scope
 
-- **T050 (complete locally)**:
+- **T050 (published)**:
   - `frontend/src/shared/http/client.ts`: extended `requestWorkbook` allowlist for
     `BM5.3/export?versionId=<uuid>` without altering image handling.
   - `frontend/src/features/reports/api.ts`: added `BM5.3` (`Tổng kết mùa giải`), summary snapshot
@@ -27,7 +27,7 @@ This record covers [T050 and T051](../../../specs/007-phase-7-season-reports/tas
     `Xem trước` / `Tổng kết` / `Lịch sử` tabs alongside unchanged BM5.1/BM5.2 workflows, with
     dedicated `.summaryTable` / `.podiumTable` column widths (no longer inheriting
     `css.statisticsTable`'s 44 px first-column width).
-- **T051 (complete locally — Chrome & Edge 2/2 PASS)**:
+- **T051 (published — Chrome & Edge 2/2 PASS)**:
   - `backend/tests/fixtures/phase-7-season.ts`: added `'summary'` profile (4-club complete season,
     `year <= 2024` so playing intervals are already ended for real UC05/06 closure/reopen without
     clock manipulation, `3-0` opening score yielding ranks `1, 2, 2, 4`, skipped third place,
@@ -202,7 +202,7 @@ runtime, invoking `pnpm.cmd` without modifying `.npmrc` or `package.json`), **Po
 
 | Finding | Severity | Confirmed | Root cause | Implementation | Regression evidence | Status |
 | --- | --- | --- | --- | --- | --- | --- |
-| R2-01 | HIGH | Yes | 6 nested SQL validators and 5 trigger functions in `202612280002_phase7_summary/migration.sql` lacked pinned `search_path`, breaking `pg_restore` `COPY` under empty `search_path`. | Added dynamic `DO $$` blocks using `current_schema()` to execute `ALTER FUNCTION %I.%s SET search_path = %I, pg_catalog` for all 11 functions (keeps unpublished migration updated without altering published migrations, constraints, or triggers). | RED: `empty search_path` + real `pg_restore` failed (`function has_exact_jsonb_keys(jsonb, text[]) does not exist`, exit 1). GREEN: `pg_proc.proconfig` check + `SET LOCAL search_path TO ''` + custom schema + real `pg_dump -Fc` / `pg_restore` exit 0 with identical counts/digest and post-restore `23514` rejection. | **PASS** |
+| R2-01 | HIGH | Yes | 6 nested SQL validators and 5 trigger functions in `202612280002_phase7_summary/migration.sql` lacked pinned `search_path`, breaking `pg_restore` `COPY` under empty `search_path`. | Added dynamic `DO $$` blocks using `current_schema()` to execute `ALTER FUNCTION %I.%s SET search_path = %I, pg_catalog` for all 11 functions (updated the then-unpublished migration without altering published migrations, constraints, or triggers). | RED: `empty search_path` + real `pg_restore` failed (`function has_exact_jsonb_keys(jsonb, text[]) does not exist`, exit 1). GREEN: `pg_proc.proconfig` check + `SET LOCAL search_path TO ''` + custom schema + real `pg_dump -Fc` / `pg_restore` exit 0 with identical counts/digest and post-restore `23514` rejection. | **PASS** |
 | R2-02 | MEDIUM | Yes | `SummaryReview.tsx` kept stale `readiness` (`canCreate`, `sourceKey`, `revision`) after `409` or successful non-confirm write while reloading, leaving stale actions enabled on subsequent `GET 503`. | Added explicit `loadState` (`loading \| ready \| failed`), immediate clearing of `readiness`/`detail` on `409`, non-confirm write success, `5xx`, and `GET` failure, plus `handleCreate`/`handleDialogConfirm` guards and safe `Tải lại` button. | RED (`task-745`): stale `Tạo bản nháp tổng kết` remained rendered and `Tải lại` missing. GREEN: 3 independent `R2-02` tests in `frontend/tests/phase-7-summary.test.tsx` (`BASIS_CHANGED → GET 503`, `REVISION_CONFLICT → GET 503`, `POST 201 → GET 503`). | **PASS** |
 | R2-03 | MEDIUM | Yes | Manual `Tải lại hồ sơ` cleared `uncertain`, so consecutive `GET 503` disabled all tabs while hiding retry/reconciliation buttons and keeping stale create rendered. | Added `uncertainRef` and `verifyUncertain()` (never clears `uncertain` until authoritative `GET 200` or `401/403/404`), preserved workspace lock only while `uncertainRef.current` is active, cleared lock on unmount, and kept recovery buttons enabled. | RED (`task-745`): all 3 tabs disabled with zero recovery buttons. GREEN: 3 independent `R2-03` tests in `frontend/tests/phase-7-summary.test.tsx` (`POST 503 → Tải lại hồ sơ → GET 503 → GET 200`, consecutive retries preserving `Idempotency-Key`, failed reload after `submit 503`). | **PASS** |
 | R2-04 | MEDIUM | Yes | TypeScript compared strings using UTF-16 code units (`a < b`) while PostgreSQL used `COLLATE "C"` UTF-8 byte ordering (diverges on e.g. `U+20000` vs `U+FF21`). | Exported `compareUtf8Bytes` (`Buffer.compare(Buffer.from(a,'utf8'), Buffer.from(b,'utf8'))`) from `summary-snapshot-schema.ts` and replaced UTF-16 comparators across `summary-snapshot-schema.ts`, `summary-snapshot.ts`, and `match-reports.service.ts`. | RED (`task-649`): sorted `[𠀀, Ａ]` instead of `[Ａ, 𠀀]`. GREEN: unit test + DB integration round-trip persisting `U+FF21`, `U+20000`, Vietnamese, and multi-club contexts and rejecting reversed UTF-16 order (`23514`). | **PASS** |
