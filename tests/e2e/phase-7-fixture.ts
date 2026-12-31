@@ -22,29 +22,51 @@ export async function prepareReportBrowser() {
   const { seedReports } = await import('../../backend/tests/fixtures/phase-7-season');
   // Each browser mutates a separate complete season. Preserve the US1 download fixture.
   const seed =
-    process.env.PHASE7_SUMMARY_ONLY === '1'
-      ? await seedReports('browser', ['summary', 'summary'], 4)
-      : process.env.PHASE7_RANKING_ONLY === '1'
-        ? await seedReports('browser', ['ranking', 'ranking'], 4)
-        : await seedReports(
-            'browser',
-            ['paginated', 'empty', 'ranking', 'ranking', 'summary', 'summary'],
-            20,
-          );
+    process.env.PHASE7_REGRESSION_ONLY === '1'
+      ? await seedReports('browser', ['summary', 'summary', 'summary'], 4)
+      : process.env.PHASE7_SUMMARY_ONLY === '1'
+        ? await seedReports('browser', ['summary', 'summary'], 4)
+        : process.env.PHASE7_RANKING_ONLY === '1'
+          ? await seedReports('browser', ['ranking', 'ranking'], 4)
+          : await seedReports(
+              'browser',
+              [
+                'paginated',
+                'empty',
+                'ranking',
+                'ranking',
+                'summary',
+                'summary',
+                'summary',
+                'summary',
+              ],
+              20,
+            );
   const seasonRef = (s: (typeof seed.seasons)[number], index: number) => ({
     seasonId: s.seasonId,
     matchId: s.matches[0].matchId,
     code: 'P7_' + index,
   });
-  if (process.env.PHASE7_SUMMARY_ONLY === '1') {
+  if (process.env.PHASE7_REGRESSION_ONLY === '1') {
+    const unrelated = seasonRef(seed.seasons[0], 0);
+    process.env.PHASE7_REGRESSION = JSON.stringify([
+      { primary: seasonRef(seed.seasons[1], 1), unrelated },
+      { primary: seasonRef(seed.seasons[2], 2), unrelated },
+    ]);
+    process.env.PHASE7_SUMMARY = '[]';
+    process.env.PHASE7_RANKING = '[]';
+  } else if (process.env.PHASE7_SUMMARY_ONLY === '1') {
     process.env.PHASE7_SUMMARY = JSON.stringify(seed.seasons.map((s, i) => seasonRef(s, i)));
     process.env.PHASE7_RANKING = '[]';
+    process.env.PHASE7_REGRESSION = '[]';
   } else if (process.env.PHASE7_RANKING_ONLY === '1') {
     process.env.PHASE7_RANKING = JSON.stringify(
       seed.seasons.map((s) => ({ seasonId: s.seasonId, matchId: s.matches[0].matchId })),
     );
     process.env.PHASE7_SUMMARY = '[]';
+    process.env.PHASE7_REGRESSION = '[]';
   } else {
+    const unrelated = seasonRef(seed.seasons[0], 0);
     process.env.PHASE7_RANKING = JSON.stringify(
       seed.seasons
         .slice(2, 4)
@@ -52,6 +74,12 @@ export async function prepareReportBrowser() {
     );
     process.env.PHASE7_SUMMARY = JSON.stringify(
       seed.seasons.slice(4, 6).map((s, offset) => seasonRef(s, 4 + offset)),
+    );
+    process.env.PHASE7_REGRESSION = JSON.stringify(
+      seed.seasons.slice(6, 8).map((s, offset) => ({
+        primary: seasonRef(s, 6 + offset),
+        unrelated,
+      })),
     );
   }
   process.env.PHASE7_SCORERS = JSON.stringify(seed.scorers);
