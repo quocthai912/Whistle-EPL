@@ -22,12 +22,38 @@ export async function prepareReportBrowser() {
   const { seedReports } = await import('../../backend/tests/fixtures/phase-7-season');
   // Each browser mutates a separate complete season. Preserve the US1 download fixture.
   const seed =
-    process.env.PHASE7_RANKING_ONLY === '1'
-      ? await seedReports('browser', ['ranking', 'ranking'], 4)
-      : await seedReports('browser', ['paginated', 'empty', 'ranking', 'ranking'], 20);
-  process.env.PHASE7_RANKING = JSON.stringify(
-    seed.seasons.slice(-2).map((s) => ({ seasonId: s.seasonId, matchId: s.matches[0].matchId })),
-  );
+    process.env.PHASE7_SUMMARY_ONLY === '1'
+      ? await seedReports('browser', ['summary', 'summary'], 4)
+      : process.env.PHASE7_RANKING_ONLY === '1'
+        ? await seedReports('browser', ['ranking', 'ranking'], 4)
+        : await seedReports(
+            'browser',
+            ['paginated', 'empty', 'ranking', 'ranking', 'summary', 'summary'],
+            20,
+          );
+  const seasonRef = (s: (typeof seed.seasons)[number], index: number) => ({
+    seasonId: s.seasonId,
+    matchId: s.matches[0].matchId,
+    code: 'P7_' + index,
+  });
+  if (process.env.PHASE7_SUMMARY_ONLY === '1') {
+    process.env.PHASE7_SUMMARY = JSON.stringify(seed.seasons.map((s, i) => seasonRef(s, i)));
+    process.env.PHASE7_RANKING = '[]';
+  } else if (process.env.PHASE7_RANKING_ONLY === '1') {
+    process.env.PHASE7_RANKING = JSON.stringify(
+      seed.seasons.map((s) => ({ seasonId: s.seasonId, matchId: s.matches[0].matchId })),
+    );
+    process.env.PHASE7_SUMMARY = '[]';
+  } else {
+    process.env.PHASE7_RANKING = JSON.stringify(
+      seed.seasons
+        .slice(2, 4)
+        .map((s) => ({ seasonId: s.seasonId, matchId: s.matches[0].matchId })),
+    );
+    process.env.PHASE7_SUMMARY = JSON.stringify(
+      seed.seasons.slice(4, 6).map((s, offset) => seasonRef(s, 4 + offset)),
+    );
+  }
   process.env.PHASE7_SCORERS = JSON.stringify(seed.scorers);
   process.env.PHASE7_EMPTY_ID = seed.seasons[1].seasonId;
   console.log('PHASE 7 plan digest', seed.digest);

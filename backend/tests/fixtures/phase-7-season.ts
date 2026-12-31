@@ -11,6 +11,7 @@ type Profile =
   | 'partial'
   | 'postponed'
   | 'ranking'
+  | 'summary'
   | 'complete'
   | 'draw'
   | 'twoNil'
@@ -24,40 +25,74 @@ export async function seedReports(
   mode: 'integration' | 'browser',
   profiles: Profile[],
   clubCount: 4 | 20 = 20,
+  regulationOverrides?: Partial<{ qualificationCount: number; relegationCount: number }>,
 ) {
   const url = phase7Target(mode);
   if (!profiles.length || profiles.length > 10)
     throw new Error('Select one to ten synthetic seasons.');
-  const sizes = profiles.map((p) => (mode === 'browser' && p === 'ranking' ? 4 : clubCount));
+  const sizes = profiles.map((p) =>
+    mode === 'browser' && (p === 'ranking' || p === 'summary') ? 4 : clubCount,
+  );
   const plans = loadSeasons('historical')
     .slice(0, profiles.length)
-    .map((plan, i) => ({
-      ...plan,
-      ...(sizes[i] === 4 && {
-        roster: plan.roster.slice(0, 2),
-        regulation: { ...plan.regulation, qualificationCount: 2, relegationCount: 1 },
-        fixtures: [
-          [0, 3],
-          [1, 2],
-          [0, 2],
-          [3, 1],
-          [0, 1],
-          [2, 3],
-          [3, 0],
-          [2, 1],
-          [2, 0],
-          [1, 3],
-          [1, 0],
-          [3, 2],
-        ].map(([home, away], i) => ({
-          ...plan.fixtures[Math.floor(i / 2) * 10 + (i % 2)],
-          home,
-          away,
-        })),
-      }),
-      code: 'P7_' + i,
-      profile: profiles[i],
-    }));
+    .map((plan, i) => {
+      const profile = profiles[i];
+      const summaryYear = profile === 'summary' ? Math.min(plan.year, 2024) : plan.year;
+      const yearDelta = summaryYear - plan.year;
+      const shiftIso = (iso: string) =>
+        yearDelta ? String(Number(iso.slice(0, 4)) + yearDelta) + iso.slice(4) : iso;
+      const shiftedFixtures = (
+        sizes[i] === 4
+          ? [
+              [0, 3],
+              [1, 2],
+              [0, 2],
+              [3, 1],
+              [0, 1],
+              [2, 3],
+              [3, 0],
+              [2, 1],
+              [2, 0],
+              [1, 3],
+              [1, 0],
+              [3, 2],
+            ].map(([home, away], idx) => ({
+              ...plan.fixtures[Math.floor(idx / 2) * 10 + (idx % 2)],
+              home,
+              away,
+            }))
+          : plan.fixtures
+      ).map((fixture) => ({ ...fixture, slot: shiftIso(fixture.slot) }));
+      return {
+        ...plan,
+        year: summaryYear,
+        fixtures: shiftedFixtures,
+        ...(sizes[i] === 4 && {
+          roster: plan.roster.slice(0, 2),
+          regulation: {
+            ...plan.regulation,
+            qualificationCount: profile === 'summary' ? 1 : 2,
+            relegationCount: 1,
+            clubWindow: {
+              opensAt: shiftIso(plan.regulation.clubWindow.opensAt),
+              closesAt: shiftIso(plan.regulation.clubWindow.closesAt),
+            },
+            registrationWindow: {
+              opensAt: shiftIso(plan.regulation.registrationWindow.opensAt),
+              closesAt: shiftIso(plan.regulation.registrationWindow.closesAt),
+            },
+            winterWindow: {
+              opensAt: shiftIso(plan.regulation.winterWindow.opensAt),
+              closesAt: shiftIso(plan.regulation.winterWindow.closesAt),
+            },
+            cutoff: shiftIso(plan.regulation.cutoff),
+            ...regulationOverrides,
+          },
+        }),
+        code: 'P7_' + i,
+        profile,
+      };
+    });
   const digest = createHash('sha256').update(JSON.stringify(plans)).digest('hex');
   await resetPhase1Fixtures(
     url,
@@ -95,7 +130,7 @@ export async function seedReports(
         const count =
           p === 'empty'
             ? 0
-            : p === 'ranking' || p === 'complete' || p === 'paginated'
+            : p === 'ranking' || p === 'summary' || p === 'complete' || p === 'paginated'
               ? plan.fixtures.length
               : 1;
         if (p === 'paginated' && clubCount !== 20) throw new Error('Full roster required.');
@@ -109,7 +144,7 @@ export async function seedReports(
           'R' + i,
           count,
           p === 'postponed',
-          p === 'draw' ? '0-0' : p === 'twoNil' ? '2-0' : '1-0',
+          p === 'draw' ? '0-0' : p === 'twoNil' ? '2-0' : p === 'summary' ? '3-0' : '1-0',
           sizes[i],
           p === 'paginated' ||
             p === 'missingFinding' ||
@@ -118,7 +153,9 @@ export async function seedReports(
             p === 'ranking' ||
             p === 'transfer'
             ? p
-            : 'standard',
+            : p === 'summary'
+              ? 'ranking'
+              : 'standard',
         );
         if (p === 'paginated')
           scorers.push(...roster.filter((r) => r.shirt === 2 || r.shirt === 3));

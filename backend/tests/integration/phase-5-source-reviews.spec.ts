@@ -15,6 +15,7 @@ import { SeasonDependenciesService } from '../../src/season-regulations/season-d
 import { assessRecordedRegistration } from '../../src/registry-registration/registration-results-eligibility';
 import { phase3Workflows } from '../fixtures/phase-3-workflows';
 import { AuditWriterService } from '../../src/audit/audit-writer.service';
+import { makeValidSummarySnapshot } from '../fixtures/summary-snapshot-fixture';
 import { ResultImpactService } from '../../src/match-results/result-impact.service';
 
 describe('Genuine Registry corrections and Results eligibility causes', () => {
@@ -630,7 +631,20 @@ describe('Genuine Registry corrections and Results eligibility causes', () => {
         officialReportVersionIds: [report.versionId],
         rankingResolutionVersionIds: [],
       },
-      content: { result: 'Retained summary fixture' },
+      content: {
+        schemaVersion: 1,
+        seasonName: 'Source Review Fixture',
+        podium: [
+          { position: 1, label: 'Vô địch', clubs: [], absenceLabel: 'Không có' },
+          { position: 2, label: 'Á quân', clubs: [], absenceLabel: 'Không có' },
+          { position: 3, label: 'Hạng ba', clubs: [], absenceLabel: 'Không có' },
+        ],
+        relegated: [],
+        relegatedAbsence: 'Không có',
+        topScorer: { value: null, recipients: [], absenceLabel: 'Không có' },
+        goldenGlove: { value: null, recipients: [], absenceLabel: 'Không có' },
+        totalCompetitionGoals: 0,
+      },
     };
     const summary = await fixture.database.client.seasonSummaryVersion.create({
       data: {
@@ -639,6 +653,7 @@ describe('Genuine Registry corrections and Results eligibility causes', () => {
         versionNumber: 1,
         preparedBy: fixture.staff.registrationOfficerA,
         basisStatisticsRevision: 1n,
+        reportDate: new Date('2026-12-11T00:00:00.000Z'),
         sourceSnapshot: snapshot,
       },
     });
@@ -803,14 +818,11 @@ CREATE TRIGGER test_reject_player_audit BEFORE INSERT ON audit_record FOR EACH R
       const summaryCase = await fixture.database.client.seasonSummaryCase.create({
         data: { seasonId: season.seasonId },
       });
-      const snapshot = {
-        basis: {
-          regulationVersionId: season.regulationId,
-          officialReportVersionIds: [report.versionId],
-          rankingResolutionVersionIds: [],
-        },
-        content: { result: 'Retained summary fixture' },
-      };
+      const snapshot = makeValidSummarySnapshot({
+        regulationVersionId: season.regulationId,
+        officialReportVersionIds: [report.versionId],
+        rankingResolutionVersionIds: [],
+      });
       const summary = await fixture.database.client.seasonSummaryVersion.create({
         data: {
           seasonId: season.seasonId,
@@ -818,6 +830,7 @@ CREATE TRIGGER test_reject_player_audit BEFORE INSERT ON audit_record FOR EACH R
           versionNumber: 1,
           preparedBy: fixture.staff.registrationOfficerA,
           basisStatisticsRevision: 1n,
+          reportDate: new Date('2026-12-11T00:00:00.000Z'),
           sourceSnapshot: snapshot,
         },
       });

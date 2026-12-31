@@ -172,7 +172,9 @@ export class HttpClient {
 
   async requestWorkbook(path: string, previewKey: string, signal: AbortSignal): Promise<Blob> {
     if (
-      !/^\/seasons\/[a-f0-9-]{36}\/reports\/BM5\.[12]\/export$/i.test(path) ||
+      !/^\/seasons\/[a-f0-9-]{36}\/reports\/(?:BM5\.[12]\/export|BM5\.3\/export\?versionId=[a-f0-9-]{36})$/i.test(
+        path,
+      ) ||
       !/^[a-f0-9]{64}$/.test(previewKey)
     )
       throw new HttpFailure(400, 'INVALID_INPUT');

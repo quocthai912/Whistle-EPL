@@ -44,8 +44,11 @@ describe('US7 genuine review readiness independent of statistics (T057/T058/T061
       seasonId,
     });
     const summary = await sources.discover('seasonSummary', f.database.client, { seasonId });
+    const closing = await sources.discover('seasonClosingReadiness', f.database.client, {
+      seasonId,
+    });
     return f.database.write(
-      [...discovery.locks, ...summary.locks],
+      [...discovery.locks, ...summary.locks, ...closing.locks],
       async () => {},
       async (context) => ({
         impacts: await sources.read('resultImpactReviews', context, { seasonId }),
@@ -119,7 +122,15 @@ describe('US7 genuine review readiness independent of statistics (T057/T058/T061
       status: 'KNOWN',
       facts: { caseExists: false, currentStatisticsRevision: '1' },
     });
-    expect(facts.closing).toMatchObject({ status: 'UNAVAILABLE', facts: null });
+    expect(facts.closing).toMatchObject({
+      status: 'KNOWN',
+      facts: {
+        summary: { caseExists: false },
+        unresolvedRequests: expect.arrayContaining([
+          expect.objectContaining({ kind: 'RESULT_ELIGIBILITY_REVIEW' }),
+        ]),
+      },
+    });
   });
 
   it('releases only the exact cause, preserves the snapshot and unrelated reconfirmation, and advances review freshness alone', async () => {
@@ -274,7 +285,9 @@ describe('US7 genuine review readiness independent of statistics (T057/T058/T061
     // This checks token binding, not real season completion or PHASE 7 acceptance.
     const adapter: SeasonDependenciesPort = {
       discover: (kind, db, request) =>
-        actual.discover(kind === 'seasonClosingReadiness' ? 'seasonSummary' : kind, db, request),
+        kind === 'seasonClosingReadiness'
+          ? actual.discover('seasonSummary', db, { seasonId: request.seasonId })
+          : actual.discover(kind, db, request),
       async read<K extends DependencyKind>(
         kind: K,
         context: Parameters<SeasonDependenciesPort['read']>[1],
@@ -365,6 +378,12 @@ describe('US7 genuine review readiness independent of statistics (T057/T058/T061
         needsReconfirmation: false,
       },
     });
-    expect(facts.closing).toMatchObject({ status: 'UNAVAILABLE' });
+    expect(facts.closing).toMatchObject({
+      status: 'KNOWN',
+      facts: {
+        summary: { currentStatisticsRevision: '1', needsEligibilityReview: false },
+        unresolvedRequests: [{ id: created.id, kind: 'LIFECYCLE' }],
+      },
+    });
   });
 });

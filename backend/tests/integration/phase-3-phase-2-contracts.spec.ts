@@ -107,7 +107,9 @@ describe('PHASE 3 T024 — live PHASE 2 dependency contracts', () => {
         async (db) => (await dependencies.discover(kind, db, req)).locks,
         (context) => dependencies.read(kind, context, req),
       );
-      expect(result.status).toBe(kind === 'masterImpact' ? 'KNOWN' : 'UNAVAILABLE');
+      expect(result.status).toBe(
+        kind === 'masterImpact' || kind === 'seasonClosingReadiness' ? 'KNOWN' : 'UNAVAILABLE',
+      );
     }
     // A real Player basis alone must not publish private media without the later public owner.
     const auth = await fixture.authenticate(fixture.staff.playerMasterGrantee);

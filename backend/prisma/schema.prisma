@@ -821,6 +821,8 @@ model SeasonSummaryCase {
 
   @@unique([id, currentConfirmedVersionId])
   @@unique([seasonId, id])
+  @@index([seasonId, needsReconfirmation, needsEligibilityReview])
+  @@index([currentConfirmedVersionId])
   @@map("season_summary_case")
 }
 
@@ -843,6 +845,7 @@ model SeasonSummaryVersion {
   decidedBy               String?                      @map("decided_by") @db.Uuid
   decider                 Account?                     @relation("summaryDecider", fields: [decidedBy], references: [id], onDelete: Restrict, onUpdate: NoAction)
   decisionReason          String?                      @map("decision_reason")
+  reason                  String?
   basisStatisticsRevision BigInt?                      @map("basis_statistics_revision")
   sourceSnapshot          Json?                        @map("source_snapshot") @db.JsonB
   reportDate              DateTime?                    @map("report_date") @db.Date
@@ -853,6 +856,8 @@ model SeasonSummaryVersion {
   @@unique([caseId, versionNumber])
   @@unique([caseId, id])
   @@unique([seasonId, id])
+  @@index([seasonId, state])
+  @@index([caseId, state])
   @@index([preparedBy])
   @@index([decidedBy])
   @@map("season_summary_version")

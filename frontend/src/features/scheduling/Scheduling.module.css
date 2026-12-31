@@ -74,18 +74,25 @@
   border-color: #e3e7f2;
 }
 .seasonChoices {
+  margin: 0;
   padding: 0;
   list-style: none;
   display: grid;
-  gap: 12px;
+  gap: 8px;
 }
 .seasonChoices li {
   display: flex;
-  gap: 16px;
-  justify-content: space-between;
-  padding: 16px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 16px;
+  overflow-wrap: anywhere;
   border: 1px solid #e3e7f2;
   border-radius: 10px;
+}
+.seasonChoices li > span {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
 }
 .seasonChoices a {
   color: #552cb6;
@@ -100,6 +107,10 @@
   display: grid;
   gap: 6px;
   flex: 0 0 230px;
+  min-width: 0;
+  align-content: start;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
   text-align: left;
   justify-content: start;
   justify-items: start;
@@ -210,6 +221,18 @@
   border-collapse: collapse;
   font-size: 13px;
 }
+.table,
+.comparisonTable,
+.changeComparison {
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.allocations :is(th, td):first-child,
+.allocations :is(th, td):last-child,
+.currentTable :is(th, td):last-child,
+.findingsTable :is(th, td):last-child {
+  text-align: center;
+}
 .table th {
   text-align: left;
   padding: 11px 14px;
@@ -222,10 +245,10 @@
   border-top: 1px solid #edf0f5;
   vertical-align: middle;
 }
-.table td:nth-child(3) {
+.allocations td:nth-child(3) {
   min-width: 250px;
 }
-.table td:nth-child(4) {
+.allocations td:nth-child(4) {
   min-width: 240px;
 }
 .teams {
@@ -348,11 +371,15 @@
 .error > span {
   margin-left: 16px;
 }
+.conflictsTable,
 .findingsTable {
   min-width: 750px;
 }
+.conflictsTable {
+  table-layout: fixed;
+}
 .findingsTable td {
-  vertical-align: top;
+  vertical-align: middle;
 }
 .findingsTable td:nth-child(3) {
   min-width: 140px;
@@ -507,6 +534,7 @@
   border-radius: 10px;
 }
 .historyEvent > div {
+  align-items: baseline;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;
@@ -516,6 +544,8 @@
   margin: 8px 0 0;
 }
 .historyEvent time {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
   color: #65718a;
 }
 .commandRow:empty {
@@ -627,6 +657,7 @@
 }
 .comparisonTable th,
 .comparisonTable td {
+  vertical-align: middle;
   padding: 10px;
   border-bottom: 1px solid #e3e7f2;
   text-align: left;
@@ -690,13 +721,9 @@
 .currentTable {
   min-width: 760px;
 }
-.selectCol {
+.currentTable .selectCol {
   width: 56px;
   text-align: center;
-}
-.currentTable td:nth-child(3),
-.currentTable td:nth-child(4) {
-  min-width: auto;
 }
 .currentTable p {
   margin: 2px 0;

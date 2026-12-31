@@ -315,6 +315,7 @@
   flex-shrink: 0;
 }
 .scroll {
+  container-type: inline-size;
   max-width: 100%;
   overflow-x: auto;
   border: 1px solid var(--line);
@@ -326,8 +327,10 @@
   border-collapse: collapse;
   text-align: left;
   font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
 }
 .table th {
+  text-align: left;
   background: #f2f4f8;
   color: #526078;
   font-size: 12px;
@@ -341,18 +344,55 @@
   border-bottom: 1px solid #e9edf5;
   vertical-align: middle;
 }
+.table td {
+  overflow-wrap: anywhere;
+}
+.directory :is(th, td):nth-child(4),
+.grants :is(th, td):first-child,
+.applications :is(th, td):nth-child(2),
+.registrations :is(th, td):nth-child(-n + 2) {
+  min-width: 144px;
+}
 .table tbody tr:last-child td {
   border-bottom: 0;
 }
 .table tbody tr:hover {
   background: #fbfaff;
 }
-.table th:first-child,
-.table td:first-child {
-  padding-left: 18px;
-}
-.table th:last-child {
+.numbered :is(th, td):first-child {
+  width: 58px;
+  padding-inline: 10px;
+  white-space: nowrap;
   text-align: center;
+}
+.directory :is(th, td):nth-child(2) {
+  width: 80px;
+  text-align: center;
+}
+.directory td:nth-child(2) > * {
+  margin-inline: auto;
+  vertical-align: middle;
+}
+.players :is(th, td):nth-child(5),
+.grants :is(th, td):nth-child(4),
+.grants :is(th, td):nth-child(5),
+.applications :is(th, td):nth-child(3),
+.applications :is(th, td):nth-child(5),
+.registrations :is(th, td):nth-child(3),
+.registrations :is(th, td):nth-child(4),
+.registrations :is(th, td):nth-child(5),
+.accountTable :is(th, td):nth-child(5),
+.statusActions :is(th, td):nth-last-child(2),
+.table :is(th, td):last-child {
+  text-align: center;
+}
+@container (max-width: 899px) {
+  .table:is(.directory, .registrations, .applications) {
+    min-width: 820px;
+  }
+  .table:is(.directory, .registrations, .applications) :is(th, td) {
+    padding-inline: 8px;
+  }
 }
 .table td:last-child > .actions {
   justify-content: center;
@@ -830,9 +870,6 @@
   table-layout: fixed;
   min-width: 1000px;
 }
-.accountTable td {
-  overflow-wrap: anywhere;
-}
 .permissionCard > .badge {
   justify-self: start;
 }
@@ -999,9 +1036,6 @@
   white-space: nowrap;
 }
 
-.table td:last-child {
-  text-align: center;
-}
 .table td:last-child > button {
   margin-inline: auto;
 }

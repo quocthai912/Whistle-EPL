@@ -52,6 +52,7 @@ type Command = Subject & {
 };
 type Review = { current: unknown; content: unknown; stored?: unknown };
 type Owner = {
+  resolveCase?: boolean;
   normalize?: () => Pick<Command, 'expectedRevision' | 'sourceKey' | 'content' | 'reason'>;
   projectCreation?: (context: TransactionContext, outcome: ReceiptOutcome) => Promise<void>;
   discover?: (db: Prisma.TransactionClient) => Promise<LockResource[]>;
@@ -214,11 +215,12 @@ export class ReportCommandService {
           reason: rawReason,
           content,
         } = owner.normalize?.() ?? input;
-        if (creating ? !!versionId : !caseId || !versionId) throw invalid();
+        if (creating ? !!versionId : (!owner.resolveCase && !caseId) || !versionId) throw invalid();
         if (
-          caseId
+          !owner.resolveCase &&
+          (caseId
             ? typeof expectedRevision !== 'string' || !/^[1-9]\d*$/.test(expectedRevision)
-            : expectedRevision !== undefined
+            : expectedRevision !== undefined)
         )
           throw invalid();
         if (!release && (typeof sourceKey !== 'string' || !/^[a-f0-9]{64}$/.test(sourceKey)))
@@ -230,10 +232,23 @@ export class ReportCommandService {
           const facts = await owner.load(context);
           if (
             facts.seasonId !== seasonId ||
-            facts.caseId !== caseId ||
+            (!owner.resolveCase && facts.caseId !== caseId) ||
             facts.versionId !== versionId
           )
             throw missing();
+          if (owner.resolveCase) {
+            if (!creating && !facts.caseId) throw missing();
+            if (
+              facts.caseId
+                ? typeof expectedRevision !== 'string' || !/^[1-9]\d*$/.test(expectedRevision)
+                : expectedRevision !== undefined
+            ) {
+              if (creating && facts.caseId && expectedRevision === undefined) {
+                throw conflict('STATE_CONFLICT');
+              }
+              throw invalid();
+            }
+          }
           if (!creating) requireReportContributor(action, actor, facts);
           return facts;
         };
@@ -242,6 +257,7 @@ export class ReportCommandService {
         const existing = creating ? undefined : await load();
         const work = async (): Promise<ReceiptOutcome> => {
           const facts = existing ?? (await load());
+          const effectiveCaseId = caseId ?? facts.caseId;
           if (expectedRevision) assertRevision(facts.revision, expectedRevision);
           if (!creating && !states.some((state) => state === facts.state)) throw conflict();
           if (!release) {
@@ -255,7 +271,10 @@ export class ReportCommandService {
           }
           const now = await context.recheckAuthority();
           const result = await owner.apply(context, actor, now);
-          if ((caseId && result.caseId !== caseId) || (versionId && result.versionId !== versionId))
+          if (
+            (effectiveCaseId && result.caseId !== effectiveCaseId) ||
+            (versionId && result.versionId !== versionId)
+          )
             throw missing();
           await this.audit.append(context, {
             actor: principal,
@@ -288,6 +307,7 @@ export class ReportCommandService {
         if (action === 'RANKING_EDITED') return project(context, await work());
         const key = request.get('Idempotency-Key');
         if (!key) throw invalid();
+        const receiptCaseId = caseId ?? existing?.caseId;
         return this.receipts.execute(
           context,
           {
@@ -297,7 +317,7 @@ export class ReportCommandService {
             targetId: versionId ?? seasonId,
             payload: {
               seasonId,
-              ...(caseId && { caseId }),
+              ...(receiptCaseId && { caseId: receiptCaseId }),
               ...(expectedRevision && { expectedRevision }),
               contentDigest: contentDigest({ content, reason }),
               ...(release ? { reason: reason! } : { reviewedBasisDigest: sourceKey! }),

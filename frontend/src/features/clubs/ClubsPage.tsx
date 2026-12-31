@@ -111,7 +111,7 @@ export function ClubsPage() {
       />
       {!!items.length && (
         <div className={css.scroll}>
-          <table className={css.table}>
+          <table className={`${css.table} ${css.numbered} ${css.directory}`}>
             <thead>
               <tr>
                 <th scope="col">STT</th>

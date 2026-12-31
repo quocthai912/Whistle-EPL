@@ -77,7 +77,12 @@
   gap: 4px;
 }
 
+.seasonChoices li > .seasonState {
+  margin-inline-start: auto;
+}
 .seasonChoices a {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
   color: #552cb6;
   text-decoration: none;
   border-radius: 6px;
@@ -452,6 +457,9 @@
 }
 
 .versionItem {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
   display: grid !important;
   justify-content: stretch !important;
   justify-items: start !important;
@@ -772,7 +780,13 @@
   background: #fff;
 }
 
+.historyEvent time {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
 .historyEvent > div {
+  align-items: baseline;
   display: flex;
   justify-content: space-between;
   flex-wrap: wrap;

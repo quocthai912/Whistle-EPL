@@ -70,6 +70,7 @@ export class ReportReleaseService {
           await this.previews.confirmed(request, target);
           if (abort.signal.aborted || response.destroyed) return;
           response.setHeader('Content-Type', workbookMime);
+          response.setHeader('Cache-Control', 'no-store');
           response.setHeader(
             'Content-Disposition',
             'attachment; filename="' + report.form + '-' + report.date + '.xlsx"',

@@ -1,4 +1,4 @@
-import { Controller, Get, Param, Req, Res } from '@nestjs/common';
+import { Controller, Get, Header, Param, Req, Res } from '@nestjs/common';
 import type { Request, Response } from 'express';
 import { ReportPreviewService, type ReportTarget } from './report-preview.service';
 import { ReportReleaseService } from './report-release.service';
@@ -10,6 +10,7 @@ export class ReportsController {
     private readonly release: ReportReleaseService,
   ) {}
   @Get()
+  @Header('Cache-Control', 'no-store')
   preview(@Req() request: Request, @Param() target: ReportTarget) {
     return this.previews.page(request, target);
   }

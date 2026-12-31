@@ -140,7 +140,14 @@
   gap: 4px;
 }
 
+.historyItemHeader > :last-child {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
 .historyItemHeader {
+  align-items: baseline;
+  overflow-wrap: anywhere;
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between;

@@ -78,13 +78,27 @@ export async function preparePhase5BrowserSummary(
         versionNumber: 1,
         preparedBy: officer,
         basisStatisticsRevision: season.statisticsRevision,
+        reportDate: new Date('2026-12-11T00:00:00.000Z'),
         sourceSnapshot: {
           basis: {
             regulationVersionId: season.currentRegulationVersionId,
             officialReportVersionIds: [reportId],
             rankingResolutionVersionIds: [],
           },
-          content: { summary: 'D090 retained consumer snapshot' },
+          content: {
+            schemaVersion: 1,
+            seasonName: season.name,
+            podium: [
+              { position: 1, label: 'Vô địch', clubs: [], absenceLabel: 'Không có' },
+              { position: 2, label: 'Á quân', clubs: [], absenceLabel: 'Không có' },
+              { position: 3, label: 'Hạng ba', clubs: [], absenceLabel: 'Không có' },
+            ],
+            relegated: [],
+            relegatedAbsence: 'Không có',
+            topScorer: { value: null, recipients: [], absenceLabel: 'Không có' },
+            goldenGlove: { value: null, recipients: [], absenceLabel: 'Không có' },
+            totalCompetitionGoals: 0,
+          },
         },
       },
     });
