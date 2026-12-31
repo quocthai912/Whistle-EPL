@@ -186,7 +186,43 @@
   text-align: left;
   padding: 12px;
   border-bottom: 1px solid #e3e7f2;
-  vertical-align: top;
+  vertical-align: middle;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+.matches :is(th, td):nth-child(n + 2),
+.participants :is(th, td):is(:nth-child(2), :nth-child(4)),
+.events :is(th, td):nth-child(n + 3),
+.contributions :is(th, td):is(:nth-child(2), :nth-child(3)),
+.statisticsTable:not([data-form]) :is(th, td):not(:nth-child(2)),
+.table td[colspan] {
+  text-align: center;
+}
+.events td > input {
+  padding-inline: 4px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.participants,
+.events,
+.contributions {
+  table-layout: fixed;
+}
+.participants th:first-child,
+.contributions th:first-child {
+  width: 32%;
+}
+.participants th:nth-child(2),
+.contributions th:nth-child(2),
+.contributions th:nth-child(3) {
+  width: 18%;
+}
+.events th:nth-child(3),
+.events th:nth-child(4) {
+  width: 96px;
+}
+.events th:nth-child(5) {
+  width: 20%;
 }
 .table th {
   color: #65718a;
@@ -219,6 +255,18 @@
 }
 .wide {
   grid-column: 1 / -1;
+}
+.page :is(ol, ul) {
+  padding-inline-start: 1.5em;
+  margin-block: 0;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.page li + li {
+  margin-top: 8px;
+}
+.page li > p {
+  margin: 4px 0 0;
 }
 .versionStrip {
   padding: 12px;

@@ -72,7 +72,10 @@ export function ReportParticipants({
               />
             )}
             <div className={css.tableScroll}>
-              <table className={css.table} aria-label={`Cầu thủ ${club.abbreviation}`}>
+              <table
+                className={`${css.table} ${css.participants}`}
+                aria-label={`Cầu thủ ${club.abbreviation}`}
+              >
                 <thead>
                   <tr>
                     <th>Cầu thủ</th>
@@ -146,7 +149,7 @@ export function ReportParticipants({
                     })}
                   {!appearances.some((a) => a.clubId === club.id) && (
                     <tr>
-                      <td colSpan={4}>Chưa có cầu thủ tham dự.</td>
+                      <td colSpan={editable ? 4 : 3}>Chưa có cầu thủ tham dự.</td>
                     </tr>
                   )}
                 </tbody>
@@ -201,7 +204,7 @@ export function ReportParticipants({
               )}
             </div>
             <div className={css.tableScroll}>
-              <table className={css.table} aria-label={title}>
+              <table className={`${css.table} ${css.events}`} aria-label={title}>
                 <thead>
                   <tr>
                     <th>Cầu thủ</th>
@@ -294,7 +297,7 @@ export function ReportParticipants({
                     })}
                   {!events.length && (
                     <tr>
-                      <td colSpan={5}>Chưa có {title.toLowerCase()}.</td>
+                      <td colSpan={editable ? 5 : 4}>Chưa có {title.toLowerCase()}.</td>
                     </tr>
                   )}
                 </tbody>

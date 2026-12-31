@@ -1011,7 +1011,7 @@ function MatchChooser({
       {list.data && (
         <>
           <div className={css.tableScroll}>
-            <table className={css.table} aria-label="Các trận đấu">
+            <table className={`${css.table} ${css.matches}`} aria-label="Các trận đấu">
               <thead>
                 <tr>
                   <th>Trận đấu</th>

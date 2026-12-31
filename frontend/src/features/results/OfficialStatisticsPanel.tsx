@@ -126,7 +126,10 @@ export function OfficialStatisticsPanel({
           ) : (
             <>
               <div className={css.tableScroll}>
-                <table className={css.table} aria-label="Đóng góp cầu thủ">
+                <table
+                  className={`${css.table} ${css.contributions}`}
+                  aria-label="Đóng góp cầu thủ"
+                >
                   <thead>
                     <tr>
                       <th>Cầu thủ</th>
