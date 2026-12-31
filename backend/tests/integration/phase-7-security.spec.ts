@@ -432,7 +432,7 @@ reportSuite('UC22 security, release barrier, audit rollback and resource faults 
         ).expect(200);
       },
     );
-    expectDeniedExport(res, [409], secretList());
+    expectDeniedExport(res, [409], [...secretList(), preview.previewKey]);
   }, 120000);
 
   test('release barrier denies BM5.3 V1 when superseded by V2 during generation and never substitutes V2', async () => {
@@ -458,7 +458,7 @@ reportSuite('UC22 security, release barrier, audit rollback and resource faults 
         );
       },
     );
-    expectDeniedExport(res, [409], secretList());
+    expectDeniedExport(res, [409], [...secretList(), previewV1.previewKey]);
   }, 120000);
 
   test('release barrier denies BM5.1 when ranking resolution is applied during generation', async () => {
@@ -475,7 +475,7 @@ reportSuite('UC22 security, release barrier, audit rollback and resource faults 
         await approveRanking(rankingSeason.seasonId, rk.caseId, rk.versionId);
       },
     );
-    const denied = expectDeniedExport(res, [409], secretList());
+    const denied = expectDeniedExport(res, [409], [...secretList(), preview.previewKey]);
     expect(denied.error?.code).toBe('BASIS_CHANGED');
   }, 120000);
 
@@ -499,7 +499,11 @@ reportSuite('UC22 security, release barrier, audit rollback and resource faults 
         now = new Date('2026-12-28T17:00:00Z');
       },
     );
-    const deniedBm51 = expectDeniedExport(bm51Res, [409], secretList());
+    const deniedBm51 = expectDeniedExport(
+      bm51Res,
+      [409],
+      [...secretList(), bm51Preview.previewKey],
+    );
     expect(deniedBm51.error?.code).toBe('BASIS_CHANGED');
 
     // BM5.3 retains its creation reportDate (2026-12-28) even after Vietnam midnight rollover.
@@ -547,7 +551,7 @@ reportSuite('UC22 security, release barrier, audit rollback and resource faults 
         });
       },
     );
-    expectDeniedExport(roleRevokedRes, [403], secretList());
+    expectDeniedExport(roleRevokedRes, [403], [...secretList(), preview.previewKey]);
 
     // Restore role and test session revocation mid-generation.
     await db.client.seasonRoleAssignment.updateMany({
@@ -568,7 +572,7 @@ reportSuite('UC22 security, release barrier, audit rollback and resource faults 
         });
       },
     );
-    expectDeniedExport(sessionRevokedRes, [401], secretList());
+    expectDeniedExport(sessionRevokedRes, [401], [...secretList(), preview.previewKey]);
   }, 120000);
 
   // 2. Malformed request campaign (FR-001, FR-010, FR-012, FR-022)
@@ -777,7 +781,7 @@ reportSuite('UC22 security, release barrier, audit rollback and resource faults 
         bm51Preview.previewKey,
       ),
       [401],
-      secrets,
+      [...secrets, bm51Preview.previewKey],
     );
     expectNoDiagnosticLeak(
       (await apiGet(`/seasons/${summarySeason.seasonId}/reports/BM5.1`).expect(401)).body,
@@ -808,27 +812,48 @@ reportSuite('UC22 security, release barrier, audit rollback and resource faults 
     expect(u02.body.error.code).toBe('SESSION_EXPIRED');
     expectNoDiagnosticLeak(u02.body, secrets);
 
-    // U03: Revoked session
+    // U03: Revoked session (restore valid timestamps so only revokedAt triggers 401 PERMISSION_CHANGED)
+    const validSecurity = new SecurityPrimitivesService();
     await db.client.session.update({
       where: { id: sessions.get('revoked')!.id },
-      data: { revokedAt: now },
+      data: {
+        createdAt: now,
+        lastActivityAt: now,
+        absoluteExpiresAt: validSecurity.sessionExpiry(now),
+        revokedAt: now,
+      },
     });
-    expectDeniedExport(
+    const u03 = expectDeniedExport(
       await apiDownload(
         `/seasons/${summarySeason.seasonId}/reports/BM5.1/export`,
         bm51Preview.previewKey,
         'revoked',
       ),
       [401],
-      secrets,
+      [...secrets, bm51Preview.previewKey],
     );
+    expect(u03.error?.code).toBe('PERMISSION_CHANGED');
 
-    // U04: Stale session auth generation
+    // U04: Stale session auth generation (clear revokedAt & keep valid timestamps so only authRevision triggers 401)
+    await db.client.session.update({
+      where: { id: sessions.get('revoked')!.id },
+      data: {
+        createdAt: now,
+        lastActivityAt: now,
+        absoluteExpiresAt: validSecurity.sessionExpiry(now),
+        revokedAt: null,
+      },
+    });
     await db.client.account.update({
       where: { id: seed.accounts.revoked },
       data: { authRevision: { increment: 1 } },
     });
-    await apiGet(`/seasons/${summarySeason.seasonId}/summary-versions`, 'revoked').expect(401);
+    const u04 = await apiGet(
+      `/seasons/${summarySeason.seasonId}/summary-versions`,
+      'revoked',
+    ).expect(401);
+    expect(u04.body.error.code).toBe('PERMISSION_CHANGED');
+    expectNoDiagnosticLeak(u04.body, secrets);
 
     // U05: Password-only session
     await db.client.account.update({
@@ -855,7 +880,7 @@ reportSuite('UC22 security, release barrier, audit rollback and resource faults 
         'admin',
       ),
       [403],
-      secrets,
+      [...secrets, bm51Preview.previewKey],
     );
     await apiGet(`/seasons/${summarySeason.seasonId}/summary-versions`, 'admin').expect(403);
 
@@ -867,7 +892,7 @@ reportSuite('UC22 security, release barrier, audit rollback and resource faults 
         'officer',
       ),
       [403],
-      secrets,
+      [...secrets, bm51Preview.previewKey],
     );
 
     // U08: Other-season SEASON_MANAGER (assigned to rankingSeason/summarySeason but NOT emptySeason)
@@ -878,7 +903,7 @@ reportSuite('UC22 security, release barrier, audit rollback and resource faults 
         'other',
       ),
       [403],
-      secrets,
+      [...secrets, bm51Preview.previewKey],
     );
     await apiGet(`/seasons/${emptySeason.seasonId}/summary-versions`, 'other').expect(403);
 
@@ -1189,14 +1214,23 @@ reportSuite('UC22 security, release barrier, audit rollback and resource faults 
       smKey,
     ).expect(403);
 
-    // Closed season denies writes while allowing reads and eligible exports.
+    // Closed season denies an otherwise-valid successor creation while allowing reads and eligible exports.
+    const openState = (
+      await apiGet(`/seasons/${summarySeason.seasonId}/summary-versions`, 'manager').expect(200)
+    ).body.data;
+    const closedPayload = {
+      expectedRevision: openState.revision,
+      sourceKey: openState.sourceKey,
+      predecessorVersionId: sm.versionId,
+      reason: 'Successor while closed',
+    };
     await db.client.season.update({
       where: { id: summarySeason.seasonId },
       data: { state: 'CLOSED' },
     });
     const closedWrite = await apiSend(
       `/seasons/${summarySeason.seasonId}/summary-versions`,
-      { sourceKey: 'a'.repeat(64) },
+      closedPayload,
       'manager',
     ).expect(409);
     expectNoDiagnosticLeak(closedWrite.body, secrets);
@@ -1212,6 +1246,16 @@ reportSuite('UC22 security, release barrier, audit rollback and resource faults 
       closedPreview.previewKey,
       'manager',
     ).expect(200);
+    // Re-opening lets the exact same payload succeed with 201, proving CLOSED was the sole gate.
+    await db.client.season.update({
+      where: { id: summarySeason.seasonId },
+      data: { state: 'OPEN' },
+    });
+    await apiSend(
+      `/seasons/${summarySeason.seasonId}/summary-versions`,
+      closedPayload,
+      'manager',
+    ).expect(201);
   }, 180000);
 
   // 6. Resource fault & staging recovery campaign (FR-011, FR-012, SC-005)
@@ -1258,7 +1302,7 @@ reportSuite('UC22 security, release barrier, audit rollback and resource faults 
         preview.previewKey,
         'manager',
       );
-      const deniedThird = expectDeniedExport(third, [503], secrets);
+      const deniedThird = expectDeniedExport(third, [503], [...secrets, preview.previewKey]);
       expect(deniedThird.error?.code).toBe('TEMPORARILY_UNAVAILABLE');
       expect(await readdir(stagingRoot)).toHaveLength(2);
     } finally {
@@ -1280,7 +1324,7 @@ reportSuite('UC22 security, release barrier, audit rollback and resource faults 
       preview.previewKey,
       'manager',
     );
-    expectDeniedExport(enospcRes, [503], [...secrets, stagingRoot, 'ENOSPC']);
+    expectDeniedExport(enospcRes, [503], [...secrets, preview.previewKey, stagingRoot, 'ENOSPC']);
 
     // Truncated workbook yields 503 and cleans staging dir.
     jest.spyOn(workers, 'write').mockImplementationOnce(async (job, signal) => {
@@ -1293,7 +1337,7 @@ reportSuite('UC22 security, release barrier, audit rollback and resource faults 
       preview.previewKey,
       'manager',
     );
-    expectDeniedExport(truncRes, [503], secrets);
+    expectDeniedExport(truncRes, [503], [...secrets, preview.previewKey]);
 
     // Offline/invalid staging root returns 503 without disclosing filesystem paths.
     const stagingInstance = app.get(WorkbookStaging);
@@ -1303,7 +1347,7 @@ reportSuite('UC22 security, release barrier, audit rollback and resource faults 
       preview.previewKey,
       'manager',
     );
-    expectDeniedExport(offlineRes, [503], [...secrets, stagingRoot, 'ENOENT']);
+    expectDeniedExport(offlineRes, [503], [...secrets, preview.previewKey, stagingRoot, 'ENOENT']);
 
     // Abandoned staging recovery removes only dead-PID report directories.
     const recoveryDir = await mkdtemp(join(tmpdir(), 'uc22-recover-'));
@@ -1324,7 +1368,7 @@ reportSuite('UC22 security, release barrier, audit rollback and resource faults 
       await rm(recoveryDir, { recursive: true, force: true });
     }
 
-    // Stalled receiver destroys response, clears staging, and frees slot.
+    // Stalled receiver starts transfer, destroys response on timeout, clears staging, and frees both slots.
     const req = {
       headers: { cookie: sessions.get('manager')!.headers.Cookie },
       query: {},
@@ -1338,23 +1382,75 @@ reportSuite('UC22 security, release barrier, audit rollback and resource faults 
       new Writable({
         highWaterMark: 1,
         write() {
+          stalled.headersSent = true;
           started();
         },
       }),
-      { setHeader() {}, headersSent: true },
+      { setHeader() {}, headersSent: false },
     );
     const sending = app.get(ReportReleaseService).send(req, stalled as unknown as Response, {
       seasonId: summarySeason.seasonId,
       reportType: 'BM5.1',
     });
-    await Promise.race([writing, sending]);
-    await sending;
-    expect(stalled.destroyed).toBe(true);
-    expect(await readdir(stagingRoot)).toEqual([]);
-    await apiDownload(
-      `/seasons/${summarySeason.seasonId}/reports/BM5.1/export`,
-      preview.previewKey,
-      'manager',
-    ).expect(200);
+    try {
+      await Promise.race([
+        writing,
+        sending.then(() => {
+          throw new Error('No bytes sent');
+        }),
+      ]);
+      let timer: NodeJS.Timeout | undefined;
+      try {
+        await Promise.race([
+          sending,
+          new Promise<never>((_, reject) => {
+            timer = setTimeout(() => reject(new Error('Stalled transfer did not expire')), 7000);
+          }),
+        ]);
+      } finally {
+        clearTimeout(timer);
+      }
+      expect(stalled.destroyed).toBe(true);
+      expect(await readdir(stagingRoot)).toEqual([]);
+    } finally {
+      stalled.destroy();
+      await sending;
+    }
+
+    // Prove both admission slots recovered by holding two concurrent downloads in generation.
+    let releaseTwo!: () => void;
+    let bothInGen!: () => void;
+    const holdTwo = new Promise<void>((resolve) => {
+      releaseTwo = resolve;
+    });
+    const twoReady = new Promise<void>((resolve) => {
+      bothInGen = resolve;
+    });
+    let entered = 0;
+    const recoverySpy = jest.spyOn(workers, 'write').mockImplementation(async (job, signal) => {
+      if (++entered === 2) bothInGen();
+      await holdTwo;
+      return origWrite(job, signal);
+    });
+    const followUps = [
+      apiDownload(
+        `/seasons/${summarySeason.seasonId}/reports/BM5.1/export`,
+        preview.previewKey,
+        'manager',
+      ).then((r) => r),
+      apiDownload(
+        `/seasons/${summarySeason.seasonId}/reports/BM5.1/export`,
+        preview.previewKey,
+        'manager',
+      ).then((r) => r),
+    ];
+    try {
+      await twoReady;
+      expect(entered).toBe(2);
+    } finally {
+      releaseTwo();
+      recoverySpy.mockRestore();
+      expect((await Promise.all(followUps)).map((r) => r.status)).toEqual([200, 200]);
+    }
   }, 120000);
 });

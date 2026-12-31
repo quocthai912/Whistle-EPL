@@ -350,36 +350,46 @@ reportSuite('UC22 disposable migration upgrade and D088 restore verification (T0
           client1.release();
         }
 
-        const beforeCounts = {
-          cases: (await pool.query('SELECT count(*)::int AS n FROM season_summary_case')).rows[0].n,
-          versions: (await pool.query('SELECT count(*)::int AS n FROM season_summary_version'))
-            .rows[0].n,
+        const preUpgradeRows = async () => ({
+          cases: (
+            await pool.query(
+              'SELECT id, season_id, current_confirmed_version_id FROM season_summary_case ORDER BY id',
+            )
+          ).rows,
+          versions: (
+            await pool.query(
+              `SELECT id, season_id, case_id, version_number, predecessor_version_id, state,
+                      prepared_by, report_date, basis_statistics_revision, source_snapshot,
+                      submitted_at, decided_at, decided_by, decision_reason
+               FROM season_summary_version ORDER BY case_id, version_number`,
+            )
+          ).rows,
           editors: (
-            await pool.query('SELECT count(*)::int AS n FROM season_summary_version_editor')
-          ).rows[0].n,
+            await pool.query(
+              'SELECT version_id, account_id, first_edited_at FROM season_summary_version_editor ORDER BY version_id, account_id',
+            )
+          ).rows,
           holds: (
-            await pool.query('SELECT count(*)::int AS n FROM season_summary_eligibility_hold')
-          ).rows[0].n,
-        };
-        expect(beforeCounts).toEqual({ cases: 2, versions: 2, editors: 3, holds: 2 });
+            await pool.query(
+              'SELECT summary_case_id, review_case_id, season_id, opened_at, released_at, released_by_review_version_id FROM season_summary_eligibility_hold ORDER BY summary_case_id, review_case_id',
+            )
+          ).rows,
+        });
+        const beforeRows = await preUpgradeRows();
+        expect({
+          cases: beforeRows.cases.length,
+          versions: beforeRows.versions.length,
+          editors: beforeRows.editors.length,
+          holds: beforeRows.holds.length,
+        }).toEqual({ cases: 2, versions: 2, editors: 3, holds: 2 });
 
         // Upgrade through Phase 7 migrations.
         env.addThrough(SUMMARY_MIGRATION);
         expect(env.prisma('deploy')).toContain('All migrations have been successfully applied.');
         expect(env.prisma('status')).toContain('Database schema is up to date!');
 
-        const afterCounts = {
-          cases: (await pool.query('SELECT count(*)::int AS n FROM season_summary_case')).rows[0].n,
-          versions: (await pool.query('SELECT count(*)::int AS n FROM season_summary_version'))
-            .rows[0].n,
-          editors: (
-            await pool.query('SELECT count(*)::int AS n FROM season_summary_version_editor')
-          ).rows[0].n,
-          holds: (
-            await pool.query('SELECT count(*)::int AS n FROM season_summary_eligibility_hold')
-          ).rows[0].n,
-        };
-        expect(afterCounts).toEqual(beforeCounts);
+        const afterRows = await preUpgradeRows();
+        expect(afterRows).toEqual(beforeRows);
 
         // Legacy nullable Draft preserved, cannot advance, but can withdraw with reason.
         const legacyRow = (
@@ -472,7 +482,21 @@ reportSuite('UC22 disposable migration upgrade and D088 restore verification (T0
             );
           }
 
-          // Verify direct SQL migration emits exact SQLSTATE 23514 and scoped Preflight diagnostic.
+          const expectedDiagnostic =
+            fault === 'duplicate-live'
+              ? /Preflight failed: duplicate active season_summary_version for cases:/
+              : fault === 'malformed-snapshot'
+                ? /Preflight failed: malformed source_snapshot on versions:/
+                : /Preflight failed: orphan or cross-season source_snapshot references on versions:/;
+          const rowsBefore = (
+            await pool.query(
+              'SELECT id, state, version_number, source_snapshot FROM season_summary_version WHERE case_id=$1 ORDER BY version_number',
+              [caseId],
+            )
+          ).rows;
+          expect(rowsBefore).toHaveLength(fault === 'duplicate-live' ? 2 : 1);
+
+          // Verify direct SQL migration emits exact SQLSTATE 23514 and fault-specific Preflight diagnostic.
           await expect(
             pool.query(
               readFileSync(
@@ -482,7 +506,7 @@ reportSuite('UC22 disposable migration upgrade and D088 restore verification (T0
             ),
           ).rejects.toMatchObject({
             code: '23514',
-            message: expect.stringMatching(/Preflight failed:/),
+            message: expect.stringMatching(expectedDiagnostic),
           });
           await pool.query('ROLLBACK').catch(() => {});
 
@@ -494,15 +518,14 @@ reportSuite('UC22 disposable migration upgrade and D088 restore verification (T0
             err = caught;
           }
           expect(err).toBeDefined();
-          // Historical rows are preserved intact on preflight halt.
-          expect(
-            (
-              await pool.query(
-                'SELECT count(*)::int AS n FROM season_summary_version WHERE case_id=$1',
-                [caseId],
-              )
-            ).rows[0].n,
-          ).toBeGreaterThanOrEqual(1);
+          // Historical rows are preserved exactly on preflight halt.
+          const rowsAfter = (
+            await pool.query(
+              'SELECT id, state, version_number, source_snapshot FROM season_summary_version WHERE case_id=$1 ORDER BY version_number',
+              [caseId],
+            )
+          ).rows;
+          expect(rowsAfter).toEqual(rowsBefore);
         } finally {
           rmSync(env.dir, { recursive: true, force: true });
         }
@@ -512,9 +535,9 @@ reportSuite('UC22 disposable migration upgrade and D088 restore verification (T0
 
   test('D088 pg_dump/pg_restore preserves ranking, nonempty order IDs, scoped editors, legacy rows, holds and empty search_path guards', async () => {
     const driver = detectDumpRestore();
-    if (process.env.PHASE7_REQUIRE_PG_RESTORE === '1' && driver.kind === 'none') {
+    if (driver.kind === 'none') {
       throw new Error(
-        'PHASE7_REQUIRE_PG_RESTORE=1 requires docker PHASE7_PG_CONTAINER or native pg_dump >= 17.',
+        'D088 restore verification requires docker PHASE7_PG_CONTAINER or native pg_dump >= 17.',
       );
     }
 
@@ -786,10 +809,10 @@ reportSuite('UC22 disposable migration upgrade and D088 restore verification (T0
         expect(before.counts.season_summary_version_editor).toBe(3);
         expect(before.counts.season_summary_eligibility_hold).toBe(1);
 
-        if (driver.kind !== 'none') {
-          await control.query(`CREATE DATABASE "${dstName}"`);
-          const dumpFile =
-            driver.kind === 'docker' ? `/tmp/${srcName}.dump` : join(env.dir, 'p7.dump');
+        await control.query(`CREATE DATABASE "${dstName}"`);
+        const dumpFile =
+          driver.kind === 'docker' ? `/tmp/${srcName}.dump` : join(env.dir, 'p7.dump');
+        try {
           if (driver.kind === 'docker') {
             execFileSync(
               'docker',
@@ -805,37 +828,31 @@ reportSuite('UC22 disposable migration upgrade and D088 restore verification (T0
                 '-f',
                 dumpFile,
               ],
-              {
-                stdio: ['ignore', 'pipe', 'pipe'],
-              },
+              { stdio: ['ignore', 'pipe', 'pipe'], timeout: 90000 },
             );
-            try {
-              execFileSync(
-                'docker',
-                [
-                  'exec',
-                  driver.container,
-                  'pg_restore',
-                  '-U',
-                  'postgres',
-                  '--exit-on-error',
-                  '-d',
-                  dstName,
-                  dumpFile,
-                ],
-                { stdio: ['ignore', 'pipe', 'pipe'] },
-              );
-            } finally {
-              execFileSync('docker', ['exec', driver.container, 'rm', '-f', dumpFile], {
-                stdio: 'ignore',
-              });
-            }
+            execFileSync(
+              'docker',
+              [
+                'exec',
+                driver.container,
+                'pg_restore',
+                '-U',
+                'postgres',
+                '--exit-on-error',
+                '-d',
+                dstName,
+                dumpFile,
+              ],
+              { stdio: ['ignore', 'pipe', 'pipe'], timeout: 90000 },
+            );
           } else {
             execFileSync('pg_dump', ['-Fc', '-d', srcUrl, '-f', dumpFile], {
               stdio: ['ignore', 'pipe', 'pipe'],
+              timeout: 90000,
             });
             execFileSync('pg_restore', ['--exit-on-error', '-d', dstUrl, dumpFile], {
               stdio: ['ignore', 'pipe', 'pipe'],
+              timeout: 90000,
             });
           }
 
@@ -877,15 +894,21 @@ reportSuite('UC22 disposable migration upgrade and D088 restore verification (T0
             );
             await verifyClient.query('ROLLBACK');
 
-            // Confirm restored DB still enforces guard trigger rejecting malformed snapshots.
+            // Confirm restored DB still enforces summary_version_guard trigger specifically
+            // (NULL snapshot passes CHECK summary_snapshot_object and is rejected only by the trigger).
             await verifyClient.query('BEGIN');
             await expect(
               verifyClient.query(
                 `INSERT INTO season_summary_version(id,season_id,case_id,version_number,prepared_by,report_date,basis_statistics_revision,source_snapshot)
-                 VALUES($1,$2,$3,2,$4,'2026-12-29',1,'{"foo":1}'::jsonb)`,
+                 VALUES($1,$2,$3,2,$4,NULL,NULL,NULL)`,
                 [randomUUID(), seasonId, summaryCaseId, actor],
               ),
-            ).rejects.toMatchObject({ code: '23514' });
+            ).rejects.toMatchObject({
+              code: '23514',
+              message: expect.stringContaining(
+                'New summary draft requires report_date, basis_statistics_revision, and valid source_snapshot',
+              ),
+            });
             await verifyClient.query('ROLLBACK');
           } finally {
             verifyClient.release();
@@ -903,23 +926,16 @@ reportSuite('UC22 disposable migration upgrade and D088 restore verification (T0
             )
           ).rows[0];
           expect(restoredMeta).toEqual({ rk_count: 1, hold_released: true });
-        } else {
-          // Fallback when neither docker container nor native pg_dump >= 17 is present (CI unit environments).
-          const verifyClient = await srcPool.connect();
-          try {
-            await verifyClient.query('BEGIN');
-            await verifyClient.query("SET LOCAL search_path TO ''");
-            expect(
-              (
-                await verifyClient.query(
-                  'SELECT public.is_valid_summary_snapshot(source_snapshot) AS ok FROM public.season_summary_version WHERE id=$1',
-                  [summaryVersionId],
-                )
-              ).rows[0].ok,
-            ).toBe(true);
-            await verifyClient.query('ROLLBACK');
-          } finally {
-            verifyClient.release();
+        } finally {
+          if (driver.kind === 'docker') {
+            try {
+              execFileSync('docker', ['exec', driver.container, 'rm', '-f', dumpFile], {
+                stdio: 'ignore',
+                timeout: 15000,
+              });
+            } catch {
+              // Best-effort cleanup of temp dump inside disposable container.
+            }
           }
         }
       } finally {

@@ -123,6 +123,8 @@ jobs:
           NODE_ENV: test
           TEST_DATABASE_URL: postgresql://postgres:whistle_ci_fixture_only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/whistle_test_phase7_integration
           REQUIRE_PHASE7_INTEGRATION: 'true'
+          PHASE7_PG_CONTAINER: ${{ job.services.postgres.id }}
+          PHASE7_REQUIRE_PG_RESTORE: '1'
         run: pnpm --filter @whistle-epl/backend test:integration --testPathPatterns=tests/integration/phase-7-
       - name: Require PHASE 7 HTTPS browser discovery (listing only)
         shell: bash

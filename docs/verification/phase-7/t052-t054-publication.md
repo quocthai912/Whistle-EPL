@@ -22,3 +22,7 @@ Local verification records retain honest run outcomes and pre-existing limits wi
 On 2026-12-31 GitHub read-back confirmed 3/3 Issues (#447–#449) CLOSED with reason COMPLETED. Each had its single acceptance criterion checked, one linked evidence comment, the `completed` label and no `ready-for-agent` label. Only the acceptance checkbox markers changed in the descriptions. Titles, out-of-section text and assignees were unchanged.
 
 Across #396–#452, 54 Issues are CLOSED and three remain OPEN (#450–#452, T055–T057). PHASE 7 remains `IN_PROGRESS`. The publication ref still resolved to `ff66d5c38ab8ac3dc00b7ecf9b6561728f653ca1` at final Issue verification, before this documentation commit.
+
+## PR #459 CodeRabbit Remediation
+
+All 9 review findings on PR #459 were addressed in tests, `.github/workflows/ci.yml` (`PHASE7_PG_CONTAINER` + `PHASE7_REQUIRE_PG_RESTORE: '1'`), and verification docs with zero production code or migration changes. Re-verification passed: `phase-7-security.spec.ts` **10/10** (9/10 full run + 1/1 targeted rerun after path fix), `phase-7-upgrade.spec.ts` **3/3 (`79.398 s`)** with D088 digest `7c32e4481a1ef938a3634acacb08366634a54087fcbd1abbdb9783f90a834dcf`, and `phase-7-regression.spec.ts` **2/2 (`10.1 m`)** in Chrome (`5.0 m`) and Edge (`4.8 m`). Issues `#447–#449` remain `CLOSED`/`COMPLETED`; `T055–T057` (`#450–#452`) and Phase acceptance remain open.

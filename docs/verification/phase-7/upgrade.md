@@ -17,7 +17,7 @@ Phase acceptance remains open.
   # TEST_DATABASE_URL points to isolated /whistle_test_phase7_integration; DATABASE_URL and E2E_TEST_DATABASE_URL unset
   pnpm.cmd --filter @whistle-epl/backend run test:integration --runTestsByPath tests/integration/phase-7-upgrade.spec.ts --testTimeout=240000
   ```
-- **Final Result**: **PASS — 3/3 tests (145.917 s)**. Zero production source or migration changes were needed.
+- **Final Result**: **PASS — 3/3 tests (79.398 s on PR #459 remediation rerun; initial run 145.917 s)**. Zero production source or migration changes were needed.
 
 ## Verified Cases
 
@@ -39,7 +39,7 @@ Direct SQL execution of `backend/prisma/migrations/202612280002_phase7_summary/m
 
 Exact output emitted by the passing D088 run (`pg_dump -Fc` and `pg_restore --exit-on-error` executed via disposable PostgreSQL 17.11 container):
 
-- **SHA-256 Digest (before & after)**: `09dcecf151fb3b4f1956cd2528cc375c021aba26e01676457dc7a4afdcd8aa34` (exact match)
+- **SHA-256 Digest (PR #459 remediation rerun, before & after)**: `7c32e4481a1ef938a3634acacb08366634a54087fcbd1abbdb9783f90a834dcf` (exact match; initial run digest was `09dcecf151fb3b4f1956cd2528cc375c021aba26e01676457dc7a4afdcd8aa34` on a separate disposable seed)
 
 | Table | Before Restore | After Restore |
 | --- | ---: | ---: |
@@ -66,6 +66,14 @@ Exact output emitted by the passing D088 run (`pg_dump -Fc` and `pg_restore --ex
 
 - Hold-release seed setup was updated to pass `player.eligibility_revision` and a 64-hex `eligibility_basis_digest` required by `guard_summary_hold()` (`202612120002_player_eligibility_revision`).
 - Re-enabling `summary_version_guard` trigger in the legacy nullable Draft seed was moved to `finally` after `COMMIT`/`ROLLBACK` to avoid PostgreSQL's `cannot ALTER TABLE "season_summary_version" because it has pending trigger events`.
+
+## PR #459 CodeRabbit Remediation
+
+- **Staged upgrade value preservation**: replaced count-only checks with full ordered row comparisons across `season_summary_case`, `season_summary_version` (explicit pre-upgrade columns excluding newly added `reason`), `season_summary_version_editor`, and `season_summary_eligibility_hold` before and after `prisma migrate deploy`.
+- **Preflight diagnostics & exact retention**: matched each fault's exact `Preflight failed:` diagnostic regex (`duplicate active`, `malformed source_snapshot`, `orphan or cross-season source_snapshot references`) and asserted exact ordered row equality before/after both failed migration attempts (including both seeded rows for `duplicate-live`).
+- **Trigger-specific post-restore guard**: inserted a new Draft with `NULL` `report_date`, `basis_statistics_revision`, and `source_snapshot` (permitted by `CHECK summary_snapshot_object`, rejected solely by `summary_version_guard` trigger) and asserted the trigger-specific `23514` message.
+- **Mandatory D088 restore (no silent fallback)**: removed the source-only `else` branch in `phase-7-upgrade.spec.ts`, added `timeout` and `try/finally` dump cleanup for `pg_dump`/`pg_restore`, and added `PHASE7_PG_CONTAINER: ${{ job.services.postgres.id }}` and `PHASE7_REQUIRE_PG_RESTORE: '1'` to `.github/workflows/ci.yml`.
+- Re-verification passed **3/3 (`79.398 s`)** with exact matching D088 digest `7c32e4481a1ef938a3634acacb08366634a54087fcbd1abbdb9783f90a834dcf`.
 
 ## Known Scope Limit (`ops/backup/` Unchanged)
 

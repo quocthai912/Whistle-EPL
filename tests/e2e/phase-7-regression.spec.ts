@@ -496,6 +496,17 @@ test('T053 D099 club/stadium discontinue-resume, corrected snapshots, unrelated 
           await viewportPage.goto(route, { waitUntil: 'load' });
           await viewportPage.waitForLoadState('networkidle');
           await expect.poll(() => [...pending].map((r) => r.url()), { timeout: 15000 }).toEqual([]);
+          if (route === `${publicHome}/standings` || route === `${publicHome}/statistics`) {
+            await expect(viewportPage.getByRole('table').first()).toBeVisible();
+          } else if (route === `${publicHome}/matches/${matchId}`) {
+            await expect(viewportPage.getByText(stadium.name, { exact: true })).toBeVisible();
+          } else if (route === `${publicHome}/players`) {
+            await expect(viewportPage.getByRole('heading', { level: 1 })).toBeVisible();
+            await expect(viewportPage.locator('main')).not.toBeEmpty();
+          } else {
+            await expect(viewportPage.getByText(club.name, { exact: true }).first()).toBeVisible();
+          }
+          await expect(viewportPage.getByText(/Không thể tải/)).toHaveCount(0);
           const overflow = await viewportPage.evaluate(() => document.documentElement.scrollWidth);
           expect(overflow, `${route} @ ${viewport.width}x${viewport.height}`).toBeLessThanOrEqual(
             viewport.width,

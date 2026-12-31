@@ -53,4 +53,12 @@ Phase acceptance remains open.
 
 - Initial runs failed `U01–U12` with `successAudits: 4 -> 5`. Investigation confirmed the production code behaved correctly: the synthetic `DelegationGrant` seeded for `U09` lacked its initial `START` `delegation_boundary` row, so `delegation-boundary.service.ts` lazily recorded `DELEGATION_STARTED` (`outcome: 'SUCCESS'`) during `U07`.
 - Inserting the processed `START` boundary during fixture setup resolved the false positive without changing production code; re-running the full suite passed `10/10` with zero `SUCCESS` audit rows added across `U01–U12`.
-- All response assertions verified zero leaked cookies, tokens, preview keys, filesystem paths, raw `ENOSPC`/`ENOENT` codes, or SQL diagnostics.
+- All response assertions verified zero leaked cookies, tokens, preview keys (passed explicitly to `expectDeniedExport` on denied export calls), filesystem paths, raw `ENOSPC`/`ENOENT` codes, or SQL diagnostics.
+
+## PR #459 CodeRabbit Remediation
+
+- **U03 / U04 session isolation**: restored valid session timestamps before U03 (`revokedAt`) and cleared `revokedAt` before U04 (`authRevision` increment), asserting `401 PERMISSION_CHANGED` on each independently.
+- **`CLOSED`-state gate**: read real `expectedRevision` and `sourceKey` while `OPEN`, verified `409` while `CLOSED` (with eligible `BM5.3` preview/export still returning `200`), then re-opened and confirmed the exact same payload succeeds with `201`.
+- **Stalled stream & slot recovery**: initialized `headersSent: false`, flipped it inside `write()`, failed cleanly if transfer ended before the first write, verified `stalled.destroyed` and empty staging directory, and held two concurrent follow-up downloads in generation simultaneously (`[200, 200]`) to prove both admission slots recovered.
+- **Preview-key redaction**: added active `previewKey` values to denied export redaction checks.
+- Re-verification passed **9/10** on full run plus targeted **1/1 (`14.3 s`)** after fixing the flat `openState.revision`/`openState.sourceKey` JSON field path in the `CLOSED` check (**10/10 total**).

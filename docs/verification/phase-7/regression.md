@@ -62,6 +62,11 @@ Inspected Chrome captures of `/seasons/:seasonId/standings` after UC19, D099 dis
 | `768×1024` | `standings-768x1024.png` | None (`scrollWidth <= 768`) | All 7 top nav tabs and all 10 standings columns (`Hạng`, `Câu lạc bộ`, `Trận`, `T`, `H`, `B`, `BT`, `BB`, `HS`, `Điểm`) fit on one line with balanced spacing; shows `P7_1 · Đã đóng`, ranks `1, Đồng hạng 2, Đồng hạng 2, 4`, GD `+1 / 0 / 0 / -1`, `9` pts each. |
 | `1366×768` | `standings-1366x768.png` | None (`scrollWidth <= 1366`) | Sharp desktop header/nav/table alignment, zero clipping, zero internal UUID or audit metadata leaks. |
 
+## PR #459 CodeRabbit Remediation
+
+- **Route content & error-state guards**: Step 6 now waits for route-specific loaded content on all 7 public routes (`table` on `/standings` and `/statistics`, stadium name on `/matches/:matchId`, heading + non-empty `main` on `/players`, club name on remaining routes) and asserts zero unexpected `Không thể tải` banners (preserving the intentionally unavailable news placeholder `Chức năng tin tức và thông báo hiện chưa được hỗ trợ.`) before measuring `scrollWidth`, image `alt`, or capturing screenshots.
+- Re-verification passed **2/2 (`10.1 m`)** — Chrome `5.0 m`, Edge `4.8 m` (plan digest `88794df0f120eea7f71ffb5da140a697d22f870f0a0b9654ed6cc54a727f79de`).
+
 ## Test Script Fixes During Authoring
 
 - `toggleAvailability` was updated to wait for the confirmation dialog to close and the action button to flip (`Sử dụng lại hồ sơ` / `Ngừng sử dụng hồ sơ`) before continuing, paired with explicit DB `discontinuedAt` assertions.
