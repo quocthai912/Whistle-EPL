@@ -576,7 +576,10 @@ export function AuditPage() {
         role="region"
         aria-label="Kết quả nhật ký hoạt động"
       >
-        <table className={shared.table + ' ' + css.table} aria-label="Nhật ký hoạt động">
+        <table
+          className={`${shared.table} ${shared.numbered} ${shared.statusActions} ${css.table}`}
+          aria-label="Nhật ký hoạt động"
+        >
           <thead>
             <tr>
               {[

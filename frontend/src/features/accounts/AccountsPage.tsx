@@ -218,7 +218,7 @@ export function AccountsPage() {
       />
       {!!list.data?.items.length && (
         <div className={css.scroll}>
-          <table className={css.table + ' ' + css.accountTable}>
+          <table className={`${css.table} ${css.numbered} ${css.accountTable}`}>
             <colgroup>
               {['5%', '13%', '17%', '14%', '14%', '25%', '12%'].map((width, index) => (
                 <col key={index} style={{ width }} />

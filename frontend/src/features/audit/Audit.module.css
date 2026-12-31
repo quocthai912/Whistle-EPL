@@ -67,9 +67,9 @@
   min-width: 960px;
   overflow-wrap: anywhere;
 }
-.table th:first-child,
-.table td:first-child {
+.table :is(th, td):nth-child(2) {
   text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 .table th,
 .table td {
