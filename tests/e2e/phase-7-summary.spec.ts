@@ -26,13 +26,17 @@ async function readSummaryWorkbook(page: Page, expectedVersion: number, expected
   console.log('BM5.3 V' + expectedVersion, Date.now() - start, 'ms', size, 'bytes');
   const book = JSON.parse(
     execFileSync('python', [join(__dirname, 'phase-7-workbook.py'), path], { encoding: 'utf8' }),
-  ) as { name: string; rows: (string | number)[][] };
+  ) as { name: string; rows: (string | number | null)[][] };
   expect(book.name).toBe('BM5.3');
-  const flat = book.rows.flat().map(String);
-  expect(flat).toContain('Vô địch');
-  expect(flat).toContain('Á quân');
-  expect(flat).toContain('Hạng ba');
-  expect(flat).toContain('Không có');
+  expect(book.rows[0]).toEqual(['Tổng kết mùa giải']);
+  expect(book.rows[4]).toEqual(['Hạng mục', 'Số lượng', 'Câu lạc bộ', 'Ghi chú']);
+  expect(book.rows.slice(5, 8).map((row) => row[0])).toEqual(['Vô địch', 'Á quân', 'Hạng ba']);
+  const absent = book.rows.filter((row) => row.includes('Không có'));
+  expect(absent.length).toBeGreaterThan(0);
+  for (const row of absent) {
+    expect(row[2]).toBe('Không có');
+    if (row[0] === null) expect(row[1]).toBeNull();
+  }
   expect(book.rows[book.rows.length - 1]).toEqual(['Tổng số bàn thắng toàn giải', expectedGoals]);
   // No internal UUIDs may leak into the exported workbook.
   expect(JSON.stringify(book)).not.toMatch(

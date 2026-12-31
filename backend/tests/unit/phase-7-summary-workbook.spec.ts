@@ -120,6 +120,75 @@ describe('BM5.3 workbook and closing port extensions (T046/T048)', () => {
     }
   });
 
+  test.each(['podium', 'award'])(
+    'keeps wrapped %s entries within Excel row limits',
+    async (kind) => {
+      const clubs = Array.from({ length: 20 }, (_, i) =>
+        String(i).padStart(2, '0').padEnd(40, 'X'),
+      );
+      const contexts = Array.from({ length: 12 }, (_, i) => ({
+        name: String(i).padStart(2, '0').padEnd(200, 'N'),
+        club: clubs[i],
+      }));
+      const { content } = buildSummarySnapshot({
+        seasonName: 'EPL',
+        basis: {
+          regulationVersionId: uuid(1),
+          officialReportVersionIds: [uuid(10)],
+          rankingResolutionVersionIds: [],
+        },
+        completeRegularSeason: true,
+        unresolvedTieCount: 0,
+        relegationCount: 0,
+        standings: clubs.map((name, i) => ({
+          name,
+          clubId: uuid(100 + i),
+          rank: i === 0 ? 1 : 2,
+          goalsFor: 1,
+          goalsAgainst: 1,
+        })),
+        topScorers:
+          kind === 'award'
+            ? { value: 1, recipients: [{ playerId: uuid(300), contexts }] }
+            : { value: null, recipients: [] },
+        goldenGloves: { value: null, recipients: [] },
+        totalCompetitionGoals: 20,
+      });
+      const book = await renderWorkbook(
+        summaryReport({
+          season: 'EPL',
+          date: '2026-05-25',
+          versionId: uuid(50),
+          versionNumber: 1,
+          state: 'CONFIRMED',
+          sourceStatus: 'CURRENT',
+          exportable: true,
+          conditions: [],
+          warnings: [],
+          content,
+        }),
+      );
+      const sheet = book.worksheets[0];
+      const podium: string[] = [];
+      const pairs: { name: string; club: string }[] = [];
+      sheet.eachRow((row) => {
+        expect(row.height).toBeLessThanOrEqual(409);
+        const labels = row.getCell(3).text.split('\n');
+        if (row.getCell(1).text === 'Á quân') {
+          expect(row.getCell(2).value).toBe(19);
+          podium.push(...labels);
+        }
+        if (row.getCell(1).value === 1 && row.getCell(2).value === 1) {
+          const teams = row.getCell(4).text.split('\n');
+          expect(labels.length).toBe(teams.length);
+          labels.forEach((name, index) => pairs.push({ name, club: teams[index] }));
+        }
+      });
+      expect(podium).toEqual(clubs.slice(1));
+      if (kind === 'award') expect(pairs).toEqual(contexts);
+    },
+  );
+
   test('validates expanded closingRequestKinds and excludeLifecycleRequestId self-exclusion', async () => {
     const seasonId = uuid(10);
     const excludeId = uuid(99);

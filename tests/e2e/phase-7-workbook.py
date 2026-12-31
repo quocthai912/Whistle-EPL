@@ -34,6 +34,9 @@ with ZipFile(sys.argv[1]) as book:
             col = col_index(match.group(1))
             if col <= last_col:
                 raise ValueError("Non-increasing column at " + ref)
+            if col > 16384:
+                raise ValueError("Column outside worksheet at " + ref)
+            cells.extend([None] * (col - last_col - 1))
             last_col = col
             kind = cell.get("t", "n")
             if kind == "n" and re.fullmatch(r"-?\d+", value):

@@ -32,6 +32,54 @@ function labelWidth(label: string) {
 const maxRowHeight = 409;
 const rowHeight = (lines: number) => lines * 17 + 6;
 
+function wrappedLines(text: string, width: number) {
+  return text
+    .split('\n')
+    .reduce((n, line) => n + Math.max(1, Math.ceil(line.length / (width * 0.7))), 0);
+}
+
+// Split between entries. Isolate wrapping name/club pairs so the next pair
+// starts at the same height in both columns even when Excel reflows text.
+function* summaryRows(entries: readonly { name: string; club?: string }[], widths: number[]) {
+  let names: string[] = [];
+  let clubs: string[] = [];
+  let lines = 0;
+  for (const { name, club } of entries) {
+    const parts = name.split('\n');
+    const teams = club?.split('\n') ?? [];
+    const size = Math.max(parts.length, teams.length);
+    const needed = Math.max(
+      wrappedLines(name, widths[2]),
+      club === undefined ? 0 : wrappedLines(club, widths[3]),
+    );
+    const isolate = club !== undefined && needed > 1;
+    for (let i = 0; i < size; i++) {
+      const label = parts[i] ?? '';
+      const team = teams[i] ?? '';
+      const height = Math.max(wrappedLines(label, widths[2]), wrappedLines(team, widths[3]));
+      if (
+        lines &&
+        ((i === 0 && isolate) || rowHeight(lines + (i === 0 ? needed : height)) > maxRowHeight)
+      ) {
+        yield [names.join('\n'), clubs.join('\n')];
+        names = [];
+        clubs = [];
+        lines = 0;
+      }
+      names.push(label);
+      clubs.push(team);
+      lines += height;
+    }
+    if (isolate) {
+      yield [names.join('\n'), clubs.join('\n')];
+      names = [];
+      clubs = [];
+      lines = 0;
+    }
+  }
+  if (lines) yield [names.join('\n'), clubs.join('\n')];
+}
+
 /** Keep each registration aligned even when one of its labels wraps. */
 function* alignedLabels(
   contexts: Extract<CompetitionReport, { form: 'BM5.2' }>['rows'][number]['contexts'],
@@ -113,9 +161,7 @@ export async function writeWorkbook(report: CompetitionReport, output: Writable)
           ? noticeLines(String(cell.value))
           : paired
             ? String(cell.value).split('\n').length
-            : String(cell.value)
-                .split('\n')
-                .reduce((n, line) => n + Math.max(1, Math.ceil(line.length / (width * 0.7))), 0);
+            : wrappedLines(String(cell.value), width);
       lines = Math.max(lines, needed);
       cell.alignment = { vertical: 'top', wrapText: true };
       if (paired) cell.font = { size: fontSize };
@@ -134,6 +180,24 @@ export async function writeWorkbook(report: CompetitionReport, output: Writable)
   function append(...args: Parameters<typeof makeRow>) {
     makeRow(...args).commit();
   }
+  function appendSummaryRows(
+    label: string | number,
+    total: number | null,
+    entries: readonly { name: string; club?: string }[],
+    note?: string,
+  ) {
+    let first: number | undefined;
+    let last: ReturnType<typeof makeRow> | undefined;
+    for (const [names, clubs] of summaryRows(entries, widths)) {
+      last = makeRow([first ? null : label, first ? null : total, names, note ?? clubs]);
+      first ??= last.number;
+    }
+    if (first && last && first !== last.number) {
+      for (const col of [1, 2]) sheet.mergeCells(first, col, last.number, col);
+    }
+    // Committing the last row flushes the entire merged range in ExcelJS.
+    last?.commit();
+  }
   if (report.form === 'BM5.3') {
     if (!report.date || !report.content) throw new Error('Missing summary snapshot content.');
     const content = report.content;
@@ -146,12 +210,12 @@ export async function writeWorkbook(report: CompetitionReport, output: Writable)
       if (slot.clubs.length === 0) {
         append([slot.label, 0, slot.absenceLabel ?? 'Không có', 'Bỏ qua thứ hạng']);
       } else {
-        append([
+        appendSummaryRows(
           slot.label,
           slot.clubs.length,
-          slot.clubs.map((club) => club.name).join('\n'),
+          slot.clubs,
           slot.clubs.length > 1 ? 'Đồng hạng' : '',
-        ]);
+        );
       }
     }
     append(['Đội xuống hạng'], 'header', true);
@@ -170,41 +234,7 @@ export async function writeWorkbook(report: CompetitionReport, output: Writable)
         append([null, null, award.absenceLabel ?? 'Không có', '']);
       } else {
         award.recipients.forEach((recipient, index) => {
-          let first: number | undefined;
-          let last: ReturnType<typeof makeRow> | undefined;
-          let chunkNames: string[] = [];
-          let chunkClubs: string[] = [];
-          const flush = () => {
-            if (!chunkNames.length && !chunkClubs.length) return;
-            last = makeRow([
-              first ? null : index + 1,
-              first ? null : award.value,
-              chunkNames.join('\n'),
-              chunkClubs.join('\n'),
-            ]);
-            first ??= last.number;
-            chunkNames = [];
-            chunkClubs = [];
-          };
-          for (const ctx of recipient.contexts) {
-            const nameLines = ctx.name.split('\n');
-            const clubLines = ctx.club.split('\n');
-            const maxLines = Math.max(nameLines.length, clubLines.length);
-            for (let i = 0; i < maxLines; i++) {
-              const needed = i === 0 ? maxLines : 1;
-              if (chunkNames.length && rowHeight(chunkNames.length + needed) > maxRowHeight) {
-                flush();
-              }
-              chunkNames.push(nameLines[i] ?? '');
-              chunkClubs.push(clubLines[i] ?? '');
-            }
-          }
-          flush();
-          if (first && last && first !== last.number) {
-            for (const col of [1, 2]) sheet.mergeCells(first, col, last.number, col);
-          }
-          // ExcelJS flushes all preceding rows when committing the last row of a merge.
-          last?.commit();
+          appendSummaryRows(index + 1, award.value, recipient.contexts);
         });
       }
     };
