@@ -106,6 +106,7 @@ function openSummary(options: {
         return resultResponse({
           seasonId,
           seasonState: 'OPEN',
+          seasonName: 'Mùa đã đổi tên',
           officialCount: options.officialCount === undefined ? 379 : options.officialCount,
           scheduledCount: options.scheduledCount === undefined ? 380 : options.scheduledCount,
           unresolvedScopes: options.unavailableSources?.length ? null : [],
@@ -226,6 +227,8 @@ test('distinguishes current confirmed, active successor, and blocks historical d
   fireEvent.click(await screen.findByRole('button', { name: /Lịch sử/i }));
   await waitFor(() => expect(screen.getByText(/Bản đã xác nhận/i)).toBeTruthy());
   expect(screen.getByText(/Bản kế tiếp/i)).toBeTruthy();
+  expect(await screen.findByText(/Mùa kiểm thử · Ngày lập báo cáo/)).toBeInTheDocument();
+  expect(screen.queryByText(/Mùa đã đổi tên/)).toBeNull();
   const downloadButtons = screen.queryAllByRole('button', { name: /Xuất XLSX/i });
   expect(downloadButtons.every((b) => (b as HTMLButtonElement).disabled)).toBe(true);
 });
@@ -257,154 +260,185 @@ test('reports temporary 503 failure distinctly from stale conflict', async () =>
   await waitFor(() => expect(screen.getByRole('alert')).toBeTruthy());
 });
 
-test('supports V1 creation, successor creation with required reason, and withdraw-draft with preparer confirmation', async () => {
-  const calls: {
-    url: string;
-    method: string;
-    body?: Record<string, unknown>;
-    key: string | null;
-  }[] = [];
-  let stage: 'empty' | 'confirmed' | 'draft' = 'empty';
-  resultUi(
-    async (input, init) => {
-      const url = String(input);
-      const method = init?.method ?? 'GET';
-      const body = init?.body
-        ? (JSON.parse(String(init.body)) as Record<string, unknown>)
-        : undefined;
-      if (method === 'POST') {
-        calls.push({ url, method, body, key: new Headers(init?.headers).get('Idempotency-Key') });
-        if (url.endsWith('/withdraw-draft')) {
-          stage = 'confirmed';
-          return resultResponse({ caseId, versionId: v2Id, revision: '4', state: 'WITHDRAWN' });
+test.each(['empty', 'draft'] as const)(
+  'creates the next version from %s history and preserves withdrawn predecessors',
+  async (initial) => {
+    const calls: {
+      url: string;
+      method: string;
+      body?: Record<string, unknown>;
+      key: string | null;
+    }[] = [];
+    const v3Id = resultIds[6];
+    let stage: 'empty' | 'withdrawn' | 'draft' | 'first' | 'third' = initial;
+    resultUi(
+      async (input, init) => {
+        const url = String(input);
+        const method = init?.method ?? 'GET';
+        const body = init?.body
+          ? (JSON.parse(String(init.body)) as Record<string, unknown>)
+          : undefined;
+        if (method === 'POST') {
+          calls.push({ url, method, body, key: new Headers(init?.headers).get('Idempotency-Key') });
+          if (url.endsWith('/withdraw-draft')) {
+            stage = 'withdrawn';
+            return resultResponse({ caseId, versionId: v2Id, revision: '4', state: 'WITHDRAWN' });
+          }
+          stage = stage === 'empty' ? 'first' : 'third';
+          return resultResponse({
+            caseId,
+            versionId: stage === 'first' ? v1Id : v3Id,
+            revision: '1',
+            state: 'DRAFT',
+          });
         }
-        stage = 'draft';
-        return resultResponse({ caseId, versionId: v2Id, revision: '1', state: 'DRAFT' });
-      }
-      if (url.includes('/summary-versions/')) {
-        return resultResponse({
-          seasonId,
-          caseId,
-          versionId: v2Id,
-          versionNumber: stage === 'draft' ? 2 : 1,
-          revision: '3',
-          state: 'DRAFT',
-          reportDate: '2026-12-29',
-          preparedBy: preparerId,
-          preparedByName: 'Nguyễn Văn Lập',
-          sourceStatus: 'STALE',
-          blockers: ['Căn cứ chính thức đã thay đổi.'],
-          allowedActions: [{ action: 'withdraw-draft' }],
-          content: {
-            schemaVersion: 1,
-            seasonName: 'Mùa kiểm thử',
-            podium: [],
-            relegated: [],
-            relegatedAbsence: 'Không có',
-            topScorer: { value: null, recipients: [], absenceLabel: 'Không có' },
-            goldenGlove: { value: null, recipients: [], absenceLabel: 'Không có' },
-            totalCompetitionGoals: 0,
+        const activeId =
+          stage === 'first' ? v1Id : stage === 'draft' ? v2Id : stage === 'third' ? v3Id : null;
+        const versions = [v3Id, v2Id, v1Id].flatMap((versionId, index) => {
+          const versionNumber = 3 - index;
+          if (
+            stage === 'empty' ||
+            (versionNumber === 3 && stage !== 'third') ||
+            (versionNumber === 2 && stage === 'first')
+          )
+            return [];
+          const state =
+            versionId === activeId ? 'DRAFT' : versionId === v1Id ? 'CONFIRMED' : 'WITHDRAWN';
+          return [
+            {
+              versionId,
+              versionNumber,
+              state,
+              preparedBy: preparerId,
+              reportDate: '2026-12-29',
+              label:
+                state === 'CONFIRMED'
+                  ? 'CURRENT_CONFIRMED'
+                  : state === 'WITHDRAWN'
+                    ? 'HISTORICAL'
+                    : versionNumber === 1
+                      ? 'ACTIVE_DRAFT'
+                      : 'ACTIVE_SUCCESSOR',
+            },
+          ];
+        });
+        if (url.includes('/summary-versions/')) {
+          const version = versions.find((row) => url.includes(row.versionId))!;
+          return resultResponse({
+            seasonId,
+            caseId,
+            ...version,
+            revision: '3',
+            reportDate: '2026-12-29',
+            preparedBy: preparerId,
+            preparedByName: 'Nguyễn Văn Lập',
+            sourceStatus: 'STALE',
+            blockers: ['Căn cứ chính thức đã thay đổi.'],
+            allowedActions: version.state === 'DRAFT' ? [{ action: 'withdraw-draft' }] : [],
+            content: {
+              schemaVersion: 1,
+              seasonName: 'Mùa kiểm thử',
+              podium: [],
+              relegated: [],
+              relegatedAbsence: 'Không có',
+              topScorer: { value: null, recipients: [], absenceLabel: 'Không có' },
+              goldenGlove: { value: null, recipients: [], absenceLabel: 'Không có' },
+              totalCompetitionGoals: 0,
+            },
+          });
+        }
+        if (url.includes('/summary-versions')) {
+          return resultResponse({
+            seasonId,
+            seasonState: 'OPEN',
+            officialCount: 12,
+            scheduledCount: 12,
+            unresolvedScopes: [],
+            historicalReviews: [],
+            pendingCorrections: [],
+            eligibilityHolds: [],
+            missingSources: [],
+            unavailableSources: [],
+            conditions: [],
+            canCreate: !activeId,
+            sourceKey: activeId ? undefined : sourceKey,
+            caseId: stage === 'empty' ? null : caseId,
+            revision: stage === 'empty' ? null : stage === 'withdrawn' ? '4' : '3',
+            currentConfirmedVersionId: stage === 'empty' || stage === 'first' ? null : v1Id,
+            activeVersionId: activeId,
+            needsReconfirmation: false,
+            needsEligibilityReview: false,
+            versions,
+          });
+        }
+        return Response.json({
+          data: {
+            season: { id: seasonId, name: 'Mùa kiểm thử' },
+            form: 'BM5.3',
+            versionId: stage === 'empty' ? null : v1Id,
+            date: null,
+            previewKey,
+            exportable: false,
+            conditions: [],
+            notices: [],
+            rows: [],
           },
+          meta: { page: 1, pageSize: 20, total: 0 },
+          requestId: 'req-summary',
         });
-      }
-      if (url.includes('/summary-versions')) {
-        return resultResponse({
-          seasonId,
-          seasonState: 'OPEN',
-          officialCount: 12,
-          scheduledCount: 12,
-          unresolvedScopes: [],
-          historicalReviews: [],
-          pendingCorrections: [],
-          eligibilityHolds: [],
-          missingSources: [],
-          unavailableSources: [],
-          conditions: [],
-          canCreate: stage !== 'draft',
-          sourceKey: stage !== 'draft' ? sourceKey : undefined,
-          caseId: stage === 'empty' ? null : caseId,
-          revision: stage === 'empty' ? null : '2',
-          currentConfirmedVersionId: stage === 'empty' ? null : v1Id,
-          activeVersionId: stage === 'draft' ? v2Id : null,
-          needsReconfirmation: false,
-          needsEligibilityReview: false,
-          versions:
-            stage === 'empty'
-              ? []
-              : [
-                  {
-                    versionId: v1Id,
-                    versionNumber: 1,
-                    state: 'CONFIRMED',
-                    label: 'CURRENT_CONFIRMED',
-                    reportDate: '2026-12-20',
-                    preparedBy: reviewerId,
-                  },
-                ],
-        });
-      }
-      return Response.json({
-        data: {
-          season: { id: seasonId, name: 'Mùa kiểm thử' },
-          form: 'BM5.3',
-          date: null,
-          previewKey,
-          exportable: false,
-          conditions: [],
-          notices: [],
-          rows: [],
-        },
-        meta: { page: 1, pageSize: 20, total: 0 },
-        requestId: 'req-summary',
-      });
-    },
-    <ReportsWorkspace seasonId={seasonId} />,
-  );
+      },
+      <ReportsWorkspace seasonId={seasonId} />,
+    );
 
-  await selectSummaryForm();
-  fireEvent.click(await screen.findByRole('button', { name: /Tổng kết/i }));
-  fireEvent.click(await screen.findByRole('button', { name: 'Tạo bản nháp tổng kết' }));
-  await waitFor(() => expect(calls[0]?.body).toEqual({ sourceKey }));
+    await selectSummaryForm();
+    fireEvent.click(await screen.findByRole('button', { name: /Tổng kết/i }));
+    if (initial === 'empty') {
+      fireEvent.click(await screen.findByRole('button', { name: 'Tạo bản nháp tổng kết' }));
+      await waitFor(() => expect(calls[0]?.body).toEqual({ sourceKey }));
 
-  // Now the active draft is STALE; withdraw-draft shows version + preparer and restores focus on cancel.
-  const withdrawBtn = await screen.findByRole('button', { name: 'Rút bản nháp' });
-  withdrawBtn.focus();
-  fireEvent.click(withdrawBtn);
-  const cancelDialog = await screen.findByRole('dialog');
-  expect(cancelDialog).toHaveTextContent('Phiên bản 2');
-  expect(cancelDialog).toHaveTextContent('Nguyễn Văn Lập');
-  fireEvent.click(within(cancelDialog).getByRole('button', { name: 'Hủy' }));
-  await waitFor(() => expect(withdrawBtn).toHaveFocus());
+      expect(await screen.findByRole('button', { name: 'Rút bản nháp' })).toBeEnabled();
+      return;
+    }
+    // Now the active draft is STALE; withdraw-draft shows version + preparer and restores focus on cancel.
+    const withdrawBtn = await screen.findByRole('button', { name: 'Rút bản nháp' });
+    withdrawBtn.focus();
+    fireEvent.click(withdrawBtn);
+    const cancelDialog = await screen.findByRole('dialog');
+    expect(cancelDialog).toHaveTextContent('Phiên bản 2');
+    expect(cancelDialog).toHaveTextContent('Nguyễn Văn Lập');
+    fireEvent.click(within(cancelDialog).getByRole('button', { name: 'Hủy' }));
+    await waitFor(() => expect(withdrawBtn).toHaveFocus());
 
-  fireEvent.click(withdrawBtn);
-  const confirmDialog = await screen.findByRole('dialog');
-  fireEvent.change(within(confirmDialog).getByLabelText('Lý do'), {
-    target: { value: 'Căn cứ cũ cần tạo bản mới' },
-  });
-  fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Xác nhận' }));
-  await waitFor(() =>
-    expect(calls[1]?.body).toEqual({
-      expectedRevision: '3',
-      reason: 'Căn cứ cũ cần tạo bản mới',
-    }),
-  );
+    fireEvent.click(withdrawBtn);
+    const confirmDialog = await screen.findByRole('dialog');
+    fireEvent.change(within(confirmDialog).getByLabelText('Lý do'), {
+      target: { value: 'Căn cứ cũ cần tạo bản mới' },
+    });
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: 'Xác nhận' }));
+    await waitFor(() =>
+      expect(calls[0]?.body).toEqual({
+        expectedRevision: '3',
+        reason: 'Căn cứ cũ cần tạo bản mới',
+      }),
+    );
 
-  // Successor creation requires a reason before the button enables.
-  const reasonField = await screen.findByLabelText('Lý do lập phiên bản mới');
-  const createBtn = screen.getByRole('button', { name: 'Tạo bản nháp tổng kết' });
-  expect(createBtn).toBeDisabled();
-  fireEvent.change(reasonField, { target: { value: 'Lập bản kế tiếp sau rút bản nháp' } });
-  expect(createBtn).toBeEnabled();
-  fireEvent.click(createBtn);
-  await waitFor(() =>
-    expect(calls[2]?.body).toEqual({
-      sourceKey,
-      expectedRevision: '2',
-      predecessorVersionId: v1Id,
-      reason: 'Lập bản kế tiếp sau rút bản nháp',
-    }),
-  );
-});
+    // Successor creation requires a reason before the button enables.
+    const reasonField = await screen.findByLabelText('Lý do lập phiên bản mới');
+    const createBtn = screen.getByRole('button', { name: 'Tạo bản nháp tổng kết' });
+    expect(createBtn).toBeDisabled();
+    fireEvent.change(reasonField, { target: { value: 'Lập bản kế tiếp sau rút bản nháp' } });
+    expect(createBtn).toBeEnabled();
+    fireEvent.click(createBtn);
+    await waitFor(() =>
+      expect(calls[1]?.body).toEqual({
+        sourceKey,
+        expectedRevision: '4',
+        predecessorVersionId: v2Id,
+        reason: 'Lập bản kế tiếp sau rút bản nháp',
+      }),
+    );
+  },
+);
 
 test('uncertain 503 retry preserves the exact Idempotency-Key and REVISION_CONFLICT is distinct from BASIS_CHANGED', async () => {
   const keys: (string | null)[] = [];

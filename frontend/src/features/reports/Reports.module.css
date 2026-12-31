@@ -78,20 +78,29 @@
   min-width: 0;
   vertical-align: middle;
 }
-.summaryTable :is(th, td):first-child {
+.summaryTable th:first-child,
+.summaryTable:not(.awardTable) td:first-child,
+.awardTable td.awardNumber:first-child {
   width: 80px;
   min-width: 80px;
   white-space: nowrap;
 }
-.podiumTable :is(th, td):first-child {
+.awardTable td:not(.awardNumber) {
+  min-width: 0;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.summaryTable.podiumTable :is(th, td):first-child {
   width: 140px;
   min-width: 140px;
 }
-.summaryTable :is(th, td):nth-child(2) {
+.summaryTable th:nth-child(2),
+.summaryTable:not(.awardTable) td:nth-child(2),
+.awardTable td.awardNumber:nth-child(2) {
   width: 190px;
   white-space: nowrap;
 }
-.podiumTable :is(th, td):nth-child(2) {
+.summaryTable.podiumTable :is(th, td):nth-child(2) {
   width: 110px;
 }
 .podiumTable :is(th, td):nth-child(4) {

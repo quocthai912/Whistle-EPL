@@ -213,7 +213,7 @@ function AwardTable({
         <p>{award.absenceLabel ?? 'Không có'}</p>
       ) : (
         <div className={css.tableScroll} tabIndex={0} role="region" aria-label={title}>
-          <table className={[css.table, styles.summaryTable].join(' ')}>
+          <table className={[css.table, styles.summaryTable, styles.awardTable].join(' ')}>
             <thead>
               <tr>
                 <th scope="col">STT</th>
@@ -227,8 +227,16 @@ function AwardTable({
                 <Fragment key={recipient.playerId}>
                   {recipient.contexts.map((ctx, i) => (
                     <tr key={`${recipient.playerId}-${i}`}>
-                      {i === 0 && <td rowSpan={recipient.contexts.length}>{index + 1}</td>}
-                      {i === 0 && <td rowSpan={recipient.contexts.length}>{award.value}</td>}
+                      {i === 0 && (
+                        <td className={styles.awardNumber} rowSpan={recipient.contexts.length}>
+                          {index + 1}
+                        </td>
+                      )}
+                      {i === 0 && (
+                        <td className={styles.awardNumber} rowSpan={recipient.contexts.length}>
+                          {award.value}
+                        </td>
+                      )}
                       <td>{ctx.name}</td>
                       <td>{ctx.club}</td>
                     </tr>
@@ -246,12 +254,10 @@ function AwardTable({
 export function SummaryContentView({
   content,
   reportDate,
-  seasonName,
   showHeading = true,
 }: {
   content: SummaryContent;
   reportDate?: string | null;
-  seasonName?: string;
   showHeading?: boolean;
 }) {
   return (
@@ -261,7 +267,7 @@ export function SummaryContentView({
           <div className={styles.wrap}>
             <h3>Tổng kết mùa giải</h3>
             <p>
-              {seasonName ?? content.seasonName}
+              {content.seasonName}
               {reportDate ? ' · Ngày lập báo cáo ' + formatDisplayDate(reportDate) : ''}
             </p>
           </div>
@@ -803,11 +809,7 @@ export function SummaryReview({ seasonId, tab, lock, onConfirmed }: Props) {
               )}
 
               {detail.content && (
-                <SummaryContentView
-                  content={detail.content}
-                  reportDate={detail.reportDate}
-                  seasonName={readiness.seasonName}
-                />
+                <SummaryContentView content={detail.content} reportDate={detail.reportDate} />
               )}
             </section>
           )}
