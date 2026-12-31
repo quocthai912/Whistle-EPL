@@ -157,13 +157,15 @@ Repository-relative paths include proposed files. T numbers are stable within th
 
 ## Phase 6: Polish and cross-cutting concerns
 
+[T055 publication and T056 limits](../../docs/verification/phase-7/t055-t056-publication.md) · 55/57 approved Tasks complete. T056 and T057 remain open.
+
 - [X] T052 [P] Execute release barrier, malformed request, ten unauthorized cases, cross-scope history, audit, receipt and resource fault campaign in backend/tests/integration/phase-7-security.spec.ts. Record redacted evidence in docs/verification/phase-7/security.md. **After** T051. **Trace** FR-001 FR-010 FR-011 FR-012 FR-022 FR-023 FR-032 SC-005.
   **Issue:** [#447](https://github.com/quocthai912/Whistle-EPL/issues/447)
 - [X] T053 [P] Run PHASE 1–6 regressions and public viewport matrix with tests/e2e/phase-7-regression.spec.ts including unrelated seasons and corrected snapshots. Record results in docs/verification/phase-7/regression.md. Discontinue and resume both club and stadium under D099 and compare approved links, historical reports and sporting outcomes. **After** T051. **Trace** FR-002 FR-003 FR-005 FR-008 FR-014 FR-017 FR-019 FR-033 SC-006.
   **Issue:** [#448](https://github.com/quocthai912/Whistle-EPL/issues/448)
 - [X] T054 [P] Verify disposable migration upgrade and D088 restore including legacy snapshots, scoped editors, nonempty order IDs and hold links in backend/tests/integration/phase-7-upgrade.spec.ts. Record before/after in docs/verification/phase-7/upgrade.md. **After** T051. **Trace** FR-025 FR-030 FR-032 FR-033 SC-004 SC-005.
   **Issue:** [#449](https://github.com/quocthai912/Whistle-EPL/issues/449)
-- [ ] T055 Build tests/performance/phase-7-reports.js and tests/e2e/phase-7-timing.spec.ts with guarded fixture, measured release, browser download and reopened row assertions. Separate human wait, preview and complete delivery. **After** T052, T053, T054. **Trace** FR-005 FR-007 FR-009 FR-010 FR-012 FR-026 FR-027 FR-031 SC-001 SC-002 SC-006.
+- [X] T055 Build tests/performance/phase-7-reports.js and tests/e2e/phase-7-timing.spec.ts with guarded fixture, measured release, browser download and reopened row assertions. Separate human wait, preview and complete delivery. **After** T052, T053, T054. **Trace** FR-005 FR-007 FR-009 FR-010 FR-012 FR-026 FR-027 FR-031 SC-001 SC-002 SC-006.
   **Issue:** [#450](https://github.com/quocthai912/Whistle-EPL/issues/450)
 - [ ] T056 Run quickstart on reference host. Record per-form 380-match HQ-04, HQ-01/02/03 regression, accuracy, concurrency, environment and raw paths in docs/verification/phase-7/performance.md. Report every failure. Reuse tests/performance/phase-5-results.js and tests/performance/phase-6-lookups.js. Apply D105 independently to initial confirmations and corrections with same-season contention, valid waves and separate outcome counts as specified in quickstart. **After** T055. **Trace** FR-003 FR-010 FR-012 FR-018 FR-019 SC-001 SC-002 SC-006.
   **Issue:** [#451](https://github.com/quocthai912/Whistle-EPL/issues/451)
@@ -185,3 +187,9 @@ These are internal phases. Setup → foundation → US1 → US2 → US3 → fina
 ## Implementation Strategy
 
 Deliver through T023 as a reviewable MVP with existing official results and unresolved playoff notices. Add T024–T036 to close consequential ties. Add T037–T051 for finalization. T052–T054 may run independently before combined qualification. Retain raw failures and require T055–T057 for the full package. Any change to shared projections reruns prior stories. Record partial results as partial.
+
+## Phase 7: Convergence
+
+Proposed follow-up outside the approved T001–T057 baseline. Pending approval before Issue creation.
+
+- [ ] T058 Investigate the first BM5.1 delivery and repeated BM5.2/BM5.3 timing overruns recorded in docs/verification/phase-7/performance.md. Isolate preview, generation, final checks and transfer costs, correct confirmed bottlenecks without relaxing accuracy or authorization, then repeat cold and warm measurements per SC-002 (partial).
