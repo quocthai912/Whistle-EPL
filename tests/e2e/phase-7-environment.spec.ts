@@ -12,3 +12,27 @@ test('PHASE 7 browser setup rejects any inherited PHASE 6 variable', () => {
   for (const key of ['PHASE6_TEST_DATABASE_URL', 'PHASE6_MEDIA_ROOT', 'PHASE6_OTHER'])
     expect(() => reportBrowserMode({ ...env, [key]: '' })).toThrow('Select only PHASE 7');
 });
+
+test('HQ-04 refuses a mixed timing and small-season fixture before reset', () => {
+  expect(() =>
+    reportBrowserMode({
+      NODE_ENV: 'test',
+      PHASE7_BROWSER: '1',
+      PHASE7_TIMING: '1',
+      PHASE7_SUMMARY_ONLY: '1',
+      E2E_BASE_URL: 'https://localhost:8555',
+      E2E_TEST_DATABASE_URL: 'postgresql://localhost:5432/whistle_test_browser_phase7',
+    }),
+  ).toThrow('HQ-04');
+});
+
+test('HQ-04 cannot fall back to a different browser reset', () => {
+  expect(() =>
+    reportBrowserMode({
+      NODE_ENV: 'test',
+      PHASE7_TIMING: '1',
+      E2E_BASE_URL: 'https://localhost:8555',
+      E2E_TEST_DATABASE_URL: 'postgresql://localhost:5432/whistle_test_other',
+    }),
+  ).toThrow('Select only PHASE 7');
+});

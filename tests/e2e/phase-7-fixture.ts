@@ -2,7 +2,11 @@ import { phase7Target } from '../../backend/tests/fixtures/phase-7-environment';
 
 export function reportBrowserMode(env: NodeJS.ProcessEnv) {
   const target = new URL(env.E2E_TEST_DATABASE_URL ?? '');
-  if (env.PHASE7_BROWSER === undefined && target.pathname !== '/whistle_test_browser_phase7')
+  if (
+    env.PHASE7_TIMING === undefined &&
+    env.PHASE7_BROWSER === undefined &&
+    target.pathname !== '/whistle_test_browser_phase7'
+  )
     return false;
   if (
     env.PHASE7_BROWSER !== '1' ||
@@ -11,6 +15,12 @@ export function reportBrowserMode(env: NodeJS.ProcessEnv) {
   )
     throw new Error('Select only PHASE 7 with trusted local HTTPS.');
   phase7Target('browser', env);
+  if (
+    env.PHASE7_TIMING !== undefined &&
+    (env.PHASE7_TIMING !== '1' || Object.keys(env).some((key) => /^PHASE7_.*_ONLY$/.test(key)))
+  ) {
+    throw new Error('HQ-04 requires the dedicated timing fixture.');
+  }
   return true;
 }
 export async function prepareReportBrowser() {
@@ -20,6 +30,18 @@ export async function prepareReportBrowser() {
   )
     throw new Error('Expected explicit PHASE 7 reset acknowledgement.');
   const { seedReports } = await import('../../backend/tests/fixtures/phase-7-season');
+  if (process.env.PHASE7_TIMING === '1') {
+    const {
+      seasons: [season],
+      digest,
+    } = await seedReports('browser', ['timing']);
+    if (season.matches.length !== 380 || season.clubs.length !== 20)
+      throw new Error('Incomplete HQ-04 fixture');
+    process.env.PHASE7_SEASON_ID = season.seasonId;
+    process.env.PHASE7_DIGEST = digest;
+    console.log('HQ-04 fixture', digest);
+    return;
+  }
   // Each browser mutates a separate complete season. Preserve the US1 download fixture.
   const seed =
     process.env.PHASE7_REGRESSION_ONLY === '1'

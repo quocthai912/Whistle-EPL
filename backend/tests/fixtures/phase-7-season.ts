@@ -13,6 +13,7 @@ type Profile =
   | 'ranking'
   | 'summary'
   | 'complete'
+  | 'timing'
   | 'draw'
   | 'twoNil'
   | 'paginated'
@@ -30,13 +31,18 @@ export async function seedReports(
   const url = phase7Target(mode);
   if (!profiles.length || profiles.length > 10)
     throw new Error('Select one to ten synthetic seasons.');
+  if (profiles.includes('timing') && (profiles.length !== 1 || clubCount !== 20))
+    throw new Error('HQ-04 requires one full season.');
   const sizes = profiles.map((p) =>
     mode === 'browser' && (p === 'ranking' || p === 'summary') ? 4 : clubCount,
   );
+  // Choose a finished season with matching registration windows for summary confirmation.
   const plans = loadSeasons('historical')
+    .filter((plan) => profiles[0] !== 'timing' || plan.year === 2024)
     .slice(0, profiles.length)
     .map((plan, i) => {
       const profile = profiles[i];
+
       const summaryYear = profile === 'summary' ? Math.min(plan.year, 2024) : plan.year;
       const yearDelta = summaryYear - plan.year;
       const shiftIso = (iso: string) =>
@@ -93,6 +99,7 @@ export async function seedReports(
         profile,
       };
     });
+  if (plans.length !== profiles.length) throw new Error('Missing fixture year.');
   const digest = createHash('sha256').update(JSON.stringify(plans)).digest('hex');
   await resetPhase1Fixtures(
     url,
@@ -130,7 +137,11 @@ export async function seedReports(
         const count =
           p === 'empty'
             ? 0
-            : p === 'ranking' || p === 'summary' || p === 'complete' || p === 'paginated'
+            : p === 'ranking' ||
+                p === 'summary' ||
+                p === 'complete' ||
+                p === 'paginated' ||
+                p === 'timing'
               ? plan.fixtures.length
               : 1;
         if (p === 'paginated' && clubCount !== 20) throw new Error('Full roster required.');
@@ -151,7 +162,8 @@ export async function seedReports(
             p === 'missingSnapshot' ||
             p === 'conflict' ||
             p === 'ranking' ||
-            p === 'transfer'
+            p === 'transfer' ||
+            p === 'timing'
             ? p
             : p === 'summary'
               ? 'ranking'
