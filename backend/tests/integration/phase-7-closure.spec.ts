@@ -216,13 +216,24 @@ reportSuite('UC22 real season closure readiness and holds (T038)', () => {
       predecessorVersionId: confirmed.versionId,
       reason: summaryReason,
     });
-    // Reuse the existing pending CLOSE request (blocked above by pending ranking).
-    const freshClose = close;
+    // Reconfirmation invalidates the summary bound to the original request.
+    await close.withdraw().expect(200);
+    const freshClose = await h.submitCloseRequest();
 
     // Pending UC19 blocks closure.
     const uc19 = await h.correction(0, 1, true);
+    expect(await readClosing()).toMatchObject({
+      status: 'KNOWN',
+      facts: {
+        unresolvedRequests: expect.arrayContaining([
+          expect.objectContaining({ kind: 'MATCH_REPORT' }),
+        ]),
+      },
+    });
     await freshClose.approve('reviewer').expect(409);
     await uc19.withdraw().expect(200);
+    await freshClose.withdraw().expect(200);
+    const raceClose = await h.submitCloseRequest();
     // Successor Draft alone does not block closure, but winning closure locks the Draft read-only.
     const successorRes = await h.createSummary('manager', {
       predecessorVersionId: reconfirmed.versionId,
@@ -230,21 +241,31 @@ reportSuite('UC22 real season closure readiness and holds (T038)', () => {
     });
     expect(successorRes.status).toBe(201);
     const successor = successorRes.body.data;
-    const v2: string = successor.id ?? successor.versionId;
+    const successorId: string = successor.id ?? successor.versionId;
+    // Capture the action key while both commands are eligible. Race two POSTs,
+    // not a detail GET against CLOSE approval.
+    const draft = await h.detail(successorId, 'manager');
+    const submit = draft.allowedActions.find(
+      (item: { action: string }) => item.action === 'submit',
+    );
+    expect(submit?.sourceKey).toMatch(/^[a-f0-9]{64}$/);
     const [rSubmit, rClose] = await Promise.all([
-      h.actSummary(v2, 'submit', 'manager'),
-      freshClose.approve('reviewer'),
+      h.send(h.summaries + '/' + successorId + '/submit', {
+        expectedRevision: draft.revision,
+        sourceKey: submit.sourceKey,
+      }),
+      raceClose.approve('reviewer'),
     ]);
     expect([rSubmit.status, rClose.status].sort()).toEqual([200, 409]);
     if (rClose.status === 200) {
-      expect((await h.actSummary(v2, 'withdraw-draft', 'reviewer')).status).toBe(409);
-      expect((await h.detail(v2, 'manager')).state).toBe('DRAFT');
+      expect((await h.actSummary(successorId, 'withdraw-draft', 'manager')).status).toBe(409);
+      expect((await h.detail(successorId, 'manager')).state).toBe('DRAFT');
     } else {
       const closingWithSummary = await readClosing();
       expect(closingWithSummary.status).toBe('KNOWN');
       if (closingWithSummary.status === 'KNOWN') {
         expect(closingWithSummary.facts.unresolvedRequests).toEqual(
-          expect.arrayContaining([{ kind: 'SEASON_SUMMARY', id: v2 }]),
+          expect.arrayContaining([{ kind: 'SEASON_SUMMARY', id: successorId }]),
         );
       }
     }
@@ -313,7 +334,7 @@ reportSuite('UC22 real season closure readiness and holds (T038)', () => {
 
     const reviewList = (await h.get(h.base + '/result-eligibility-reviews', 'officer')).items;
     expect(reviewList.length).toBeGreaterThanOrEqual(2);
-    const resolveCause = async (caseId: string) => {
+    const submitCause = async (caseId: string) => {
       const cause = await h.get('/result-eligibility-reviews/' + caseId, 'officer');
       const created = (
         await h
@@ -345,6 +366,10 @@ reportSuite('UC22 real season closure readiness and holds (T038)', () => {
           'officer',
         )
         .expect(200);
+      return vPath;
+    };
+    const resolveCause = async (caseId: string) => {
+      const vPath = await submitCause(caseId);
       const pending = await h.get(vPath, 'manager');
       await h
         .send(
@@ -395,6 +420,22 @@ reportSuite('UC22 real season closure readiness and holds (T038)', () => {
       where: { id: confirmed.caseId },
       data: { needsReconfirmation: false },
     });
+    // A successor is pending even though the previous decision released every hold.
+    await pastPlayingIntervals();
+    const readyClose = await h.submitCloseRequest();
+    const successorCase = reviewList[0].id;
+    await submitCause(successorCase);
+    const pendingReview = await readClosing();
+    expect(pendingReview).toMatchObject({
+      status: 'KNOWN',
+      facts: {
+        unresolvedRequests: expect.arrayContaining([
+          { kind: 'RESULT_ELIGIBILITY_REVIEW', id: successorCase },
+        ]),
+      },
+    });
+    await readyClose.approve('reviewer').expect(409);
+    await readyClose.withdraw().expect(200);
     const seasonBeforeSuspend = await h.db.client.season.findUniqueOrThrow({
       where: { id: h.season.seasonId },
     });

@@ -394,6 +394,16 @@ export function summaryHttp(
       requestId: created.id as string,
       versionId: submitted.relatedId as string,
       revision: submitted.revision as string,
+      withdraw: () =>
+        send(
+          reqPath + '/withdraw',
+          {
+            expectedRevision: submitted.revision,
+            submittedVersionId: submitted.relatedId,
+            reason: summaryReason,
+          },
+          preparer,
+        ),
       approve: (actor: SummaryActor = 'reviewer') =>
         send(
           reqPath + '/approve',

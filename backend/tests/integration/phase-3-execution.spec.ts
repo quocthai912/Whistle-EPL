@@ -267,7 +267,7 @@ describe('PHASE 3 execution, authority, D099 races and live dependency fact prov
       ]);
     }
 
-    // Installed Registry/Scheduling/Results supply master impact; deferred publication composites still fail closed.
+    // PHASE 7 composes closure locks from live owners. Public media remains independent.
     const compositeStatus = await fixture.database.client.$transaction(async (tx) => ({
       masterImpact: await dependencies.discover('masterImpact', tx, {
         seasonId,
@@ -282,7 +282,23 @@ describe('PHASE 3 execution, authority, D099 races and live dependency fact prov
       }),
     }));
     expect(compositeStatus.masterImpact.status).toBe('KNOWN');
-    expect(compositeStatus.closingReadiness.status).toBe('UNAVAILABLE');
+    expect(compositeStatus.closingReadiness.status).toBe('KNOWN');
+    expect(compositeStatus.closingReadiness.locks).toContainEqual(
+      expect.objectContaining({ kind: 'season', key: seasonId }),
+    );
+    const closure = await fixture.database.write(
+      compositeStatus.closingReadiness.locks,
+      async () => {},
+      (context) => dependencies.read('seasonClosingReadiness', context, { seasonId }),
+    );
+    expect(closure).toMatchObject({
+      status: 'KNOWN',
+      facts: {
+        playingIntervals: expect.arrayContaining([
+          { registrationId: regCaseId, playingEnd: '2026-12-31T00:00:00.000Z' },
+        ]),
+      },
+    });
     expect(compositeStatus.publicMediaScope.status).toBe('UNAVAILABLE');
 
     // Direct PHASE 3 providers report real closure, master-impact and public-media registration basis under shared locks

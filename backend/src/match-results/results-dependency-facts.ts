@@ -343,12 +343,12 @@ export const resultsClosingFactsProvider = {
         orderBy: { id: 'asc' },
       }),
       db.matchProgressionCorrectionVersion.findMany({
-        where: { seasonId: request.seasonId, state: 'SUBMITTED' },
+        where: { seasonId: request.seasonId, state: 'PENDING' },
         select: { id: true, caseId: true },
         orderBy: { id: 'asc' },
       }),
       db.resultEligibilityReviewVersion.findMany({
-        where: { seasonId: request.seasonId, state: 'SUBMITTED' },
+        where: { seasonId: request.seasonId, state: 'PENDING' },
         select: { id: true, caseId: true },
         orderBy: { id: 'asc' },
       }),
@@ -399,12 +399,12 @@ export const resultsClosingFactsProvider = {
         orderBy: { id: 'asc' },
       }),
       context.db.matchProgressionCorrectionVersion.findMany({
-        where: { seasonId: request.seasonId, state: 'SUBMITTED' },
+        where: { seasonId: request.seasonId, state: 'PENDING' },
         select: { id: true, caseId: true, revision: true },
         orderBy: { id: 'asc' },
       }),
       context.db.resultEligibilityReviewVersion.findMany({
-        where: { seasonId: request.seasonId, state: 'SUBMITTED' },
+        where: { seasonId: request.seasonId, state: 'PENDING' },
         select: { id: true, caseId: true, revision: true },
         orderBy: { id: 'asc' },
       }),
