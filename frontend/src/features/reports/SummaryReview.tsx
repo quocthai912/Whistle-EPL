@@ -277,7 +277,7 @@ export function SummaryContentView({
       <section className={styles.summarySection}>
         <h3>Danh hiệu đội bóng</h3>
         <div className={css.tableScroll} tabIndex={0} role="region" aria-label="Danh hiệu đội bóng">
-          <table className={[css.table, styles.summaryTable, styles.podiumTable].join(' ')}>
+          <table className={[css.table, styles.summaryTable].join(' ')}>
             <thead>
               <tr>
                 <th scope="col">Hạng mục</th>
