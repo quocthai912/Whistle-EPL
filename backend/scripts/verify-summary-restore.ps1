@@ -61,9 +61,10 @@ try {
     Invoke-SummaryContainer pg_restore -U postgres --exit-on-error -d $target /tmp/summary.dump
     $after = Read-SummaryEvidence $target
     if (![string]::Equals($before,$after,[StringComparison]::Ordinal)) { throw 'Summary rows differ after restore' }
-    Write-Output 'PASS: restored summary cases, versions, editors and eligibility holds match exactly.'
 } finally {
     Pop-Location
     foreach ($key in $previous.Keys) { [Environment]::SetEnvironmentVariable($key,$previous[$key]) }
     docker stop $name
+    if ($LASTEXITCODE) { throw "Could not stop disposable container $name" }
 }
+Write-Output 'PASS: restored summary cases, versions, editors and eligibility holds match exactly.'

@@ -32,9 +32,17 @@ reportSuite('UC22 PostgreSQL season summary invariants (T041)', () => {
       const v1 = randomUUID();
       const v2 = randomUUID();
       const otherV1 = randomUUID();
-      const snapshot = JSON.stringify(
-        makeValidSummarySnapshot({ regulationVersionId: randomUUID() }),
-      );
+      async function snapshotFor(id: string) {
+        const { rows } = await sql(
+          'SELECT current_regulation_version_id FROM season WHERE id=$1',
+          id,
+        );
+        const regulationVersionId: string = rows[0].current_regulation_version_id;
+        expect(regulationVersionId).toBeTruthy();
+        return JSON.stringify(makeValidSummarySnapshot({ regulationVersionId }));
+      }
+      const snapshot = await snapshotFor(seasonId);
+      const otherSnapshot = await snapshotFor(otherSeasonId);
 
       await sql(
         'INSERT INTO season_summary_case(id, season_id) VALUES ($1,$2),($3,$4)',
@@ -121,7 +129,7 @@ reportSuite('UC22 PostgreSQL season summary invariants (T041)', () => {
         otherSeasonId,
         otherCaseId,
         accounts.manager,
-        snapshot,
+        otherSnapshot,
       );
 
       // Second live DRAFT/SUBMITTED in same case is rejected both by partial unique index

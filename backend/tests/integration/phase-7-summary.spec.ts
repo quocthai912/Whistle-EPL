@@ -205,27 +205,27 @@ reportSuite('UC22 season summary readiness and version workflow (T037)', () => {
     const rA = await h.readiness('manager');
     const rB = await h.readiness('reviewer');
     const key = randomUUID();
+    const reviewerKey = randomUUID();
     const [a, b] = await Promise.all([
       h.send(h.summaries, { sourceKey: rA.sourceKey }, 'manager', key),
-      h.send(h.summaries, { sourceKey: rB.sourceKey }, 'reviewer', randomUUID()),
+      h.send(h.summaries, { sourceKey: rB.sourceKey }, 'reviewer', reviewerKey),
     ]);
     expect([a.status, b.status].sort()).toEqual([201, 409]);
     const winner = a.status === 201 ? a : b;
     const winnerActor = a.status === 201 ? 'manager' : 'reviewer';
-    const winnerKey = a.status === 201 ? key : undefined;
+    const winnerKey = a.status === 201 ? key : reviewerKey;
+    const winnerSourceKey = a.status === 201 ? rA.sourceKey : rB.sourceKey;
     expect(
       await h.db.client.seasonSummaryVersion.count({ where: { seasonId: h.season.seasonId } }),
     ).toBe(1);
-    if (winnerKey) {
-      const replay = await h
-        .send(h.summaries, { sourceKey: rA.sourceKey }, winnerActor, winnerKey)
-        .expect(201);
-      expect(replay.body.data).toEqual(winner.body.data);
-      await h
-        .send(h.summaries, { sourceKey: 'b'.repeat(64) }, winnerActor, winnerKey)
-        .expect(409)
-        .expect((res) => expect(res.body.error.code).toBe('IDEMPOTENCY_KEY_REUSED'));
-    }
+    const replay = await h
+      .send(h.summaries, { sourceKey: winnerSourceKey }, winnerActor, winnerKey)
+      .expect(201);
+    expect(replay.body.data).toEqual(winner.body.data);
+    await h
+      .send(h.summaries, { sourceKey: 'b'.repeat(64) }, winnerActor, winnerKey)
+      .expect(409)
+      .expect((res) => expect(res.body.error.code).toBe('IDEMPOTENCY_KEY_REUSED'));
   });
 
   test('enforces preparer-only submit, editor separation, and independent confirmation', async () => {

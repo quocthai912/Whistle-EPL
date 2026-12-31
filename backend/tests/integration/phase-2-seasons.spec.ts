@@ -809,14 +809,14 @@ describe('PHASE 2 relational schema', () => {
     const firstSummaryVersionId = randomUUID();
     const secondSummaryVersionId = randomUUID();
     const validSchemaSnapshot = JSON.stringify(
-      makeValidSummarySnapshot({ regulationVersionId: randomUUID() }),
+      makeValidSummarySnapshot({ regulationVersionId: waitingRegulationVersionId }),
     );
     await pool.query(
       `INSERT INTO season_summary_version(
          id, season_id, case_id, version_number, prepared_by,
          basis_statistics_revision, source_snapshot, report_date
        ) VALUES ($1,$2,$3,1,$4,0,$8::jsonb,'2027-05-31'),
-                ($5,$6,$7,1,$4,0,$8::jsonb,'2028-05-31')`,
+                ($5,$6,$7,1,$4,0,$9::jsonb,'2028-05-31')`,
       [
         firstSummaryVersionId,
         firstSeason.id,
@@ -826,6 +826,9 @@ describe('PHASE 2 relational schema', () => {
         secondSeason.id,
         secondSummaryCaseId,
         validSchemaSnapshot,
+        JSON.stringify(
+          makeValidSummarySnapshot({ regulationVersionId: secondaryRegulationVersionId }),
+        ),
       ],
     );
     await expect(

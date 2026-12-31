@@ -891,7 +891,7 @@ describe('PHASE 2 shared business execution security', () => {
         preparedBy: actor.id,
         basisStatisticsRevision: 0n,
         sourceSnapshot: makeValidSummarySnapshot({
-          regulationVersionId: randomUUID(),
+          regulationVersionId: waitingVersion.id,
         }),
         reportDate: new Date('2026-11-17T00:00:00.000Z'),
       },

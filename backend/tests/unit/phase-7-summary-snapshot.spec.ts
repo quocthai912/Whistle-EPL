@@ -286,7 +286,7 @@ describe('summary snapshot builder and strict reader (T042)', () => {
     // Reject null reportDate even with valid snapshot and matching basis.
     const validForDate = buildSummarySnapshot({
       seasonName: 'Valid Date Check',
-      basis: baseBasis,
+      basis: { ...baseBasis, rankingResolutionVersionIds: [] },
       completeRegularSeason: true,
       unresolvedTieCount: 0,
       relegationCount: 0,
@@ -295,29 +295,19 @@ describe('summary snapshot builder and strict reader (T042)', () => {
       goldenGloves: { value: null, recipients: [] },
       totalCompetitionGoals: 0,
     });
-    expect(
+    const matchesDate = (reportDate: string | null) =>
       matchesEffectiveSummaryBasis({
         snapshot: validForDate,
-        reportDate: null,
+        reportDate,
         basisStatisticsRevision: 2n,
         currentStatisticsRevision: 2n,
         expectedRegulationVersionId: uuid(1),
         officialReportVersionIds: [uuid(10), uuid(11)],
         rankingCases: [],
-      }),
-    ).toBe(false);
-    // Reject invalid calendar date string.
-    expect(
-      matchesEffectiveSummaryBasis({
-        snapshot: validForDate,
-        reportDate: '2026-02-30',
-        basisStatisticsRevision: 2n,
-        currentStatisticsRevision: 2n,
-        expectedRegulationVersionId: uuid(1),
-        officialReportVersionIds: [uuid(10), uuid(11)],
-        rankingCases: [],
-      }),
-    ).toBe(false);
+      });
+    expect(matchesDate('2026-02-28')).toBe(true);
+    expect(matchesDate(null)).toBe(false);
+    expect(matchesDate('2026-02-30')).toBe(false);
   });
 
   test('C02: labelSummaryVersion consistently classifies all five summary version labels', () => {
