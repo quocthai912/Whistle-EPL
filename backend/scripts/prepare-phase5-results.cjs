@@ -350,35 +350,8 @@ async function main() {
     throw new Error('PHASE5 fixture admission refused');
   }
   if (process.env.PHASE5_CAMPAIGN === 'recovery') return prepareRecovery(admitted);
-  const { prepare } = require('./prepare-phase4-scheduling.cjs');
-  const { DatabaseService } = require('../dist/platform/database.service');
-  const { SeasonStatistics } = require('../dist/statistics-reporting/season-statistics.service');
   const campaign = process.env.PHASE5_CAMPAIGN;
-  const measuredMedia = process.env.MEDIA_ROOT;
-  const seeds = [];
-  for (const namespace of ['measured', 'warmup']) {
-    const filename = `${admitted.manifest}.${namespace}`;
-    process.env.PHASE5_SEASON_FIXTURE = filename;
-    process.env.MEDIA_ROOT = measuredMedia;
-    await prepare({
-      profile: 'results',
-      namespace,
-      existingSeasonId: seeds[0]?.seasonId,
-      decorate: (tx, basis) => decorate(tx, basis, campaign),
-    });
-    const seed = JSON.parse(fs.readFileSync(filename, 'utf8'));
-    const db = new DatabaseService(admitted.target.href);
-    try {
-      await db.write(
-        [{ kind: 'season', key: seed.seasonId, mode: 'exclusive' }],
-        async () => {},
-        (context) => new SeasonStatistics().rebuildSeason(context, seed.seasonId, 1n),
-      );
-    } finally {
-      await db.close();
-    }
-    seeds.push(seed);
-  }
+  const seeds = await preparePair(admitted, { measured: campaign, warmup: campaign });
   const [measured, warmup] = seeds;
   const manifest = {
     ...measured,
@@ -409,7 +382,46 @@ async function main() {
   );
 }
 
-module.exports = { admit, main };
+async function preparePair(admitted, campaigns) {
+  const { prepare } = require('./prepare-phase4-scheduling.cjs');
+  const { DatabaseService } = require('../dist/platform/database.service');
+  const { SeasonStatistics } = require('../dist/statistics-reporting/season-statistics.service');
+  const measuredMedia = process.env.MEDIA_ROOT;
+  const seeds = [];
+  for (const namespace of ['measured', 'warmup']) {
+    const filename = `${admitted.manifest}.${namespace}`;
+    process.env.PHASE5_SEASON_FIXTURE = filename;
+    process.env.MEDIA_ROOT = measuredMedia;
+    await prepare({
+      profile: 'results',
+      namespace,
+      existingSeasonId: seeds[0]?.seasonId,
+      decorate: (tx, basis) => decorate(tx, basis, campaigns[namespace]),
+    });
+    const seed = JSON.parse(fs.readFileSync(filename, 'utf8'));
+    const db = new DatabaseService(admitted.target.href);
+    try {
+      await db.write(
+        [{ kind: 'season', key: seed.seasonId, mode: 'exclusive' }],
+        async () => {},
+        (context) => new SeasonStatistics().rebuildSeason(context, seed.seasonId, 1n),
+      );
+    } finally {
+      await db.close();
+    }
+    seeds.push(seed);
+  }
+  return seeds;
+}
+
+// Never publish this mixed pair as a D105 campaign manifest.
+async function prepareDemo() {
+  const admitted = admit();
+  assert.equal(process.env.PHASE5_CAMPAIGN, 'confirmation');
+  return preparePair(admitted, { measured: 'confirmation', warmup: 'correction' });
+}
+
+module.exports = { admit, main, prepareDemo };
 if (require.main === module)
   main().catch((error) => {
     console.error(

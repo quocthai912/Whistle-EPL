@@ -51,7 +51,14 @@ function host() {
   const body = {
     requestId: id,
     data: [row],
-    meta: { page: 1, pageSize: 5, total: 1, asOf: 'now', loadedAt: 'now', readBasis: 'token' },
+    meta: {
+      page: 1,
+      pageSize: 5,
+      total: 1,
+      asOf: 'now',
+      loadedAt: 'now',
+      readBasis: 'v1.' + 'a'.repeat(64),
+    },
   };
   const season = {
     id,

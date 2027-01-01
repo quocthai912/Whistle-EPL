@@ -517,6 +517,7 @@ async function seedDatabase(
 type ScoringProfile =
   | 'standard'
   | 'ranking'
+  | 'timing'
   | 'paginated'
   | 'missingFinding'
   | 'missingSnapshot'
@@ -849,7 +850,7 @@ export async function seedLeague(
     scoringProfile,
   );
   const hosts = new Set<number>();
-  const matches = plan.fixtures.map(({ home, slot }, index) => {
+  const matches = plan.fixtures.map(({ home, away, slot }, index) => {
     const firstHome = scoringProfile === 'paginated' && !hosts.has(home);
     hosts.add(home);
     const scorer = memberships[home * plan.roster.length + (firstHome ? 2 : 1)];
@@ -867,7 +868,15 @@ export async function seedLeague(
           ? null
           : {
               actual: slot,
-              score: index === 0 ? firstScore : '1-0',
+              // HQ-04: each lower-index host adds one goal against each higher index.
+              score:
+                scoringProfile === 'timing'
+                  ? home < away
+                    ? '2-0'
+                    : '1-0'
+                  : index === 0
+                    ? firstScore
+                    : '1-0',
               goal: { own: false, player: scorer.player, name: scorer.name },
             },
     };
