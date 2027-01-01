@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { runInNewContext } from 'node:vm';
 import ts from 'typescript';
+import { dropTestDatabase } from '../fixtures/drop-test-database';
 
 /** Exercise the actual suite hooks, substituting only database/process boundaries. */
 export async function probeSchemaLifecycle(
@@ -33,7 +34,7 @@ export async function probeSchemaLifecycle(
         events.push('create-complete');
       }
       if (sql.startsWith('DROP DATABASE')) events.push('drop-owned-database');
-      return { rows: [] };
+      return { rows: [], rowCount: 0 };
     }
     async connect() {
       if (failConnect) throw new Error('Controlled connection failure after creation');
@@ -84,7 +85,11 @@ export async function probeSchemaLifecycle(
         }
       },
     },
+    // Only individual test bodies use these modules. Teardown runs the real
+    // drain and drop logic against FakePool so ownership checks stay observable.
+    '../../src/match-results/results-dependency-facts': {},
     '../../src/season-regulations/season-dependencies.service': {},
+    '../fixtures/drop-test-database': { dropTestDatabase },
     '../fixtures/phase-5-results': {
       selectPhase5TestProfile: (_kind: string, env: Record<string, string>) => ({
         databaseUrl: env.TEST_DATABASE_URL,
