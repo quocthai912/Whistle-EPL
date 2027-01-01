@@ -35,12 +35,17 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
     TEST_DATABASE_URL: target.href,
   }).databaseUrl;
   const creatorApplication = `p5_schema_${databaseName.slice(-16)}`;
+  // DROP DATABASE can wait for a PostgreSQL checkpoint, including in the
+  // lost-response path. Give DDL the same budget as normal schema teardown.
+  const ddlTimeouts = {
+    statement_timeout: 45000,
+    query_timeout: 50000,
+  };
   const control = new Pool({
     connectionString: databaseUrl,
     application_name: creatorApplication,
     connectionTimeoutMillis: 5000,
-    statement_timeout: 45000,
-    query_timeout: 50000,
+    ...ddlTimeouts,
   });
   let pool: Pool;
   let db: PoolClient;
@@ -218,8 +223,7 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
         const reconciliation = new Pool({
           connectionString: databaseUrl,
           connectionTimeoutMillis: 5000,
-          statement_timeout: 5000,
-          query_timeout: 6000,
+          ...ddlTimeouts,
         });
         try {
           const deadline = Date.now() + 55000;
@@ -601,8 +605,17 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
             );
             if (owner.rowCount && !owner.rows[0].owned)
               throw new Error('Child schema database ownership differs');
-            if (owner.rowCount)
-              await reconciliation.query(`DROP DATABASE "${ownedName}" WITH (FORCE)`);
+            // Keep the short reconciliation limits for catalog reads only.
+            if (owner.rowCount) {
+              await control.query(`DROP DATABASE "${ownedName}" WITH (FORCE)`);
+              expect(
+                (
+                  await reconciliation.query('SELECT 1 FROM pg_database WHERE datname=$1', [
+                    ownedName,
+                  ])
+                ).rowCount,
+              ).toBe(0);
+            }
           } finally {
             await reconciliation.end();
           }
@@ -640,7 +653,7 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
           const deadline = setTimeout(() => {
             child.kill();
             reject(new Error('CREATE response-loss probe timed out'));
-          }, 60000);
+          }, 120000);
           child.once('error', (error) => {
             clearTimeout(deadline);
             reject(error);
@@ -673,7 +686,8 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
       }
       if (failures.length) throw new AggregateError(failures, 'CREATE ownership probe failed');
     },
-    90000,
+    // Child startup and teardown, creator exit polling, then a possible DDL cleanup.
+    200000,
   );
   it('rejects a report version that names itself as predecessor at insertion', async () => {
     const report = await draft();
