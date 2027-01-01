@@ -81,7 +81,7 @@ class Phase3PortraitSets(unittest.TestCase):
 
     def test_current_application_migrations_select_portrait_capable_profile(self):
         app = Path(__file__).resolve().parents[3]
-        self.assertIn(module.schema_profile(app), {'available-phase-3', 'available-phase-4', 'available-phase-5'})
+        self.assertIn(module.schema_profile(app), {'available-phase-3', 'available-phase-4', 'available-phase-5', 'available-phase-7'})
 
     def test_historical_phase3_release_keeps_its_original_profile(self):
         app = Path(__file__).resolve().parents[3]

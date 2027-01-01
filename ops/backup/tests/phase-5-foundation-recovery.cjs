@@ -104,7 +104,7 @@ async function main() {
     const directory = path.join(process.env.OPS_BACKUP_DIR, set);
     const manifest = JSON.parse(fs.readFileSync(path.join(directory, 'manifest.json')));
     const inventory = JSON.parse(fs.readFileSync(path.join(directory, 'inventory.json')));
-    assert.equal(manifest.scope, 'available-phase-5');
+    assert.equal(manifest.scope, 'available-phase-7');
     assert.equal(manifest.media.length, 2);
     const installed = (
       await pool.query(

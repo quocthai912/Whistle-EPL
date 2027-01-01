@@ -383,6 +383,30 @@ class SetFormatTest(unittest.TestCase):
             self.assertEqual(len([p for p in sets.iterdir() if not p.name.startswith('.')]), 7)
             self.assertTrue((sets / '.incomplete-failed').exists())
 
+    def test_phase7_set_requires_ranking_inventory_and_keeps_schedule_checks(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            app = make_app(root, module.PHASE7_MIGRATIONS)
+            inv = {name: inventory_table(0) for name in module.PHASE7_TABLES}
+            inv['club']['currentLogoReferences'] = 0
+            inv['player']['currentPortraitReferences'] = 0
+            inv['match']['currentScheduleRevisionReferences'] = 0
+            del inv['ranking_recheck']
+            backup = make_backup(root, inv)
+            args = (app, backup, 'phase7', '00000000-0000-4000-8000-000000000002',
+                    'test-image', '2027-01-01T12:00:00Z')
+            with self.assertRaisesRegex(ValueError, 'table inventory differs'):
+                module.create(*args)
+            inv['ranking_recheck'] = inventory_table(1)
+            inv['match']['currentScheduleRevisionReferences'] = 1
+            (backup / 'inventory.json').write_text(json.dumps(inv))
+            with self.assertRaisesRegex(ValueError, 'schedule revision'):
+                module.create(*args)
+            inv['match']['currentScheduleRevisionReferences'] = 0
+            (backup / 'inventory.json').write_text(json.dumps(inv))
+            module.create(*args)
+            self.assertEqual(module.verify(app, backup)['scope'], 'available-phase-7')
+
     def test_phase3_profile_supports_club_and_player_media_inventory(self):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
