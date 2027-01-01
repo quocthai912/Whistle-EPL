@@ -187,9 +187,3 @@ These are internal phases. Setup → foundation → US1 → US2 → US3 → fina
 ## Implementation Strategy
 
 Deliver through T023 as a reviewable MVP with existing official results and unresolved playoff notices. Add T024–T036 to close consequential ties. Add T037–T051 for finalization. T052–T054 may run independently before combined qualification. Retain raw failures and require T055–T057 for the full package. Any change to shared projections reruns prior stories. Record partial results as partial.
-
-## Phase 7: Convergence
-
-Proposed follow-up outside the approved T001–T057 baseline. Pending approval before Issue creation.
-
-- [ ] T058 Investigate the first BM5.1 delivery and repeated BM5.2/BM5.3 timing overruns recorded in docs/verification/phase-7/performance.md. Isolate preview, generation, final checks and transfer costs, correct confirmed bottlenecks without relaxing accuracy or authorization, then repeat cold and warm measurements per SC-002 (partial).

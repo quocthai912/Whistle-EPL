@@ -38,7 +38,9 @@ The independent OOXML reader reopened all three k6 bodies (7459, 7168 and 7585 b
 
 ## PR #460 retest on 2027-01-01 (+07)
 
-The local demo exception covers response time only. Original limits remain unchanged. HQ-01 had only 9/15 timely responses in the earlier probe and was not repeated. HQ-03 remains unmeasured. HQ-02 and HQ-04 ran concurrently on separate databases on the same Windows host with other checks running. These samples cannot isolate a regression or establish reference capacity.
+For T056 only, the [lecturer demo exception](../../../context/quality.md#phase-7-lecturer-demo-exception-for-t056) accepts the recorded evidence despite timing failures, the different host and incomplete reference workloads. Full qualification retains all HQ-01–04 thresholds, the D097 host, the D105 protocol and PHASE 10 obligations. T057 and PHASE 7 acceptance still require separate evidence and approval.
+
+HQ-01 had only 9/15 timely responses in the earlier probe and was not repeated. HQ-03 remains unmeasured. HQ-02 and HQ-04 ran concurrently on separate databases on the same Windows host with other checks running. These samples cannot isolate a regression or establish reference capacity.
 
 | HQ-04 total ms | BM5.1 | BM5.2 | BM5.3 | Within 5 s |
 | --- | ---: | ---: | ---: | ---: |
@@ -57,6 +59,34 @@ The [HQ-02 rerun](hq02-rerun.csv) includes two excluded warm-ups. All 48 measure
 | Correction | 0/4 | 0/8 | 2/12 | 2/24 | 7531.55 | 9141.20 |
 
 Both archived CSVs record hundredths of a millisecond. No elapsed value rounds to 2000.00. The reviewed driver retains unrounded times for future comparisons. Its revised column aliases were checked separately on all 760 matches after the run started. Run `node --test tests/performance/phase-7-evidence.test.mjs` to check both published CSVs.
+
+## Sequential HQ-04 diagnostic on 2027-01-01 (+07)
+
+Application revision `182902a`, same 380-match fixture and local Windows host. No concurrent HQ-02 campaign. A fresh API and a single confirmed V1 served three sequential k6 runs followed by Chrome and Edge, one browser at a time. Only the first BM5.1 export started with an empty workbook pool. The first setup attempt stopped before login because the test proxy lacked the frontend mount. The corrected setup confirmed V1 without an export.
+
+All times below are milliseconds, rounded independently. Preview is client time. A temporary local Node probe measured the two server-side report and authorization checks, workbook generation including worker startup, the interval from generation to the final check (including opening and verifying the file), and server time after the final check through response finish. The client total also includes remaining request overhead and, for browsers, the dialog and download completion. It excludes human wait. Server finish alone does not measure client receipt.
+
+| Run | Form | Preview | First check | Generate | File check interval | Final check | Server send | Client total |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| k6 first | BM5.1 | 476 | 494 | 2928 | 34 | 396 | 9 | 4355 |
+| k6 first | BM5.2 | 543 | 818 | 50 | 25 | 521 | 3 | 1972 |
+| k6 first | BM5.3 | 893 | 1164 | 48 | 25 | 863 | 2 | 3009 |
+| k6 warm 1 | BM5.1 | 2150 | 770 | 102 | 29 | 630 | 4 | 3724 |
+| k6 warm 1 | BM5.2 | 1192 | 785 | 69 | 27 | 905 | 2 | 3007 |
+| k6 warm 1 | BM5.3 | 902 | 983 | 42 | 21 | 2664 | 2 | 4643 |
+| k6 warm 2 | BM5.1 | 475 | 619 | 71 | 30 | 440 | 2 | 1651 |
+| k6 warm 2 | BM5.2 | 665 | 802 | 112 | 39 | 597 | 1 | 2230 |
+| k6 warm 2 | BM5.3 | 940 | 1180 | 68 | 28 | 997 | 2 | 3229 |
+| Chrome | BM5.2 | 1538 | 671 | 51 | 22 | 700 | 1 | 3746 |
+| Chrome | BM5.3 | 2061 | 708 | 35 | 22 | 728 | 2 | 4168 |
+| Chrome | BM5.1 | 822 | 474 | 45 | 26 | 379 | 2 | 2397 |
+| Edge | BM5.2 | 1341 | 896 | 50 | 24 | 484 | 2 | 3952 |
+| Edge | BM5.3 | 3137 | 1912 | 70 | 38 | 1590 | 3 | 7776 |
+| Edge | BM5.1 | 1075 | 617 | 64 | 30 | 446 | 1 | 3060 |
+
+**HQ-04 still missed the per-form limit.** All 15 XLSX files reopened and reconciled. All nine k6 checks for complete reports and the three Chrome exports met 5000 ms. Edge BM5.3 was the only timing failure. Its preview and two report checks accounted for about 6.64 s of 7.78 s. Workbook generation took 70 ms on that request. The 2928 ms first generation includes worker startup, compared with 35–112 ms for subsequent generations. k6 measured 0.50–6.79 ms receiving export bodies. These measurements do not isolate individual SQL costs or establish the cause of earlier overruns. Both checks remain necessary to enforce the authorization and data consistency requirements.
+
+No application changes were made for this diagnostic. The different workload prevents attributing the shorter times to a code change. The T056 exception and full qualification criteria remain unchanged. Local artifacts under ignored `.verification/forms460/` include `probe.cjs`, `profile.jsonl`, `raw/`, `browser.log` and the three offline check logs.
 
 ## Reproduction
 
