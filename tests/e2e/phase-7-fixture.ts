@@ -1,6 +1,8 @@
 import { phase7Target } from '../../backend/tests/fixtures/phase-7-environment';
 
 export function reportBrowserMode(env: NodeJS.ProcessEnv) {
+  if (env.PHASE7_K6 !== undefined && (env.PHASE7_K6 !== '1' || env.PHASE7_TIMING !== '1'))
+    throw new Error('HQ-04 handoff requires timing mode.');
   const target = new URL(env.E2E_TEST_DATABASE_URL ?? '');
   if (
     env.PHASE7_TIMING === undefined &&

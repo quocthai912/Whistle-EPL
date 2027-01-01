@@ -1,8 +1,8 @@
 /* global __ENV, open, console */
 import http from 'k6/http';
 import encoding from 'k6/encoding';
-import { check, fail } from 'k6';
-import { Trend } from 'k6/metrics';
+import { check } from 'k6';
+import { Counter, Trend } from 'k6/metrics';
 
 const origin = __ENV.PHASE7_ORIGIN;
 if (
@@ -18,6 +18,8 @@ if (
   fixture.origin !== origin ||
   fixture.kind !== __ENV.PHASE7_ISOLATED ||
   !uuid.test(fixture.seasonId) ||
+  !uuid.test(fixture.summaryId) ||
+  !/^\d{4}-\d{2}-\d{2}$/.test(fixture.summaryDate) ||
   !/^[a-f0-9]{64}$/.test(fixture.digest) ||
   !fixture.password ||
   fixture.matches !== 380 ||
@@ -27,6 +29,7 @@ if (
 )
   throw new Error('Wrong HQ-04 fixture.');
 
+const delivered = new Counter('reports_delivered');
 const total = new Trend('report_complete_ms', true);
 const preview = new Trend('report_preview_ms', true);
 const delivery = new Trend('report_delivery_ms', true);
@@ -36,6 +39,7 @@ export const options = {
   iterations: 1,
   maxRedirects: 0,
   thresholds: {
+    reports_delivered: ['count==3'],
     checks: ['rate==1'],
     http_req_failed: ['rate==0'],
     report_complete_ms: ['max<=5000'],
@@ -54,8 +58,11 @@ function measure(form) {
     report.season?.id !== fixture.seasonId ||
     !report.exportable ||
     !report.previewKey ||
+    !/^\d{4}-\d{2}-\d{2}$/.test(report.date) ||
     (form === 'BM5.3'
-      ? !uuid.test(report.versionId) || report.content?.totalCompetitionGoals !== 570
+      ? report.versionId !== fixture.summaryId ||
+        report.date !== fixture.summaryDate ||
+        report.content?.totalCompetitionGoals !== 570
       : report.rows?.length !== 20)
   )
     throw new Error('Invalid preview');
@@ -72,6 +79,7 @@ function measure(form) {
   console.log(
     JSON.stringify({
       form,
+      reportDate: report.date,
       previewMs: reviewed - start,
       humanWaitMs: 0,
       deliveryMs: end - reviewed,
@@ -90,12 +98,16 @@ function measure(form) {
   )
     throw new Error('Incomplete delivery');
   // Retain synthetic OOXML for independent offline reopening outside the timed interval.
-  console.log('HQ04_XLSX ' + form + ' ' + encoding.b64encode(file.body));
+  console.log('HQ04_XLSX ' + form + ' ' + report.date + ' ' + encoding.b64encode(file.body));
+  delivered.add(1, { form });
   return end - start <= 5000;
 }
 
-export default function () {
+function authenticate() {
   const csrf = http.get(origin + '/api/v1/auth/csrf');
+  if (csrf.status !== 200) return false;
+  const token = csrf.json('data.csrfToken');
+  if (typeof token !== 'string' || !token.trim()) return false;
   const login = http.post(
     origin + '/api/v1/auth/login',
     JSON.stringify({ username: 'phase7.manager', password: fixture.password }),
@@ -103,15 +115,28 @@ export default function () {
       headers: {
         Origin: origin,
         'Content-Type': 'application/json',
-        'X-CSRF-Token': csrf.json('data.csrfToken'),
+        'X-CSRF-Token': token,
       },
     },
   );
-  if (login.status !== 200) fail('HQ-04 login failed');
+  return login.status === 200;
+}
+
+export default function () {
+  // Record a real zero before any parsing can abort the iteration.
+  delivered.add(0);
+  let authenticated = false;
+  try {
+    authenticated = authenticate();
+  } catch {
+    // Do not print authentication responses or cookies.
+  }
+  if (!authenticated) console.error('HQ-04 authentication failed');
+
   for (const form of forms) {
     let ok = false;
     try {
-      ok = measure(form);
+      ok = authenticated && measure(form);
     } catch {
       console.error(form + ' preview or complete delivery failed');
     }

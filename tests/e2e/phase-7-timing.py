@@ -1,6 +1,6 @@
 """Check a browser download or the three binary bodies from k6 --console-output."""
 import base64
-from datetime import datetime, timedelta, timezone
+from datetime import date
 import json
 from pathlib import Path
 import re
@@ -9,13 +9,13 @@ import sys
 import tempfile
 
 
-def verify(form, path):
+def verify(form, path, report_date):
     reader = Path(__file__).with_name("phase-7-workbook.py")
     book = json.loads(subprocess.check_output([sys.executable, reader, path]))
     rows = book["rows"]
     if book["name"] != form or rows[1] != ["Mùa giải", "P7_0"]:
         raise ValueError("Wrong report or season")
-    today = datetime.now(timezone(timedelta(hours=7))).strftime("%d/%m/%Y")
+    expected_date = date.fromisoformat(report_date).strftime("%d/%m/%Y")
     titles = {"BM5.1": "Bảng xếp hạng", "BM5.2": "Danh sách cầu thủ ghi bàn",
               "BM5.3": "Tổng kết mùa giải"}
     headers = {
@@ -24,7 +24,7 @@ def verify(form, path):
         "BM5.3": [["Danh hiệu đội bóng"], ["Hạng mục", "Số lượng", "Câu lạc bộ", "Ghi chú"]],
     }
     date_label = "Ngày lập báo cáo" if form == "BM5.3" else "Ngày"
-    prefix = [[titles[form]], ["Mùa giải", "P7_0"], [date_label, today], *headers[form]]
+    prefix = [[titles[form]], ["Mùa giải", "P7_0"], [date_label, expected_date], *headers[form]]
     if rows[:len(prefix)] != prefix:
         raise ValueError(f"Wrong {form} metadata or headers {rows[:len(prefix)]}")
     # Every host wins. Team i adds 19-i goals at home and concedes i extra away.
@@ -60,15 +60,17 @@ def verify(form, path):
     print(form, len(rows), "rows reopened and reconciled")
 
 
-if len(sys.argv) == 3:
-    verify(sys.argv[1], sys.argv[2])
-else:
-    files = re.findall(r"HQ04_XLSX (BM5\.[123]) ([A-Za-z0-9+/=]+)",
-                       Path(sys.argv[1]).read_text(encoding="utf-8"))
-    if sorted(f for f, _ in files) != ["BM5.1", "BM5.2", "BM5.3"]:
-        raise ValueError("Expected one complete body per form")
+if len(sys.argv) == 4:
+    verify(*sys.argv[1:])
+elif len(sys.argv) == 2:
+    log = Path(sys.argv[1]).read_text(encoding="utf-8")
+    files = re.findall(r"HQ04_XLSX (BM5\.[123]) (\d{4}-\d{2}-\d{2}) ([A-Za-z0-9+/=]+)", log)
+    if log.count("HQ04_XLSX ") != 3 or sorted(f for f, _, _ in files) != ["BM5.1", "BM5.2", "BM5.3"]:
+        raise ValueError("Expected one dated body per form")
     with tempfile.TemporaryDirectory() as directory:
-        for form, body in files:
+        for form, report_date, body in files:
             target = Path(directory) / (form + ".xlsx")
             target.write_bytes(base64.b64decode(body, validate=True))
-            verify(form, target)
+            verify(form, target, report_date)
+else:
+    raise SystemExit("Expected LOG or FORM XLSX YYYY-MM-DD")

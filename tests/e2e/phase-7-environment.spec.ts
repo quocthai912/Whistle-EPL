@@ -36,3 +36,12 @@ test('HQ-04 cannot fall back to a different browser reset', () => {
     }),
   ).toThrow('Select only PHASE 7');
 });
+
+test('k6 preparation refuses an unrelated reset before global setup', () => {
+  expect(() =>
+    reportBrowserMode({
+      PHASE7_K6: '1',
+      E2E_TEST_DATABASE_URL: 'postgresql://localhost:5432/whistle_test_other',
+    }),
+  ).toThrow('HQ-04 handoff');
+});
