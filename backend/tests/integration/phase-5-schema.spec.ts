@@ -11,12 +11,15 @@ import { createServer, connect, type Socket, type AddressInfo } from 'node:net';
 import { spawn } from 'node:child_process';
 import { Pool, type PoolClient } from 'pg';
 import { DatabaseService } from '../../src/platform/database.service';
+import { resultsDependencyModule } from '../../src/match-results/results-dependency-facts';
 import {
   PostgresRelationCatalog,
+  registerDependencyModules,
   SeasonDependenciesService,
 } from '../../src/season-regulations/season-dependencies.service';
 import { selectPhase5TestProfile } from '../fixtures/phase-5-results';
 import { assertIsolatedTarget } from '../fixtures/isolated-target.guard';
+import { dropTestDatabase } from '../fixtures/drop-test-database';
 
 /** T004 is a RED authoring task. T005–T010 supply the missing schema/capabilities.
  * SQL is the agreed interface here; these fixtures do not prove business workflows.
@@ -245,13 +248,13 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
           );
           if (ownership.rowCount && !ownership.rows[0].owned)
             throw new Error('Schema database ownership differs');
-          if (ownership.rowCount) await reconciliation.query(`DROP DATABASE "${databaseName}"`);
+          if (ownership.rowCount) await dropTestDatabase(reconciliation, databaseName);
         } finally {
           await reconciliation.end();
         }
       }
       // Only the positively admitted database created by this suite is removed.
-      if (created) await control.query(`DROP DATABASE "${databaseName}"`);
+      if (created) await dropTestDatabase(control, databaseName);
     } catch (error) {
       failures.push(error);
     } finally {
@@ -370,17 +373,13 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
     });
   });
   it('requires Appearance for impact facts even when there are no review causes', async () => {
+    const sources = new SeasonDependenciesService(
+      registerDependencyModules([resultsDependencyModule]),
+    );
     await database.client.$transaction(async (tx) => {
       await tx.$executeRawUnsafe('SAVEPOINT appearance_probe');
       try {
         await tx.$executeRawUnsafe('ALTER TABLE appearance RENAME TO unavailable_appearance');
-        const { resultsDependencyModule } =
-          await import('../../src/match-results/results-dependency-facts');
-        const { registerDependencyModules } =
-          await import('../../src/season-regulations/season-dependencies.service');
-        const sources = new SeasonDependenciesService(
-          registerDependencyModules([resultsDependencyModule]),
-        );
         expect(
           await sources.discover('resultImpactReviews', tx, { seasonId: a.seasonId }),
         ).toMatchObject({ status: 'UNAVAILABLE' });
@@ -607,7 +606,7 @@ describe('PHASE 5 additive Results schema contracts (T004)', () => {
               throw new Error('Child schema database ownership differs');
             // Keep the short reconciliation limits for catalog reads only.
             if (owner.rowCount) {
-              await control.query(`DROP DATABASE "${ownedName}" WITH (FORCE)`);
+              await dropTestDatabase(control, ownedName);
               expect(
                 (
                   await reconciliation.query('SELECT 1 FROM pg_database WHERE datname=$1', [

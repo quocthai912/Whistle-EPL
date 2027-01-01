@@ -4,6 +4,7 @@ import { resolve, join } from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { Pool, type PoolClient } from 'pg';
 import { assertIsolatedTarget } from '../fixtures/isolated-target.guard';
+import { dropTestDatabase } from '../fixtures/drop-test-database';
 import {
   createPhase5SchemaSeason,
   phase5ReportFixtures,
@@ -349,7 +350,7 @@ describe('immutable Results migration recovery and real 003 to 005 upgrade', () 
         else process.env.PHASE5_MIGRATION_WRITES_DRAINED = priorDrain;
         db?.release(true);
         await pool?.end();
-        if (created) await control.query(`DROP DATABASE "${name}" WITH (FORCE)`);
+        if (created) await dropTestDatabase(control, name);
         rmSync(directory, { recursive: true, force: true });
       }
     },
