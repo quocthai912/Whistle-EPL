@@ -72,7 +72,20 @@ const scheduleChangeFields = [
   'contentDigest',
   'commandKey',
 ];
+const reportFields = ['versionId', 'state', 'revision', 'sourceId'] as const;
 const businessPolicies = {
+  RANKING_CREATED: reportFields,
+  RANKING_EDITED: reportFields,
+  RANKING_SUBMITTED: reportFields,
+  RANKING_APPROVED: reportFields,
+  RANKING_RETURNED: reportFields,
+  RANKING_WITHDRAWN: reportFields,
+  SUMMARY_CREATED: reportFields,
+  SUMMARY_SUBMITTED: reportFields,
+  SUMMARY_CONFIRMED: reportFields,
+  SUMMARY_RETURNED: reportFields,
+  SUMMARY_WITHDRAWN: reportFields,
+  SUMMARY_DRAFT_WITHDRAWN: reportFields,
   SCHEDULE_CHANGE_CREATED: scheduleChangeFields,
   SCHEDULE_CHANGE_COPIED: scheduleChangeFields,
   SCHEDULE_CHANGE_EDITED: scheduleChangeFields,
@@ -564,6 +577,8 @@ const policies = { ...existingPolicies, ...businessPolicies, ...resultsAuditPoli
 export type AuditAction = keyof typeof policies;
 
 export const businessHistoryKinds = [
+  'SeasonSummaryCase',
+  'RankingResolutionCase',
   'MatchReportCase',
   'Match',
   'MatchProgressionCorrectionCase',
@@ -586,6 +601,18 @@ export const businessHistoryKinds = [
 export type BusinessHistoryKind = (typeof businessHistoryKinds)[number];
 
 const objectKindByAction: Partial<Record<AuditAction, BusinessHistoryKind>> = {
+  RANKING_CREATED: 'RankingResolutionCase',
+  RANKING_EDITED: 'RankingResolutionCase',
+  RANKING_SUBMITTED: 'RankingResolutionCase',
+  RANKING_APPROVED: 'RankingResolutionCase',
+  RANKING_RETURNED: 'RankingResolutionCase',
+  RANKING_WITHDRAWN: 'RankingResolutionCase',
+  SUMMARY_CREATED: 'SeasonSummaryCase',
+  SUMMARY_SUBMITTED: 'SeasonSummaryCase',
+  SUMMARY_CONFIRMED: 'SeasonSummaryCase',
+  SUMMARY_RETURNED: 'SeasonSummaryCase',
+  SUMMARY_WITHDRAWN: 'SeasonSummaryCase',
+  SUMMARY_DRAFT_WITHDRAWN: 'SeasonSummaryCase',
   MATCH_REPORT_DRAFT_CREATED: 'MatchReportCase',
   MATCH_REPORT_DRAFT_SAVED: 'MatchReportCase',
   MATCH_REPORT_SUBMITTED: 'MatchReportCase',
@@ -1272,6 +1299,8 @@ export function validateAuditEvent(event: {
       'Match',
       'MatchReportCase',
       'MatchProgressionCorrectionCase',
+      'SeasonSummaryCase',
+      'RankingResolutionCase',
       'ResultEligibilityReviewCase',
       'ScheduleVersion',
       'ScheduleChangeCase',

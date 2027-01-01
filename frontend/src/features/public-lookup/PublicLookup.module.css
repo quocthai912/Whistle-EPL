@@ -1239,6 +1239,7 @@
 .dashboardStandingsTable td {
   padding: 11px 12px;
   border-bottom: 1px solid var(--pl-divider);
+  font-variant-numeric: tabular-nums;
   vertical-align: middle;
 }
 
@@ -1270,29 +1271,30 @@
   cursor: help;
 }
 
-.statistics table.standingsTable td:first-child,
-.dashboardStandingsTable td:first-child {
+.statistics table.standingsTable :is(th, td):first-child,
+.dashboardStandingsTable :is(th, td):first-child {
+  text-align: center;
   white-space: nowrap;
   width: 1%;
   min-width: 56px;
 }
 
-.statistics table.standingsTable th:nth-child(2),
-.dashboardStandingsTable th:nth-child(2) {
+.statistics table.standingsTable :is(th, td):nth-child(2),
+.dashboardStandingsTable :is(th, td):nth-child(2) {
   text-align: left;
 }
 
 .statistics table.standingsTable td:nth-child(2),
 .dashboardStandingsTable td:nth-child(2) {
   min-width: 148px;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 .statistics table.standingsTable th:nth-child(n + 3),
 .statistics table.standingsTable td:nth-child(n + 3),
 .dashboardStandingsTable th:nth-child(n + 3),
 .dashboardStandingsTable td:nth-child(n + 3) {
-  text-align: right;
+  text-align: center;
   white-space: nowrap;
   min-width: 44px;
 }
@@ -1311,7 +1313,7 @@
   overflow-wrap: anywhere;
 }
 
-.statistics table.achievements th {
+.statistics table.achievements :is(th, td) {
   text-align: left;
 }
 
@@ -1665,7 +1667,16 @@
   padding-bottom: 2px;
 }
 
+.dashboardLeaderRow .clubIdentity > :last-child,
+.achievements .clubIdentity > :last-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
 .dashboardLeaderValue {
+  display: inline-block;
+  min-width: calc(3ch + 20px);
+  text-align: center;
   padding: 4px 10px;
   border-radius: 999px;
   background: var(--pl-primary-soft);

@@ -34,9 +34,100 @@ export type StandingsInput = Readonly<{
   seasonEnd?: boolean;
 }>;
 
+export function verifyPublishedFixtures(
+  clubs: readonly { id: string }[],
+  fixtures: readonly {
+    id: string;
+    home: string;
+    away: string;
+    initialVersionId: string;
+    currentScheduleRevisionId: string | null;
+  }[],
+  version: string | null,
+) {
+  const members = new Set(clubs.map((c) => c.id));
+  if (
+    !version ||
+    members.size !== clubs.length ||
+    fixtures.length !== clubs.length * (clubs.length - 1) ||
+    new Set(fixtures.map((f) => f.id)).size !== fixtures.length ||
+    new Set(fixtures.map((f) => f.home + ':' + f.away)).size !== fixtures.length ||
+    fixtures.some(
+      (f) =>
+        !f.currentScheduleRevisionId ||
+        f.initialVersionId !== version ||
+        f.home === f.away ||
+        !members.has(f.home) ||
+        !members.has(f.away),
+    )
+  )
+    throw new Error('Published draw does not match approved participants.');
+}
+
+export function fixedGroupFacts(
+  clubs: readonly string[],
+  matches: readonly ScoreMatch[],
+  rules: FrozenRankingRules,
+) {
+  const group = new Map(clubs.map((club) => [club, { club, points: 0n, awayGoals: 0 }]));
+  for (const match of matches) {
+    const home = group.get(match.home),
+      away = group.get(match.away);
+    if (!home || !away) continue;
+    home.points += BigInt(
+      match.homeScore > match.awayScore
+        ? rules.winPoints
+        : match.homeScore === match.awayScore
+          ? rules.drawPoints
+          : rules.lossPoints,
+    );
+    away.points += BigInt(
+      match.awayScore > match.homeScore
+        ? rules.winPoints
+        : match.homeScore === match.awayScore
+          ? rules.drawPoints
+          : rules.lossPoints,
+    );
+    away.awayGoals += match.awayScore;
+  }
+  return [...group.values()];
+}
+
+export type PendingScope = { clubs: string[]; first: number; last: number; stakes: string[] };
+
+export function validRankingRules(rules: {
+  winPoints: number | null;
+  drawPoints: number | null;
+  lossPoints: number | null;
+  qualificationCount: number | null;
+  relegationCount: number | null;
+  rankingPriority: readonly string[];
+}) {
+  const {
+    qualificationCount: q,
+    relegationCount: r,
+    rankingPriority: priority,
+    winPoints,
+    drawPoints,
+    lossPoints,
+  } = rules;
+  return (
+    [q, r, winPoints, drawPoints, lossPoints].every(Number.isSafeInteger) &&
+    q! >= 0 &&
+    r! >= 0 &&
+    winPoints! > drawPoints! &&
+    drawPoints! > lossPoints! &&
+    priority.length === 3 &&
+    ['POINTS', 'GOAL_DIFFERENCE', 'GOALS_FOR'].every((code) => priority.includes(code))
+  );
+}
+
 /** Pure interpretation of current official regular-season scores and frozen rules. */
 export function calculateStandings(input: StandingsInput) {
   const { clubs, matches, rules } = input;
+  const { qualificationCount: q, relegationCount: r } = rules;
+  if (!validRankingRules(rules) || r >= clubs.length || q + r > clubs.length)
+    throw new Error('Invalid seasonal ranking rules.');
   const rows = new Map<string, StandingRow>(
     clubs.map((club) => [
       club.id,
@@ -110,10 +201,15 @@ export function calculateStandings(input: StandingsInput) {
           ? -1
           : 1;
   const ordered = [...rows.values()].sort((a, b) => compare(a, b) || display(a, b));
-  const consequential = (first: number, last: number) =>
-    first === 1 ||
-    (first <= rules.qualificationCount && last > rules.qualificationCount) ||
-    (first <= clubs.length - rules.relegationCount && last > clubs.length - rules.relegationCount);
+  function stakes(first: number, last: number) {
+    const values: string[] = [];
+    if (first === 1) values.push('CHAMPION');
+    if (first <= q && last > q) values.push('QUALIFICATION');
+    if (first <= clubs.length - r && last > clubs.length - r) values.push('RELEGATION');
+    return values;
+  }
+  const pendingScopes: PendingScope[] = [];
+  const originalGroups: ReturnType<typeof fixedGroupFacts>[] = [];
   const complete =
     rules.allScheduledMatchesOfficial &&
     matches.length === clubs.length * (clubs.length - 1) &&
@@ -124,31 +220,17 @@ export function calculateStandings(input: StandingsInput) {
     let end = start + 1;
     while (end < ordered.length && compare(ordered[start], ordered[end]) === 0) end++;
     const original = ordered.slice(start, end);
-    const members = new Set(original.map((row) => row.club));
-    const h2h = new Map(original.map((row) => [row.club, { points: 0n, awayGoals: 0 }]));
     const resolve =
-      !!input.seasonEnd && complete && original.length > 1 && consequential(start + 1, end);
-    if (resolve)
-      for (const match of matches)
-        if (members.has(match.home) && members.has(match.away)) {
-          const home = h2h.get(match.home)!;
-          const away = h2h.get(match.away)!;
-          home.points += BigInt(
-            match.homeScore > match.awayScore
-              ? rules.winPoints
-              : match.homeScore === match.awayScore
-                ? rules.drawPoints
-                : rules.lossPoints,
-          );
-          away.points += BigInt(
-            match.awayScore > match.homeScore
-              ? rules.winPoints
-              : match.awayScore === match.homeScore
-                ? rules.drawPoints
-                : rules.lossPoints,
-          );
-          away.awayGoals += match.awayScore;
-        }
+      !!input.seasonEnd && complete && original.length > 1 && stakes(start + 1, end).length > 0;
+    const facts = resolve
+      ? fixedGroupFacts(
+          original.map((row) => row.club),
+          matches,
+          rules,
+        )
+      : [];
+    if (resolve) originalGroups.push(facts);
+    const h2h = new Map(facts.map((row) => [row.club, row]));
     const additional = (left: StandingRow, right: StandingRow) =>
       resolve
         ? (h2h.get(right.club)!.points === h2h.get(left.club)!.points
@@ -167,11 +249,27 @@ export function calculateStandings(input: StandingsInput) {
     for (let index = 0; index < original.length;) {
       let next = index + 1;
       while (next < original.length && original[next].rank === original[index].rank) next++;
-      if (next - index > 1 && consequential(start + index + 1, start + next))
-        unresolvedGroups.push(original.slice(index, next).map((row) => row.club));
+      const affected = stakes(start + index + 1, start + next);
+      if (next - index > 1 && affected.length) {
+        const tied = original.slice(index, next).map((row) => row.club);
+        unresolvedGroups.push(tied);
+        if (resolve)
+          pendingScopes.push({
+            clubs: tied,
+            first: start + index + 1,
+            last: start + next,
+            stakes: affected,
+          });
+      }
       index = next;
     }
     start = end;
   }
-  return { rows: result, unresolvedGroups, completeRegularSeason: complete };
+  return {
+    originalGroups,
+    pendingScopes,
+    rows: result,
+    unresolvedGroups,
+    completeRegularSeason: complete,
+  };
 }

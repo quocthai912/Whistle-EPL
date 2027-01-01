@@ -674,7 +674,7 @@ function SeasonPlayerRegistrationsWorkspace({
 
         {items.length > 0 && (
           <div className={css.scroll}>
-            <table className={css.table}>
+            <table className={`${css.table} ${css.registrations} ${css.statusActions}`}>
               <thead>
                 <tr>
                   <th scope="col">Cầu thủ</th>

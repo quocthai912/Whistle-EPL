@@ -23,7 +23,8 @@ import {
   type LockResource,
   type TransactionContext,
 } from '../platform/transaction-context';
-import { isSeasonClosingReady } from './season-dependencies.service';
+import { isSeasonClosingReady, validSummarySnapshot } from './season-dependencies.service';
+import { isValidStoredReportDate } from './summary-snapshot-schema';
 import type { SeasonDependenciesPort } from './season-dependencies.port';
 import type {
   EditSeasonLifecycleDto,
@@ -96,6 +97,7 @@ export class SeasonLifecycleService {
   private async discoverReadiness(
     db: Prisma.TransactionClient,
     seasonId: string,
+    ignoreRequest?: string,
   ): Promise<LockResource[]> {
     const impacts = await this.dependencies.discover('resultImpactReviews', db, { seasonId });
     const summary = await db.seasonSummaryCase.findUnique({
@@ -103,7 +105,10 @@ export class SeasonLifecycleService {
       select: { id: true, currentConfirmedVersionId: true },
     });
     if (!summary) return [...impacts.locks];
-    const source = await this.dependencies.discover('seasonClosingReadiness', db, { seasonId });
+    const source = await this.dependencies.discover('seasonClosingReadiness', db, {
+      seasonId,
+      ...(ignoreRequest ? { excludeLifecycleRequestId: ignoreRequest } : {}),
+    });
     return [
       { kind: 'seasonSummaryCase', key: summary.id, mode: 'shared' },
       ...(summary.currentConfirmedVersionId
@@ -147,11 +152,15 @@ export class SeasonLifecycleService {
       current.needsReconfirmation ||
       current.needsEligibilityReview ||
       summary.basisStatisticsRevision !== season.statisticsRevision ||
-      summary.sourceSnapshot === null
+      !isValidStoredReportDate(summary.reportDate) ||
+      !validSummarySnapshot(summary.sourceSnapshot)
     )
       return { state: 'SUMMARY_REQUIRED' } as const;
 
-    const result = await this.dependencies.read('seasonClosingReadiness', context, { seasonId });
+    const result = await this.dependencies.read('seasonClosingReadiness', context, {
+      seasonId,
+      ...(ignoreRequest ? { excludeLifecycleRequestId: ignoreRequest } : {}),
+    });
     if (result.status !== 'KNOWN') return { state: 'READINESS_UNAVAILABLE' } as const;
     const { facts, basis } = result;
     if (
@@ -159,9 +168,13 @@ export class SeasonLifecycleService {
       facts.summary.currentConfirmedVersionId !== summary.id ||
       facts.summary.currentStatisticsRevision !== season.statisticsRevision.toString() ||
       facts.summary.basisStatisticsRevision !== summary.basisStatisticsRevision?.toString() ||
+      facts.summary.needsReconfirmation ||
+      !validSummarySnapshot(facts.summary.sourceSnapshot) ||
       canonical(facts.summary.sourceSnapshot) !== canonical(summary.sourceSnapshot)
     )
       return { state: 'SUMMARY_REQUIRED' } as const;
+    if (facts.summary.needsEligibilityReview)
+      return { state: 'READINESS_BLOCKED', blockers: ['RESULT_ELIGIBILITY_REVIEW'] } as const;
 
     const now = await context.now();
     const narrowed = {
@@ -242,7 +255,7 @@ export class SeasonLifecycleService {
               ]
             : []),
           ...(withReadiness && row.currentVersion?.action === 'CLOSE'
-            ? await this.discoverReadiness(db, row.seasonId)
+            ? await this.discoverReadiness(db, row.seasonId, id)
             : []),
         ];
       },
@@ -376,7 +389,7 @@ export class SeasonLifecycleService {
             if (!row) return [];
             return [
               { kind: 'season', key: row.seasonId, mode: 'shared' },
-              ...(await this.discoverReadiness(db, row.seasonId)),
+              ...(await this.discoverReadiness(db, row.seasonId, id)),
             ];
           },
           authorize: async (context, accountId) => {

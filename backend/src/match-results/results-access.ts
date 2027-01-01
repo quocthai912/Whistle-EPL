@@ -1,3 +1,4 @@
+import { rankingLocks } from '../statistics-reporting/ranking-sources';
 import { snapshotBusinessScope, type BusinessExecutionScope } from '../platform/business-execution';
 import type { RegulationActivationService } from '../season-regulations/regulation-activation.service';
 import { hasSeasonRole } from '../identity-access/authority.policy';
@@ -182,6 +183,9 @@ export function reportScope(
       return [
         ...((await scope.discover?.(db)) ?? []),
         ...registryLocks,
+        ...(report?.baseOfficialReportVersionId && access === 'DECIDE'
+          ? await rankingLocks(db, report.seasonId)
+          : []),
         ...causes.map((row) => ({
           kind: 'resultEligibilityReviewCase' as const,
           key: row.id,

@@ -1,6 +1,11 @@
 import { SessionStore } from './session-store';
 
+const xlsx = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+
+const requestFailure = 'Không thể hoàn tất yêu cầu. Vui lòng thử lại sau.';
 const notices: Record<string, string> = {
+  TEMPORARILY_UNAVAILABLE: 'Dịch vụ tạm thời không khả dụng. Vui lòng thử lại sau.',
+  INTERNAL_ERROR: requestFailure,
   LOGIN_FAILED: 'Tên đăng nhập hoặc mật khẩu không hợp lệ.',
   CURRENT_PASSWORD_INVALID: 'Mật khẩu hiện tại không hợp lệ.',
   PASSWORD_CHANGE_REQUIRED: 'Vui lòng đổi mật khẩu trước khi tiếp tục.',
@@ -43,7 +48,7 @@ export class HttpFailure extends Error {
     readonly details?: readonly FieldErrorDetail[],
     readonly candidates?: readonly MasterNameCandidate[],
   ) {
-    super(notices[code] ?? 'Không thể hoàn tất yêu cầu. Vui lòng thử lại sau.');
+    super(notices[code] ?? requestFailure);
   }
 }
 type Options = {
@@ -165,10 +170,22 @@ export class HttpClient {
     return (await this.send<never>(path, { method: 'GET' }, 'file')) as Blob;
   }
 
+  async requestWorkbook(path: string, previewKey: string, signal: AbortSignal): Promise<Blob> {
+    if (
+      !/^\/seasons\/[a-f0-9-]{36}\/reports\/(?:BM5\.[12]\/export|BM5\.3\/export\?versionId=[a-f0-9-]{36})$/i.test(
+        path,
+      ) ||
+      !/^[a-f0-9]{64}$/.test(previewKey)
+    )
+      throw new HttpFailure(400, 'INVALID_INPUT');
+    return (await this.send<never>(path, { signal }, 'workbook', previewKey)) as Blob;
+  }
+
   private async send<T>(
     path: string,
     options: Options,
-    responseMode: 'json' | 'file',
+    responseMode: 'json' | 'file' | 'workbook',
+    previewKey?: string,
   ): Promise<Envelope<T> | Blob> {
     const url = new URL(`/api/v1${path}`, 'https://whistle.invalid');
     if (
@@ -189,6 +206,10 @@ export class HttpClient {
           ? 'image/png, image/jpeg, image/webp, application/json'
           : 'application/json',
     };
+    if (previewKey) {
+      headers.Accept = xlsx + ', application/json';
+      headers['X-Report-Preview'] = previewKey;
+    }
     if (options.body !== undefined && !multipart) headers['Content-Type'] = 'application/json';
     if (options.requestKey) {
       if (
@@ -215,6 +236,7 @@ export class HttpClient {
         credentials: 'same-origin',
         signal: options.signal,
         cache: 'no-store',
+        ...(previewKey ? { redirect: 'error' as const } : {}),
         ...(requestBody === undefined ? {} : { body: requestBody as BodyInit }),
       });
     } catch {
@@ -222,6 +244,32 @@ export class HttpClient {
     }
     // A late response from a previous account must not repopulate its successor's memory.
     if (this.session.getSnapshot().epoch !== epoch) throw new HttpFailure(401, 'AUTH_REQUIRED');
+    if (responseMode === 'workbook' && response.ok) {
+      const invalid = new HttpFailure(response.status, 'INVALID_RESPONSE');
+      if (
+        response.status !== 200 ||
+        response.headers.get('Content-Type')?.toLowerCase() !== xlsx ||
+        !/^attachment;\s*filename="[\w.-]+\.xlsx"$/i.test(
+          response.headers.get('Content-Disposition') ?? '',
+        )
+      )
+        throw invalid;
+      const bytes = new Uint8Array(
+        await response.arrayBuffer().catch(() => {
+          throw invalid;
+        }),
+      );
+      if (this.session.getSnapshot().epoch !== epoch) throw new HttpFailure(401, 'AUTH_REQUIRED');
+      if (
+        bytes.length !== Number(response.headers.get('Content-Length')) ||
+        bytes[0] !== 80 ||
+        bytes[1] !== 75 ||
+        bytes[2] !== 3 ||
+        bytes[3] !== 4
+      )
+        throw invalid;
+      return new Blob([bytes], { type: xlsx });
+    }
     if (responseMode === 'file' && response.ok) {
       const mimeType = response.headers.get('Content-Type')?.split(';', 1)[0]?.trim().toLowerCase();
       if (!mimeType || !['image/jpeg', 'image/png', 'image/webp'].includes(mimeType))
@@ -265,7 +313,9 @@ export class HttpClient {
         : undefined;
     if (!response.ok) {
       const code =
-        record(body.error) && typeof body.error.code === 'string' && body.error.code in notices
+        record(body.error) &&
+        typeof body.error.code === 'string' &&
+        Object.hasOwn(notices, body.error.code)
           ? body.error.code
           : response.status === 401
             ? 'AUTH_REQUIRED'

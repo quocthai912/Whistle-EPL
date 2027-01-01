@@ -1,15 +1,11 @@
 import { invalid } from '../identity-access/accounts.dto';
+import { currentVietnamDateIso } from '../platform/vietnam-date';
+export { currentVietnamDateIso };
 import { normalizeMultilineText } from '../platform/business-text';
 import { boundedMasterText, masterName } from '../platform/master-profile';
 
 const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
 const PHONE_ALLOWED_PATTERN = /^[0-9+\-().\s]+$/;
-
-/** Returns the current YYYY-MM-DD calendar date in Asia/Ho_Chi_Minh (UTC+7, fixed offset). */
-export function currentVietnamDateIso(nowUtc: Date): string {
-  const vnMillis = nowUtc.getTime() + 7 * 60 * 60 * 1000;
-  return new Date(vnMillis).toISOString().slice(0, 10);
-}
 
 export function formatDateOnly(value: Date): string {
   return value.toISOString().slice(0, 10);

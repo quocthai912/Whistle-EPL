@@ -1,4 +1,5 @@
 import { verifyResultsSourceSchema } from './results-schema-catalog';
+import { parseSummarySnapshot } from './summary-snapshot-schema';
 import type { Prisma } from '../generated/prisma/client';
 import {
   normalizeLockResources,
@@ -6,6 +7,7 @@ import {
   type TransactionContext,
 } from '../platform/transaction-context';
 import {
+  closingRequestKinds,
   dependencyKinds,
   dependencySources,
   type DependencyDiscovery,
@@ -46,7 +48,7 @@ const requestFields: Record<DependencyKind, readonly string[]> = {
   masterImpact: ['seasonId', 'candidateVersionId', 'resourceKind', 'resourceId'],
   publicMediaScope: ['seasonId', 'ownerKind', 'ownerId'],
   seasonSummary: ['seasonId'],
-  seasonClosingReadiness: ['seasonId'],
+  seasonClosingReadiness: ['seasonId', 'excludeLifecycleRequestId'],
 };
 
 /** Reads only PostgreSQL's catalog for fixed, code-owned public table names. */
@@ -146,7 +148,9 @@ function validRequest<K extends DependencyKind>(
   const fields =
     kind === 'masterImpact' && !Object.hasOwn(value, 'candidateVersionId')
       ? requestFields[kind].filter((field) => field !== 'candidateVersionId')
-      : requestFields[kind];
+      : kind === 'seasonClosingReadiness' && !Object.hasOwn(value, 'excludeLifecycleRequestId')
+        ? requestFields[kind].filter((field) => field !== 'excludeLifecycleRequestId')
+        : requestFields[kind];
   if (!exactKeys(value, fields)) return false;
   if (!isUuid(value.seasonId)) return false;
   switch (kind) {
@@ -183,7 +187,9 @@ function validRequest<K extends DependencyKind>(
     case 'schedulingPendingWork':
       return true;
     case 'seasonClosingReadiness':
-      return true;
+      return (
+        value.excludeLifecycleRequestId === undefined || isUuid(value.excludeLifecycleRequestId)
+      );
   }
 }
 
@@ -216,23 +222,7 @@ function validImmutableJson(value: unknown): boolean {
 }
 
 export function validSummarySnapshot(value: unknown): value is SeasonSummarySourceSnapshot {
-  if (!isRecord(value) || !exactKeys(value, ['basis', 'content'])) return false;
-  const basis = value.basis;
-  const content = value.content;
-  return (
-    isRecord(basis) &&
-    exactKeys(basis, [
-      'regulationVersionId',
-      'officialReportVersionIds',
-      'rankingResolutionVersionIds',
-    ]) &&
-    isUuid(basis.regulationVersionId) &&
-    validUniqueReferences(basis.officialReportVersionIds) &&
-    validUniqueReferences(basis.rankingResolutionVersionIds) &&
-    isRecord(content) &&
-    Object.keys(content).length > 0 &&
-    validImmutableJson(content)
-  );
+  return parseSummarySnapshot(value) !== null;
 }
 
 function validSummaryFacts(value: unknown): value is SeasonSummaryFacts {
@@ -271,11 +261,13 @@ function validSummaryFacts(value: unknown): value is SeasonSummaryFacts {
         value.sourceSnapshot !== null))
   )
     return false;
+  // Allow preserved historical confirmed rows with nullable or legacy JSON snapshots to be
+  // reported honestly as non-usable facts instead of crashing dependency reads.
   return (
     value.currentConfirmedVersionId === null ||
     (value.currentVersionState === 'CONFIRMED' &&
-      typeof value.basisStatisticsRevision === 'string' &&
-      validSummarySnapshot(value.sourceSnapshot))
+      (value.sourceSnapshot === null ||
+        (isRecord(value.sourceSnapshot) && validImmutableJson(value.sourceSnapshot))))
   );
 }
 
@@ -595,7 +587,7 @@ function validFacts<K extends DependencyKind>(
           (request) =>
             isRecord(request) &&
             exactKeys(request, ['kind', 'id']) &&
-            isStringMember(request.kind, ['REGULATION_CHANGE', 'LIFECYCLE']) &&
+            isStringMember(request.kind, closingRequestKinds) &&
             isUuid(request.id),
         ) &&
         value.waitingEffects.every(
@@ -693,7 +685,7 @@ function requiredFactReferences(
       return [(value as DependencyFactsMap['publicMediaScope']).basisReference].filter(isUuid);
     case 'seasonSummary': {
       const facts = value as DependencyFactsMap['seasonSummary'];
-      const snapshot = facts.sourceSnapshot;
+      const snapshot = validSummarySnapshot(facts.sourceSnapshot) ? facts.sourceSnapshot : null;
       return [
         facts.caseId,
         facts.currentConfirmedVersionId,
@@ -722,6 +714,25 @@ function factBasis(value: unknown, expectedOwner: DependencyWriter): value is De
     typeof value.sourceRevision === 'string' &&
     value.sourceRevision.trim().length > 0 &&
     validUniqueReferences(value.references)
+  );
+}
+
+function violatesExcludedLifecycle(
+  kind: DependencyKind,
+  request: DependencyRequestMap[DependencyKind],
+  facts: DependencyFactsMap[DependencyKind],
+  basis: DependencyFactBasis,
+): boolean {
+  if (kind !== 'seasonClosingReadiness') return false;
+  const excludeId = (
+    request as DependencyRequestMap['seasonClosingReadiness']
+  ).excludeLifecycleRequestId?.toLowerCase();
+  if (!excludeId) return false;
+  const closing = facts as DependencyFactsMap['seasonClosingReadiness'];
+  return (
+    closing.unresolvedRequests.some(
+      (item) => item.kind === 'LIFECYCLE' && item.id.toLowerCase() === excludeId,
+    ) || basis.references.some((ref) => ref.toLowerCase() === excludeId)
   );
 }
 
@@ -873,6 +884,123 @@ export function isSeasonClosingReady(
   );
 }
 
+export type RegulationsClosingFacts = {
+  unresolvedRequests: readonly {
+    kind: 'REGULATION' | 'REGULATION_CHANGE' | 'LIFECYCLE';
+    id: string;
+  }[];
+  waitingEffects: readonly { kind: 'REGULATION'; versionId: string }[];
+  sourceRevision: string;
+  references: readonly string[];
+};
+
+/** Owner-scoped closing facts for regulations and lifecycle requests. */
+export const regulationsClosingFactsProvider = {
+  async discoverLocks(
+    db: Prisma.TransactionClient,
+    request: { seasonId: string; excludeLifecycleRequestId?: string },
+  ): Promise<readonly LockResource[]> {
+    const excludeId = request.excludeLifecycleRequestId?.toLowerCase();
+    const [submittedRegs, waitingRegs, submittedRegChanges, submittedLifecycles] =
+      await Promise.all([
+        db.regulationVersion.findMany({
+          where: { seasonId: request.seasonId, state: 'SUBMITTED' },
+          select: { id: true },
+        }),
+        db.regulationVersion.findMany({
+          where: { seasonId: request.seasonId, state: 'APPROVED_WAITING' },
+          select: { id: true },
+        }),
+        db.regulationChangeRequest.findMany({
+          where: { seasonId: request.seasonId, state: 'SUBMITTED' },
+          select: { id: true },
+        }),
+        db.seasonLifecycleVersion.findMany({
+          where: {
+            seasonId: request.seasonId,
+            state: 'SUBMITTED',
+            ...(excludeId ? { caseId: { not: excludeId } } : {}),
+          },
+          select: { id: true, caseId: true },
+        }),
+      ]);
+    return [
+      ...[...submittedRegs, ...waitingRegs].map((r) => ({
+        kind: 'regulationVersion' as const,
+        key: r.id,
+        mode: 'shared' as const,
+      })),
+      ...submittedRegChanges.map((r) => ({
+        kind: 'regulationChangeRequest' as const,
+        key: r.id,
+        mode: 'shared' as const,
+      })),
+      ...submittedLifecycles
+        .filter((r) => !excludeId || r.caseId.toLowerCase() !== excludeId)
+        .flatMap((r) => [
+          { kind: 'seasonLifecycleRequest' as const, key: r.caseId, mode: 'shared' as const },
+          { kind: 'seasonLifecycleVersion' as const, key: r.id, mode: 'shared' as const },
+        ]),
+    ];
+  },
+
+  async read(
+    context: TransactionContext,
+    request: { seasonId: string; excludeLifecycleRequestId?: string },
+  ): Promise<RegulationsClosingFacts> {
+    const excludeId = request.excludeLifecycleRequestId?.toLowerCase();
+    context.assertLockCoverage(await this.discoverLocks(context.db, request));
+    const [submittedRegs, waitingRegs, submittedRegChanges, submittedLifecycles] =
+      await Promise.all([
+        context.db.regulationVersion.findMany({
+          where: { seasonId: request.seasonId, state: 'SUBMITTED' },
+          select: { id: true, revision: true },
+          orderBy: { id: 'asc' },
+        }),
+        context.db.regulationVersion.findMany({
+          where: { seasonId: request.seasonId, state: 'APPROVED_WAITING' },
+          select: { id: true, revision: true },
+          orderBy: { id: 'asc' },
+        }),
+        context.db.regulationChangeRequest.findMany({
+          where: { seasonId: request.seasonId, state: 'SUBMITTED' },
+          select: { id: true, revision: true },
+          orderBy: { id: 'asc' },
+        }),
+        context.db.seasonLifecycleVersion.findMany({
+          where: {
+            seasonId: request.seasonId,
+            state: 'SUBMITTED',
+            ...(excludeId ? { caseId: { not: excludeId } } : {}),
+          },
+          select: { id: true, caseId: true, revision: true },
+          orderBy: { id: 'asc' },
+        }),
+      ]);
+    const filteredLifecycles = submittedLifecycles.filter(
+      (r) => !excludeId || r.caseId.toLowerCase() !== excludeId,
+    );
+    return {
+      unresolvedRequests: [
+        ...submittedRegs.map((r) => ({ kind: 'REGULATION' as const, id: r.id })),
+        ...submittedRegChanges.map((r) => ({ kind: 'REGULATION_CHANGE' as const, id: r.id })),
+        ...filteredLifecycles.map((r) => ({ kind: 'LIFECYCLE' as const, id: r.caseId })),
+      ],
+      waitingEffects: waitingRegs.map((r) => ({ kind: 'REGULATION' as const, versionId: r.id })),
+      sourceRevision: [
+        `reg:${submittedRegs.map((r) => `${r.id}:${r.revision}`).join(',')}|${waitingRegs.map((r) => `${r.id}:${r.revision}`).join(',')}|${submittedRegChanges.map((r) => `${r.id}:${r.revision}`).join(',')}`,
+        `lc:${filteredLifecycles.map((r) => `${r.caseId}:${r.id}:${r.revision}`).join(',')}`,
+      ].join(';'),
+      references: [
+        ...submittedRegs.map((r) => r.id),
+        ...waitingRegs.map((r) => r.id),
+        ...submittedRegChanges.map((r) => r.id),
+        ...filteredLifecycles.flatMap((r) => [r.caseId, r.id]),
+      ],
+    };
+  },
+};
+
 export class SeasonDependenciesService implements SeasonDependenciesPort {
   private readonly registeredWriters: ReadonlySet<DependencyWriter>;
   private readonly registeredCapabilities: ReadonlySet<DependencyKind> | null;
@@ -977,7 +1105,8 @@ export class SeasonDependenciesService implements SeasonDependenciesPort {
                 .sort(),
             )) ||
         !factBasis(observed.basis, dependencySources[kind].owner) ||
-        !factBasisCovers(kind, observed.facts, observed.basis)
+        !factBasisCovers(kind, observed.facts, observed.basis) ||
+        violatesExcludedLifecycle(kind, request, observed.facts, observed.basis)
       )
         return {
           ...this.unavailable(kind, 'INVALID_PROVIDER_RESULT', discovery.basis.presentRelations),

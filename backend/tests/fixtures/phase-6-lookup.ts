@@ -514,12 +514,43 @@ async function seedDatabase(
   }
 }
 
+type ScoringProfile =
+  | 'standard'
+  | 'ranking'
+  | 'timing'
+  | 'paginated'
+  | 'missingFinding'
+  | 'missingSnapshot'
+  | 'conflict'
+  | 'transfer';
+function registrationEvidence(
+  profile: ScoringProfile,
+  playingStart: string,
+  regulationId: string,
+  actor: string,
+) {
+  const ranking = profile === 'ranking';
+  const verified = ranking ? new Date(Date.parse(playingStart) - 86400000) : null;
+  // UC19 checks the receipt and training evidence omitted by read-only lookup fixtures.
+  return [
+    verified,
+    ranking ? 'ON_TIME' : null,
+    ranking ? regulationId : null,
+    ranking ? 'SEASONS' : null,
+    ranking ? 3 : null,
+    ranking ? 'Three training seasons' : null,
+    ranking ? 'P7-TRAINING' : null,
+    ranking ? true : null,
+    ranking ? actor : null,
+  ];
+}
 async function seedRegistry(
   db: PoolClient,
   season: Phase5SchemaSeason,
   facts: Pick<Facts, 'clubs' | 'memberships'>,
   actor: string,
   seasonCode = 'MAIN',
+  profile: ScoringProfile = 'standard',
 ) {
   const players = new Map<string, string>();
   const sid = season.seasonId;
@@ -567,6 +598,7 @@ async function seedRegistry(
         nationalityCode: r.nationality,
         positionCode: r.position,
       };
+      const firstScorer = i === 0 && r.shirt === 2;
       const registration = {
         caseId: r.id,
         versionId: r.versionId,
@@ -574,7 +606,12 @@ async function seedRegistry(
         shirtNumber: r.shirt,
         playingStart: r.playingStart,
         playingEnd: r.playingEnd,
-        u21Finding: r.u21,
+        u21Finding:
+          firstScorer && profile === 'missingSnapshot'
+            ? null
+            : firstScorer && profile === 'conflict'
+              ? !r.u21
+              : r.u21,
         homegrownFinding: r.homegrownFinding,
         trainingEvidence: 'synthetic-private-canary',
       };
@@ -590,8 +627,8 @@ async function seedRegistry(
             : 'ACTIVE'
           : r.disposition;
       await db.query(
-        `INSERT INTO registration_version(id,season_id,case_id,version_number,prepared_by,state,shirt_number,playing_start,playing_end,u21_finding,homegrown_finding,playing_disposition,official_snapshot)
- VALUES($1,$2,$3,1,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+        `INSERT INTO registration_version(id,season_id,case_id,version_number,prepared_by,state,shirt_number,playing_start,playing_end,u21_finding,homegrown_finding,playing_disposition,official_snapshot,received_at,receipt_timing_status,receipt_regulation_version_id,decision_regulation_version_id,evidence_branch,qualifying_value,evidence_summary,evidence_reference,affiliated_association_basis,verified_by,verified_at)
+ VALUES($1,$2,$3,1,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$15,$16,$17,$18,$19,$20,$21,$13)`,
         [
           r.versionId,
           sid,
@@ -601,15 +638,19 @@ async function seedRegistry(
           r.shirt,
           r.playingStart,
           r.playingEnd,
-          r.u21,
+          firstScorer && profile === 'missingFinding' ? null : r.u21,
           r.homegrownFinding,
           r.current ? disposition : null,
           {
             player,
             registration,
+            ...(profile === 'ranking' && {
+              basis: { verifiedRegulationVersionId: season.regulationId },
+            }),
             club: snapshot,
             season: { id: sid, code: seasonCode, name: seasonCode },
           },
+          ...registrationEvidence(profile, r.playingStart, season.regulationId, actor),
         ],
       );
       if (r.current)
@@ -726,6 +767,130 @@ async function seedMatches(
       );
   }
 }
+/** Shared relational round robin for isolated lookup and reporting tests. */
+export async function seedLeague(
+  db: PoolClient,
+  actor: string,
+  decider: string,
+  plan: ReturnType<typeof loadSeasons>[number],
+  offset: number,
+  label: string,
+  officialCount = plan.fixtures.length,
+  postponed = false,
+  firstScore = '1-0',
+  clubCount = 20,
+  scoringProfile: ScoringProfile = 'standard',
+) {
+  const { year, code } = plan;
+  const playerCode = (index: number, shirt: number) =>
+    'P' + (10000 + (offset * 20 + index) * plan.roster.length + shirt);
+  const season = await createPhase5SchemaSeason(db, actor, decider, label, {
+    ...plan.regulation,
+    clubCount,
+    homeGrounds: Array.from({ length: clubCount }, (_, i) => 'Ground ' + label + '-' + i),
+    fixtures: plan.fixtures,
+    loadYear: year,
+    keeperCodes: Array.from({ length: clubCount }, (_, i) => playerCode(i, 1)),
+    includeOwnGoal: true,
+  });
+  await db.query(
+    'UPDATE season SET code=$2,name=$2,start_date=$3,end_date=$4,current_regulation_version_id=$5 WHERE id=$1',
+    [season.seasonId, code, year + '-08-01', year + 1 + '-05-31', season.regulationId],
+  );
+  await db.query('UPDATE schedule_case SET current_approved_version_id=$1 WHERE season_id=$2', [
+    season.scheduleId,
+    season.seasonId,
+  ]);
+  const clubs = season.clubs.map((c, i) => ({
+    id: c.clubId,
+    code: 'P5_' + label + i,
+    name: c.name,
+    masterName: c.name,
+    discontinued: false,
+    coach: 'Coach ' + label + i,
+    ground: 'Ground ' + label + '-' + i,
+  }));
+  const memberships = season.clubs.flatMap((c, i) =>
+    plan.roster.map(({ shirt, u21, homegrown }) => {
+      const player = playerCode(i, shirt);
+      return {
+        ...registration(shirt, scoringProfile === 'ranking' || homegrown, u21),
+        player,
+        code: player,
+        name: scoringProfile === 'paginated' && shirt === 3 ? '=Nguyễn ' + player : player,
+        club: clubs[i].code,
+        id: shirt === 1 ? c.registrationId : randomUUID(),
+        versionId: shirt === 1 ? c.registrationVersionId : randomUUID(),
+        birthDate: year - (u21 ? 18 : 26) + '-02-03',
+        playingStart: year + '-08-01T00:00:00Z',
+        playingEnd: year + 1 + '-06-01T00:00:00Z',
+        position: shirt === 1 ? 'GK' : 'ST',
+      };
+    }),
+  );
+  if (scoringProfile === 'transfer') {
+    const scorer = memberships[1];
+    const moved = year + '-09-01T00:00:00Z';
+    memberships.push({
+      ...scorer,
+      id: randomUUID(),
+      versionId: randomUUID(),
+      club: clubs[2].code,
+      shirt: 9,
+      playingStart: moved,
+    });
+    scorer.playingEnd = moved;
+  }
+  const players = await seedRegistry(
+    db,
+    season,
+    { clubs, memberships },
+    actor,
+    code,
+    scoringProfile,
+  );
+  const hosts = new Set<number>();
+  const matches = plan.fixtures.map(({ home, away, slot }, index) => {
+    const firstHome = scoringProfile === 'paginated' && !hosts.has(home);
+    hosts.add(home);
+    const scorer = memberships[home * plan.roster.length + (firstHome ? 2 : 1)];
+    return {
+      home: clubs[home].code,
+      status:
+        index < officialCount
+          ? 'ENDED'
+          : postponed && index === officialCount
+            ? 'POSTPONED'
+            : 'NOT_STARTED',
+      slot,
+      official:
+        index >= officialCount
+          ? null
+          : {
+              actual: slot,
+              // HQ-04: each lower-index host adds one goal against each higher index.
+              score:
+                scoringProfile === 'timing'
+                  ? home < away
+                    ? '2-0'
+                    : '1-0'
+                  : index === 0
+                    ? firstScore
+                    : '1-0',
+              goal: { own: false, player: scorer.player, name: scorer.name },
+            },
+    };
+  });
+  await seedMatches(db, season, { memberships, matches }, actor, decider, players);
+  const roster = memberships.map((m) => ({
+    id: players.get(m.player)!,
+    code: m.player,
+    club: m.club,
+    shirt: m.shirt,
+  }));
+
+  return { code, clubs, season, roster };
+}
 export async function seedCampaign(
   url: string,
   path: string,
@@ -751,75 +916,14 @@ export async function seedCampaign(
     await db.query('BEGIN');
     const [actor, decider] = await createTestAccounts(db);
     for (const [offset, plan] of seasons.entries()) {
-      const label = 'L' + offset;
-      const { year, code } = plan;
-      const playerCode = (index: number, shirt: number) =>
-        'P' + (10000 + (offset * 20 + index) * plan.roster.length + shirt);
-      const season = await createPhase5SchemaSeason(db, actor.id, decider.id, label, {
-        ...plan.regulation,
-        clubCount: 20,
-        homeGrounds: Array.from({ length: 20 }, (_, i) => 'Ground ' + label + '-' + i),
-        fixtures: plan.fixtures,
-        loadYear: year,
-        keeperCodes: Array.from({ length: 20 }, (_, i) => playerCode(i, 1)),
-        includeOwnGoal: true,
-      });
-      await db.query(
-        'UPDATE season SET code=$2,name=$2,start_date=$3,end_date=$4,current_regulation_version_id=$5 WHERE id=$1',
-        [season.seasonId, code, year + '-08-01', year + 1 + '-05-31', season.regulationId],
+      const { code, clubs, season, roster } = await seedLeague(
+        db,
+        actor.id,
+        decider.id,
+        plan,
+        offset,
+        'L' + offset,
       );
-      await db.query('UPDATE schedule_case SET current_approved_version_id=$1 WHERE season_id=$2', [
-        season.scheduleId,
-        season.seasonId,
-      ]);
-      const clubs = season.clubs.map((c, i) => ({
-        id: c.clubId,
-        code: 'P5_' + label + i,
-        name: c.name,
-        masterName: c.name,
-        discontinued: false,
-        coach: 'Coach ' + label + i,
-        ground: 'Ground ' + label + '-' + i,
-      }));
-      const memberships = season.clubs.flatMap((c, i) =>
-        plan.roster.map(({ shirt, u21, homegrown }) => {
-          const player = playerCode(i, shirt);
-          return {
-            ...registration(shirt, homegrown, u21),
-            player,
-            code: player,
-            name: player,
-            club: clubs[i].code,
-            id: shirt === 1 ? c.registrationId : randomUUID(),
-            versionId: shirt === 1 ? c.registrationVersionId : randomUUID(),
-            birthDate: year - (u21 ? 18 : 26) + '-02-03',
-            playingStart: year + '-08-01T00:00:00Z',
-            playingEnd: year + 1 + '-06-01T00:00:00Z',
-            position: shirt === 1 ? 'GK' : 'ST',
-          };
-        }),
-      );
-      const players = await seedRegistry(db, season, { clubs, memberships }, actor.id, code);
-      const matches = plan.fixtures.map(({ home, slot }) => {
-        const scorer = memberships[home * plan.roster.length + 1];
-        return {
-          home: clubs[home].code,
-          status: 'ENDED',
-          slot,
-          official: {
-            actual: slot,
-            score: '1-0',
-            goal: { own: false, player: scorer.player, name: scorer.name },
-          },
-        };
-      });
-      await seedMatches(db, season, { memberships, matches }, actor.id, decider.id, players);
-      const roster = memberships.map((m) => ({
-        id: players.get(m.player)!,
-        code: m.player,
-        club: m.club,
-        shirt: m.shirt,
-      }));
       for (const owner of [
         ...clubs.map((c) => ({ id: c.id, kind: 'logo' })),
         ...roster.filter((p) => p.shirt <= 15).map((p) => ({ id: p.id, kind: 'portrait' })),

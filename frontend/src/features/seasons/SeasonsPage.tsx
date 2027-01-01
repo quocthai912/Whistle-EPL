@@ -180,7 +180,9 @@ function SeasonListPage({ canCreate }: { canCreate: boolean }) {
               aria-label="Danh sách mùa giải"
               tabIndex={0}
             >
-              <table className={`${shared.table} ${css.seasonTable}`}>
+              <table
+                className={`${shared.table} ${shared.numbered} ${shared.statusActions} ${css.seasonTable}`}
+              >
                 <thead>
                   <tr>
                     <th scope="col">STT</th>

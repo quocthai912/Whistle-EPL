@@ -25,6 +25,25 @@ export type DependencyWriter =
   | 'statistics-reporting'
   | 'public-queries';
 
+export const closingRequestKinds = [
+  'REGULATION',
+  'REGULATION_CHANGE',
+  'LIFECYCLE',
+  'CLUB_APPLICATION',
+  'PLAYER_REGISTRATION',
+  'RECEIPT_EXCEPTION',
+  'REGISTRATION_CORRECTION',
+  'SCHEDULE_INITIAL',
+  'SCHEDULE_CHANGE',
+  'MATCH_REPORT',
+  'MATCH_PROGRESSION_CORRECTION',
+  'RESULT_ELIGIBILITY_REVIEW',
+  'RANKING_RESOLUTION',
+  'RANKING_REVIEW',
+  'SEASON_SUMMARY',
+] as const;
+export type ClosingRequestKind = (typeof closingRequestKinds)[number];
+
 export type DependencyRequestMap = {
   targetMatchResults: { seasonId: string; matchIds: readonly string[] };
   resultImpactReviews: { seasonId: string };
@@ -51,7 +70,7 @@ export type DependencyRequestMap = {
   };
   publicMediaScope: { seasonId: string; ownerKind: 'CLUB' | 'PLAYER'; ownerId: string };
   seasonSummary: { seasonId: string };
-  seasonClosingReadiness: { seasonId: string };
+  seasonClosingReadiness: { seasonId: string; excludeLifecycleRequestId?: string };
 };
 
 export interface ImmutableJsonObject {
@@ -193,7 +212,7 @@ export type DependencyFactsMap = {
   seasonSummary: SeasonSummaryFacts;
   seasonClosingReadiness: {
     summary: SeasonSummaryFacts;
-    unresolvedRequests: readonly { kind: 'REGULATION_CHANGE' | 'LIFECYCLE'; id: string }[];
+    unresolvedRequests: readonly { kind: ClosingRequestKind; id: string }[];
     waitingEffects: readonly { kind: 'REGULATION' | 'REGISTRATION'; versionId: string }[];
     playingIntervals: readonly { registrationId: string; playingEnd: string | null }[];
     unresolvedFuturePlans: readonly {
@@ -477,12 +496,33 @@ export const dependencySources: Record<
     relations: [
       'season_summary_case',
       'season_summary_version',
+      'season_summary_eligibility_hold',
+      'ranking_resolution_case',
+      'ranking_resolution_version',
+      'ranking_obligation',
       'season_lifecycle_request',
+      'season_lifecycle_version',
+      'regulation_version',
       'regulation_change_request',
+      'club_application',
+      'club_application_version',
       'player_registration',
+      'registration_version',
+      'receipt_exception_case',
+      'receipt_exception_version',
+      'registration_correction_case',
+      'registration_correction_version',
       'schedule_case',
+      'schedule_version',
+      'schedule_change_case',
+      'schedule_change_version',
       'match',
+      'match_report_case',
       'match_report_version',
+      'match_progression_correction_case',
+      'match_progression_correction_version',
+      'result_eligibility_review_case',
+      'result_eligibility_review_version',
     ],
     writers: ['registry-registration', 'scheduling', 'match-results', 'statistics-reporting'],
   },

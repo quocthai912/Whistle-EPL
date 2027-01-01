@@ -463,13 +463,27 @@ describe('US2 exact official confirmation through protected HTTP and independent
         state: 'DRAFT',
         preparedBy: officer.accountId,
         basisStatisticsRevision: 0n,
+        reportDate: new Date('2026-12-11T00:00:00.000Z'),
         sourceSnapshot: {
           basis: {
             regulationVersionId: season.regulationId,
             officialReportVersionIds: [],
             rankingResolutionVersionIds: [],
           },
-          content: { kind: 't027-fault-probe' },
+          content: {
+            schemaVersion: 1,
+            seasonName: 'Confirmation Fault Fixture',
+            podium: [
+              { position: 1, label: 'Vô địch', clubs: [], absenceLabel: 'Không có' },
+              { position: 2, label: 'Á quân', clubs: [], absenceLabel: 'Không có' },
+              { position: 3, label: 'Hạng ba', clubs: [], absenceLabel: 'Không có' },
+            ],
+            relegated: [],
+            relegatedAbsence: 'Không có',
+            topScorer: { value: null, recipients: [], absenceLabel: 'Không có' },
+            goldenGlove: { value: null, recipients: [], absenceLabel: 'Không có' },
+            totalCompetitionGoals: 0,
+          },
         },
       },
     });

@@ -1,5 +1,6 @@
 import { isAbsolute, relative, resolve } from 'node:path';
 import { tmpdir } from 'node:os';
+import { reportBrowserMode, prepareReportBrowser } from './phase-7-fixture';
 import { assertIsolatedTarget } from '../../backend/tests/fixtures/isolated-target.guard';
 import { resetPhase1Fixtures } from '../../backend/tests/fixtures/phase-1-fixtures';
 
@@ -37,6 +38,8 @@ export default async function setup() {
     if (!within(tmp, resolved) && !within(verification, resolved))
       throw new Error('E2E_MEDIA_ROOT must be an isolated temporary or .verification directory.');
   }
+  delete process.env.PHASE7_SEASON_ID;
+  if (reportBrowserMode(process.env)) return prepareReportBrowser();
   delete process.env.PHASE6_BROWSER_BINDINGS;
   const lookup = process.env.PHASE6_MEDIA_ROOT
     ? (await import('./phase-6-fixture')).prepareBrowserLookup(process.env)

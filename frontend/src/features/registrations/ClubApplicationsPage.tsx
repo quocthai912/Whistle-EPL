@@ -670,7 +670,9 @@ function SeasonClubApplicationsList({ seasonId }: { seasonId: string }) {
 
         {!!items.length && (
           <div className={css.scroll}>
-            <table className={css.table}>
+            <table
+              className={`${css.table} ${css.numbered} ${css.applications} ${css.statusActions}`}
+            >
               <thead>
                 <tr>
                   <th scope="col">STT</th>

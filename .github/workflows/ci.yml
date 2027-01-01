@@ -108,6 +108,38 @@ jobs:
           REQUIRE_PHASE6_INTEGRATION: 'true'
         run: pnpm --filter @whistle-epl/backend test:integration --testPathPatterns=tests/integration/phase-6-
 
+      - name: Prepare separate PHASE 7 targets
+        env:
+          POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+          PG_URL: postgresql://postgres:whistle_ci_fixture_only@127.0.0.1:${{ job.services.postgres.ports[5432] }}
+        run: |
+          for db in whistle_test_phase7_integration whistle_test_browser_phase7; do
+            docker exec "$POSTGRES_CONTAINER" createdb -U postgres "$db"
+            DATABASE_URL="$PG_URL/$db" pnpm db:migrate
+            DATABASE_URL="$PG_URL/$db" pnpm db:status
+          done
+      - name: Run PHASE 7 PostgreSQL suites
+        env:
+          NODE_ENV: test
+          TEST_DATABASE_URL: postgresql://postgres:whistle_ci_fixture_only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/whistle_test_phase7_integration
+          REQUIRE_PHASE7_INTEGRATION: 'true'
+          PHASE7_PG_CONTAINER: ${{ job.services.postgres.id }}
+          PHASE7_REQUIRE_PG_RESTORE: '1'
+        run: pnpm --filter @whistle-epl/backend test:integration --testPathPatterns=tests/integration/phase-7-
+      - name: Require PHASE 7 HTTPS browser discovery (listing only)
+        shell: bash
+        env:
+          NODE_ENV: test
+          PHASE7_BROWSER: '1'
+          E2E_BASE_URL: https://localhost:8443
+          E2E_TEST_DATABASE_URL: postgresql://postgres:whistle_ci_fixture_only@127.0.0.1:${{ job.services.postgres.ports[5432] }}/whistle_test_browser_phase7
+        run: |
+          pnpm exec playwright test phase-7 --list --reporter=list > "$RUNNER_TEMP/phase7-list"
+          cat "$RUNNER_TEMP/phase7-list"
+          for channel in chrome edge; do
+            grep -F "[$channel]" "$RUNNER_TEMP/phase7-list" | grep -F 'phase-7-bootstrap.spec.ts'
+          done
+
   required:
     name: Required CI gate
     if: ${{ always() }}

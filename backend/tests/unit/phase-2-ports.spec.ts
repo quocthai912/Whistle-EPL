@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { makeValidSummarySnapshot } from '../fixtures/summary-snapshot-fixture';
 import {
   SeasonDependenciesService,
   hasUsableSummaryBasisForClosure,
@@ -452,14 +453,10 @@ describe('PHASE 2 typed later-fact ports', () => {
     const summaryVersionId = randomUUID();
     const regulationVersionId = randomUUID();
     const resultVersionId = randomUUID();
-    const sourceSnapshot = {
-      basis: {
-        regulationVersionId,
-        officialReportVersionIds: [resultVersionId],
-        rankingResolutionVersionIds: [],
-      },
-      content: { standings: [], champion: null, totalGoals: 0 },
-    };
+    const sourceSnapshot = makeValidSummarySnapshot({
+      regulationVersionId,
+      officialReportVersionIds: [resultVersionId],
+    });
     const summaryDatabase = {
       season: { findUnique: jest.fn(async () => ({ statisticsRevision: 3n })) },
       seasonSummaryCase: {
@@ -595,14 +592,10 @@ describe('PHASE 2 typed later-fact ports', () => {
         currentVersionState: 'CONFIRMED',
         currentStatisticsRevision: '7',
         basisStatisticsRevision: '7',
-        sourceSnapshot: {
-          basis: {
-            regulationVersionId,
-            officialReportVersionIds: [resultVersionId],
-            rankingResolutionVersionIds: [],
-          },
-          content: { standings: [], champion: null, totalGoals: 12 },
-        },
+        sourceSnapshot: makeValidSummarySnapshot({
+          regulationVersionId,
+          officialReportVersionIds: [resultVersionId],
+        }),
         needsReconfirmation: false,
         needsEligibilityReview: false,
       },

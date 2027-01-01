@@ -39,10 +39,22 @@ export function OfficialStatisticsPanel({
             thức · {data.completeRegularSeason ? 'Đủ kết quả mùa giải' : 'Mùa giải chưa đủ kết quả'}
           </p>
           {data.consequentialTieGroups.length > 0 && (
-            <p role="alert" className={css.error}>
-              Chưa thể kết luận các vị trí quyết định: còn nhóm đồng hạng cần phân định bằng kết quả
-              playoff được phê duyệt.
-            </p>
+            <div role="alert" className={css.error}>
+              Chưa thể kết luận các vị trí quyết định. Các nhóm đồng hạng đang chờ phân hạng
+              <ul>
+                {data.consequentialTieGroups.map((group) => (
+                  <li key={group.join(',')}>
+                    {group
+                      .map(
+                        (id) =>
+                          data.clubRows.find((row) => row.clubId === id)?.club.name ??
+                          'Chưa tải được tên đội',
+                      )
+                      .join(', ')}
+                  </li>
+                ))}
+              </ul>
+            </div>
           )}
           <div className={css.tableScroll}>
             <table
@@ -86,7 +98,9 @@ export function OfficialStatisticsPanel({
             </table>
           </div>
           {!data.clubRows.length && <p>Chưa có câu lạc bộ được chấp thuận.</p>}
-          <p>Đồng hạng giữ nguyên thứ hạng thể thao; thứ tự hiển thị không phân định thành tích.</p>
+          {new Set(data.clubRows.map((row) => row.rank)).size < data.clubRows.length && (
+            <p>Các đội đồng hạng có cùng thứ hạng. Thứ tự hiển thị không phân định thành tích.</p>
+          )}
           <div className={css.facts}>
             <div>
               <h3>Vua phá lưới</h3>
@@ -112,7 +126,10 @@ export function OfficialStatisticsPanel({
           ) : (
             <>
               <div className={css.tableScroll}>
-                <table className={css.table} aria-label="Đóng góp cầu thủ">
+                <table
+                  className={`${css.table} ${css.contributions}`}
+                  aria-label="Đóng góp cầu thủ"
+                >
                   <thead>
                     <tr>
                       <th>Cầu thủ</th>

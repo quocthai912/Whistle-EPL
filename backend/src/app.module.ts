@@ -21,6 +21,16 @@ import { ProgressionCorrectionsService } from './match-results/progression-corre
 import { ResultDecisionsService } from './match-results/result-decisions.service';
 import { ScheduleReconciliationService } from './scheduling/schedule-reconciliation.service';
 import { SeasonStatistics } from './statistics-reporting/season-statistics.service';
+import { ReportsController } from './statistics-reporting/reports.controller';
+import { RankingResolutionsController } from './statistics-reporting/ranking-resolutions.controller';
+import { RankingResolutionsService } from './statistics-reporting/ranking-resolutions.service';
+import { SummaryReadinessService } from './statistics-reporting/summary-readiness.service';
+import { SummaryVersionsController } from './statistics-reporting/summary-versions.controller';
+import { SummaryVersionsService } from './statistics-reporting/summary-versions.service';
+import { ReportPreviewService } from './statistics-reporting/report-preview.service';
+import { ReportReleaseService } from './statistics-reporting/report-release.service';
+import { WorkbookStaging } from './statistics-reporting/report-staging';
+import { WorkbookPool } from './statistics-reporting/report-workbook.pool';
 import { StatisticsQueryService } from './statistics-reporting/statistics-query.service';
 import { statisticsDependencyModule } from './statistics-reporting/statistics-dependency-facts';
 import { Controller, Get, Module, ServiceUnavailableException } from '@nestjs/common';
@@ -93,7 +103,7 @@ import { RegistrationPlansService } from './registry-registration/registration-p
 
 import { schedulingDependencyModule } from './scheduling/scheduling-dependency-facts';
 
-// Register complete owned capabilities; UC22 finalization remains deliberately deferred.
+// Register complete owned capabilities including UC22 seasonClosingReadiness.
 const installedDependencyModules: readonly DependencyModuleRegistration[] = [
   registryRegistrationDependencyModule,
   schedulingDependencyModule,
@@ -147,6 +157,9 @@ class ReadinessController {
   imports: [ScheduleModule.forRoot()],
   controllers: [
     MatchReportsController,
+    ReportsController,
+    RankingResolutionsController,
+    SummaryVersionsController,
     HealthController,
     ReadinessController,
     AuthController,
@@ -252,6 +265,23 @@ class ReadinessController {
         new StatisticsPublicReadService(statistics, query),
     },
     { provide: SeasonStatistics, useFactory: () => new SeasonStatistics() },
+    {
+      provide: SummaryReadinessService,
+      inject: [SeasonStatistics, SeasonDependenciesService],
+      useFactory: (statistics: SeasonStatistics, dependencies: SeasonDependenciesService) =>
+        new SummaryReadinessService(statistics, dependencies),
+    },
+    SummaryVersionsService,
+    ReportPreviewService,
+    RankingResolutionsService,
+    ReportReleaseService,
+    WorkbookStaging,
+    { provide: 'REPORT_DELIVERY_TIMEOUT_MS', useValue: 120_000 },
+    {
+      provide: WorkbookPool,
+      useFactory: () =>
+        new WorkbookPool(require.resolve('./statistics-reporting/report-workbook.worker')),
+    },
     {
       provide: ScheduleReconciliationService,
       inject: [AuditWriterService],

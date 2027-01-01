@@ -105,7 +105,9 @@ export async function resetPhase1Fixtures(
   assertIsolatedTarget(databaseUrl);
   if (acknowledgement !== 'RESET_ISOLATED_TEST_DATABASE')
     throw new Error('Explicit isolated reset acknowledgement required.');
-  const tables = `public.match_actual_time_correction,public.account,public.season,public.club,public.stadium,public.player,public.media_asset,public.session,public.prelogin_csrf_context,
+  const tables = `public.ranking_evidence_cancellation,public.ranking_scope_link,public.ranking_recheck,public.ranking_resolution_club,
+      public.ranking_resolution_version_editor,public.ranking_resolution_version,public.ranking_resolution_case,
+      public.ranking_obligation,public.match_actual_time_correction,public.account,public.season,public.club,public.stadium,public.player,public.media_asset,public.session,public.prelogin_csrf_context,
       public.login_throttle_key,public.login_failure,public.system_role_assignment,public.season_role_assignment,
       public.shared_master_grant,public.create_season_grant,public.delegation_case,public.delegation_version,
       public.delegation_version_editor,public.delegation_grant,public.delegation_boundary,public.audit_record,public.command_receipt,

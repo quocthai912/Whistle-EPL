@@ -202,7 +202,7 @@ function buildApprovedClubFacts(
  * Season lock without touching player registrations, catalogs, media, or live master records.
  */
 export async function loadSeasonApprovedClubFacts(
-  context: PublicReadContext,
+  context: Pick<PublicReadContext, 'db' | 'assertLockCoverage'>,
   rawSeasonId: string,
 ): Promise<SeasonApprovedClubFacts> {
   const seasonId = canonicalSourceId(rawSeasonId);
@@ -211,7 +211,11 @@ export async function loadSeasonApprovedClubFacts(
   return buildApprovedClubFacts(seasonId, await approvedClubRows(context, seasonId));
 }
 
-function approvedClubRows(context: PublicReadContext, seasonId: string, clubIds?: string[]) {
+function approvedClubRows(
+  context: Pick<PublicReadContext, 'db'>,
+  seasonId: string,
+  clubIds?: string[],
+) {
   return context.db.clubApplication.findMany({
     where: {
       seasonId,

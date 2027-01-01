@@ -103,6 +103,7 @@
 }
 
 .findingItem {
+  overflow-wrap: anywhere;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 12px;
@@ -329,6 +330,8 @@
 }
 
 .historyTable {
+  min-width: 820px;
+  font-variant-numeric: tabular-nums;
   width: 100%;
   border-collapse: collapse;
   text-align: left;
@@ -336,6 +339,7 @@
 }
 
 .historyTable th {
+  text-align: left;
   background: #f2f4f8;
   color: #526078;
   font-size: 11.5px;
@@ -376,7 +380,6 @@
 }
 
 .historyActorCol {
-  white-space: nowrap;
   width: 145px;
 }
 

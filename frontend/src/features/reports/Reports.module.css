@@ -1,0 +1,109 @@
+.clubs {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 200px), 1fr));
+  overflow-wrap: anywhere;
+}
+.clubs button[aria-pressed='true']:disabled {
+  color: #442394;
+  background: #f4f0ff;
+  border-color: #bcaaec;
+  opacity: 1;
+}
+.comparison {
+  display: grid;
+  gap: 12px;
+  border-top: 1px solid #e3e7f2;
+  padding-top: 20px;
+  overflow-wrap: anywhere;
+}
+.comparison p {
+  margin: 8px 0 0;
+  line-height: 1.6;
+}
+.wrap {
+  overflow-wrap: anywhere;
+}
+.seasonPicker {
+  display: grid;
+  align-self: start;
+  min-width: 0;
+  gap: 8px;
+}
+.report {
+  table-layout: fixed;
+  overflow-wrap: break-word;
+  min-width: 900px;
+}
+.report[data-form] :is(th, td) {
+  text-align: center;
+  vertical-align: middle;
+}
+.report th:first-child {
+  width: 72px;
+}
+.report th:nth-child(2) {
+  width: 27%;
+}
+.report[data-form='BM5.2'] th:nth-child(3) {
+  width: 26%;
+}
+.scrollHint {
+  display: none;
+}
+@media (max-width: 1290px) {
+  .scrollHint {
+    display: block;
+    color: #65718a;
+    margin: 0;
+    font-size: 13px;
+  }
+}
+.summaryContent {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 20px;
+}
+.summarySection {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  border-top: 1px solid #e3e7f2;
+  padding-top: 16px;
+  overflow-wrap: anywhere;
+}
+.summaryTable {
+  min-width: 640px;
+  table-layout: fixed;
+}
+.summaryContent .summaryTable :is(th, td) {
+  min-width: 0;
+  vertical-align: middle;
+  overflow-wrap: anywhere;
+}
+/* Use the same two leading columns in every BM5.3 table. */
+.summaryTable th:first-child {
+  width: 112px;
+}
+.summaryTable th:nth-child(2) {
+  width: 190px;
+}
+/* Award continuation rows start with a name because the numbers span rows. */
+.summaryTable th:nth-child(-n + 2),
+.summaryTable:not(.awardTable) td:nth-child(-n + 2),
+.awardTable td.awardNumber {
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+dl.summaryFacts {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 24px;
+  overflow-wrap: anywhere;
+}
+@media (max-width: 900px) {
+  dl.summaryFacts {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr));
+  }
+}

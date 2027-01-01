@@ -58,6 +58,10 @@
 }
 
 .diffTable {
+  min-width: 480px;
+  table-layout: fixed;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
   width: 100%;
   border-collapse: separate;
   border-spacing: 0;
@@ -138,6 +142,8 @@
 }
 
 .segmentRow {
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
   padding: 10px 14px;
   border-top: 1px solid #eef1f7;
   display: grid;
@@ -252,7 +258,18 @@
   gap: 8px;
 }
 
+.historyItem > :first-child {
+  flex: 1 1 220px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.historyItem > .actionButtons {
+  margin-inline-start: auto;
+}
+
 .historyItem {
+  font-variant-numeric: tabular-nums;
   padding: 10px 12px;
   border-radius: 8px;
   border: 1px solid #e3e7f2;

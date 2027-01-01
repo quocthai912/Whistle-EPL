@@ -57,9 +57,13 @@ PHASE5_ELIGIBILITY_MIGRATIONS = tuple(sorted(PHASE5_FOLLOWUP_MIGRATIONS + (
     '202612120002_player_eligibility_revision',
 )))
 PHASE5_COMPLETION_MIGRATIONS = PHASE5_ELIGIBILITY_MIGRATIONS + ('202612120003_results_completion_guards',)
-MEDIA_SCOPES = {'available-phase-2', 'available-phase-3', 'available-phase-4', 'available-phase-5'}
-PORTRAIT_SCOPES = {'available-phase-3', 'available-phase-4', 'available-phase-5'}
-SCHEDULING_SCOPES = {'available-phase-4', 'available-phase-5'}
+PHASE7_MIGRATIONS = PHASE5_COMPLETION_MIGRATIONS + (
+    '202612280001_phase7_ranking', '202612280002_phase7_summary',
+)
+RESULTS_SCOPES = {'available-phase-5', 'available-phase-7'}
+SCHEDULING_SCOPES = RESULTS_SCOPES | {'available-phase-4'}
+PORTRAIT_SCOPES = SCHEDULING_SCOPES | {'available-phase-3'}
+MEDIA_SCOPES = PORTRAIT_SCOPES | {'available-phase-2'}
 
 FOUNDATION_TABLES = {
     '_prisma_migrations', 'account', 'session', 'prelogin_csrf_context',
@@ -105,6 +109,12 @@ PHASE5_TABLES = PHASE4_TABLES | {
     'result_eligibility_review_case', 'result_eligibility_review_version',
     'result_eligibility_review_version_editor', 'result_eligibility_review_registration_basis',
     'season_summary_eligibility_hold',
+}
+PHASE7_TABLES = PHASE5_TABLES | {
+    'match_actual_time_correction', 'ranking_obligation', 'ranking_resolution_case',
+    'ranking_resolution_version', 'ranking_resolution_version_editor',
+    'ranking_resolution_club', 'ranking_recheck', 'ranking_scope_link',
+    'ranking_evidence_cancellation',
 }
 PHASE2_REQUIRED_COLUMNS = {
     'club': {
@@ -334,6 +344,8 @@ def schema_profile(app):
         return 'available-phase-4'
     if names in (set(PHASE5_MIGRATIONS), set(PHASE5_POINTS_MIGRATIONS), set(PHASE5_REVIEW_MIGRATIONS), set(PHASE5_FOLLOWUP_MIGRATIONS), set(PHASE5_ELIGIBILITY_MIGRATIONS), set(PHASE5_COMPLETION_MIGRATIONS)):
         return 'available-phase-5'
+    if names == set(PHASE7_MIGRATIONS):
+        return 'available-phase-7'
     raise ValueError('Unsupported application/schema migration profile.')
 
 
@@ -849,6 +861,8 @@ def expected_tables(scope, app=None):
         return PHASE4_TABLES
     if scope == 'available-phase-5':
         return PHASE5_TABLES | ({'match_actual_time_correction'} if app and '202612120001_results_review_followup' in {path.parent.name for path in migrations(app)} else set())
+    if scope == 'available-phase-7':
+        return PHASE7_TABLES
     raise ValueError('Unsupported schema profile.')
 
 
@@ -1068,7 +1082,7 @@ def database(app, projections=True):
     if sql("SELECT count(*) FROM pg_constraint WHERE connamespace='public'::regnamespace AND NOT convalidated") != '0':
         raise ValueError('Invalid constraints.')
     verify_schema(app, scope)
-    if scope == 'available-phase-5':
+    if scope in RESULTS_SCOPES:
         command = ['node', str(Path(app) / 'ops/backup/verify-results.cjs')]
         if not projections:
             command.append('--structure-only')

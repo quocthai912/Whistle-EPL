@@ -321,6 +321,128 @@ export async function resultMasterImpactIds(
   return rows.map((row) => row.id);
 }
 
+export type ResultsClosingFacts = {
+  pendingRequests: readonly {
+    kind: 'MATCH_REPORT' | 'MATCH_PROGRESSION_CORRECTION' | 'RESULT_ELIGIBILITY_REVIEW';
+    id: string;
+  }[];
+  sourceRevision: string;
+  references: readonly string[];
+};
+
+export const resultsClosingFactsProvider = {
+  async discoverLocks(
+    db: Prisma.TransactionClient,
+    request: { seasonId: string },
+  ): Promise<readonly LockResource[]> {
+    const [impactLocks, pendingReports, pendingProgressions, pendingReviews] = await Promise.all([
+      discoverImpactReviewLocks(db, request.seasonId),
+      db.matchReportVersion.findMany({
+        where: { seasonId: request.seasonId, state: 'PENDING' },
+        select: { id: true, caseId: true },
+        orderBy: { id: 'asc' },
+      }),
+      db.matchProgressionCorrectionVersion.findMany({
+        where: { seasonId: request.seasonId, state: 'PENDING' },
+        select: { id: true, caseId: true },
+        orderBy: { id: 'asc' },
+      }),
+      db.resultEligibilityReviewVersion.findMany({
+        where: { seasonId: request.seasonId, state: 'PENDING' },
+        select: { id: true, caseId: true },
+        orderBy: { id: 'asc' },
+      }),
+    ]);
+    return [
+      ...seasonLock(request.seasonId),
+      ...impactLocks,
+      ...pendingReports.flatMap((row) => [
+        { kind: 'matchReportCase' as const, key: row.caseId, mode: 'shared' as const },
+        { kind: 'matchReportVersion' as const, key: row.id, mode: 'shared' as const },
+      ]),
+      ...pendingProgressions.flatMap((row) => [
+        {
+          kind: 'matchProgressionCorrectionCase' as const,
+          key: row.caseId,
+          mode: 'shared' as const,
+        },
+        {
+          kind: 'matchProgressionCorrectionVersion' as const,
+          key: row.id,
+          mode: 'shared' as const,
+        },
+      ]),
+      ...pendingReviews.flatMap((row) => [
+        {
+          kind: 'resultEligibilityReviewCase' as const,
+          key: row.caseId,
+          mode: 'shared' as const,
+        },
+        {
+          kind: 'resultEligibilityReviewVersion' as const,
+          key: row.id,
+          mode: 'shared' as const,
+        },
+      ]),
+    ];
+  },
+  async read(
+    context: Parameters<DependencyProvider<'resultImpactReviews'>['read']>[0],
+    request: { seasonId: string },
+  ): Promise<ResultsClosingFacts> {
+    context.assertLockCoverage(await this.discoverLocks(context.db, request));
+    const [impacts, pendingReports, pendingProgressions, pendingReviews] = await Promise.all([
+      resultImpactReviewsProvider.read(context, request),
+      context.db.matchReportVersion.findMany({
+        where: { seasonId: request.seasonId, state: 'PENDING' },
+        select: { id: true, caseId: true, revision: true },
+        orderBy: { id: 'asc' },
+      }),
+      context.db.matchProgressionCorrectionVersion.findMany({
+        where: { seasonId: request.seasonId, state: 'PENDING' },
+        select: { id: true, caseId: true, revision: true },
+        orderBy: { id: 'asc' },
+      }),
+      context.db.resultEligibilityReviewVersion.findMany({
+        where: { seasonId: request.seasonId, state: 'PENDING' },
+        select: { id: true, caseId: true, revision: true },
+        orderBy: { id: 'asc' },
+      }),
+    ]);
+    const eligibilityIds = new Set<string>([
+      ...impacts.facts.causes.filter((c) => c.unresolved).map((c) => c.caseId),
+      ...impacts.facts.holds.filter((h) => !h.released).map((h) => h.reviewCaseId),
+      ...pendingReviews.map((r) => r.caseId),
+    ]);
+    const reportCaseIds = [...new Set(pendingReports.map((r) => r.caseId))].sort();
+    const progressionCaseIds = [...new Set(pendingProgressions.map((r) => r.caseId))].sort();
+    const pendingRequests: ResultsClosingFacts['pendingRequests'] = [
+      ...reportCaseIds.map((id) => ({ kind: 'MATCH_REPORT' as const, id })),
+      ...progressionCaseIds.map((id) => ({ kind: 'MATCH_PROGRESSION_CORRECTION' as const, id })),
+      ...[...eligibilityIds]
+        .sort()
+        .map((id) => ({ kind: 'RESULT_ELIGIBILITY_REVIEW' as const, id })),
+    ];
+    const revs = [
+      `rev:${impacts.facts.reviewRevision}`,
+      ...pendingReports.map((r) => `mr:${r.id}:${r.revision}`),
+      ...pendingProgressions.map((r) => `mp:${r.id}:${r.revision}`),
+      ...pendingReviews.map((r) => `re:${r.id}:${r.revision}`),
+    ];
+    return {
+      pendingRequests,
+      sourceRevision: revs.join('|'),
+      references: references([
+        ...impacts.basis.references,
+        ...pendingReports.flatMap((r) => [r.caseId, r.id]),
+        ...pendingProgressions.flatMap((r) => [r.caseId, r.id]),
+        ...pendingReviews.flatMap((r) => [r.caseId, r.id]),
+        ...eligibilityIds,
+      ]),
+    };
+  },
+};
+
 export const resultsDependencyModule: DependencyModuleRegistration = {
   writer: 'match-results',
   capabilities: [

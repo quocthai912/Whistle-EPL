@@ -2,6 +2,7 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../../src/generated/prisma/client';
 import { assertIsolatedTarget } from './isolated-target.guard';
 import { createPhase1Fixtures, resetPhase1Fixtures } from './phase-1-fixtures';
+import { makeValidSummarySnapshot } from './summary-snapshot-fixture';
 
 export type Phase2FixtureSet = {
   accounts: readonly { id: string; username: string }[];
@@ -49,6 +50,11 @@ export async function createPhase2Fixtures(databaseUrl: string): Promise<Phase2F
             caseId: summaryCase.id,
             versionNumber: 1,
             preparedBy: foundation.accounts[0].id,
+            basisStatisticsRevision: 0n,
+            sourceSnapshot: makeValidSummarySnapshot(
+              { regulationVersionId: regulationVersion.id },
+              season.name,
+            ),
             reportDate: new Date(`${2027 + index}-05-31T00:00:00.000Z`),
           },
         });

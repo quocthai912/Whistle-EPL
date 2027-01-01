@@ -13,6 +13,7 @@ import type { ReportReview } from './match-reports.service';
 import { ScheduleReconciliationService } from '../scheduling/schedule-reconciliation.service';
 import { ResultImpactService } from './result-impact.service';
 import { SummaryEligibilityService } from '../statistics-reporting/summary-eligibility.service';
+import { prepareRankingRecheck } from '../statistics-reporting/ranking-sources';
 
 export type OfficialDecision = ReportReview & { submittedVersionId: string };
 export type CorrectionDecision = OfficialDecision & { baseOfficialReportVersionId: string };
@@ -140,6 +141,9 @@ export class ResultDecisionsService {
           throw conflict('BASIS_CHANGED');
         if (final.findings.length) throw invalid();
         const snapshot = await officialSnapshot(context, assessment);
+        const recheck = correction
+          ? await prepareRankingRecheck(context, this.statistics, report.seasonId)
+          : undefined;
         const updated = await context.db.matchReportVersion.update({
           where: { id: versionId },
           data: {
@@ -211,6 +215,7 @@ export class ResultDecisionsService {
         const nextStatisticsRevision = season.statisticsRevision + 1n;
         await this.reconciliation.apply(context, report.id);
         await this.statistics.rebuildSeason(context, report.seasonId, nextStatisticsRevision);
+        await recheck?.(report.id, accountId, resolvedAt);
         await this.impact.officialChanged(
           context,
           match.id,

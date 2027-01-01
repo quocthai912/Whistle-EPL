@@ -472,7 +472,7 @@ export function DelegationsPage() {
       />
       {tab === 'proposals' && !!proposals.data?.items.length && (
         <div className={css.scroll}>
-          <table className={css.table}>
+          <table className={`${css.table} ${css.numbered} ${css.statusActions}`}>
             <thead>
               <tr>
                 {[
@@ -524,7 +524,7 @@ export function DelegationsPage() {
       )}
       {tab === 'grants' && !!grants.data?.items.length && (
         <div className={css.scroll}>
-          <table className={css.table}>
+          <table className={`${css.table} ${css.grants} ${css.statusActions}`}>
             <thead>
               <tr>
                 {[

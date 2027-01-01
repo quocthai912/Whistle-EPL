@@ -21,6 +21,8 @@ type LockKind =
   | 'seasonLifecycleRequest'
   | 'seasonLifecycleVersion'
   | 'seasonSummaryCase'
+  | 'rankingResolutionCase'
+  | 'rankingResolutionVersion'
   | 'seasonSummaryVersion'
   | 'mediaAsset'
   | 'clubApplication'
@@ -122,6 +124,18 @@ const resources = {
     keyType: 'uuid',
   },
   seasonSummaryCase: { order: 8, table: 'season_summary_case', column: 'id', keyType: 'uuid' },
+  rankingResolutionCase: {
+    order: 8,
+    table: 'ranking_resolution_case',
+    column: 'id',
+    keyType: 'uuid',
+  },
+  rankingResolutionVersion: {
+    order: 8,
+    table: 'ranking_resolution_version',
+    column: 'id',
+    keyType: 'uuid',
+  },
   seasonSummaryVersion: {
     order: 8,
     table: 'season_summary_version',

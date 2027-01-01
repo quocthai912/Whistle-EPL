@@ -4,7 +4,7 @@ import type { TransactionContext, LockResource } from '../platform/transaction-c
 import { ApplicationError } from '../platform/application-error';
 import { SecurityPrimitivesService } from './security-primitives.service';
 import { DelegationBoundaryService } from './delegation-boundary.service';
-import { delegationRoles } from './authority.policy';
+import { delegationRoles, reportActions } from './authority.policy';
 
 export const SESSION_PREPARATION_ACTIONS = [
   'PREPARE_REGULATION_CHANGE',
@@ -196,6 +196,9 @@ export class SessionService {
       ...own,
       systemRoles,
       seasonRoles,
+      reportCapabilities: seasonRoles
+        .filter((role) => role.roleCode === 'SEASON_MANAGER')
+        .map(({ seasonId }) => ({ seasonId, actions: reportActions })),
       sharedGrants,
       createSeason: canCreateSeason,
       canCreateSeason,
