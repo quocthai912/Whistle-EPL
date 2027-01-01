@@ -26,7 +26,7 @@ Repository-relative paths include proposed files. T numbers are stable within th
 
 [T024–T036 publication](../../docs/verification/phase-7/t024-t036-publication.md) · US2 ranking resolution and UC19 rechecks complete at `6c9edfe` (36/57 at that milestone).
 
-[T037–T051 publication](../../docs/verification/phase-7/t037-t051-publication.md) · US3 season summary and closure readiness complete at `2ed497d` (51/57 overall). GitHub verified #432–#446 closed with all 15 criteria checked. T052–T057 remain open.
+[T037–T051 publication](../../docs/verification/phase-7/t037-t051-publication.md) · US3 season summary and closure readiness complete at `2ed497d` (51/57 overall). GitHub verified #432–#446 closed with all 15 criteria checked. T052–T057 were open at that checkpoint.
 
 - [X] T004 Build guarded deterministic season builders in backend/tests/fixtures/phase-7-season.ts for empty, partial, postponed, complete and multi-season states. Refuse nonisolated reset and seed only synthetic identities. **After** T002, T003. **Trace** FR-003 FR-004 SC-001 SC-003 SC-004.
   **Issue:** [#399](https://github.com/quocthai912/Whistle-EPL/issues/399)
@@ -157,7 +157,7 @@ Repository-relative paths include proposed files. T numbers are stable within th
 
 ## Phase 6: Polish and cross-cutting concerns
 
-[T055 publication and T056 limits](../../docs/verification/phase-7/t055-t056-publication.md) · 56/57 approved Tasks complete. T056 counts only under the [local demo exception](../../context/quality.md#phase-7-lecturer-demo-exception-for-t056). T057 remains open.
+[T055 publication and T056 limits](../../docs/verification/phase-7/t055-t056-publication.md) · Before T057, 56/57 approved Tasks were complete. T056 counts only under the [local demo exception](../../context/quality.md#phase-7-lecturer-demo-exception-for-t056). [T057 acceptance](../../docs/verification/phase-7/acceptance.md) completes 57/57 locally for the demo only.
 
 - [X] T052 [P] Execute release barrier, malformed request, ten unauthorized cases, cross-scope history, audit, receipt and resource fault campaign in backend/tests/integration/phase-7-security.spec.ts. Record redacted evidence in docs/verification/phase-7/security.md. **After** T051. **Trace** FR-001 FR-010 FR-011 FR-012 FR-022 FR-023 FR-032 SC-005.
   **Issue:** [#447](https://github.com/quocthai912/Whistle-EPL/issues/447)
@@ -169,7 +169,7 @@ Repository-relative paths include proposed files. T numbers are stable within th
   **Issue:** [#450](https://github.com/quocthai912/Whistle-EPL/issues/450)
 - [X] T056 Run quickstart on reference host. Record per-form 380-match HQ-04, HQ-01/02/03 regression, accuracy, concurrency, environment and raw paths in docs/verification/phase-7/performance.md. Report every failure. Reuse tests/performance/phase-5-results.js and tests/performance/phase-6-lookups.js. Apply D105 independently to initial confirmations and corrections with same-season contention, valid waves and separate outcome counts as specified in quickstart. **After** T055. **Trace** FR-003 FR-010 FR-012 FR-018 FR-019 SC-001 SC-002 SC-006.
   **Issue:** [#451](https://github.com/quocthai912/Whistle-EPL/issues/451)
-- [ ] T057 Reconcile every FR, SC and readiness §10 fixture with manual field checks, functional, integration, CI and regression evidence in docs/verification/phase-7/acceptance.md. Record defects, limits and reviewer. Request separate Team Leader acceptance. **After** T056. **Trace** FR-001 FR-002 FR-003 FR-010 FR-012 FR-017 FR-019 FR-023 FR-030 FR-031 FR-032 FR-033 SC-001 SC-002 SC-003 SC-004 SC-005 SC-006.
+- [X] T057 Reconcile every FR, SC and readiness §10 fixture with manual field checks, functional, integration, CI and regression evidence in docs/verification/phase-7/acceptance.md. Record defects, limits and reviewer. Request separate Team Leader acceptance. **After** T056. **Trace** FR-001 FR-002 FR-003 FR-010 FR-012 FR-017 FR-019 FR-023 FR-030 FR-031 FR-032 FR-033 SC-001 SC-002 SC-003 SC-004 SC-005 SC-006.
   **Issue:** [#452](https://github.com/quocthai912/Whistle-EPL/issues/452)
 
 ## Dependencies & Execution Order

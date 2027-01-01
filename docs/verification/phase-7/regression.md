@@ -71,3 +71,37 @@ Inspected Chrome captures of `/seasons/:seasonId/standings` after UC19, D099 dis
 
 - `toggleAvailability` was updated to wait for the confirmation dialog to close and the action button to flip (`Sử dụng lại hồ sơ` / `Ngừng sử dụng hồ sơ`) before continuing, paired with explicit DB `discontinuedAt` assertions.
 - Step 6 (`viewportPage`) opens a fresh page in `fanContext` (closed in `finally`) and waits for `networkidle` + empty `pending` URL list so in-flight requests from the prior `/clubs` navigation are never orphaned in `pending`. Verified `0` stuck / `0` errors across all 21 viewport × route combinations before the full Chrome/Edge pass.
+
+## Follow-up after T057
+
+On 2027-01-01 (+07), Codex checked the working tree based on `1f33d60` on Windows with Node
+24.14.0, pnpm 10.33.2 and an isolated PostgreSQL 17.11 container.
+The original failures above remain part of the historical run.
+
+- The two CREATE probes passed in isolation before the fix. PostgreSQL
+  recorded one DROP taking 2,790 ms including a 2,767 ms checkpoint.
+  That exceeds the 2 s fallback limit. The precise cause of the earlier
+  timeouts cannot be reconstructed from this separate run.
+- Schema cleanup now uses the existing 45 s DDL budget after ownership
+  verification. The duplicate must still exist before test cleanup and
+  the lost-response database must already be absent. The fallback also
+  checks removal. With the isolated `whistle_test_ci` control database,
+  `pnpm --filter @whistle-epl/backend test:integration --runTestsByPath tests/integration/phase-5-schema.spec.ts`
+  passed 60/60 in 107.417 s. No child schema databases remained.
+- The new `available-phase-7` profile requires both UC22 migrations and
+  inventories all eight ranking tables while retaining Results, schedule
+  and media checks. Historical PHASE 5 stays separate. Partial upgrades,
+  missing ranking inventory and invalid schedule counts are rejected.
+- Windows `pnpm test:ops` passed 30 with one Linux-only FIFO skip.
+  Linux Python 3.11.2 and Node 24.14.0 passed 31/31 including FIFO via
+  `python3 -B -m unittest discover -s ops/backup/tests`. The Linux fixture
+  needs the migrations and `docs/verification/phase-5/pr283-media-drill.sh`.
+  The manifest round trip uses synthetic archive contents.
+- On the dedicated `whistle_test_phase7_integration` target with
+  `PHASE7_PG_CONTAINER` set to the isolated container,
+  `pnpm --filter @whistle-epl/backend test:integration --runTestsByPath tests/integration/phase-7-upgrade.spec.ts`
+  passed 3/3 in 209.869 s. The real pg_dump and pg_restore run returned
+  equal counts and the same digest for the checked records before and after
+  restoration (`0809e4b197687c8d54a09ea764178c48e2cf7af945842b5af244a4c71b7b6e6b`).
+- Backend typecheck, scoped ESLint and Prettier passed. These targeted checks do not rerun all 655
+  earlier integration cases or the full coordinated media recovery drill.
