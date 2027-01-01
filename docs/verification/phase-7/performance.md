@@ -1,6 +1,6 @@
 # PHASE 7 · T055–T056 · Local lecturer demo
 
-The initial lookup and export runs used the working tree based on 9b21811 on 2027-01-01 (+07). The subsequent HQ-02 run used the same application code at 2706e31. The user requested a practical local run with explicit limits. [T055 and T056](../../../specs/007-phase-7-season-reports/tasks.md) trace to [SC-001, SC-002 and SC-006](../../../specs/007-phase-7-season-reports/spec.md). **T056 is complete for the local lecturer demo only** under the [approved exception](../../../context/quality.md#phase-7-lecturer-demo-exception-for-t056). Original timing failures and unverified reference workloads remain recorded below. PHASE 7 acceptance is open.
+The initial lookup and export runs used the working tree based on 9b21811 on 2027-01-01 (+07). The subsequent HQ-02 run used the same application code at 2706e31. The user requested a practical local run with explicit limits. [T055 and T056](../../../specs/007-phase-7-season-reports/tasks.md) trace to [SC-001, SC-002 and SC-006](../../../specs/007-phase-7-season-reports/spec.md). **T056 is complete for the local lecturer demo only** under the [approved exception](../../../context/quality.md#phase-7-lecturer-demo-exception-for-t056). Original timing failures and unverified reference workloads remain recorded below. The [T057 decision](acceptance.md) covers the local demo only.
 
 ## Environment and fixture
 
@@ -38,7 +38,7 @@ The independent OOXML reader reopened all three k6 bodies (7459, 7168 and 7585 b
 
 ## PR #460 retest on 2027-01-01 (+07)
 
-For T056 only, the [lecturer demo exception](../../../context/quality.md#phase-7-lecturer-demo-exception-for-t056) accepts the recorded evidence despite timing failures, the different host and incomplete reference workloads. Full qualification retains all HQ-01–04 thresholds, the D097 host, the D105 protocol and PHASE 10 obligations. T057 and PHASE 7 acceptance still require separate evidence and approval.
+For T056 only, the [lecturer demo exception](../../../context/quality.md#phase-7-lecturer-demo-exception-for-t056) accepts the recorded evidence despite timing failures, the different host and incomplete reference workloads. Full qualification retains all HQ-01–04 thresholds, the D097 host, the D105 protocol and PHASE 10 obligations. The separate T057 decision preserves these limits.
 
 HQ-01 had only 9/15 timely responses in the earlier probe and was not repeated. HQ-03 remains unmeasured. HQ-02 and HQ-04 ran concurrently on separate databases on the same Windows host with other checks running. These samples cannot isolate a regression or establish reference capacity.
 
@@ -123,7 +123,7 @@ Keep both exit codes per run. A nonzero k6 exit remains a failure even when Pyth
 
 The PHASE 5 and PHASE 6 workload controls initially passed 16/19. Three PHASE 6 cases failed because their mock pagination token violated the existing readBasis format. Correcting only the synthetic token restored 19/19. These are harness checks, not throughput samples.
 
-HQ-03 has no ten-season or unrelated-season isolation measurement here. A D097 run still requires the PHASE 5 and PHASE 6 scripts, one minute of warm-up and ten measured minutes with 20 authorized users, separate same-season confirmation and full-season correction campaigns under D105, fresh valid waves, excluded setup and recorded resets, and independent 95% within 2 s gates for each write type and lookup group. T057 and Team Leader acceptance remain open.
+HQ-03 has no ten-season or unrelated-season isolation measurement here. A D097 run still requires the PHASE 5 and PHASE 6 scripts, one minute of warm-up and ten measured minutes with 20 authorized users, separate same-season confirmation and full-season correction campaigns under D105, fresh valid waves, excluded setup and recorded resets, and independent 95% within 2 s gates for each write type and lookup group. The separate T057 decision preserves these limits.
 
 ### HQ-02 local confirmation and correction measurements
 

@@ -8,6 +8,25 @@ scope with the timing, scale, CI, regression and manual coverage limits below.
 The [T056 exception](../../../context/quality.md#phase-7-lecturer-demo-exception-for-t056)
 alone covered performance evidence for that task. Full qualification remains open.
 
+## Publication and tracker
+
+On 2027-01-01 (+07), the live `refs/heads/phase-7/final` matched
+[243525e784f1067bffbf4601534011535022d9cf](https://github.com/quocthai912/Whistle-EPL/commit/243525e784f1067bffbf4601534011535022d9cf).
+All 12 changed paths since the review base were preserved, including
+[backup support](https://github.com/quocthai912/Whistle-EPL/commit/94608bd7f246bd6610006d1fdc84e1083b0cb9ec)
+and [schema cleanup](https://github.com/quocthai912/Whistle-EPL/commit/53a7a8322e5012970bff56e7fb387d35f72bb166).
+No hosted CI run was listed for the published SHA. Publication establishes
+neither merge nor deployment.
+
+The single T057 criterion is covered by the 33 FR, six SC and 66 fixture
+entries below, the linked functional and integration runs, manual comparisons,
+CI check, regression follow-up and separate demo decision above.
+GitHub verified **57 CLOSED / 0 OPEN** for #396–#452. T057 was
+`CLOSED` with reason `COMPLETED`, 1/1 criterion checked, label `completed`,
+no `ready-for-agent` and [one evidence comment](https://github.com/quocthai912/Whistle-EPL/issues/452#issuecomment-8278043496).
+Only the acceptance checkbox changed in the description. The dependency
+on #451 was preserved. This synchronization record follows the published SHA.
+
 ## Evidence and reproduction
 
 Use the [spec](../../../specs/007-phase-7-season-reports/spec.md),

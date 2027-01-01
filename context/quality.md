@@ -4,7 +4,7 @@ Source: §1.2.2-1.2.8 pp.11-32. All 34 original requirement codes are retained. 
 
 ## PHASE 7 lecturer demo exception for T056
 
-On 2027-01-01 (+07), after reviewing the one-to-three-user HQ-02 results, the user explicitly approved the performance exception for the lecturer demo and requested closure of [T056 (#451)](https://github.com/quocthai912/Whistle-EPL/issues/451). For this local demonstration only, the [recorded measurements and limitations](../docs/verification/phase-7/performance.md) suffice for T056 despite timing failures, the different host and the incomplete reference workloads. This supersedes the original plan's no-exemption condition only for this Task and scope. Keep the HQ-01–04 thresholds, D097 host, D105 protocol and PHASE 10 obligations unchanged for full qualification. T057 and PHASE 7 acceptance require separate evidence and approval.
+On 2027-01-01 (+07), after reviewing the one-to-three-user HQ-02 results, the user explicitly approved the performance exception for the lecturer demo and requested closure of [T056 (#451)](https://github.com/quocthai912/Whistle-EPL/issues/451). For this local demonstration only, the [recorded measurements and limitations](../docs/verification/phase-7/performance.md) suffice for T056 despite timing failures, the different host and the incomplete reference workloads. This supersedes the original plan's no-exemption condition only for this Task and scope. Keep the HQ-01–04 thresholds, D097 host, D105 protocol and PHASE 10 obligations unchanged for full qualification. The [separate T057 evidence and Team Leader decision](../docs/verification/phase-7/acceptance.md) cover the local demo only.
 
 ## PHASE 6 lecturer demo exception for HQ-01 and HQ-03
 

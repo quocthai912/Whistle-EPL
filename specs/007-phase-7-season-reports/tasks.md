@@ -157,7 +157,7 @@ Repository-relative paths include proposed files. T numbers are stable within th
 
 ## Phase 6: Polish and cross-cutting concerns
 
-[T055 publication and T056 limits](../../docs/verification/phase-7/t055-t056-publication.md) · Before T057, 56/57 approved Tasks were complete. T056 counts only under the [local demo exception](../../context/quality.md#phase-7-lecturer-demo-exception-for-t056). [T057 acceptance](../../docs/verification/phase-7/acceptance.md) completes 57/57 locally for the demo only.
+[T055 publication and T056 limits](../../docs/verification/phase-7/t055-t056-publication.md) · Before T057, 56/57 approved Tasks were complete. T056 counts only under the [local demo exception](../../context/quality.md#phase-7-lecturer-demo-exception-for-t056). [T057 acceptance](../../docs/verification/phase-7/acceptance.md) completes 57/57 for the demo only, published at `243525e` on `phase-7/final`. GitHub verified **57 CLOSED / 0 OPEN** including [#452](https://github.com/quocthai912/Whistle-EPL/issues/452).
 
 - [X] T052 [P] Execute release barrier, malformed request, ten unauthorized cases, cross-scope history, audit, receipt and resource fault campaign in backend/tests/integration/phase-7-security.spec.ts. Record redacted evidence in docs/verification/phase-7/security.md. **After** T051. **Trace** FR-001 FR-010 FR-011 FR-012 FR-022 FR-023 FR-032 SC-005.
   **Issue:** [#447](https://github.com/quocthai912/Whistle-EPL/issues/447)
