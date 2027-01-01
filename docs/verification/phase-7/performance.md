@@ -36,6 +36,28 @@ Times in milliseconds. Each complete form must take ≤5000 including generation
 **Local HQ-04 failed.** Chrome 159.0.8154.113 and Edge 159.0.4402.78 used 1440×900. A ran with Playwright API diagnostics and other local work. B repeated without API diagnostics. Both reused the same confirmed V1 through a local Playwright config after the guarded setup, without another reset. Both used the timing spec, one worker, BM5.2 then BM5.3 then BM5.1. The early browser and build jobs overlapped some samples. These are shared-machine observations. Times rounded independently. All 12 browser downloads and all six successful k6 downloads reopened correctly. Both browsers matched the 20 displayed rows for each competition form and 570 goals for the summary. The only assertions failing in A and B were time limits. Edge BM5.3 exceeded 5 s twice. For a demo, allow time for this preview and export, especially on the first run. Do not assume a warm run guarantees compliance.
 The independent OOXML reader reopened all three k6 bodies (7459, 7168 and 7585 bytes) and reconciled 24, 24 and 39 rows respectively. The first successful BM5.1 export exceeded the limit. The measurement does not isolate a cause.
 
+## PR #460 retest on 2027-01-01 (+07)
+
+The local demo exception covers response time only. Original limits remain unchanged. HQ-01 had only 9/15 timely responses in the earlier probe and was not repeated. HQ-03 remains unmeasured. HQ-02 and HQ-04 ran concurrently on separate databases on the same Windows host with other checks running. These samples cannot isolate a regression or establish reference capacity.
+
+| HQ-04 total ms | BM5.1 | BM5.2 | BM5.3 | Within 5 s |
+| --- | ---: | ---: | ---: | ---: |
+| k6 first after preparation only | 10754 | 3134 | 5149 | 1/3 |
+| k6 warm | 3201 | 4391 | 5150 | 2/3 |
+| Chrome | 4337 | 6455 | 7384 | 1/3 |
+| Edge | 5173 | 8137 | 12080 | 0/3 |
+
+The retest used the same confirmed V1 for both browsers via a local config after k6. All 12 files reopened with 24, 24 and 39 rows by form. Both k6 runs exited 99 and both browser tests failed on time alone. A separate invalid-password control exited 99 with zero deliveries and three failed checks. Offline probes rejected a changed summary date, missing dates and duplicate bodies. Local evidence under ignored `.verification/pr460/` includes `prep3.log`, `raw/first.log`, `raw/warm.log`, `bad-k6.log`, `browser.log` and `hq/seed.json.csv`. The initial setup was retried after migrations finished and the Node client was configured to trust the test CA.
+
+The [HQ-02 rerun](hq02-rerun.csv) includes two excluded warm-ups. All 48 measured decisions returned the expected version and reconciled. Neither group met 95% within 2 seconds.
+
+| HQ-02 decision | 1 user | 2 users | 3 users | All within 2 s | p95 ms | Max ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Confirmation | 1/4 | 0/8 | 0/12 | 1/24 | 8378.55 | 9166.12 |
+| Correction | 0/4 | 0/8 | 2/12 | 2/24 | 7531.55 | 9141.20 |
+
+Both archived CSVs record hundredths of a millisecond. No elapsed value rounds to 2000.00. The reviewed driver retains unrounded times for future comparisons. Its revised column aliases were checked separately on all 760 matches after the run started. Run `node --test tests/performance/phase-7-evidence.test.mjs` to check both published CSVs.
+
 ## Reproduction
 
 Follow the guarded browser setup in [quickstart](../../../specs/007-phase-7-season-reports/quickstart.md). Create a writable private staging directory before starting the API. Run only the timing spec in this mode. Use a private working directory for test artifacts. The optional k6 handoff writes an exclusive, temporary synthetic credential file in ignored .verification. Keep it local, never upload it, and remove it after the run. Use a fresh console output path for every run.
@@ -43,15 +65,29 @@ Follow the guarded browser setup in [quickstart](../../../specs/007-phase-7-seas
 ~~~powershell
 $env:PHASE7_TIMING='1'
 $env:PHASE7_K6='1'
-pnpm exec playwright test phase-7-timing
+$env:NODE_EXTRA_CA_CERTS=$testCaPath # absolute path to the trusted test CA
+pnpm exec playwright test phase-7-timing --project chrome
+if ($LASTEXITCODE) { throw 'Preparation failed' }
 $env:PHASE7_ISOLATED='ISOLATED_PHASE7_REPORTS'
 $env:PHASE7_ORIGIN=$env:E2E_BASE_URL
 $env:PHASE7_FIXTURE='.verification/phase-7-k6.json'
-k6 run --console-output=.verification/hq04.log --out json=.verification/hq04.json tests/performance/phase-7-reports.js
-python tests/e2e/phase-7-timing.py .verification/hq04.log
+foreach ($run in 'first','warm') {
+  $log=".verification/hq04-$run.log"
+  if (Test-Path $log) { throw 'Use fresh artifact paths' }
+  k6 run --console-output=$log --out json=".verification/hq04-$run.json" tests/performance/phase-7-reports.js
+  $timing=$LASTEXITCODE
+  python tests/e2e/phase-7-timing.py $log
+  if ($LASTEXITCODE) { throw 'Missing or invalid workbook' }
+  Write-Output "$run k6 exit $timing (nonzero means failure)"
+}
+Remove-Item -LiteralPath $env:PHASE7_FIXTURE
+Remove-Item Env:PHASE7_K6
+pnpm exec playwright test phase-7-timing
 ~~~
 
-Both the k6 exit code and the Python check are required. Run the reader even on a timing failure. The local Docker run shared Caddy's network namespace for localhost and mounted the trusted test CA, script and manifest read-only. No TLS bypass.
+With both flags set, Chrome only prepares and confirms V1. It returns before any export. Start with a fresh API and fixture and run k6 first. Repeat on the same service for the warm sample. The final browser command runs normal guarded setup again, so use only a disposable environment. The historical browser samples above reused V1. On interruption remove the temporary handoff before another setup. Trust the test CA in the browser and k6 too. The Docker run shared Caddy's network namespace for localhost and mounted the trusted test CA, script and manifest read-only.
+
+Keep both exit codes per run. A nonzero k6 exit remains a failure even when Python succeeds. If the shell stops on native errors, run the reader separately on the captured log. Require three successful deliveries, all checks, no HTTP errors and **every** total ≤5000 ms. Failed authentication records zero deliveries and three failed checks. Offline verification uses the date saved with each body, from the aggregation preview for BM5.1/2 and checked against the confirmed V1 ID and report date for BM5.3. For individual archived files use `python tests/e2e/phase-7-timing.py FORM FILE YYYY-MM-DD` with trusted metadata. Undated logs cannot be replayed automatically.
 
 ## Regression and limits
 
@@ -80,7 +116,34 @@ Each group began with one excluded write (1,563.99 ms confirmation and 1,604.62 
 
 After every wave, the driver checked the official version set, match scores, club records, points, goals for and against, individual goals and clean sheets against independent calculations. Both warm-ups also reconciled. The first season ended with 105 official draws. The second retained 380 official results and reached 25 goals. This validates the tested updates, with a sparse event profile and no 20-user D105 claim.
 
-Local evidence under ignored `.verification/hq02demo/` includes `demo.cjs`, `events.jsonl`, `hq02.csv`, `run.log`, `seed.log` and `migrate.log`. All 50 CSV rows matched the per-wave log, including the two excluded wave-zero writes. Temporary credentials and test containers were removed.
+The [original sanitized CSV](hq02.csv) contains all 50 requests checked against the original local wave log `.verification/hq02demo/events.jsonl`. Exclude wave 0 in each group, count acknowledged and verified responses within 2000 ms, and take the value at sorted rank ceil(0.95 × N) for p95. Raw logs and credential files stay private.
+
+#### Repeating the small HQ-02 workload
+
+The [demo driver](../../../backend/scripts/phase7-hq02-demo.cjs) packages the local workload using the guarded PHASE 5 fixture builder. Use a new, isolated PostgreSQL database at `127.0.0.1:5582/whistle_test_phase5_results`. Build the project, provision a trusted HTTPS proxy at `https://localhost:8582` to the test API on port 30582 for /api, and set TEST_DATABASE_URL privately to that database. In both shells from the repository root use the same new private directory under ignored .verification and the following settings.
+
+~~~powershell
+$d="$PWD/.verification/hq02-repeat"
+New-Item -ItemType Directory "$d/media","$d/stage" -Force | Out-Null
+$env:NODE_ENV='test'
+$env:MEDIA_STORAGE_PROFILE='local'
+$env:MEDIA_ROOT="$d/media"
+$env:REPORT_STAGING_ROOT="$d/stage"
+$env:AUTH_ORIGIN='https://localhost:8582'
+$env:PORT='30582'
+~~~
+
+Only in the isolated API shell set `$env:DATABASE_URL=$env:TEST_DATABASE_URL`, run `pnpm db:migrate` and then `node backend/dist/main.js`. In the driver shell leave DATABASE_URL unset and supply the trusted CA path.
+
+~~~powershell
+$env:NODE_EXTRA_CA_CERTS=$testCaPath
+$env:PHASE5_RESET_ACK='RESET_ISOLATED_PHASE5_RESULTS'
+$env:PHASE5_CAMPAIGN='confirmation'
+$env:PHASE5_FIXTURE="$d/seed.json"
+node backend/scripts/phase7-hq02-demo.cjs
+~~~
+
+A zero exit indicates successful decisions and reconciliation. Evaluate latency separately from `seed.json.csv` using the rules above. Discard partial runs. Remove the private `.measured` and `.warmup` credential files and dispose of the isolated services after testing. The two fixture namespaces represent different operations here. This driver never writes a D105 campaign manifest.
 
 ### Three concurrent local viewers
 
