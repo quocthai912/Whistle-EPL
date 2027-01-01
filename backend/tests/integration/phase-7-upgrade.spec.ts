@@ -12,6 +12,7 @@ import {
 import { join, resolve } from 'node:path';
 import { Pool } from 'pg';
 import { assertIsolatedTarget } from '../fixtures/isolated-target.guard';
+import { dropTestDatabase } from '../fixtures/drop-test-database';
 import {
   confirmPhase5Report,
   createPhase5SchemaSeason,
@@ -177,7 +178,7 @@ reportSuite('UC22 disposable migration upgrade and D088 restore verification (T0
       return await fn(name, url, pool);
     } finally {
       await pool.end();
-      await control.query(`DROP DATABASE IF EXISTS "${name}" WITH (FORCE)`);
+      await dropTestDatabase(control, name);
     }
   }
 
@@ -548,6 +549,7 @@ reportSuite('UC22 disposable migration upgrade and D088 restore verification (T0
       dstParsed.pathname = `/${dstName}`;
       const dstUrl = assertIsolatedTarget(dstParsed.href);
       let dstPool: Pool | undefined;
+      let destinationCreated = false;
       try {
         env.addThrough(SUMMARY_MIGRATION);
         expect(env.prisma('deploy')).toContain('All migrations have been successfully applied.');
@@ -810,6 +812,7 @@ reportSuite('UC22 disposable migration upgrade and D088 restore verification (T0
         expect(before.counts.season_summary_eligibility_hold).toBe(1);
 
         await control.query(`CREATE DATABASE "${dstName}"`);
+        destinationCreated = true;
         const dumpFile =
           driver.kind === 'docker' ? `/tmp/${srcName}.dump` : join(env.dir, 'p7.dump');
         try {
@@ -940,7 +943,7 @@ reportSuite('UC22 disposable migration upgrade and D088 restore verification (T0
         }
       } finally {
         await dstPool?.end();
-        await control.query(`DROP DATABASE IF EXISTS "${dstName}" WITH (FORCE)`);
+        if (destinationCreated) await dropTestDatabase(control, dstName);
         rmSync(env.dir, { recursive: true, force: true });
       }
     });
