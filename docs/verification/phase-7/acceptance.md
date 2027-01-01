@@ -15,7 +15,7 @@ On 2027-01-01 (+07), the live `refs/heads/phase-7/final` matched
 All 12 changed paths since the review base were preserved, including
 [backup support](https://github.com/quocthai912/Whistle-EPL/commit/94608bd7f246bd6610006d1fdc84e1083b0cb9ec)
 and [schema cleanup](https://github.com/quocthai912/Whistle-EPL/commit/53a7a8322e5012970bff56e7fb387d35f72bb166).
-No hosted CI run was listed for the published SHA. Publication establishes
+At publication, GitHub listed no CI run for `243525e`. Publication establishes
 neither merge nor deployment.
 
 The single T057 criterion is covered by the 33 FR, six SC and 66 fixture
@@ -47,9 +47,17 @@ commands and retries. Counts overlap. No browser or database rerun is implied.
 At T057, `python docs/verification/phase-7/verify-approval.py` verified all
 10 historical delivery and review pairs. On Node 24.14.0 and pnpm 10.33.2,
 `pnpm --filter @whistle-epl/backend test:unit --runTestsByPath` with all six
-`tests/unit/phase-7-*.spec.ts` paths passed 37/37 in 124.433 s. `gh run list --commit` with the full
-revision above returned an empty list. No hosted CI pass is available for this
-revision. Local build and test evidence remains revision-specific.
+`tests/unit/phase-7-*.spec.ts` paths passed 37/37 in 124.433 s. `gh run list --commit` returned no runs
+for the original review base `1f33d60` at that checkpoint.
+
+### Hosted CI for PR #461
+
+On 2027-01-01, [GitHub Actions run 53120582074](https://github.com/quocthai912/Whistle-EPL/actions/runs/53120582074)
+passed all four jobs for [PR #461](https://github.com/quocthai912/Whistle-EPL/pull/461)
+at head `121a4f566d51bb8e51fc7c349803af5e1dafe568`. Source and unit checks
+passed on Ubuntu 24.04 and Windows 2025. PostgreSQL 17 integration and the
+required CI gate also passed. The PHASE 7 HTTPS browser step only listed
+tests. The browser results above come from the local runs.
 
 ## Independent field calculations
 
@@ -123,6 +131,9 @@ F records only 10/24 initial confirmations and 12/24 corrections within
 for PHASE 10. E records frontend retries, a repeated PHASE 5 database
 cleanup timeout and backup profile failures (one failure and three errors
 over eight missing ranking tables). D's successful restore covers a different
-path. The [post-T057 rerun](regression.md#follow-up-after-t057)
-resolved the scoped failures. Full regression was not repeated. The [ledger](../../../context/progress-checker.md#phase-7---reports-and-season-summary)
+path. After the cleanup change, the [targeted PHASE 5 schema suite](regression.md#follow-up-after-t057)
+passed 60/60. Both CREATE probes had already passed in isolation before
+the change. The root cause of the earlier timeouts remains unconfirmed.
+The local follow-up did not repeat the full regression suite.
+The [ledger](../../../context/progress-checker.md#phase-7---reports-and-season-summary)
 retains the unrestricted checks separately.
