@@ -174,7 +174,12 @@ export function OfficialCorrectionReview({
         )
           .filter(([cap]) => detail.allowedActions.includes(cap))
           .map(([cap, key, label]) => (
-            <button key={cap} disabled={!!reviewed || busy} onClick={() => void open(key)}>
+            <button
+              key={cap}
+              data-primary={cap === 'APPROVE' || undefined}
+              disabled={!!reviewed || busy}
+              onClick={() => void open(key)}
+            >
               {label}
             </button>
           ))}

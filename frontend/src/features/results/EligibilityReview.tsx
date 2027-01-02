@@ -660,6 +660,7 @@ export function EligibilityReview({
               .map(([action, label]) => (
                 <button
                   key={action}
+                  data-primary={action === 'decide' || undefined}
                   disabled={dirty || locked || stale}
                   onClick={() => {
                     setReason('');

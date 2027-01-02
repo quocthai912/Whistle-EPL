@@ -162,7 +162,9 @@ export function CorrectionComparisonTable({
             <tr key={row.label}>
               <td>{row.label}</td>
               <td>{row.official}</td>
-              <td>{row.proposed}</td>
+              <td className={baseline && row.official !== row.proposed ? css.changed : undefined}>
+                {row.proposed}
+              </td>
             </tr>
           ))}
         </tbody>

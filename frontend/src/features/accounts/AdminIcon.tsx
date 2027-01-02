@@ -69,6 +69,12 @@ const shapes = {
     </>
   ),
   plus: <path d="M12 5v14M5 12h14" />,
+  results: (
+    <>
+      <rect x="2" y="5" width="20" height="14" rx="2" />
+      <path d="M6 10l2-1v6m8-6h2v6h-2zm-4 1v.2m0 3.6v.2" />
+    </>
+  ),
   shield: (
     <>
       <path d="m12 3 8 3v6c0 5-8 9-8 9s-8-4-8-9V6z" />

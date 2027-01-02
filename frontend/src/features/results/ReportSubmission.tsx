@@ -483,6 +483,7 @@ export function ReportSubmission({
                 Hủy
               </button>
               <button
+                data-primary
                 disabled={busy || (action === 'submit' ? !proof : !reason.trim())}
                 onClick={() => void submit()}
               >

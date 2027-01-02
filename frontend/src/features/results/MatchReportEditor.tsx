@@ -151,12 +151,6 @@ export function MatchReportEditor({
         </div>
       </dl>
       {snapshot.dirty && <p className={css.notice}>Có thay đổi chưa lưu</p>}
-      {message && <p role="status">{message}</p>}
-      {error && (
-        <p role="alert" className={css.error}>
-          {error}
-        </p>
-      )}
       <fieldset disabled={!editable} className={css.fieldset}>
         <section className={css.grid} aria-label="Thời gian và căn cứ biên bản">
           <label>
@@ -286,6 +280,12 @@ export function MatchReportEditor({
             ? `${detail.signatureChecker.fullName} · ${detail.signatureChecker.personnelCode}`
             : 'Chưa tải được người đối chiếu'}{' '}
           · {formatResultInstant(detail.signatureCheckedAt)}
+        </p>
+      )}
+      {message && <p role="status">{message}</p>}
+      {error && (
+        <p role="alert" className={css.error}>
+          {error}
         </p>
       )}
       <div className={css.commandRow}>

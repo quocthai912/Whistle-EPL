@@ -1,10 +1,11 @@
 .page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
+  gap: 16px;
   min-width: 0;
   color: #17213b;
 }
+.inlineActions,
 .heading,
 .actions,
 .commandRow,
@@ -35,20 +36,20 @@
   border-radius: 14px;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 20px;
-  font-size: 15px;
+  gap: 16px;
+  font-size: 14px;
 }
 .panel h2 {
-  font-size: 20px;
+  font-size: 18px;
 }
 .panel h3 {
-  font-size: 17px;
+  font-size: 16px;
 }
 .grid,
 .facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
+  gap: 16px;
   margin: 0;
 }
 .grid .facts {
@@ -63,10 +64,11 @@
   font-size: 13px;
 }
 .facts dd {
-  margin: 6px 0 0;
+  margin: 4px 0 0;
   overflow-wrap: anywhere;
 }
 .page label,
+:global(.ant-modal-body):has(> .actions) > label,
 .form label {
   display: grid;
   gap: 8px;
@@ -77,11 +79,12 @@
 .page td > input,
 .page textarea,
 .form label > input:not([type='checkbox']),
+:global(.ant-modal-body):has(> .actions) > label textarea,
 .form textarea {
   box-sizing: border-box;
   width: 100%;
-  min-height: 42px;
-  padding: 10px 12px;
+  min-height: 40px;
+  padding: 8px 12px;
   color: #17213b;
   border: 1px solid #e3e7f2;
   border-radius: 8px;
@@ -89,20 +92,24 @@
   background: white;
 }
 .page textarea,
+:global(.ant-modal-body):has(> .actions) > label textarea,
 .form textarea {
   min-height: 85px;
   resize: vertical;
 }
 .page input:disabled,
-.page textarea:disabled {
+.page textarea:disabled,
+.page :global(.ant-select.ant-select-disabled),
+.page :global(.ant-picker-disabled) input {
   background: #f6f8fc;
   color: #526078;
+  -webkit-text-fill-color: #526078;
 }
 .page button,
 .form button {
   font: inherit;
   min-height: 40px;
-  padding: 9px 16px;
+  padding: 8px 12px;
   border-radius: 8px;
   border: 1px solid #e3e7f2;
   color: #552cb6;
@@ -135,7 +142,7 @@
 .fieldset {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 24px;
+  gap: 16px;
   border: 0;
   padding: 0;
   margin: 0;
@@ -175,6 +182,8 @@
   max-width: 100%;
   min-width: 0;
   overflow-x: auto;
+  border: 1px solid #e3e7f2;
+  border-radius: 10px;
 }
 .table {
   width: 100%;
@@ -184,7 +193,7 @@
 .table th,
 .table td {
   text-align: left;
-  padding: 12px;
+  padding: 12px 14px;
   border-bottom: 1px solid #e3e7f2;
   vertical-align: middle;
   font-variant-numeric: tabular-nums;
@@ -217,12 +226,14 @@
 .contributions th:nth-child(3) {
   width: 18%;
 }
-.events th:nth-child(3),
-.events th:nth-child(4) {
+.events th:nth-child(3) {
   width: 96px;
 }
+.events th:nth-child(4) {
+  width: 144px;
+}
 .events th:nth-child(5) {
-  width: 20%;
+  width: 18%;
 }
 .table th {
   color: #65718a;
@@ -236,8 +247,8 @@
   min-width: 180px;
 }
 .statisticsTable td:first-child {
-  min-width: 44px;
-  width: 44px;
+  min-width: 72px;
+  width: 72px;
 }
 .statisticsTable td:nth-child(2) {
   min-width: 180px;
@@ -277,7 +288,274 @@
   color: white;
   background: #552cb6;
 }
+.page,
+.form {
+  font-size: 14px;
+  line-height: 1.5;
+  --pagination-margin-top: 0px;
+}
+.workspace {
+  padding: 24px;
+  background: white;
+  border: 1px solid #e3e7f2;
+  border-radius: 16px;
+  box-shadow: 0 2px 4px #17213b0a;
+}
+.workspace > .heading {
+  margin-bottom: 4px;
+}
+.season,
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  min-width: 0;
+}
+.season {
+  background: #f2f1fc;
+  gap: 12px;
+  padding: 12px 16px;
+  border: 1px solid #e3e7f2;
+  border-radius: 12px;
+  max-width: 100%;
+}
+.season strong {
+  font-size: 13px;
+  text-transform: uppercase;
+  color: #596886;
+}
+.season > :nth-child(2) {
+  flex: 1 1 310px;
+  min-width: 0;
+  width: 310px;
+  max-width: 100%;
+}
+.page p,
+.form p,
+.page h3,
+.page h4 {
+  margin: 0;
+}
+.page .heading p {
+  margin-top: 6px;
+}
+.page a {
+  color: #552cb6;
+  text-underline-offset: 3px;
+  justify-self: start;
+}
+.workspace > .panel > a {
+  padding: 12px 16px;
+  border-radius: 8px;
+  border: 1px solid #e3e7f2;
+  text-decoration: none;
+  justify-self: stretch;
+}
+.workspace > .panel > a:hover {
+  background: #faf8ff;
+  border-color: #bcaaec;
+}
+.actions:empty,
+.inlineActions:empty {
+  display: none;
+}
+.page > button,
+.panel > button,
+.badge {
+  justify-self: start;
+}
+.badge {
+  width: fit-content;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  padding: 4px 10px;
+}
+.filters,
+.facts {
+  background: #f6f8fc;
+  padding: 14px;
+  border-radius: 10px;
+  gap: 12px;
+}
+.facts dt {
+  font-weight: 600;
+}
+.facts dd {
+  font-weight: 500;
+}
+.page label,
+:global(.ant-modal-body):has(> .actions) > label,
+.form label {
+  font-weight: 500;
+}
+.page label :is(input, textarea),
+.form label :is(input, textarea) {
+  font-weight: 400;
+}
+.page button {
+  font-weight: 500;
+}
+.page button[data-primary] {
+  font-weight: 700;
+}
+.tabs {
+  gap: 0 20px;
+  border-bottom: 1px solid #e3e7f2;
+}
+.tabs button {
+  border: 0;
+  border-radius: 0;
+  border-bottom: 3px solid transparent;
+  color: #596886;
+  padding: 12px 4px;
+}
+.tabs button[aria-pressed='true'] {
+  color: #552cb6;
+  border-bottom-color: #552cb6;
+  font-weight: 600;
+}
+.table tbody tr:last-child td {
+  border-bottom: none;
+}
+.table tbody tr:hover {
+  background: #fafaff;
+}
+
+.table td button {
+  max-width: 100%;
+  min-height: 36px;
+  padding: 6px 12px;
+}
+.page :is(details, summary) {
+  overflow-wrap: anywhere;
+}
+.page summary {
+  color: #552cb6;
+  cursor: pointer;
+  font-weight: 500;
+}
+.page details[open] > summary {
+  margin-bottom: 12px;
+}
+.page :is(h2, h3, h4, [role='alert']) {
+  scroll-margin-top: 155px;
+}
+
+.matches td:first-child {
+  min-width: 112px;
+}
+.matches td:nth-child(2),
+.matches td:last-child {
+  white-space: nowrap;
+}
+.matches td:first-child,
+.matches td:nth-child(4) {
+  font-weight: 500;
+}
+.events {
+  min-width: 852px;
+}
+.participants {
+  min-width: 840px;
+}
+.events td:nth-child(4) input {
+  width: 64px;
+}
+.events td:nth-child(4) span {
+  display: inline-block;
+  min-width: 48px;
+  color: #596886;
+  font-size: 13px;
+}
+.events td:nth-child(4) span::after {
+  content: '′';
+}
+.grid > .panel {
+  align-content: start;
+  padding: 16px;
+}
+.form,
+:global(.ant-modal-body):has(> .actions) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+:global(.ant-modal-body):has(> .actions) > p {
+  margin: 0;
+}
+:global(.ant-modal-body) :is(.actions, .inlineActions):last-child {
+  justify-content: flex-end;
+  gap: 10px;
+  position: sticky;
+  bottom: -24px;
+  z-index: 2;
+  margin: 0 -24px -24px;
+  padding: 16px 24px;
+  background: white;
+  box-shadow: 0 -4px 12px #17213b08;
+  border-top: 1px solid #e3e7f2;
+}
+.page [role='alert']:not(.error),
+.form [role='alert']:not(.error) {
+  color: #a12437;
+  overflow-wrap: anywhere;
+}
+.events th:nth-child(2) {
+  width: 31%;
+}
+.events :is(th, td) {
+  padding-inline: 10px;
+}
+.participants th:nth-child(4) {
+  width: 26%;
+}
+
+.page .actions,
+.page .inlineActions {
+  gap: 10px;
+}
+.page .panel .heading p {
+  font-size: 14px;
+}
+
+.table td.changed {
+  background: #f4f1ff;
+  color: #442296;
+  box-shadow: inset 3px 0 #7348c9;
+  font-weight: 500;
+}
+.grid > .check,
+.grid > p {
+  align-self: center;
+}
+.grid > .check input {
+  margin: 0;
+}
+.grid > .check {
+  padding-top: 26px;
+}
+.grid > .check.wide {
+  padding-top: 0;
+}
+.grid > div:has(> .facts) {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
 @media (max-width: 760px) {
+  .workspace {
+    padding: 16px;
+  }
+  .season {
+    width: 100%;
+  }
+  .tabs {
+    gap: 0 10px;
+  }
+  .grid > .check {
+    padding-top: 0;
+  }
   .grid,
   .facts {
     grid-template-columns: minmax(0, 1fr);

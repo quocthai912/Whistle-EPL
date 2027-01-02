@@ -456,29 +456,33 @@ function Workspace({ seasonId, createdDraft }: { seasonId?: string; createdDraft
     setAttempt((n) => n + 1);
   }, [summaryStale, detail]);
   return (
-    <section className={css.page} aria-label="Kết quả thi đấu">
+    <section className={`${css.page} ${css.workspace}`} aria-label="Kết quả thi đấu">
       <header className={css.heading}>
         <div>
           <h1 className={shared.pageTitle}>Kết quả thi đấu</h1>
           <p>Biên bản trận đấu và xác nhận kết quả chính thức.</p>
         </div>
-        <AdminSelect
-          label="Mùa giải"
-          hideLabel={false}
-          value={seasonId ?? ''}
-          disabled={guard.locked}
-          options={[
-            { value: '', label: 'Chọn mùa giải' },
-            ...(seasons ?? []).map((s) => ({ value: s.id, label: `${s.code} · ${s.name}` })),
-          ]}
-          onChange={(id) => move(() => void navigate(pathForSeason(id)))}
-        />
+        <div className={css.season}>
+          <strong>Mùa giải</strong>
+          <AdminSelect
+            label="Mùa giải"
+            hideLabel
+            value={seasonId ?? ''}
+            disabled={guard.locked}
+            options={[
+              { value: '', label: 'Chọn mùa giải' },
+              ...(seasons ?? []).map((s) => ({ value: s.id, label: `${s.code} · ${s.name}` })),
+            ]}
+            onChange={(id) => move(() => void navigate(pathForSeason(id)))}
+          />
+
+          {selected && (
+            <span className={css.badge}>
+              {selected.state === 'CLOSED' ? 'Mùa giải đã đóng · Chỉ đọc' : 'Mùa giải đang mở'}
+            </span>
+          )}
+        </div>
       </header>
-      {selected && (
-        <span className={css.badge}>
-          {selected.state === 'CLOSED' ? 'Mùa giải đã đóng · Chỉ đọc' : 'Mùa giải đang mở'}
-        </span>
-      )}
       {accessLost ? (
         <section className={css.panel}>
           <p role="alert">Bạn không còn quyền xem dữ liệu kết quả này.</p>
@@ -565,7 +569,7 @@ function Workspace({ seasonId, createdDraft }: { seasonId?: string; createdDraft
                   </p>
                 </section>
               )}
-              <nav className={css.versionStrip} aria-label="Thông tin kết quả">
+              <nav className={css.tabs} aria-label="Thông tin kết quả">
                 {(
                   [
                     ['report', 'Biên bản'],
@@ -935,7 +939,7 @@ function MatchChooser({
   };
   return (
     <section className={css.panel}>
-      <div className={css.grid}>
+      <div className={`${css.grid} ${css.filters}`}>
         <AdminSelect
           label="Vòng đấu"
           hideLabel={false}

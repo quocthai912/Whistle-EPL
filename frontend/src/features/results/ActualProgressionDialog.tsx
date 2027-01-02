@@ -192,7 +192,14 @@ export function ActualProgressionDialog({
         <fieldset className={css.fieldset} disabled={locked}>
           <div className={css.grid}>
             {action !== 'end' && (
-              <label>
+              <label
+                className={
+                  action === 'start' ||
+                  (detail.match.state !== 'ENDED' && action === 'correct-times')
+                    ? css.wide
+                    : undefined
+                }
+              >
                 Bắt đầu thực tế
                 <DateTimePicker
                   label="Bắt đầu thực tế"
@@ -205,7 +212,7 @@ export function ActualProgressionDialog({
             {(action === 'end' ||
               action === 'record-completed' ||
               (action === 'correct-times' && detail.match.state === 'ENDED')) && (
-              <label>
+              <label className={action === 'end' ? css.wide : undefined}>
                 Kết thúc thực tế
                 <DateTimePicker
                   label="Kết thúc thực tế"

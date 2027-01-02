@@ -130,7 +130,7 @@ export default function AdministrationLayout({
           to="/workspace/seasons/results"
           aria-current={page === 'results' ? 'page' : undefined}
         >
-          <AdminIcon name="shield" />
+          <AdminIcon name="results" />
           Kết quả thi đấu
         </Link>
       )}
