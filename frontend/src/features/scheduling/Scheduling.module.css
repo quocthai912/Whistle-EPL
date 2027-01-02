@@ -1,3 +1,8 @@
+/* Scheduling grids already space pagination from the preceding content. */
+.page,
+.dialog {
+  --pagination-margin-top: 0px;
+}
 .page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -284,7 +289,8 @@
   background: #f8f9fc;
 }
 .table td {
-  padding: 13px 14px;
+  --cell-padding-y: 13px;
+  padding: var(--cell-padding-y) 14px;
   border-top: 1px solid #edf0f5;
   vertical-align: middle;
 }
@@ -316,11 +322,20 @@
   border-radius: 5px;
   font-weight: 600;
 }
+/* Give every cell the same space below its content as the inline validation message. */
+.allocations tr:has(.fieldError) {
+  --error-line: 21px;
+  --error-gap: 6px;
+}
+.allocations tr:has(.fieldError) > td:not(:has(.fieldError)) {
+  padding-bottom: calc(var(--cell-padding-y) + var(--error-line) + var(--error-gap));
+}
 .fieldError {
   display: block;
   font-size: 13px;
   color: #9c263c;
-  margin-top: 6px;
+  line-height: var(--error-line);
+  margin-top: var(--error-gap);
 }
 .error {
   padding: 14px 16px;
