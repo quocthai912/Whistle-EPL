@@ -444,7 +444,7 @@ export function ScheduleDraftEditor({
           </section>
         )}
         {tab === 'allocation' && (
-          <section aria-label="Phân bổ trận đấu">
+          <section className={css.changeSection} aria-label="Phân bổ trận đấu">
             <div className={css.filters}>
               <AdminSelect
                 label="Vòng đấu"
@@ -518,7 +518,6 @@ export function ScheduleDraftEditor({
                                 <small>{item.homeClubCode}</small>
                                 {item.homeClubName}
                               </span>
-                              <span className={css.versus}>gặp</span>
                               <span>
                                 <small>{item.awayClubCode}</small>
                                 {item.awayClubName}
@@ -610,7 +609,7 @@ export function ScheduleDraftEditor({
         )}
         {tab === 'history' && history}
         {tab === 'validation' && (
-          <section aria-label="Kết quả kiểm tra toàn bộ lịch">
+          <section className={css.changeSection} aria-label="Kết quả kiểm tra toàn bộ lịch">
             {validation ? (
               <>
                 <div className={validation.errorCount ? css.error : css.validationSummary}>
@@ -781,6 +780,8 @@ export function ScheduleDraftEditor({
         {footerActions}
       </div>
       <WorkspaceDialog
+        width={600}
+        className={css.dialog}
         open={confirmValidation}
         title="Lưu trước khi kiểm tra?"
         okText="Lưu và kiểm tra"

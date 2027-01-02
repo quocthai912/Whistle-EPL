@@ -241,10 +241,7 @@ export function ScheduleChangesPage({
     <>
       {view === 'current' && !creating && (
         <section className={css.changeSection}>
-          <header className={css.sectionHeader}>
-            <h2>Lịch chính thức</h2>
-            <p className={css.zone}>Giờ thi đấu: Asia/Ho_Chi_Minh (UTC+07:00)</p>
-          </header>
+          <p className={css.zone}>Giờ thi đấu: Asia/Ho_Chi_Minh (UTC+07:00)</p>
           <ListFeedback
             loading={!matches && !error}
             error={error}
@@ -255,9 +252,10 @@ export function ScheduleChangesPage({
             <>
               <div className={css.filters}>
                 <div>
-                  <label>
+                  <label className={css.dateFilter}>
                     Ngày thi đấu
                     <DateOnlyPicker
+                      className={css.dateInput}
                       label="Ngày thi đấu"
                       initialDate={parseDisplayDate(date) || null}
                       onDateTextChange={(text) => {

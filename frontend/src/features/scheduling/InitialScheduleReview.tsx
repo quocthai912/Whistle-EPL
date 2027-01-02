@@ -448,6 +448,8 @@ export function InitialScheduleReview({
         </div>
       )}
       <WorkspaceDialog
+        width={720}
+        className={css.dialog}
         open={!!reviewed}
         title={actions[action].title}
         footer={null}
@@ -501,8 +503,8 @@ export function InitialScheduleReview({
               {error}
             </p>
           )}
-          {validation && (
-            <p>
+          {validation && (validation.errorCount > 0 || validation.warningCount > 0) && (
+            <p className={validation.errorCount ? css.error : css.warning}>
               {validation.errorCount} lỗi · {validation.warningCount} cảnh báo
             </p>
           )}

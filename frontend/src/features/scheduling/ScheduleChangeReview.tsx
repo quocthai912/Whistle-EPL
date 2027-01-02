@@ -335,8 +335,9 @@ export function ScheduleChangeReview({
         </div>
       )}
       <WorkspaceDialog
+        className={css.dialog}
         open={!!reviewed}
-        width={760}
+        width={overdue.length ? 860 : 760}
         title={dialogTitles[action]}
         footer={null}
         closable={!locked}

@@ -1,7 +1,7 @@
 .page {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 22px;
+  gap: 20px;
   min-width: 0;
   padding: 24px;
   border: 1px solid #e3e7f2;
@@ -23,23 +23,23 @@
   color: #65718a;
 }
 .seasonPicker {
+  max-width: 100%;
   display: flex;
   align-items: center;
   gap: 12px;
-  flex-wrap: wrap;
   padding: 12px 16px;
   background: #f2f1fc;
   border: 1px solid #e3e7f2;
   border-radius: 13px;
 }
 .seasonPicker > strong {
-  font-size: 12px;
+  font-size: 13px;
   text-transform: uppercase;
   color: #596683;
 }
 .seasonPicker > div {
-  min-width: 200px;
-  flex: 1;
+  min-width: 0;
+  width: 264px;
 }
 .badge {
   display: inline-flex;
@@ -49,7 +49,7 @@
   background: #eee7fb;
   color: #552cb6;
   border: 1px solid #dfd4f7;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
   padding: 3px 10px;
 }
@@ -94,8 +94,27 @@
   margin-inline-start: auto;
   font-variant-numeric: tabular-nums;
 }
-.seasonChoices a {
+.seasonChoices a,
+.empty a {
+  font-weight: 500;
   color: #552cb6;
+  text-decoration: none;
+}
+.empty a {
+  padding: 8px 14px;
+  border: 1px solid #dfd4f7;
+  border-radius: 8px;
+}
+.seasonChoices a:hover,
+.empty a:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.seasonChoices li:focus-within,
+.seasonChoices li:hover,
+.empty a:hover {
+  border-color: #bcaaec;
+  background: #faf8ff;
 }
 .versions {
   display: flex;
@@ -122,7 +141,7 @@
 }
 .versions span {
   color: #65718a;
-  font-size: 12px;
+  font-size: 13px;
 }
 .empty {
   display: grid;
@@ -154,22 +173,43 @@
   margin: 0;
   font-size: 18px;
 }
+.dialog form:has(.confirm) .clubChoices {
+  max-height: min(30dvh, 286px);
+}
 .clubChoices {
-  max-height: 270px;
+  min-inline-size: 0;
+  max-height: min(42dvh, 388px);
   overflow: auto;
+  scrollbar-gutter: stable both-edges;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 12px;
-  padding: 16px;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+  padding: 12px 4px;
   border: 1px solid #e3e7f2;
   border-radius: 10px;
 }
-.clubChoices label {
-  display: grid !important;
-  grid-template-columns: auto 1fr;
-  align-content: start;
-  gap: 4px 8px !important;
-  font-size: 13px;
+.dialog .clubChoices label {
+  grid-template-columns: auto minmax(0, 1fr);
+  align-content: center;
+  align-items: center;
+  gap: 3px 12px;
+  padding: 10px 12px;
+  border: 1px solid #e3e7f2;
+  border-radius: 8px;
+  cursor: pointer;
+  overflow-wrap: break-word;
+}
+.clubChoices label:has(:checked) {
+  border-color: #cdbdf2;
+  background: #f8f6ff;
+}
+.clubChoices label:has(:disabled) {
+  cursor: default;
+}
+.clubChoices label:has(:focus-visible),
+.clubChoices label:hover {
+  border-color: #8663d8;
 }
 .clubChoices legend {
   width: auto;
@@ -183,16 +223,19 @@
 .clubChoices input {
   grid-row: span 2;
   accent-color: #552cb6;
-  margin-top: 5px;
+  margin: 0;
+  width: 16px;
+  height: 16px;
 }
 .clubChoices small {
   grid-column: 2;
+  font-size: 13px;
   color: #65718a;
 }
 .editorBody {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 18px;
+  gap: 16px;
   padding: 20px 24px;
   min-width: 0;
 }
@@ -200,7 +243,7 @@
   min-width: 0;
 }
 .zone {
-  font-size: 12px;
+  font-size: 13px;
   color: #65718a;
   margin: 0;
 }
@@ -219,13 +262,13 @@
   width: 100%;
   min-width: 950px;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 14px;
 }
 .table,
 .comparisonTable,
 .changeComparison {
   font-variant-numeric: tabular-nums;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 .allocations :is(th, td):first-child,
 .allocations :is(th, td):last-child,
@@ -237,7 +280,7 @@
   text-align: left;
   padding: 11px 14px;
   color: #65718a;
-  font-size: 12px;
+  font-size: 13px;
   background: #f8f9fc;
 }
 .table td {
@@ -252,26 +295,30 @@
   min-width: 240px;
 }
 .teams {
-  min-width: 220px;
+  min-width: 232px;
 }
 .teams > span {
-  display: flex;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
   align-items: baseline;
-  gap: 8px;
+  gap: 10px;
+  font-weight: 500;
+}
+.teams > span + span {
+  margin-top: 6px;
 }
 .teams small {
-  min-width: 32px;
-  font-size: 11px;
-  color: #65718a;
-}
-.teams .versus {
-  color: #65718a;
   font-size: 12px;
-  margin: 3px 0;
+  line-height: 20px;
+  color: #526078;
+  text-align: center;
+  background: #f2f4f8;
+  border-radius: 5px;
+  font-weight: 600;
 }
 .fieldError {
   display: block;
-  font-size: 12px;
+  font-size: 13px;
   color: #9c263c;
   margin-top: 6px;
 }
@@ -310,10 +357,11 @@
     gap: 16px;
   }
   .seasonPicker {
+    flex-wrap: wrap;
     width: 100%;
   }
   .seasonPicker > div {
-    min-width: 0;
+    flex: 1 1 240px;
   }
   .canvasHeading {
     padding: 16px;
@@ -348,17 +396,31 @@
   padding: 14px;
   background: #f6f8fc;
   border-radius: 10px;
-  margin-bottom: 18px;
 }
 .filters > div {
   flex: 1 1 150px;
   min-width: 0;
 }
-.filters label {
-  font-size: 13px;
+.filters .dateFilter {
+  display: grid;
+  gap: 6px;
+  font-size: 13.5px;
+  font-weight: 500;
 }
+
 .filters > details {
-  margin-left: auto;
+  flex: 1 0 100%;
+  min-width: 0;
+  margin: 0;
+  font-size: 13.5px;
+}
+.filters > details summary {
+  font-weight: 500;
+  color: #552cb6;
+}
+.filters > details > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr));
 }
 .validationSummary {
   padding: 14px 16px;
@@ -393,32 +455,54 @@
 }
 .findingError {
   color: #9c263c;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 .findingWarning {
   color: #7a4b00;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 600;
 }
 .finding p {
   margin: 4px 0;
 }
 .historyAllocation {
-  margin-top: 10px;
-  padding-left: 12px;
-  border-left: 3px solid #dfd4f7;
+  margin-top: 14px;
+  padding: 12px 16px;
+  background: #f6f8fc;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
 }
 .historyAllocation strong {
-  color: #17213b;
+  display: block;
+  margin-bottom: 6px;
+}
+.historyAllocation dl {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px 20px;
+  margin: 10px 0 0;
+}
+.historyAllocation dt {
+  color: #526078;
+  font-weight: 500;
+}
+.historyAllocation dd {
+  margin: 0;
+  font-variant-numeric: tabular-nums;
+}
+.historyAllocation dd span {
+  display: block;
+}
+.historyAllocation dd span + span {
+  color: #526078;
   font-size: 13px;
 }
-.historyAllocation p {
-  margin: 4px 0;
-  font-size: 13px;
+.historyEvent .historyAllocation p {
+  margin: 4px 0 0;
 }
 .historyMeta {
-  font-size: 12px;
+  font-size: 13px;
   color: #65718a;
 }
 .findingsTable td > p {
@@ -428,9 +512,7 @@
   outline: 2px solid #8663d8;
   outline-offset: -2px;
 }
-.tableScroll + div[role='group'] {
-  margin-top: 16px;
-}
+
 @media (max-width: 760px) {
   .editorBody {
     padding: 16px;
@@ -517,7 +599,7 @@
   border-radius: 10px;
 }
 .reviewFacts dt {
-  font-size: 12px;
+  font-size: 13px;
   color: #65718a;
 }
 .reviewFacts dd {
@@ -526,14 +608,14 @@
 }
 .history {
   display: grid;
-  gap: 14px;
+  gap: 16px;
 }
 .historyEvent {
   padding: 16px;
   border: 1px solid #e3e7f2;
   border-radius: 10px;
 }
-.historyEvent > div {
+.historyEvent > header {
   align-items: baseline;
   display: flex;
   flex-wrap: wrap;
@@ -553,7 +635,7 @@
 }
 .changeSection {
   display: grid;
-  gap: 14px;
+  gap: 16px;
   min-width: 0;
 }
 .changeSection h2 {
@@ -563,7 +645,7 @@
 .changeField {
   display: grid;
   gap: 8px;
-  font-size: 13px;
+  font-size: 14px;
 }
 .changeFacts {
   display: grid;
@@ -575,7 +657,7 @@
   margin: 0;
 }
 .changeFacts dt {
-  font-size: 12px;
+  font-size: 13px;
   color: #65718a;
 }
 .changeFacts dd {
@@ -584,7 +666,7 @@
 }
 .evidenceFields {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
   gap: 14px;
   padding: 16px;
   border: 1px solid #e3e7f2;
@@ -628,7 +710,7 @@
   width: 100%;
   min-width: 850px;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 14px;
 }
 .changeComparison th,
 .changeComparison td {
@@ -641,7 +723,7 @@
 .changeComparison th {
   background: #f8f9fc;
   color: #65718a;
-  font-size: 12px;
+  font-size: 13px;
 }
 .changeComparison td:last-child {
   background: #fcfaff;
@@ -653,7 +735,7 @@
   width: 100%;
   min-width: 360px;
   border-collapse: collapse;
-  font-size: 13px;
+  font-size: 14px;
 }
 .comparisonTable th,
 .comparisonTable td {
@@ -674,17 +756,6 @@
 }
 .inlineButtons {
   display: contents;
-}
-.sectionHeader {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px 16px;
-}
-.sectionHeader h2 {
-  margin: 0;
-  font-size: 17px;
 }
 .dirtyNotice {
   display: inline-flex;
@@ -722,7 +793,8 @@
   min-width: 760px;
 }
 .currentTable .selectCol {
-  width: 56px;
+  width: 76px;
+  white-space: nowrap;
   text-align: center;
 }
 .currentTable p {
@@ -737,5 +809,144 @@
   }
   .commandRow > .regenerate {
     margin-right: 0;
+  }
+}
+
+.page :is(.editorBody, .changeSection) > p,
+.dialog :global(.ant-modal-body) > p,
+.dialog .changeSection > p,
+.page .selectionBar p {
+  margin: 0;
+}
+.changeSection h3,
+.recovery h3 {
+  margin: 0;
+  font-size: 16px;
+}
+.validationSummary p,
+.error p {
+  margin: 6px 0 0;
+}
+.changeSection > .tableScroll + p[role='status'] {
+  padding: 8px 16px;
+  color: #526078;
+  text-align: center;
+}
+.currentTable input[type='checkbox'] {
+  height: 16px;
+  width: 16px;
+  vertical-align: middle;
+  accent-color: #552cb6;
+}
+.currentTable td:has(p) {
+  min-width: 190px;
+  text-wrap: balance;
+}
+.currentTable p + p {
+  margin-top: 6px;
+  color: #65718a;
+  font-size: 13px;
+}
+.page
+  :global(.ant-picker):has(:global(.ant-picker-clear)):is(:hover, :focus-within)
+  :global(.ant-picker-suffix) {
+  visibility: hidden;
+}
+.page :global(.ant-picker-clear):focus-visible {
+  outline: 2px solid #8663d8;
+  outline-offset: 2px;
+}
+.page :global(.ant-picker-clear):not(:focus-visible) {
+  outline: none;
+}
+.page .dateInput :global(.ant-picker-clear) {
+  min-height: 0;
+  height: 16px;
+  width: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: none;
+  background: white;
+  color: #8c96ab;
+  transform: translateY(-50%);
+}
+.page .dateInput :global(.ant-picker-clear):hover {
+  background: #f2eefc;
+  color: #552cb6;
+}
+.dialog :global(.ant-modal-body),
+.dialog :global(.ant-modal-footer .ant-btn) {
+  font-size: 15px;
+  line-height: 1.6;
+}
+.dialog :global(.ant-modal-footer) {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.dialog :global(.ant-modal-footer .ant-btn) {
+  min-height: 42px;
+  height: auto;
+  padding: 8px 16px;
+  margin: 0;
+  font-weight: 500;
+}
+.dialog form {
+  gap: 16px;
+  grid-template-columns: minmax(0, 1fr);
+}
+.dialog form > dl {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: column;
+  grid-template-rows: auto auto;
+  gap: 4px 16px;
+}
+.dialog form > dl > dd {
+  margin: 0;
+  font-weight: 500;
+}
+.dialog form:has(.evidenceFields) {
+  gap: 12px;
+}
+.dialog .evidenceFields {
+  padding: 12px 16px;
+  gap: 10px 16px;
+}
+.dialog .evidenceFields textarea,
+.dialog form:has(.clubChoices) > label textarea {
+  min-height: 68px;
+  font-weight: 400;
+}
+.dialog .evidenceFields input {
+  font-weight: 400;
+}
+.evidenceFields > strong {
+  padding-bottom: 8px;
+  border-bottom: 1px solid #e3e7f2;
+}
+.dialog .changeSection {
+  gap: 12px;
+}
+.dialog .warning p {
+  margin: 8px 0 0;
+}
+.dialog .warning .confirm {
+  background: white;
+  margin-top: 12px;
+}
+@media (max-width: 620px) {
+  .dialog form > dl {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+    grid-auto-flow: row;
+  }
+  .dialog form > dl > dd + dt {
+    margin-top: 8px;
+  }
+  .seasonPicker > div {
+    flex-basis: 100%;
+    order: 1;
   }
 }

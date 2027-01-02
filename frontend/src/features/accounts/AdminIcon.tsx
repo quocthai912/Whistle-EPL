@@ -25,6 +25,13 @@ const shapes = {
       <path d="M3 10a9 9 0 1 1 1 7M3 4v6h6m3-3v5l3 2" />
     </>
   ),
+  schedule: (
+    <>
+      <path d="M12 20H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v4M7 2v4m9-4v4M3 9h17" />
+      <circle cx="17" cy="16.5" r="5" />
+      <path d="M17 14v2.5l1.75 1" />
+    </>
+  ),
   season: (
     <>
       <path d="M6.5 3.5h11v4a5.5 5.5 0 0 1-11 0v-4Z" />
