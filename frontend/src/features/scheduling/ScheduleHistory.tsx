@@ -56,7 +56,9 @@ function allocationSummary(
   side: ChangeHistoryAllocation['before'] | ChangeHistoryAllocation['after'],
 ) {
   if (isPostponedAllocation(undefined, side.allocationState)) {
-    return postponedSlotLines(side.scheduledAt, side.officialSnapshot.stadium).join(' · ');
+    return postponedSlotLines(side.scheduledAt, side.officialSnapshot.stadium).map((line) => (
+      <span key={line}>{line}</span>
+    ));
   }
   return `${formatScheduleInstant(side.scheduledAt)} · ${stadiumDisplayName(side.officialSnapshot.stadium)}`;
 }
@@ -146,12 +148,12 @@ export function ScheduleHistory({
         const context = eventContext(event, versions);
         return (
           <article key={event.id} className={css.historyEvent}>
-            <div>
+            <header>
               <strong>{actions[event.actionCode] ?? config.fallbackAction}</strong>
               <time dateTime={event.occurredAt}>
                 {formatOperationalTimestamp(event.occurredAt)}
               </time>
-            </div>
+            </header>
             {context && <p className={css.historyMeta}>{context}</p>}
             <p>
               {event.actorName ?? 'Chưa có thông tin người thực hiện'} ·{' '}
@@ -186,8 +188,12 @@ export function ScheduleHistory({
             {event.allocations?.map((allocation) => (
               <div key={allocation.matchId} className={css.historyAllocation}>
                 <strong>{fixtureLabel(allocation)}</strong>
-                <p>Trước: {allocationSummary(allocation.before)}</p>
-                <p>Sau: {allocationSummary(allocation.after)}</p>
+                <dl>
+                  <dt>Trước</dt>
+                  <dd>{allocationSummary(allocation.before)}</dd>
+                  <dt>Sau</dt>
+                  <dd>{allocationSummary(allocation.after)}</dd>
+                </dl>
                 {allocation.noPlayEvidence && (
                   <p>
                     Căn cứ xác nhận chưa thi đấu: {allocation.noPlayEvidence.summary}

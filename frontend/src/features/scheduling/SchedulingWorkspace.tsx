@@ -209,6 +209,8 @@ function Workspace({ seasonId }: { seasonId?: string }) {
           </section>
         ))}
       <WorkspaceDialog
+        width={600}
+        className={css.dialog}
         open={!!pending || blocker.state === 'blocked'}
         zIndex={1200}
         title={guard.locked ? 'Đang chờ xác minh kết quả' : 'Bỏ thay đổi chưa lưu?'}

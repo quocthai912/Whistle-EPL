@@ -139,7 +139,7 @@ export default function AdministrationLayout({
           to="/workspace/seasons/schedules"
           aria-current={page === 'schedules' ? 'page' : undefined}
         >
-          <AdminIcon name="season" />
+          <AdminIcon name="schedule" />
           Lập lịch thi đấu
         </Link>
       )}

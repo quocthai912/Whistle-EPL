@@ -188,8 +188,9 @@ export function GenerationDialog({
   }
   return (
     <WorkspaceDialog
+      className={css.dialog}
       open
-      width={700}
+      width={copy ? 640 : 860}
       title={
         copy
           ? `Tạo bản nháp từ phiên bản ${version!.versionNumber}`
